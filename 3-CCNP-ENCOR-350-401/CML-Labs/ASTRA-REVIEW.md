@@ -1,5 +1,21 @@
 # Zweitreview der ENCOR-CML-Labs
 
+## Nachprüfung am 1. Dezember 2026
+
+Geprüfter Curriculum-Branch `9a0d6bd`. Alle 70 Topologiedateien ließen sich als YAML lesen und alle Link-Endpunkte verwiesen auf vorhandene Interfaces. Die zwei neuen Übungspaare wurden gegen die Aufgaben und Musterlösungen gelesen. Die Gegenbeispiele unten sind aus den Startkonfigurationen abgeleitet. Gerätelauf und Lernertest stehen aus.
+
+| Priorität | Befund | Aussagekräftigere Abnahme |
+|---|---|---|
+| Hoch | Im [STP-Einstieg](06-STP-MST-Schutz/topology.yaml) fehlt auf SW3 und SW4 weiterhin die Zuordnung der Hostports Gi1/0 zu VLAN 10. Der als Voraussetzung verlangte Ping scheitert am VLAN-Pfad. | Hostports vorbereiten und vor der STP-Aufgabe die beiden gelernten Host-MACs in VLAN 10 sowie einen erfolgreichen Ping belegen. |
+| Mittel | In der [ACL-Werkstatt, Stufe 2](10-ACL-CoPP/ACL-Werkstatt/README.md) erfüllen sowohl die korrekte Freigabe für .8–.15 als auch eine zu breite Freigabe für das ganze LAN-/24 sämtliche praktischen Proben. Beide PCs liegen innerhalb des Achterblocks. Der abgewiesene ISP liegt außerhalb beider Bereiche. Auch die schriftliche Grenzprüfung kann richtig sein, während die tatsächlich gebundene Liste falsch ist. | PC2 testweise von .12 auf .16 mit derselben /24-Maske umstellen. Von dort müssen der DMZ-Ping scheitern, der Deny-Zähler steigen und der Kontroll-Ping zum ISP funktionieren. Auf .12 zurückstellen und den erfolgreichen DMZ-Ping wiederholen. |
+| Mittel | Im [BGP-Störungsfall](Routing-Assurance/topology-repair.yaml) kündigt ISP genau die beiden gewünschten Dienste an. Eine zu breite Permit-Regel kann daher dieselben zwei installierten /32 und dasselbe grüne SLA liefern. Die Musterlösung verlangt eine Sichtprüfung der Liste. Die Wirkung ihrer Begrenzung wird im Datenbestand nicht erprobt. | Auf ISP ein drittes, erreichbares Test-/32 vorbereiten und ankündigen. Die Ankündigung auf ISP und das Fehlen auf EDGE dokumentieren, während beide freigegebenen Ziele erreichbar sind. |
+| Mittel | Im [Lernpfad](CURRICULUM.md#vom-einzelthema-zum-betriebsfall) führt die Wiederholung eine Woche später in denselben Routing-Störungsfall. Das trainiert Abruf. Ein Lerner kann sich aber an Gerät und Fehlerstelle erinnern und die Störung durch Wiedererkennen lösen. | Als unbekannte Variante dieselbe Dienstmeldung bei intakter BGP-Annahme und einem zielbezogenen Datenpfadfilter verwenden. Vor der ersten Änderung die Auswahl des nächsten Tests und dessen erwartete Aussage festhalten. |
+| Mittel | In 28 der 70 Dateien enthält ein Canvas-Rechteck weiterhin eine negative Höhe. Die vier neu hinzugekommenen Dateien haben positive Rechteckmaße. | Den gemeinsamen Generator der nummerierten Labs korrigieren und die Darstellung nach frischem Import kontrollieren. |
+
+Die ACL-Werkstatt hat bereits eine brauchbare Gegenprobe für die Regelreihenfolge. Der gesperrte PC2-Ping deckt eine pauschale ICMP-Freigabe auf. In der Routing-Strecke liefert der Kostenwechsel auf nur einer Seite eine eigenständige Denkaufgabe zum Hin- und Rückweg. Für eine Aussage zur Überlegenheit gegenüber einem anderen Kurs fehlen vergleichbare Ergebnisse zu einem unbekannten Fall.
+
+## Erstprüfung durch Astra
+
 Geprüfter Stand `dc480df`. Astra hat neun Schwerpunktlabs anhand der Startkonfigurationen, Verkabelung, Aufgaben und Lösungshinweise geprüft. Hinzu kamen der gemeinsame Canvas-Generator und eine Gegenprüfung des Abschlusslabs 23. Die Befunde stammen aus der statischen Prüfung. Ein Import und Gerätetests auf einer konkreten CML-Installation stehen aus.
 
 | Priorität | Befund und Auswirkung | Korrektur und Abnahme |
