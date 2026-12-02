@@ -22,7 +22,7 @@ const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FEHLER ') + msg); 
   const srv = spawn(process.env.PYTHON || 'python3', ['start.py', '--port', String(port), '--no-browser', '--data', data, '--discovery', '0.05'], { cwd: ROOT, stdio: 'ignore' });
   const U = 'http://127.0.0.1:' + port + '/';
   for (let i = 0; i < 50; i++) { try { await fetch(U + 'dp/me'); break; } catch (e) { await new Promise(r => setTimeout(r, 200)); } }
-  const b = await chromium.launch();
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   const errs = [];
   try {
     const p = await (await b.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
@@ -38,6 +38,11 @@ const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FEHLER ') + msg); 
     await p.fill('input[type=password]', 'admin'); await p.click('text=Login'); await p.waitForSelector('.tabs');
 
     await p.evaluate(() => App.go('sim', 'labs')); await p.waitForSelector('.lablist');
+    check(await p.locator('.lablist header').count() === 6, 'Sechs Abschnitte im Lernpfad');
+    const ids = await p.locator('.labrow-t > b').allTextContents();
+    const numbers = ids.filter(t => /^\d{2} /.test(t)).map(t => Number(t.slice(0, 2)));
+    check(numbers.length === 51 && new Set(numbers).size === 51, 'Alle 51 Labs genau einmal sichtbar');
+    check(numbers.indexOf(32) < numbers.indexOf(4) && numbers.indexOf(49) < numbers.indexOf(50), 'Vorübungen vor Transferfällen');
     await L('03').locator('.labrow-act button:has-text("Starten")').click(); await confirm();
     check(await p.evaluate(() => App.state.lab && App.state.lab.id) === '03-tenant-epg', 'Lab 03 gestartet');
     await p.click('.card.lab button:has-text("Lab prüfen")'); await p.waitForSelector('.trace-sum');

@@ -716,6 +716,8 @@ class TestRequirementLabs(unittest.TestCase):
         '45-two-bds-one-vrf': ['10.10.21', 'VRF Test liegt', 'fvRsCtx', 'Subnetz ersetzen'],
         '46-contract-priorities': ['web-to-db-deny', 'fully_qual', 'Priorität 7', 'Aktion deny', 'Web konsumiert'],
         '47-encap-in-use': ['vlan-130 ändern', 'Static Port der EPG Batch steht'],
+        '49-vmm-portgroup': ['fvRsDomAtt', 'sofortiger Auflösung'],
+        '50-service-drift': ['dFromPort', 'dToPort'],
         '48-vip-dataplane-learning': ['disabled', 'Data-plane Learning', 'Data Plane', 'ipDataPlaneLearning'],
     }
 
@@ -752,6 +754,29 @@ class TestRequirementLabs(unittest.TestCase):
                 text = lab['intro'] + ' ' + ' '.join(lab['requirements']) + ' ' + ' '.join(c['desc'] for c in lab['checks'])
                 for word in self.LEAKS[lab['id']]:
                     self.assertNotIn(word, text, '%s verraet die Loesung' % word)
+
+    def test_vmm_and_service_cases_have_different_diagnostic_evidence(self):
+        for lid, app_learned in [('49-vmm-portgroup', False), ('50-service-drift', True)]:
+            with self.subTest(lab=lid):
+                lab = self.load(lid)
+                _, by = self.result()
+                self.assertTrue(by['VDS-Prod mit vcsa01 verbunden'])
+                self.assertTrue(by['web-vm1 in Web gelernt'])
+                self.assertEqual(by['app-vm1 in App gelernt'], app_learned)
+                self.assertEqual(by['Bare Metal: web1 → app1 TCP 8080'], not app_learned)
+                self.assertFalse(by['Virtuell: web-vm1 → app-vm1 TCP 8080'])
+                if app_learned:
+                    for src, dst in [('web1', 'app1'), ('web-vm1', 'app-vm1')]:
+                        self.assertEqual(trace.run(self.S.engine, self.S.sim, src, dst, 'icmp')['verdict'], 'ALLOW')
+                    dn, _ = lab['solutionConfig'][0]
+                    self.apply((dn, mo('vzEntry', {'dFromPort': '8080', 'dToPort': '8081'})))
+                    _, broad = self.result()
+                    self.assertTrue(broad['Virtuell: web-vm1 → app-vm1 TCP 8080'])
+                    self.assertFalse(broad['Der zuvor irrtümlich offene Dienst wird durch Policy verworfen'])
+                for _ in range(2):
+                    self.apply(*lab['solutionConfig'])
+                    result, _checks = self.result()
+                    self.assertEqual(result['passed'], result['total'])
 
     def test_lab33_new_epg_plus_contract_is_not_the_solution(self):
         self.load('33-same-epg')

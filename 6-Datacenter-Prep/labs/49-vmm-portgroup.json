@@ -1,0 +1,822 @@
+{
+ "id": "49-vmm-portgroup",
+ "title": "49 Nur die App-VM fehlt",
+ "topic": "VMM / Troubleshooting",
+ "level": "Mittel",
+ "duration": "25 min",
+ "fabric": "discovered",
+ "kind": "troubleshooting",
+ "modes": [
+  "guided",
+  "exam"
+ ],
+ "prerequisites": [
+  "Labs 12 und 36"
+ ],
+ "tools": [
+  "Simulation > vCenter",
+  "CLI: show endpoint",
+  "Traffic Inspector"
+ ],
+ "goals": [
+  "Eine Störung auf eine EPG eingrenzen",
+  "Controllerverbindung, Port Group und Endpoint auseinanderhalten"
+ ],
+ "intro": "web-vm1 erreicht app-vm1 auf TCP 8080 nicht. Beide VMs sollen dieselben Dienste nutzen wie web1 und app1. Beginne mit web1 → app1 auf TCP 8080. Notiere, welche gemeinsame Ursache dieser Vergleich weniger wahrscheinlich macht. Formuliere vor der ersten Änderung eine Hypothese. Vergleiche für beide VMs Port Group im vCenter und Endpoint auf dem Leaf.",
+ "requirements": [
+  "Stelle den App-Dienst für die beiden VMs wieder her. Die funktionierende Bare-Metal-Verbindung muss erhalten bleiben.",
+  "Belege die Reparatur mit beiden gelernten VMs, einem erfolgreichen Dienstaufruf und einem gezielt abgewiesenen SSH-Aufruf."
+ ],
+ "limits": [
+  "Port Groups und Endpoint Learning werden im Simulator berechnet. ESXi-Tasks und zeitversetzte vCenter-Ereignisse fehlen."
+ ],
+ "hints": [
+  "Vergleiche denselben Dienst über die physischen und virtuellen Server.",
+  "Prüfe, ob der Controller verbunden ist und welche der beiden erwarteten Port Groups fehlt.",
+  "Vergleiche im Tenant Shop die Domain-Beziehungen der EPGs Web und App.",
+  "Ordne der EPG App die bestehende VMM-Domain VDS-Prod mit sofortiger Auflösung zu."
+ ],
+ "cause": "Der App-EPG fehlt die Beziehung zur VMM-Domain.",
+ "tasks": [],
+ "config": [
+  {
+   "polUni": {
+    "attributes": {},
+    "children": [
+     {
+      "infraInfra": {
+       "attributes": {},
+       "children": [
+        {
+         "fvnsVlanInstP": {
+          "attributes": {
+           "name": "VLAN-Pool-Server",
+           "allocMode": "static"
+          },
+          "children": [
+           {
+            "fvnsEncapBlk": {
+             "attributes": {
+              "from": "vlan-100",
+              "to": "vlan-199"
+             }
+            }
+           }
+          ]
+         }
+        },
+        {
+         "infraAttEntityP": {
+          "attributes": {
+           "name": "AAEP-Server"
+          },
+          "children": [
+           {
+            "infraRsDomP": {
+             "attributes": {
+              "tDn": "uni/phys-PhysDom-Server"
+             }
+            }
+           }
+          ]
+         }
+        },
+        {
+         "infraFuncP": {
+          "attributes": {},
+          "children": [
+           {
+            "infraAccPortGrp": {
+             "attributes": {
+              "name": "IPG-Server-Access"
+             },
+             "children": [
+              {
+               "infraRsAttEntP": {
+                "attributes": {
+                 "tDn": "uni/infra/attentp-AAEP-Server"
+                }
+               }
+              }
+             ]
+            }
+           }
+          ]
+         }
+        },
+        {
+         "infraAccPortP": {
+          "attributes": {
+           "name": "IntProf-Leaf101-102"
+          },
+          "children": [
+           {
+            "infraHPortS": {
+             "attributes": {
+              "name": "Server-Ports",
+              "type": "range"
+             },
+             "children": [
+              {
+               "infraPortBlk": {
+                "attributes": {
+                 "name": "block2",
+                 "fromPort": "1",
+                 "toPort": "10"
+                }
+               }
+              },
+              {
+               "infraRsAccBaseGrp": {
+                "attributes": {
+                 "tDn": "uni/infra/funcprof/accportgrp-IPG-Server-Access"
+                }
+               }
+              }
+             ]
+            }
+           }
+          ]
+         }
+        },
+        {
+         "infraNodeP": {
+          "attributes": {
+           "name": "SwProf-Leaf101-102"
+          },
+          "children": [
+           {
+            "infraLeafS": {
+             "attributes": {
+              "name": "101-102",
+              "type": "range"
+             },
+             "children": [
+              {
+               "infraNodeBlk": {
+                "attributes": {
+                 "name": "blk",
+                 "from_": "101",
+                 "to_": "102"
+                }
+               }
+              }
+             ]
+            }
+           },
+           {
+            "infraRsAccPortP": {
+             "attributes": {
+              "tDn": "uni/infra/accportprof-IntProf-Leaf101-102"
+             }
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "physDomP": {
+       "attributes": {
+        "name": "PhysDom-Server"
+       },
+       "children": [
+        {
+         "infraRsVlanNs": {
+          "attributes": {
+           "tDn": "uni/infra/vlanns-[VLAN-Pool-Server]-static"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "polUni": {
+    "attributes": {},
+    "children": [
+     {
+      "infraInfra": {
+       "attributes": {},
+       "children": [
+        {
+         "infraAttEntityP": {
+          "attributes": {
+           "name": "AAEP-ESXi"
+          }
+         }
+        },
+        {
+         "infraFuncP": {
+          "attributes": {},
+          "children": [
+           {
+            "infraAccPortGrp": {
+             "attributes": {
+              "name": "IPG-ESXi"
+             },
+             "children": [
+              {
+               "infraRsAttEntP": {
+                "attributes": {
+                 "tDn": "uni/infra/attentp-AAEP-ESXi"
+                }
+               }
+              }
+             ]
+            }
+           }
+          ]
+         }
+        },
+        {
+         "infraAccPortP": {
+          "attributes": {
+           "name": "IntProf-Leaf101-102"
+          },
+          "children": [
+           {
+            "infraHPortS": {
+             "attributes": {
+              "name": "ESXi-Ports",
+              "type": "range"
+             },
+             "children": [
+              {
+               "infraPortBlk": {
+                "attributes": {
+                 "name": "block2",
+                 "fromPort": "11",
+                 "toPort": "11"
+                }
+               }
+              },
+              {
+               "infraRsAccBaseGrp": {
+                "attributes": {
+                 "tDn": "uni/infra/funcprof/accportgrp-IPG-ESXi"
+                }
+               }
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "fvTenant": {
+    "attributes": {
+     "name": "Shop"
+    },
+    "children": [
+     {
+      "fvCtx": {
+       "attributes": {
+        "name": "Prod"
+       }
+      }
+     },
+     {
+      "fvBD": {
+       "attributes": {
+        "name": "BD-Web"
+       },
+       "children": [
+        {
+         "fvRsCtx": {
+          "attributes": {
+           "tnFvCtxName": "Prod"
+          }
+         }
+        },
+        {
+         "fvSubnet": {
+          "attributes": {
+           "ip": "10.10.10.1/24",
+           "scope": "private"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "fvBD": {
+       "attributes": {
+        "name": "BD-App"
+       },
+       "children": [
+        {
+         "fvRsCtx": {
+          "attributes": {
+           "tnFvCtxName": "Prod"
+          }
+         }
+        },
+        {
+         "fvSubnet": {
+          "attributes": {
+           "ip": "10.10.20.1/24",
+           "scope": "private"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "fvAp": {
+       "attributes": {
+        "name": "Webshop"
+       },
+       "children": [
+        {
+         "fvAEPg": {
+          "attributes": {
+           "name": "Web"
+          },
+          "children": [
+           {
+            "fvRsBd": {
+             "attributes": {
+              "tnFvBDName": "BD-Web"
+             }
+            }
+           },
+           {
+            "fvRsDomAtt": {
+             "attributes": {
+              "tDn": "uni/phys-PhysDom-Server"
+             }
+            }
+           },
+           {
+            "fvRsPathAtt": {
+             "attributes": {
+              "tDn": "topology/pod-1/paths-101/pathep-[eth1/1]",
+              "encap": "vlan-110",
+              "mode": "regular"
+             }
+            }
+           },
+           {
+            "fvRsCons": {
+             "attributes": {
+              "tnVzBrCPName": "web-to-app"
+             }
+            }
+           }
+          ]
+         }
+        },
+        {
+         "fvAEPg": {
+          "attributes": {
+           "name": "App"
+          },
+          "children": [
+           {
+            "fvRsBd": {
+             "attributes": {
+              "tnFvBDName": "BD-App"
+             }
+            }
+           },
+           {
+            "fvRsDomAtt": {
+             "attributes": {
+              "tDn": "uni/phys-PhysDom-Server"
+             }
+            }
+           },
+           {
+            "fvRsPathAtt": {
+             "attributes": {
+              "tDn": "topology/pod-1/paths-102/pathep-[eth1/2]",
+              "encap": "vlan-120",
+              "mode": "regular"
+             }
+            }
+           },
+           {
+            "fvRsProv": {
+             "attributes": {
+              "tnVzBrCPName": "web-to-app"
+             }
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "vzFilter": {
+       "attributes": {
+        "name": "tcp-8080"
+       },
+       "children": [
+        {
+         "vzEntry": {
+          "attributes": {
+           "name": "tcp-8080",
+           "etherT": "ip",
+           "prot": "tcp",
+           "dFromPort": "8080",
+           "dToPort": "8080"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "vzBrCP": {
+       "attributes": {
+        "name": "web-to-app",
+        "scope": "context"
+       },
+       "children": [
+        {
+         "vzSubj": {
+          "attributes": {
+           "name": "subj",
+           "revFltPorts": "yes"
+          },
+          "children": [
+           {
+            "vzRsSubjFiltAtt": {
+             "attributes": {
+              "tnVzFilterName": "tcp-8080"
+             }
+            }
+           },
+           {
+            "vzRsSubjFiltAtt": {
+             "attributes": {
+              "tnVzFilterName": "icmp"
+             }
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "polUni": {
+    "attributes": {},
+    "children": [
+     {
+      "infraInfra": {
+       "attributes": {},
+       "children": [
+        {
+         "fvnsVlanInstP": {
+          "attributes": {
+           "name": "VLAN-Pool-VMM",
+           "allocMode": "dynamic"
+          },
+          "children": [
+           {
+            "fvnsEncapBlk": {
+             "attributes": {
+              "from": "vlan-1000",
+              "to": "vlan-1099"
+             }
+            }
+           }
+          ]
+         }
+        },
+        {
+         "infraAttEntityP": {
+          "attributes": {
+           "name": "AAEP-ESXi"
+          },
+          "children": [
+           {
+            "infraRsDomP": {
+             "attributes": {
+              "tDn": "uni/vmmp-VMware/dom-VDS-Prod"
+             }
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "vmmProvP": {
+       "attributes": {
+        "vendor": "VMware"
+       },
+       "children": [
+        {
+         "vmmDomP": {
+          "attributes": {
+           "name": "VDS-Prod"
+          },
+          "children": [
+           {
+            "infraRsVlanNs": {
+             "attributes": {
+              "tDn": "uni/infra/vlanns-[VLAN-Pool-VMM]-dynamic"
+             }
+            }
+           },
+           {
+            "vmmUsrAccP": {
+             "attributes": {
+              "name": "vc-admin",
+              "usr": "administrator@vsphere.local",
+              "pwd": "Lab12!vc"
+             }
+            }
+           },
+           {
+            "vmmCtrlrP": {
+             "attributes": {
+              "name": "vcsa01",
+              "hostOrIp": "192.168.10.50",
+              "rootContName": "DC-Frankfurt"
+             },
+             "children": [
+              {
+               "vmmRsAcc": {
+                "attributes": {
+                 "tDn": "uni/vmmp-VMware/dom-VDS-Prod/usracc-vc-admin"
+                }
+               }
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "fvTenant": {
+    "attributes": {
+     "name": "Shop"
+    },
+    "children": [
+     {
+      "fvAp": {
+       "attributes": {
+        "name": "Webshop"
+       },
+       "children": [
+        {
+         "fvAEPg": {
+          "attributes": {
+           "name": "Web"
+          },
+          "children": [
+           {
+            "fvRsDomAtt": {
+             "attributes": {
+              "tDn": "uni/vmmp-VMware/dom-VDS-Prod",
+              "resImedcy": "immediate"
+             }
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "hosts": [
+  {
+   "name": "web1",
+   "mac": "00:50:56:10:10:11",
+   "ip": "10.10.10.11/24",
+   "gw": "10.10.10.1",
+   "vlan": 110,
+   "links": [
+    [
+     "SAL1931LA01",
+     "eth1/1"
+    ]
+   ],
+   "bond": "none",
+   "descr": "Webserver"
+  },
+  {
+   "name": "app1",
+   "mac": "00:50:56:10:20:11",
+   "ip": "10.10.20.11/24",
+   "gw": "10.10.20.1",
+   "vlan": 120,
+   "links": [
+    [
+     "SAL1931LA02",
+     "eth1/2"
+    ]
+   ],
+   "bond": "none",
+   "descr": "Applikationsserver"
+  }
+ ],
+ "vcenters": [
+  {
+   "name": "vcsa01",
+   "ip": "192.168.10.50",
+   "datacenter": "DC-Frankfurt",
+   "user": "administrator@vsphere.local",
+   "pwd": "Lab12!vc",
+   "hosts": [
+    {
+     "name": "esx01",
+     "links": [
+      [
+       "SAL1931LA01",
+       "eth1/11"
+      ]
+     ],
+     "dvs": [
+      "VDS-Prod"
+     ],
+     "vms": [
+      {
+       "name": "web-vm1",
+       "mac": "00:50:56:12:10:21",
+       "ip": "10.10.10.21/24",
+       "gw": "10.10.10.1",
+       "network": "Shop|Webshop|Web",
+       "silent": false
+      }
+     ]
+    },
+    {
+     "name": "esx02",
+     "links": [
+      [
+       "SAL1931LA02",
+       "eth1/11"
+      ]
+     ],
+     "dvs": [
+      "VDS-Prod"
+     ],
+     "vms": [
+      {
+       "name": "app-vm1",
+       "mac": "00:50:56:12:20:21",
+       "ip": "10.10.20.21/24",
+       "gw": "10.10.20.1",
+       "network": "Shop|Webshop|App",
+       "silent": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "desc": "VDS-Prod mit vcsa01 verbunden",
+   "type": "vmm",
+   "dn": "uni/vmmp-VMware/dom-VDS-Prod"
+  },
+  {
+   "desc": "web-vm1 in Web gelernt",
+   "type": "endpoint",
+   "host": "web-vm1",
+   "epg": "uni/tn-Shop/ap-Webshop/epg-Web"
+  },
+  {
+   "desc": "app-vm1 in App gelernt",
+   "type": "endpoint",
+   "host": "app-vm1",
+   "epg": "uni/tn-Shop/ap-Webshop/epg-App"
+  },
+  {
+   "desc": "Bare Metal: web1 → app1 TCP 8080",
+   "type": "traffic",
+   "src": "web1",
+   "dst": "app1",
+   "proto": "tcp",
+   "port": 8080,
+   "expect": true
+  },
+  {
+   "desc": "Virtuell: web-vm1 → app-vm1 TCP 8080",
+   "type": "traffic",
+   "src": "web-vm1",
+   "dst": "app-vm1",
+   "proto": "tcp",
+   "port": 8080,
+   "expect": true
+  },
+  {
+   "desc": "Web → App: SSH scheitert an der Policy",
+   "type": "traffic",
+   "src": "web-vm1",
+   "dst": "app-vm1",
+   "proto": "tcp",
+   "port": 22,
+   "expect": false,
+   "reason": "POLICY_",
+   "category": "security"
+  },
+  {
+   "desc": "Erlaubte Dienste Web → App: ICMP und TCP 8080",
+   "type": "exposure",
+   "src": "web1",
+   "dst": "app1",
+   "allow": [
+    "icmp",
+    "tcp/8080"
+   ],
+   "category": "security"
+  },
+  {
+   "desc": "Rückrichtung: App eröffnet nur ICMP",
+   "type": "exposure",
+   "src": "app1",
+   "dst": "web1",
+   "allow": [
+    "icmp"
+   ],
+   "category": "security"
+  }
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "q": "Was zeigt der erfolgreiche Test von web1 nach app1?",
+   "options": [
+    "Der gemeinsame Contract erlaubt den Dienst für dieses EPG-Paar.",
+    "Beide VMs sind gelernt.",
+    "Der ESXi-Uplink funktioniert."
+   ],
+   "answer": 0,
+   "explain": "Der Bare-Metal-Pfad nutzt denselben Contract. VMM-Anbindung und VM-Learning prüfst du separat."
+  }
+ ],
+ "solution": "Unter Shop / Webshop / App die VMM-Domain VDS-Prod wie bei Web zuordnen. Die App-Port-Group und der Endpoint erscheinen.",
+ "routers": [],
+ "devices": [],
+ "aaa": [],
+ "switches": [],
+ "solutionConfig": [
+  [
+   "uni/tn-Shop/ap-Webshop",
+   {
+    "fvAp": {
+     "attributes": {},
+     "children": [
+      {
+       "fvAEPg": {
+        "attributes": {
+         "name": "App"
+        },
+        "children": [
+         {
+          "fvRsDomAtt": {
+           "attributes": {
+            "tDn": "uni/vmmp-VMware/dom-VDS-Prod",
+            "resImedcy": "immediate"
+           }
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ ]
+}

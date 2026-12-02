@@ -3239,6 +3239,88 @@ SOLUTIONS = {
 }
 
 
+VMM_DOMAIN = 'uni/vmmp-VMware/dom-VDS-Prod'
+SHOP_AP = 'uni/tn-Shop/ap-Webshop'
+
+
+def vm_binding(name):
+    return mo('fvAEPg', {'name': name}, mo('fvRsDomAtt', {'tDn': VMM_DOMAIN, 'resImedcy': 'immediate'}))
+
+
+def vmm_shop(*bound_epgs):
+    bindings = mo('fvTenant', {'name': 'Shop'}, mo('fvAp', {'name': 'Webshop'}, *map(vm_binding, bound_epgs)))
+    return [SERVER_ACCESS, ESXI_ACCESS, shop_tenant(with_contracts=True), VMM12, bindings]
+
+
+def service_checks():
+    return [
+        check('VDS-Prod mit vcsa01 verbunden', 'vmm', dn=VMM_DOMAIN),
+        check('web-vm1 in Web gelernt', 'endpoint', host='web-vm1', epg=SHOP_AP + '/epg-Web'),
+        check('app-vm1 in App gelernt', 'endpoint', host='app-vm1', epg=SHOP_AP + '/epg-App'),
+        check('Bare Metal: web1 → app1 TCP 8080', 'traffic', src='web1', dst='app1', proto='tcp', port=8080, expect=True),
+        check('Virtuell: web-vm1 → app-vm1 TCP 8080', 'traffic', src='web-vm1', dst='app-vm1', proto='tcp', port=8080, expect=True),
+        check('Web → App: SSH scheitert an der Policy', 'traffic', src='web-vm1', dst='app-vm1', proto='tcp', port=22,
+              expect=False, reason='POLICY_', category='security'),
+        check('Erlaubte Dienste Web → App: ICMP und TCP 8080', 'exposure', src='web1', dst='app1',
+              allow=['icmp', 'tcp/8080'], category='security'),
+        check('Rückrichtung: App eröffnet nur ICMP', 'exposure', src='app1', dst='web1', allow=['icmp'], category='security')]
+
+
+lab(id='49-vmm-portgroup', title='49 Nur die App-VM fehlt', topic='VMM / Troubleshooting', level='Mittel',
+    duration='25 min', fabric='discovered', kind='troubleshooting', modes=['guided', 'exam'],
+    prerequisites=['Labs 12 und 36'], tools=['Simulation > vCenter', 'CLI: show endpoint', 'Traffic Inspector'],
+    goals=['Eine Störung auf eine EPG eingrenzen', 'Controllerverbindung, Port Group und Endpoint auseinanderhalten'],
+    intro='web-vm1 erreicht app-vm1 auf TCP 8080 nicht. Beide VMs sollen dieselben Dienste nutzen wie web1 und app1. '
+          'Beginne mit web1 → app1 auf TCP 8080. Notiere, welche gemeinsame Ursache dieser Vergleich weniger wahrscheinlich macht. '
+          'Formuliere vor der ersten Änderung eine Hypothese. Vergleiche für beide VMs Port Group im vCenter und Endpoint auf dem Leaf.',
+    requirements=['Stelle den App-Dienst für die beiden VMs wieder her. Die funktionierende Bare-Metal-Verbindung muss erhalten bleiben.',
+                  'Belege die Reparatur mit beiden gelernten VMs, einem erfolgreichen Dienstaufruf und einem gezielt abgewiesenen SSH-Aufruf.'],
+    limits=['Port Groups und Endpoint Learning werden im Simulator berechnet. ESXi-Tasks und zeitversetzte vCenter-Ereignisse fehlen.'],
+    hints=['Vergleiche denselben Dienst über die physischen und virtuellen Server.',
+           'Prüfe, ob der Controller verbunden ist und welche der beiden erwarteten Port Groups fehlt.',
+           'Vergleiche im Tenant Shop die Domain-Beziehungen der EPGs Web und App.',
+           'Ordne der EPG App die bestehende VMM-Domain VDS-Prod mit sofortiger Auflösung zu.'],
+    cause='Der App-EPG fehlt die Beziehung zur VMM-Domain.', tasks=[], config=vmm_shop('Web'),
+    hosts=[WEB1, APP1], vcenters=[VC12], checks=service_checks(),
+    questions=[{'id': 'q1', 'q': 'Was zeigt der erfolgreiche Test von web1 nach app1?',
+                'options': ['Der gemeinsame Contract erlaubt den Dienst für dieses EPG-Paar.', 'Beide VMs sind gelernt.',
+                            'Der ESXi-Uplink funktioniert.'], 'answer': 0,
+                'explain': 'Der Bare-Metal-Pfad nutzt denselben Contract. VMM-Anbindung und VM-Learning prüfst du separat.'}],
+    solution='Unter Shop / Webshop / App die VMM-Domain VDS-Prod wie bei Web zuordnen. Die App-Port-Group und der Endpoint erscheinen.')
+SOLUTIONS['49-vmm-portgroup'] = [[SHOP_AP, mo('fvAp', {}, vm_binding('App'))]]
+
+SERVICE_ENTRY = 'uni/tn-Shop/flt-tcp-8080/e-tcp-8080'
+drift = mo('fvTenant', {'name': 'Shop'}, filt('tcp-8080',
+          {'name': 'tcp-8080', 'etherT': 'ip', 'prot': 'tcp', 'dFromPort': '8081', 'dToPort': '8081'}))
+lab(id='50-service-drift', title='50 Abschlussfall: Ping grün, Dienst gestört', topic='Day 2 / REST und Policy', level='Fortgeschritten',
+    duration='35 min', fabric='discovered', kind='troubleshooting', modes=['guided', 'exam'],
+    prerequisites=['Labs 08, 35 und 49'], tools=['Traffic Inspector', 'CLI: show zoning-rule', 'API Inspector', 'APIC-REST-API'],
+    goals=['Zwei mögliche Fehlerdomänen durch Vergleichstests trennen', 'Eine Policy-Änderung per REST reproduzierbar prüfen'],
+    intro='Nach einem Change ist der Webshop gestört. Starte mit einer kleinen Testmatrix: web1 → app1 und web-vm1 → app-vm1, '
+          'jeweils Ping und TCP 8080. Notiere vor der Änderung, welcher Befund für oder gegen ein VMM-Problem spricht. '
+          'Verfolge im Tenant Shop die Beziehung vom Contract über das Subject zum Filter. Lies dessen Eintrag per MO-GET.',
+    requirements=['Stelle TCP 8080 für beide Hostpaare wieder her. Ping bleibt erlaubt, SSH und andere TCP-Dienste bleiben gesperrt.',
+                  'Sende die kleinste passende Objektänderung per REST. Wiederhole denselben POST und lies den DN erneut per GET. '
+                  'Vergleiche Attribute und Anzahl der Einträge. Protokolliere Vorher, Nachher und die Gegenprobe in Rückrichtung.'],
+    limits=['Automatisch bewertet werden Objektzustand und Verkehrsverhalten. Den REST-Ablauf und die beiden GET-Ergebnisse vergleichst du selbst.'],
+    hints=['Trenne Endpoint Learning von Dienstfreigabe. Sind beide VMs in der vorgesehenen EPG sichtbar?',
+           'Vergleiche den TCP-Zielport im Trace mit dem Bereich im Filtereintrag.',
+           'Lies GET /api/mo/uni/tn-Shop/flt-tcp-8080/e-tcp-8080.json und prüfe die beiden Portgrenzen.',
+           'Setze dFromPort und dToPort des vorhandenen vzEntry auf 8080 und sende denselben POST zweimal.'],
+    cause='Der vorhandene Filtereintrag erlaubt TCP 8081 anstelle des vorgesehenen Dienstes.',
+    tasks=[], config=vmm_shop('Web', 'App') + [drift], hosts=[WEB1, APP1], vcenters=[VC12],
+    checks=service_checks() + [check('Der bestehende Service-Eintrag entspricht der Freigabe', 'exists', dn=SERVICE_ENTRY,
+                                     attrs={'prot': 'tcp', 'dFromPort': '8080', 'dToPort': '8080'}),
+                               check('Der zuvor irrtümlich offene Dienst wird durch Policy verworfen', 'traffic', src='web1', dst='app1',
+                                     proto='tcp', port=8081, expect=False, reason='POLICY_', category='security')],
+    questions=[{'id': 'q1', 'q': 'Woran erkennst du nach dem zweiten POST die idempotente Änderung?',
+                'options': ['Beide POSTs liefern HTTP 200.', 'Der Objektbaum enthält denselben Eintrag mit denselben Portgrenzen.',
+                            'Ein Ping gelingt.'], 'answer': 1, 'explain': 'Entscheidend ist der erneut gelesene Zustand.'}],
+    solution='POST /api/mo/' + SERVICE_ENTRY + '.json mit einem vzEntry und den beiden Zielportgrenzen 8080. '
+             'Nach Wiederholung liefert der GET dasselbe Objekt. Den alten Port 8081 und SSH im Traffic Inspector prüfen.')
+SOLUTIONS['50-service-drift'] = [[SERVICE_ENTRY, mo('vzEntry', {'dFromPort': '8080', 'dToPort': '8080'})]]
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):

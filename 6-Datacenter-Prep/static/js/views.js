@@ -786,7 +786,7 @@ const Views = {
       clear(w);
       const file = h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' }, onchange: () => Saves.upload(file, draw) });
       const done = d.labs.filter(l => l.progress && l.progress.done).length, started = d.labs.filter(l => l.progress || l.saves.length).length;
-      w.appendChild(paneHead('Labs & Speicherstände', 'Geführte Übungen mit Prüfung – jedes Lab mit eigenen Speicherständen',
+      w.appendChild(paneHead('Labs & Speicherstände', 'Lernpfad · Beginne mit Lab 00 und folge den Abschnitten. Jedes Lab hat einen eigenen Ausgangszustand.',
         [h('button', { class: 'btn primary small', onclick: () => Saves.saveDialog(draw) }, '💾 Stand speichern'),
           h('a', { class: 'btn small', href: '/sim/saves/download?name=_current' }, '⬇ Aktuellen Stand herunterladen'),
           h('button', { class: 'btn small', onclick: () => file.click() }, '⬆ Datei hochladen'), file]));
@@ -817,7 +817,27 @@ const Views = {
           sub));
       };
       row(null, 'Freies Üben', 'Eigene Konfiguration ohne Lab – wird beim Wechsel in ein Lab automatisch gesichert', null, d.free, 'discovered');
-      d.labs.forEach(l => row(l.id, l.title, [l.topic, l.level, l.duration, l.modes && l.modes.includes('exam') ? 'auch als Prüfung' : null].filter(Boolean).join(' · '), l.progress, l.saves, l.fabric, l));
+      const stages = [
+        ['Fabric in Betrieb nehmen', 'Starte an der APIC-Konsole. Woran erkennst du danach, dass die richtigen Leaves zur Fabric gehören?', [0, 1, 10]],
+        ['Vom Switchport zum Endpoint', 'Verfolge einen Server vom Leaf-Port über Policy Group, AEP und Domain bis zur EPG. Belege am Leaf, wo er gelernt wird.', [2, 3, 33, 34, 45, 36, 44, 47, 5]],
+        ['Dienste gezielt freigeben', 'Sage für Quelle, Ziel, Protokoll und Port das Ergebnis voraus. Vergleiche Hinrichtung, Rückrichtung und einen unzulässigen Dienst.', [32, 35, 4, 37, 7, 38, 39, 46, 40, 11, 13, 23]],
+        ['Virtuelle und externe Systeme anbinden', 'Vergleiche virtuelle und physische Endpoints. Trenne bei externen Zielen Nachbarschaft, Route, Rückweg und Contract.', [12, 49, 14, 6, 41, 42, 9, 15, 16]],
+        ['Änderungen kontrolliert betreiben', 'Sichere den Ausgangszustand, ändere ein Objekt und prüfe die Wirkung. In Lab 50 führst du REST-Abfrage, Endpoint-Diagnose und Diensttest zusammen.', [25, 43, 21, 22, 26, 8, 50]],
+        ['Vertiefung nach Einsatzgebiet', 'Wähle nach Bedarf: Routing und Redundanz, Fabric-Betrieb oder standortübergreifende Topologien.', [17, 18, 19, 20, 24, 27, 28, 48, 29, 30, 31]],
+      ];
+      const remaining = new Map(d.labs.map(l => [Number(l.id.split('-')[0]), l]));
+      const appendLab = l => row(l.id, l.title, [l.topic, l.level, l.duration,
+        l.modes && l.modes.includes('exam') ? 'auch als Prüfung' : null].filter(Boolean).join(' · '), l.progress, l.saves, l.fabric, l);
+      stages.forEach(([title, objective, numbers], index) => {
+        const labs = numbers.map(n => remaining.get(n)).filter(Boolean);
+        if (!labs.length) return;
+        const passed = labs.filter(l => l.progress && l.progress.done).length;
+        list.appendChild(h('header', { class: 'card' }, h('h3', null, (index + 1) + '. ' + title),
+          h('p', null, objective), h('span', { class: 'muted small' }, passed + ' / ' + labs.length + ' bestanden')));
+        labs.forEach(appendLab);
+        numbers.forEach(n => remaining.delete(n));
+      });
+      remaining.forEach(appendLab);
       w.appendChild(list);
     };
     await draw();

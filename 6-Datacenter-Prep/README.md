@@ -196,6 +196,14 @@ Unter *Simulation > Labs & Stände* laden. Jedes Lab setzt die Konfiguration auf
 - **Geführter Modus** oder **Prüfungsmodus** (ohne Hinweise, Lösung und Diagnosetexte), wählbar beim Start.
 - **Diagnoseprotokoll** auf der Lab-Karte: alle Traffic-Tests, CLI-Befehle, Hinweise und Prüfläufe der Sitzung mit Ergebnis. Es dient dem Nachvollziehen und wird nicht bewertet.
 
+### Einstieg in den Lernpfad
+
+Öffne **Labs & Speicherstände** und starte mit **00 APIC-Ersteinrichtung**. Die Oberfläche führt durch sechs Abschnitte und zeigt pro Abschnitt die bestandenen Labs. Jedes Lab bringt seine Ausgangskonfiguration mit. Wer Access Policies und Tenant-Objekte bereits kennt, kann mit 33, 34 und 45 prüfen, wie sich EPG, BD und VRF auf denselben Verkehrsfluss auswirken.
+
+Im Troubleshooting zuerst eine Hypothese und eine erwartete Beobachtung notieren. Dann einen Vergleichsfluss testen, die kleinste passende Änderung durchführen und den zuvor funktionierenden Pfad erneut prüfen. In **49** und **50** trifft derselbe Dienstausfall auf zwei verschiedene Ausgangslagen. Die Musterlösung ist jeweils erst nach der eigenen Gegenprobe sinnvoll.
+
+Der [Abgleich mit dem fünftägigen Lab Guide](docs/KURSABGLEICH.md) ordnet Kursziele, Übungen und Grenzen der Simulation ein.
+
 Den Stand gegenüber dem geplanten Lernpfad zeigt [docs/LAB-KATALOG.md](docs/LAB-KATALOG.md), wie man Labs schreibt [docs/LAB-AUTHORING.md](docs/LAB-AUTHORING.md).
 
 **Traffic Inspector** (*Operations > Visibility & Troubleshooting*): Jeder Test liefert ein Ergebnis aus der gemeinsamen Connectivity-Engine, dieselbe, die auch die Labs bewertet:
