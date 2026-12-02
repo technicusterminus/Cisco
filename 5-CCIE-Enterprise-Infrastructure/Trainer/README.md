@@ -16,7 +16,7 @@ Datei: [`ccie-rechentrainer.html`](ccie-rechentrainer.html). Zufallsaufgaben, be
 
 ## Ticket-Trainer
 
-Datei: [`ticket-trainer.html`](ticket-trainer.html). Die 30 Fehler-Tickets aus den CCIE-Labs C1 bis C6 als Quiz: Du liest das Symptom und wählst unter vier Ursachen die richtige. Die falschen Antworten stammen aus anderen Tickets desselben Labs, sie klingen also plausibel.
+Datei: [`ticket-trainer.html`](ticket-trainer.html). Die 30 Fehler-Tickets aus den CCIE-Labs C1 bis C6. Halte zuerst deine Hypothese und den erwarteten Befund fest. Wähle dann auf dem betroffenen Gerät einen show-Befehl. Du kannst mehrere Konfigurationsauszüge vergleichen. Beschreibe, welche Zeile deine Hypothese stützt oder widerlegt, und entscheide dich anschließend für eine Ursache. Die Auszüge stammen aus den Lab-Definitionen mit jeweils einem isolierten Fehler. Die Freitexte bleiben während des Tickets zum Vergleich sichtbar. Die Diagnose-Runden haben einen eigenen Fortschrittsstand.
 
 - **Hinweis zeigen** blendet ein, wie man die Ursache findet. Wer ihn nutzt, hat das Ticket noch nicht sicher gelöst.
 - Nach der Antwort siehst du Ursache, Fix und den eingebauten Fehler als Diff.
