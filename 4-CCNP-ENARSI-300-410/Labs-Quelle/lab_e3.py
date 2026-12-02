@@ -159,3 +159,7 @@ interface GigabitEthernet0/1
           "`ip ospf bfd disable` am Interface schlägt `bfd all-interfaces` im Prozess.",
           "Fehlersuche: `show bfd neighbors [details]`, `show ip ospf interface`, `debug bfd packet` (kurz)."],
 )
+
+# CML uses its IOS XE reference image; the EVE import has its own interface map.
+from cml_e3 import LAB as CML_VARIANT
+LAB["cml_variant"] = CML_VARIANT

@@ -1,8 +1,8 @@
 # Lab E3 – BFD für schnelle Fehlererkennung mit OSPF
 
-**Dauer:** 75 min · **Niveau:** mittel · **Nodes:** 3× iosv, 1× unmanaged_switch
+**Dauer:** 75 min · **Niveau:** mittel · **Nodes:** 3× csr1000v, 1× unmanaged_switch
 
-Drei Router mit OSPF, davon zwei über einen Layer-2-Switch verbunden. Fällt ein Port hinter dem Switch aus, merkt der Nachbar das nur über den OSPF-Dead-Timer. Mit BFD sinkt die Erkennungszeit von 40 Sekunden auf unter eine Sekunde. Dazu die BFD-Timer-Aushandlung und die typischen Fehler bei der Konfiguration.
+Vergleiche denselben stillen Paketverlust mit und ohne BFD. Drei CSR1000v mit IOS XE bilden ein OSPF-Dreieck. R1 und R2 bleiben über R3 erreichbar, wenn der direkte Pfad ausfällt.
 
 **Lernziele:** Nach diesem Lab kannst du …
 
@@ -22,37 +22,37 @@ Drei Router mit OSPF, davon zwei über einen Layer-2-Switch verbunden. Fällt ei
 
 ```
    R1 Lo1 10.1.1.1/24              R2 Lo1 10.2.2.2/24
-   R1 ──Gi0/0── SW ──Gi0/0── R2
-    │ Gi0/1                  Gi0/1 │
-    └──── Gi0/0  R3  Gi0/1 ────────┘
+   R1 ──Gi1── SW ──Gi1── R2
+    │ Gi2                  Gi2 │
+    └──── Gi1  R3  Gi2 ────────┘
 ```
 
 | Link | Netz |
 |---|---|
-| R1 Gi0/0 – SW – R2 Gi0/0 | 10.0.12.0/24 (R1 .1, R2 .2) |
-| R1 Gi0/1 – R3 Gi0/0 | 10.0.13.0/30 (.1/.2) |
-| R2 Gi0/1 – R3 Gi0/1 | 10.0.23.0/30 (R2 .1, R3 .2) |
+| R1 Gi1 – SW – R2 Gi1 | 10.0.12.0/24 (R1 .1, R2 .2) |
+| R1 Gi2 – R3 Gi1 | 10.0.13.0/30 (.1/.2) |
+| R2 Gi2 – R3 Gi2 | 10.0.23.0/30 (R2 .1, R3 .2) |
 | LANs (Loopback1) | R1 10.1.1.0/24, R2 10.2.2.0/24 |
 
-Der direkte Weg R1–SW–R2 ist der kürzeste (Kosten 1 je Link), der Umweg über R3 kostet einen Link mehr. Weil R1 und R2 über den Switch verbunden sind, bleibt der Link an R1 **up**, wenn du auf R2 `shutdown` am Gi0/0 eingibst. R1 merkt den Ausfall nur durch ausbleibende Hellos. Genau dafür ist BFD da.
+Der direkte Weg R1–SW–R2 ist der kürzeste (Kosten 1 je Link), der Umweg über R3 kostet einen Link mehr. Für beide Messläufe unterbrichst du nur den Port zwischen SW und R2. In CML wählst du diesen Link in der Workbench, setzt unter **Link Conditioning → Loss** 100 % und aktivierst die Einstellung. Zur Wiederherstellung deaktivierst du Link Conditioning. R1 bleibt am Switch angeschlossen. Miss auf R1 den Verlust der direkten Nachbarschaft; Routenwechsel und Ping-Lücken sind separate Beobachtungen.
 
 ## Teil A – Bauen
 Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
 
 1. **OSPF aufbauen.** Auf R1, R2 und R3: `router ospf 1` mit eigener `router-id` und `network`-Anweisungen für alle Links und LANs in Area 0.
-   - **Prüfen:** `show ip ospf neighbor` auf R1 zeigt R2 und R3 in FULL. `show ip route 10.2.2.0` führt über 10.0.12.2 (direkter Weg).
+   - **Prüfen:** `show ip ospf neighbor` auf R1 zeigt R2 und R3 in FULL. `show ip route 10.2.2.2` führt über 10.0.12.2 (direkter Weg).
    - **Denkfrage:** Welche Kosten hat der Weg über R3, und warum wird er jetzt nicht benutzt?
-2. **Ausfall ohne BFD messen.** Starte auf R1 `ping 10.2.2.2 source Loopback1 repeat 100000`. Gib auf R2 `shutdown` unter Gi0/0 ein.
-   - **Prüfen:** Die Pings brechen ab. R1 behält R2 etwa 40 Sekunden in FULL, erst dann schwenkt die Route auf den Weg über R3. Danach `no shutdown` auf R2 Gi0/0.
+2. **Ausfall ohne BFD messen.** Öffne die R1-Konsole. Notiere aus `show ip ospf neighbor` die restliche Dead Time für R2. Prüfe mit `show clock` die Startzeit und unterbrich den Link SW–R2.
+   - **Prüfen:** Auf R1 bleibt Gi1 up/up. Notiere Uhrzeit und Grund der OSPF-Meldung sowie den Next-Hop zu 10.2.2.2. Stelle den Link wieder her. Wiederhole erst, wenn beide Nachbarn FULL sind und der direkte Weg aktiv ist.
    - **Denkfrage:** Warum erkennt R1 den Ausfall nicht sofort am Interface?
 3. **BFD-Timer am Interface setzen.** Auf R1, R2 und R3 an jedem Interface mit OSPF-Nachbarn: `bfd interval 300 min_rx 300 multiplier 3`.
    - **Prüfen:** `show bfd neighbors` ist noch leer, weil noch kein Client (OSPF) die Sitzung anfordert.
    - **Denkfrage:** Was legt `interval` fest, was `min_rx`, was `multiplier`?
 4. **OSPF als BFD-Client anmelden.** Unter `router ospf 1` auf allen Routern `bfd all-interfaces`.
-   - **Prüfen:** `show bfd neighbors` listet pro Link eine Sitzung im Zustand Up, Client OSPF. `show ip ospf interface Gi0/0` nennt BFD.
+   - **Prüfen:** `show bfd neighbors` listet pro Link eine Sitzung im Zustand Up, Client OSPF. `show ip ospf interface Gi1` nennt BFD.
    - **Denkfrage:** Was ist der Unterschied zwischen `bfd all-interfaces` im Prozess und `ip ospf bfd` am Interface?
-5. **Ausfall mit BFD wiederholen.** Starte erneut den Dauer-Ping und gib `shutdown` auf R2 Gi0/0 ein.
-   - **Prüfen:** Die Route schwenkt in unter einer Sekunde auf R3 um, höchstens wenige Pings gehen verloren. `show ip ospf neighbor` zeigt R2 nicht mehr.
+5. **Ausfall mit BFD wiederholen.** Notiere die ausgehandelten Timer und die R1-Uhrzeit. Unterbrich denselben Link SW–R2 und lies auf R1 `show logging`, `show interfaces Gi1` und `show ip route 10.2.2.2`.
+   - **Prüfen:** Gi1 bleibt auf R1 up/up. Ordne BFD-Down und OSPF-Nachbarverlust anhand der Meldungen ein. Vergleiche mit der Dead Time aus Lauf 1. Die BFD-Sitzung zu R3 bleibt Up. Prüfe den Ersatzweg über 10.0.13.2 und einen Ping von Loopback1. Stelle den Link wieder her und belege beide Up-Sitzungen und den direkten Next-Hop.
    - **Denkfrage:** Wie lang ist die Erkennungszeit bei 300 ms und Multiplier 3, und wovon hängt sie ab?
 6. **Weitere Clients einordnen.** Dieses Lab nutzt nur OSPF.
    - **Denkfrage:** Wie bindest du BFD an BGP (`neighbor … fall-over bfd`) und an eine statische Route (`ip route static bfd …`)?
@@ -63,7 +63,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 - **Zu 2:** Der Link zum Switch bleibt aktiv, nur die Gegenseite ist weg. R1 sieht Carrier und erkennt den Fehler erst am **Dead-Timer** (Standard bei Broadcast: 40 s, vier Hello-Intervalle à 10 s).
 - **Zu 3:** `interval` ist das Sendeintervall der eigenen Pakete, `min_rx` das kürzeste Empfangsintervall, das du akzeptierst, `multiplier` die Zahl verlorener Pakete, bis die Sitzung als down gilt.
 - **Zu 4:** `bfd all-interfaces` meldet alle OSPF-Interfaces des Prozesses an, `ip ospf bfd` wirkt nur am Interface. Am Interface lässt sich BFD mit `ip ospf bfd disable` auch gezielt abschalten, selbst wenn der Prozess `all-interfaces` hat. Das ist eine klassische Fehlerquelle.
-- **Zu 5:** Die Erkennungszeit ist **Multiplier der Gegenseite × größeres von (eigenes min_rx, Tx-Intervall der Gegenseite)**. Hier 3 × 300 ms = 900 ms. Ist ein Multiplier oder ein Intervall größer, bestimmt der größere Wert das Ergebnis.
+- **Zu 5:** Die Erkennungszeit ist **Multiplier der Gegenseite × größeres von (eigenes min_rx, Tx-Intervall der Gegenseite)**. Hier 3 × 300 ms = 900 ms. Die Gegenrichtung wird separat berechnet.
 - **Zu 6:** BGP: `neighbor <IP> fall-over bfd` (bei Single-Hop-eBGP). Statische Route: `ip route static bfd <Interface> <Next-Hop>` plus die statische Route, die dann nur bei lebender BFD-Sitzung installiert bleibt.
 
 </details>
@@ -74,11 +74,11 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist gewollt: Arbeite von unten nach oben (Underlay, Control Plane, Daten).
 
-**Ticket 1:** Beim Test (R2 Gi0/0 `shutdown`) braucht R1 etwa 40 Sekunden, bis die Route umschwenkt; `show bfd neighbors` auf R1 zeigt keine Sitzung zu R2 im Zustand Up.
+**Ticket 1:** Beim Test (Link SW–R2 unterbrochen) braucht R1 etwa 40 Sekunden, bis die Route umschwenkt; `show bfd neighbors` auf R1 zeigt keine Sitzung zu R2 im Zustand Up.
 
-**Ticket 2:** Die BFD-Sitzung zwischen R1 und R3 fehlt; auf R1 steht für Gi0/1 keine Sitzung in `show bfd neighbors`.
+**Ticket 2:** Die BFD-Sitzung zwischen R1 und R3 fehlt; auf R1 steht für Gi2 keine Sitzung in `show bfd neighbors`.
 
-**Ticket 3:** Der Umschwenk bei Ausfall von R2 Gi0/0 dauert rund 9 Sekunden statt unter einer Sekunde, obwohl die Sitzung Up ist.
+**Ticket 3:** Der Umschwenk bei Ausfall des Links SW–R2 dauert rund 9 Sekunden statt unter einer Sekunde, obwohl die Sitzung Up ist.
 
 **Ticket 4:** Trotz funktionierendem Direktweg läuft der Verkehr von R1 zu 10.2.2.2 über R3.
 
@@ -90,15 +90,15 @@ show ip ospf neighbor
 show ip ospf interface brief
 show bfd neighbors
 show bfd neighbors details
-show ip route 10.2.2.0
-ping 10.2.2.2 source Loopback1 repeat 100000   ! beim Ausfalltest
+show ip route 10.2.2.2
+ping 10.2.2.2 source Loopback1 repeat 5
 ```
 
 | Befehl | Das solltest du sehen |
 |---|---|
 | `show bfd neighbors` auf R1 | zwei Sitzungen (10.0.12.2 und 10.0.13.2) im Zustand Up, Client OSPF |
 | `show bfd neighbors details` auf R1 | eigener und empfangener Multiplier 3, Intervall 300 ms |
-| `show ip route 10.2.2.0` auf R1 | Next-Hop 10.0.12.2; nach dem Ausfall 10.0.13.2 |
+| `show ip route 10.2.2.2` auf R1 | Next-Hop 10.0.12.2; nach dem Ausfall 10.0.13.2 |
 
 ## Teil C – Üben
 
@@ -134,7 +134,7 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 ## Hinweis zum Image
 
-BFD ist auf virtuellen Routern nicht mit Hardware vergleichbar: Die Pakete laufen über die CPU des Hosts. Bleibe bei **300 ms** oder mehr, sonst flattern die Sitzungen in der Simulation. Ob dein IOSv-Image BFD mit allen Optionen beherrscht, hängt von der Version ab; die Syntax folgt der IOS-15-Dokumentation und ist hier nicht in einer laufenden Simulation getestet.
+CML benötigt die Node-Definition csr1000v mit installiertem CSR1000v-Referenzimage. Prüfe vor der Messung in `show bfd neighbors details` den Zustand Up, OSPF als Client und die ausgehandelten Timer. Echo ist deaktiviert. 900 ms sind bei 300 ms × 3 ein nomineller Detektionswert. Hostlast, SPF und FIB beeinflussen die beobachtete Unterbrechung.
 
 ## Lösungen
 
