@@ -4,7 +4,7 @@
 
 ## Ticket 1 (R2)
 
-- **Symptom:** Beim Test (Link SW–R2 unterbrochen) braucht R1 etwa 40 Sekunden, bis die Route umschwenkt; `show bfd neighbors` auf R1 zeigt keine Sitzung zu R2 im Zustand Up.
+- **Symptom:** Beim Verlusttest auf SW–R2 verliert R1 den OSPF-Nachbarn R2 erst nach Ablauf der verbleibenden Dead Time. `show bfd neighbors` auf R1 zeigt keine Sitzung zu R2 im Zustand Up.
 - **So findest du es:** `show ip ospf interface Gi1` auf R2 nennt kein BFD. `show running-config | section router ospf` auf R2 enthält kein `bfd all-interfaces`. Auf R1 bleibt die Sitzung zu R2 Down.
 - **Ursache:** R2 hat OSPF nicht als BFD-Client angemeldet. R1 sendet BFD-Pakete, R2 hat dafür keine Sitzung und antwortet nicht. Der OSPF-Dead-Timer bleibt die einzige Erkennung.
 - **Fix:** `bfd all-interfaces` unter `router ospf 1` auf R2.
@@ -28,7 +28,7 @@
 
 ## Ticket 3 (R2)
 
-- **Symptom:** Der Umschwenk bei Ausfall des Links SW–R2 dauert rund 9 Sekunden statt unter einer Sekunde, obwohl die Sitzung Up ist.
+- **Symptom:** Nach Reparatur von Ticket 1 ist die Sitzung Up. Beim erneuten Verlusttest hat R1 für den BFD-Nachbarn R2 eine nominelle Erkennungszeit von 9 Sekunden. Prüfe den empfangenen Multiplier vor dem Test.
 - **So findest du es:** `show bfd neighbors details` auf R1 zeigt beim Nachbarn 10.0.12.2 den Received Multiplier 30. Die Erkennung dauert 30 × 300 ms = 9 s.
 - **Ursache:** R2 sendet Multiplier 30. R1 darf den Nachbarn erst nach 30 ausgebliebenen Paketen für tot erklären. Maßgeblich ist hier der von R2 angekündigte Multiplier.
 - **Fix:** `bfd interval 300 min_rx 300 multiplier 3` unter Gi1 auf R2.

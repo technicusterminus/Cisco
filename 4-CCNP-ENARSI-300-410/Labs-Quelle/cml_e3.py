@@ -33,11 +33,12 @@ LAB = dict(
              check="`show bfd neighbors` ist noch leer, weil noch kein Client (OSPF) die Sitzung anfordert.",
              think="Was legt `interval` fest, was `min_rx`, was `multiplier`?"),
         dict(t="OSPF als BFD-Client anmelden.", body="Unter `router ospf 1` auf allen Routern `bfd all-interfaces`.",
-             check="`show bfd neighbors` listet pro Link eine Sitzung im Zustand Up, Client OSPF. `show ip ospf interface Gi1` nennt BFD.",
+             check="`show bfd neighbors` listet pro Link eine Sitzung im Zustand Up. Die Detailansicht nennt OSPF als registrierten Client. `show ip ospf interface Gi1` nennt BFD.",
              think="Was ist der Unterschied zwischen `bfd all-interfaces` im Prozess und `ip ospf bfd` am Interface?"),
         dict(t="Ausfall mit BFD wiederholen.", body="Notiere die ausgehandelten Timer und die R1-Uhrzeit. Unterbrich denselben Link SW–R2 und lies auf R1 `show logging`, `show interfaces Gi1` und `show ip route 10.2.2.2`.",
              check="Gi1 bleibt auf R1 up/up. Ordne BFD-Down und OSPF-Nachbarverlust anhand der Meldungen ein. Vergleiche mit der Dead Time aus Lauf 1. Die BFD-Sitzung zu R3 bleibt Up. Prüfe den Ersatzweg über 10.0.13.2 und einen Ping von Loopback1. Stelle den Link wieder her und belege beide Up-Sitzungen und den direkten Next-Hop.",
              think="Wie lang ist die Erkennungszeit bei 300 ms und Multiplier 3, und wovon hängt sie ab?"),
+        dict(t="Gegenprobe ohne BFD am Direktlink.", body="Setze auf R1 und R2 unter Gi1 jeweils `ip ospf bfd disable`. Warte auf zwei FULL-Nachbarn und den direkten Next-Hop auf R1. Prüfe, dass nur die Sitzung zu R3 Up bleibt. Wiederhole den Verlusttest aus Schritt 2 und protokolliere die Restlaufzeit und den Grund des Nachbarverlusts auf R1.", check="Stelle den Link wieder her. Entferne auf beiden Gi1 den Override mit `no ip ospf bfd disable`. Belege auf R1 beide FULL-Nachbarn, beide BFD-Sitzungen Up und den direkten Next-Hop."),
         dict(t="Weitere Clients einordnen.", body="Dieses Lab nutzt nur OSPF.",
              think="Wie bindest du BFD an BGP (`neighbor … fall-over bfd`) und an eine statische Route (`ip route static bfd …`)?")],
     answers=[
@@ -46,7 +47,7 @@ LAB = dict(
         ("3", "`interval` ist das Sendeintervall der eigenen Pakete, `min_rx` das kürzeste Empfangsintervall, das du akzeptierst, `multiplier` die Zahl verlorener Pakete, bis die Sitzung als down gilt."),
         ("4", "`bfd all-interfaces` meldet alle OSPF-Interfaces des Prozesses an, `ip ospf bfd` wirkt nur am Interface. Am Interface lässt sich BFD mit `ip ospf bfd disable` auch gezielt abschalten, selbst wenn der Prozess `all-interfaces` hat. Das ist eine klassische Fehlerquelle."),
         ("5", "Die Erkennungszeit ist **Multiplier der Gegenseite × größeres von (eigenes min_rx, Tx-Intervall der Gegenseite)**. Hier 3 × 300 ms = 900 ms. Die Gegenrichtung wird separat berechnet."),
-        ("6", "BGP: `neighbor <IP> fall-over bfd` (bei Single-Hop-eBGP). Statische Route: `ip route static bfd <Interface> <Next-Hop>` plus die statische Route, die dann nur bei lebender BFD-Sitzung installiert bleibt.")],
+        ("7", "BGP: `neighbor <IP> fall-over bfd` (bei Single-Hop-eBGP). Statische Route: `ip route static bfd <Interface> <Next-Hop>` plus die statische Route, die dann nur bei lebender BFD-Sitzung installiert bleibt.")],
     nodes=[
         dict(name="R1", type="csr", x=200, y=100,
              base="""
@@ -120,9 +121,9 @@ interface GigabitEthernet2
     links=[("R1", "Gi1", "SW", "port0"), ("R2", "Gi1", "SW", "port1"),
            ("R1", "Gi2", "R3", "Gi1"), ("R2", "Gi2", "R3", "Gi2")],
     staggered=True,
-    tickets=["Beim Test (Link SW–R2 unterbrochen) braucht R1 etwa 40 Sekunden, bis die Route umschwenkt; `show bfd neighbors` auf R1 zeigt keine Sitzung zu R2 im Zustand Up.",
+    tickets=["Beim Verlusttest auf SW–R2 verliert R1 den OSPF-Nachbarn R2 erst nach Ablauf der verbleibenden Dead Time. `show bfd neighbors` auf R1 zeigt keine Sitzung zu R2 im Zustand Up.",
              "Die BFD-Sitzung zwischen R1 und R3 fehlt; auf R1 steht für Gi2 keine Sitzung in `show bfd neighbors`.",
-             "Der Umschwenk bei Ausfall des Links SW–R2 dauert rund 9 Sekunden statt unter einer Sekunde, obwohl die Sitzung Up ist.",
+             "Nach Reparatur von Ticket 1 ist die Sitzung Up. Beim erneuten Verlusttest hat R1 für den BFD-Nachbarn R2 eine nominelle Erkennungszeit von 9 Sekunden. Prüfe den empfangenen Multiplier vor dem Test.",
              "Trotz funktionierendem Direktweg läuft der Verkehr von R1 zu 10.2.2.2 über R3.",
              "Zwischen R3 und R2 gibt es keine BFD-Sitzung, auch nachdem R2 BFD im OSPF angemeldet hat."],
     faults=[
@@ -148,8 +149,8 @@ interface GigabitEthernet2
              fix="`ip ospf bfd disable` unter Gi2 auf R3 entfernen.")],
     verify=["show ip ospf neighbor", "show ip ospf interface brief", "show bfd neighbors", "show bfd neighbors details",
             "show ip route 10.2.2.2", "ping 10.2.2.2 source Loopback1 repeat 5"],
-    verify_table=[("`show bfd neighbors` auf R1", "zwei Sitzungen (10.0.12.2 und 10.0.13.2) im Zustand Up, Client OSPF"),
-                  ("`show bfd neighbors details` auf R1", "eigener und empfangener Multiplier 3, Intervall 300 ms"),
+    verify_table=[("`show bfd neighbors` auf R1", "zwei Sitzungen (10.0.12.2 und 10.0.13.2) im Zustand Up"),
+                  ("`show bfd neighbors details` auf R1", "OSPF registriert, eigener und empfangener Multiplier 3, Intervall 300 ms"),
                   ("`show ip route 10.2.2.2` auf R1", "Next-Hop 10.0.12.2; nach dem Ausfall 10.0.13.2")],
     caveat=("CML benötigt die Node-Definition csr1000v mit installiertem CSR1000v-Referenzimage. "
             "Prüfe vor der Messung in `show bfd neighbors details` den Zustand Up, OSPF als Client und die ausgehandelten Timer. "
