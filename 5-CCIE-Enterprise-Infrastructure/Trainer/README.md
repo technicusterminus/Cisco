@@ -16,7 +16,7 @@ Datei: [`ccie-rechentrainer.html`](ccie-rechentrainer.html). Zufallsaufgaben, be
 
 ## Ticket-Trainer
 
-Datei: [`ticket-trainer.html`](ticket-trainer.html). Die 30 Fehler-Tickets aus den CCIE-Labs C1 bis C6. Halte zuerst deine Hypothese und den erwarteten Befund fest. Wähle dann auf dem betroffenen Gerät einen show-Befehl. Du kannst mehrere Konfigurationsauszüge vergleichen. Beschreibe, welche Zeile deine Hypothese stützt oder widerlegt, und entscheide dich anschließend für eine Ursache. Die Auszüge stammen aus den Lab-Definitionen mit jeweils einem isolierten Fehler. Die Freitexte bleiben während des Tickets zum Vergleich sichtbar. Die Diagnose-Runden haben einen eigenen Fortschrittsstand.
+Datei: [`ticket-trainer.html`](ticket-trainer.html). Die 30 Fehler-Tickets aus den CCIE-Labs C1 bis C6. Halte zuerst deine Hypothese und den erwarteten Befund fest. Wähle die show-Befehle und vergleiche die lokale Konfiguration mit einem zweiten Befund. Die Geräte stehen am Befehl. Bereits geöffnete Ausgaben und deine Notizen bleiben sichtbar. Betriebszustände und Beispielmetriken sind als modelliert gekennzeichnet. Beschreibe, welche Zeile deine Hypothese stützt oder widerlegt, und entscheide dich anschließend für eine Ursache. Die Auszüge stammen aus den Lab-Definitionen mit jeweils einem isolierten Fehler. Die Freitexte bleiben während des Tickets zum Vergleich sichtbar. Die Diagnose-Runden haben einen eigenen Fortschrittsstand.
 
 - **Hinweis zeigen** blendet ein, wie man die Ursache findet. Wer ihn nutzt, hat das Ticket noch nicht sicher gelöst.
 - Nach der Antwort siehst du Ursache, Fix und den eingebauten Fehler als Diff.
