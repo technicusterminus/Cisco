@@ -1,5 +1,18 @@
 # Zweitreview der ENCOR-CML-Labs
 
+## Nachprüfung am 2. Dezember 2026
+
+Statischer Vergleich der ENCOR-Labs auf `main` (`7019caf`, 66 Topologiedateien) und Curriculum-Branch (`d0705dd`, 70). Die ACL-Werkstatt und Routing Assurance liegen auf dem Curriculum-Branch. Die dort am Vortag beschriebenen Lücken in den Gegenproben bestehen weiter. Die folgenden Befunde betreffen die nummerierten Labs.
+
+| Lab | Was ein Lernender beobachten kann | Belastbare Abnahme |
+|---|---|---|
+| [17 · QoS, Gastmarkierung](17-QoS-MQC/README.md#L33) | H3 sendet bereits mit DSCP 0. Ein Treffer in der Gastklasse und DSCP 0 am Ausgang sind auch möglich, wenn die Remarking-Aktion fehlt. | H1 und H3 je einen kleinen EF-markierten Testfluss senden lassen. Auf dem LAN-Link beide mit EF erfassen, auf dem WAN-Link anhand der Quell-IP H1 mit EF und H3 mit DSCP 0 nachweisen. |
+| [17 · QoS, Lastversuch](17-QoS-MQC/README.md#L50) | Drei Ping-Schleifen definieren Paketanzahl und Größe. Die tatsächlich angebotene Rate und die Verteilung der Drops hängen vom Lauf ab. Zudem begrenzt der Gast-Policer bereits den Eingang. Null Drops in der Ausgangsqueue sind mit korrekter Konfiguration vereinbar. | Eingangs-Policer, Egress-Shaper und Child-Klassen getrennt ablesen. Erst bei belegter Überlast Warteschlangenverhalten bewerten. Die Aussage „die meisten Drops in class-default“ als Hypothese behandeln. |
+| [12 · Multicast, RPF](12-Multicast-PIM/README.md#L52) | Die absichtlich falsche Unicast-Route auf R3 betrifft auch die Echo Replies von REC1 zur Quelle. Ein Timeout allein unterscheidet RPF-Verwerfen und defekten Rückweg nicht. | Vorher und nachher die RPF-Schnittstelle auf R3 und die eingehenden Echo Requests auf dem Link R3–REC1 vergleichen. Für eine isolierte RPF-Störung kann eine multicast-spezifische statische Route bei intaktem Unicast-Rückweg verwendet werden. |
+| [32 · Anycast-RP](32-Multicast-SSM-Bidir-MSDP/README.md#L73) | Das Abschalten von R3s Anycast-Loopback lässt den Transitlink und einen bereits aufgebauten Quellbaum intakt. Verlust beim laufenden Ping ist deshalb kein zwingendes Ergebnis. R4 erreicht den entfernten RP weiterhin über denselben physischen Nachbarn R3. | Vorher und nachher den OSPF-Ursprung der Anycast-/32 vergleichen. Danach eine frische ASM-Gruppe im konfigurierten RP-Bereich anmelden, Quelle starten und den neuen Join am verbleibenden RP sowie den Empfang prüfen. |
+
+Diese Prüfung vergleicht Startkonfiguration, Testverkehr und die behauptete Aussage der Messung. Sie enthält keine Messwerte aus einem laufenden CML.
+
 ## Nachprüfung am 1. Dezember 2026
 
 Geprüfter Curriculum-Branch `9a0d6bd`. Alle 70 Topologiedateien ließen sich als YAML lesen und alle Link-Endpunkte verwiesen auf vorhandene Interfaces. Die zwei neuen Übungspaare wurden gegen die Aufgaben und Musterlösungen gelesen. Die Gegenbeispiele unten sind aus den Startkonfigurationen abgeleitet. Gerätelauf und Lernertest stehen aus.
