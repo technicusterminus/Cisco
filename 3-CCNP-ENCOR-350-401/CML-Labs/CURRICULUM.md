@@ -11,7 +11,7 @@ Verglichen wurde GitHub-Commit [1bde11b](https://github.com/technicusterminus/Ci
 | Lab | Ausgangsbefund und Rolle im Curriculum |
 |---|---|
 | 01 | OSPFv2, ABR und Summary. Geführt beginnen, Präfix und Netztyp getrennt abnehmen. |
-| 02 | Dual Stack. R3-Adresse in der Tabelle korrigiert. OSPFv3 im Pflichtpfad um eine zweite Area erweitert. IPv6-Filter und Summary bleiben offen. |
+| 02 | Dual Stack. R3-Adresse in der Tabelle korrigiert. OSPFv3 im Pflichtpfad um eine zweite Area erweitert. [IPv6-Summarization und Filterung](02-EIGRP-OSPFv3/OSPFv3-ABR.md) haben einen eigenen Multi-Area-Startstand. |
 | 03 | Direkte eBGP-Sitzungen und Best Path. Ausfall mit unabhängigem Pfadnachweis üben. |
 | 04 | PBR mit IP SLA. Aktive Messung und Datenpfad unterscheiden. |
 | 05 | Trunks und EtherChannel. LACP/PAgP und VLAN-Symptome vorhanden. Gezielte DTP- und statische EtherChannel-Diagnose vertiefen. |
@@ -51,7 +51,7 @@ Verglichen wurde GitHub-Commit [1bde11b](https://github.com/technicusterminus/Ci
 
 - **P0 · Lab 12 und 29.** Die Bauanleitungen setzten Routing voraus, das in den Startdateien fehlte. Die Lernaufgaben beginnen jetzt auf der zugesagten Grundlage. [Lab 12, Voraussetzung](https://github.com/technicusterminus/Cisco/blob/1bde11b403f211e8b2afec5a996b9b8d32a4a1fc/3-CCNP-ENCOR-350-401/CML-Labs/12-Multicast-PIM/README.md#L35) · [Lab 29, erster Prüfschritt](https://github.com/technicusterminus/Cisco/blob/1bde11b403f211e8b2afec5a996b9b8d32a4a1fc/3-CCNP-ENCOR-350-401/CML-Labs/29-PBR-Quelle-Anwendung/README.md#L40)
 - **P0 · Lab 18 und 19.** IOSvL2 unterstützt kein Port-Mirroring. CML-NAT richtet sich an von Lab-Knoten initiierte Verbindungen. Die überarbeiteten Szenarien verlangen nur nachweisbare Messungen bzw. nutzen einen Client auf demselben Lab-Segment. [Cisco IOSvL2](https://developer.cisco.com/docs/modeling-labs/iosvl2/) · [Cisco External Connectors](https://developer.cisco.com/docs/modeling-labs/external-connectors/)
-- **P1 · Tiefe und Verifikation.** OSPFv3 mit Summary/Filter, dynamischer Trunk und statisches Bündel im Reparaturmodus, RSPAN/ERSPAN live sowie echter AAA-Server-REJECT sind offene Vertiefungen. Die Grundübung für jede verbleibende Teilfähigkeit steht in der Matrix. SD-WAN-Manager- und Catalyst-Center-Payloads sind separat zu vergleichen.
+- **P1 · Tiefe und Verifikation.** Dynamischer Trunk und statisches Bündel im Reparaturmodus, RSPAN/ERSPAN live sowie echter AAA-Server-REJECT sind offene Vertiefungen. Die Grundübung für jede verbleibende Teilfähigkeit steht in der Matrix. SD-WAN-Manager- und Catalyst-Center-Payloads sind separat zu vergleichen.
 - **P2 · Übersicht.** Wiederverwendete Strukturen wie 09/10 und 04/29 sind beabsichtigt. Gleichartige Ausgangstopologien trainieren unterschiedliche Nachweise. Lab 18/19 haben CML-spezifische Varianten; die EVE-Dateierzeugung verwendet die separaten Topologiezuordnungen.
 
 ## Reihenfolge
@@ -107,7 +107,7 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 3.1.b | EtherChannel diagnostizieren | S/G · 05/23 LACP/PAgP und Member/Textbefund; N für eigenen Fehler im dauerhaft statischen Bündel. | Offen | Offen |
 | 3.1.c | RSTP/MST und Guards konfigurieren/verifizieren | S · 06/31/23, Root, Region und Guards mit Gegenprobe. | Offen | Offen |
 | 3.2.a | EIGRP und OSPF vergleichen | S · 02/25/01, Metriken, Pfade und Areas auf konkreten Routen vergleichen. | Offen | Offen |
-| 3.2.b | OSPFv2/v3 konfigurieren | S für IPv4 · 01/34/23/24/30; G für IPv6 · 02, Multi-Area-Nachweis; N für IPv6-Summary/Filter. | Offen | Offen |
+| 3.2.b | OSPFv2/v3 konfigurieren | S für IPv4 · 01/34/23/24/30; 02 für IPv6 mit eigenständigem ABR-Auftrag, LSDB-, RIB- und Datenpfad-Gegenproben. | Offen | Offen |
 | 3.2.c | Direktes eBGP konfigurieren/verifizieren | S · 03/24/30, Session, Präfix und Best Path. 26 ist iBGP-Vertiefung. | Offen | Offen |
 | 3.2.d | PBR beschreiben | S · 29/04, RIB und Policy-Pfad getrennt erklären. | Offen | Offen |
 | 3.3.a | NTP und PTP interpretieren | S für NTP · 08/23; G/T für PTP · 08, Auszug als Ersatzübung. | Offen; PTP als Exhibit | Offen |

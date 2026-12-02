@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 30 — Abschluss Routing im kombinierten Netz
 
+    **Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und lies `show ip bgp summary`. Notiere den tatsächlichen Zustand des Provider-Peerings, bevor du eine Fehlerursache vermutest.
+
     **Stufe:** Transfer · **Zeitbox:** 90 Minuten
 
     **Blueprint:** 3.2.a, 3.2.b (IPv4), 3.2.c.

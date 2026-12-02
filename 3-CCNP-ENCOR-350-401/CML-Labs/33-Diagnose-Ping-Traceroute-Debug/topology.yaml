@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 33 — Diagnose aus Ausgaben und Gegenproben
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` den ersten Hop prüfen. Notiere die Quelle für den späteren Vergleich mit einem Test bis SRV.
+
     **Stufe:** Geführt · **Zeitbox:** 50 Minuten
 
     **Blueprint:** 4.1.

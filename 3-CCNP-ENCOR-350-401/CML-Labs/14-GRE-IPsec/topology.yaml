@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 14 — GRE/IPsec vom Underlay bis zur SA
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf CE1 mit `ping 198.51.100.2` den ISP auf dem Transportweg erreichen. Zeichne diesen physischen Weg ein, bevor du den Tunnel ergänzt.
+
     **Stufe:** Selbstständig · **Zeitbox:** 60 Minuten
 
     **Blueprint:** 2.2.b.

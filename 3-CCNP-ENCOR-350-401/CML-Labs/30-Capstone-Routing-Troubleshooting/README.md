@@ -1,5 +1,7 @@
 # Lab 30 – Capstone: Routing-Fehlersuche (OSPF, EIGRP, BGP, Redistribution)
 
+**Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und lies `show ip bgp summary`. Notiere den tatsächlichen Zustand des Provider-Peerings, bevor du eine Fehlerursache vermutest.
+
 **Dauer:** 150 min · **Niveau:** schwer · **Nodes:** 5× iosv
 
 Ein Unternehmensnetz mit OSPF (Area 0 und Stub-Area 1), einem EIGRP-Standort, eBGP zum Provider und Default-Route-Weitergabe. Acht Fehler quer durch alle Protokolle, teils voneinander verdeckt: Die Aufgabe ist reine Fehlersuche, wie in der Prüfung.

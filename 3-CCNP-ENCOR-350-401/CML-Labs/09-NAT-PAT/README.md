@@ -1,5 +1,7 @@
 # Lab 09 – NAT und PAT
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf PC1 mit `ping 192.168.10.1` den Innenpfad bis R1 prüfen. Markiere auf der Skizze, an welchem Router später die Quelladresse wechseln soll.
+
 **Dauer:** 75 min · **Niveau:** mittel · **Nodes:** 1× unmanaged_switch, 5× iosv
 
 Edge-Router mit LAN, DMZ und ISP: PAT (Overload), dynamisches NAT mit Pool, statisches NAT und Port-Forwarding. Du lernst die vier NAT-Adressbegriffe, die Reihenfolge der Operationen und die typischen Fehler.

@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 12 — Multicast vom Empfänger bis zur Quelle
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` drei FULL-Nachbarn suchen. Prüfe dann von SRC per Unicast die beiden Empfänger. Erst anschließend Gruppenbeitritte untersuchen.
+
     **Stufe:** Geführt · **Zeitbox:** 55 Minuten
 
     **Blueprint:** 3.3.d.

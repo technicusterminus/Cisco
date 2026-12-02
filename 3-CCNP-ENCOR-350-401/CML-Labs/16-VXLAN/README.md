@@ -1,5 +1,7 @@
 # Lab 16 – VXLAN: VTEP, VNI und Ingress Replication
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
+
 **Dauer:** 75 min · **Niveau:** schwer · **Nodes:** 2× iosv, 2× nxosv9000
 
 Zwei NX-OS-Leafs spannen VLAN 10 über ein geroutetes Underlay als VXLAN-Segment (VNI 10010). Statische Ingress Replication statt EVPN, damit die Grundmechanik sichtbar bleibt. **Ressourcenhungrig:** NX-OSv 9000 braucht mehrere GB RAM pro Node.

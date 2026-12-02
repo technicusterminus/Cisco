@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 24 — WAN- und Overlay-Transfer
 
+    **Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und prüfe mit `show ip interface brief` die ISP-seitige Adresse 198.51.100.1. Protokolliere als Ausgangsbefund, ob der direkte Nachbar auf dem Transportlink antwortet.
+
     **Stufe:** Transfer · **Zeitbox:** 100 Minuten
 
     **Blueprint:** 2.2.a–b, 3.2.b (IPv4), 3.2.c.

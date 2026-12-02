@@ -1,5 +1,7 @@
 # Lab 12 – Multicast mit IGMP und PIM Sparse Mode
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` drei FULL-Nachbarn suchen. Prüfe dann von SRC per Unicast die beiden Empfänger. Erst anschließend Gruppenbeitritte untersuchen.
+
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 7× iosv
 
 Multicast-Verteilung über ein Routernetz: IGMP, PIM-SM mit statischem RP, Auto-RP/BSR im Vergleich, SSM, RPF-Check und typische Fehler. Quelle und Empfänger sind IOS-Hosts.

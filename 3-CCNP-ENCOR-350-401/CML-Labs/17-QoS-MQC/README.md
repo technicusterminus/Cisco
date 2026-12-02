@@ -1,5 +1,7 @@
 # Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.0.20.10` SRV erreichen. Verfolge den Echo Request über R1 vom LAN- zum WAN-Port. Diese beiden Links brauchst du für den Markierungsvergleich.
+
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 1× unmanaged_switch, 6× iosv
 
 Branch-Router mit schmaler WAN-Strecke (2 Mbit/s): Klassifizieren und Markieren am Rand, Hierarchical Shaping mit Child-Queueing (LLQ/CBWFQ) am WAN-Ausgang, Policing auf dem Gast-Netz und WRED. Verkehr erzeugst du mit Pings und DSCP-Werten (`tos`).

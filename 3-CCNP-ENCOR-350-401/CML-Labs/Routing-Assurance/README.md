@@ -1,5 +1,7 @@
 # Routing Assurance mit OSPF, eBGP und IP SLA
 
+**Erster Durchgang:** Importiere [topology.yaml](topology.yaml), starte PROBE, EDGE und ISP. Öffne PROBE und prüfe mit `show ip ospf neighbor` zwei FULL-Einträge zur selben EDGE-Router-ID. Vergleiche dann in Abschnitt 1 die Ausgangsinterfaces.
+
 **Drei IOSv-Router, etwa 60 Minuten.** Du betreust zwei Dienste eines Providers. Zuerst misst du den Normalbetrieb und einen internen Pfadwechsel. Danach grenzt du einen einzelnen Dienstausfall ein. Die drei CML-Dateien sind unabhängige Startstände. Plane den Transferfall als zusätzliche Wiederholung ein. Die Zeitbox beginnt nach dem Boot.
 
 | Verbindung oder Rolle | Adressen |

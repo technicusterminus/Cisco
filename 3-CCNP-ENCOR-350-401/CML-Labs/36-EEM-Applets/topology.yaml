@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 36 — Ereignisgesteuerte Diagnose
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip ospf neighbor` zwei FULL-Nachbarschaften zu R2 prüfen. Markiere Gi0/0 als Kontrollpfad und Gi0/1 als Testpfad, bevor du ein Ereignis auslöst.
+
     **Stufe:** Selbstständig · **Zeitbox:** 35 Minuten · **Ziel:** 6.6
 
     **Voraussetzung:** Du kannst eine OSPF-Nachbarschaft im Gerät erkennen und den Zeitpunkt einer Zustandsänderung im Syslog finden.

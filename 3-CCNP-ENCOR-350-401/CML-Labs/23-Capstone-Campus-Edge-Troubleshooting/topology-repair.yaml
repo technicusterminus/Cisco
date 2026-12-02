@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 23 — Abschlusslab Campus und Edge
 
+    **Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne SW1 und führe `show etherchannel summary` aus. Notiere, welche Ports tatsächlich gebündelt sind. Beginne dann mit der Arbeitsfolge im Reparatur-Guide.
+
     **Stufe:** Transfer · **Zeitbox:** 110 Minuten
 
     **Blueprint:** 3.1.a–c, 3.2.b (IPv4), 3.3.a (NTP), 3.3.b–c, 5.1.a, 5.2.a.

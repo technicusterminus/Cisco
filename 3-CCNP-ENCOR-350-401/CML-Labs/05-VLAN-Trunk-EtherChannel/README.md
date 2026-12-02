@@ -1,5 +1,7 @@
 # Lab 05 – VLANs, Trunks und EtherChannel
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf SW1 mit `show interfaces status` Gi0/0 zum SW2 suchen. Der Port muss nach dem Boot connected melden. Trunk und Bündel richtest du anschließend ein.
+
 **Dauer:** 90 min · **Niveau:** leicht bis mittel · **Nodes:** 3× iosvl2, 4× iosv
 
 Drei Switches, Router-on-a-Stick und drei Hosts: 802.1Q-Trunks (Native VLAN, Allowed VLANs, DTP, VTP) und EtherChannel mit LACP, PAgP und statischem Modus.

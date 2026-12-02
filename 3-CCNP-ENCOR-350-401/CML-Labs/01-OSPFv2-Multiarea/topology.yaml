@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 01 — OSPFv2 über einen ABR
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkt angeschlossenen R2 prüfen. Erst wenn Antworten eintreffen, mit OSPF beginnen.
+
     **Stufe:** Geführt · **Zeitbox:** 50 Minuten
 
     **Blueprint:** 3.2.b; Vergleich für 3.2.a.

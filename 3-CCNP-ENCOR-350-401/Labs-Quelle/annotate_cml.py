@@ -161,7 +161,11 @@ def learner_guide(readme, number, repair):
                 + reset + "\n\n"
                 + "\n\n".join(tickets)
                 + "\n\nDie Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.")
-    return task.group().strip()
+    guide = task.group().strip()
+    if number in {"23", "24", "30"}:
+        guide = re.sub(r"^\*\*Erster Durchgang:\*\* .+$", "Bauvariante: Öffne Teil A im Lab-README für den geführten Aufbau. Für den eigenständigen Abschlussfall importiere topology-repair.yaml separat.", guide, flags=re.M)
+        guide = re.sub(r"^\*\*Start:\*\* .+$", "**Start:** Für den Aufbau gelten die Basisadressen im Topologieabschnitt des README.", guide, flags=re.M)
+    return guide
 
 
 def annotate(path):

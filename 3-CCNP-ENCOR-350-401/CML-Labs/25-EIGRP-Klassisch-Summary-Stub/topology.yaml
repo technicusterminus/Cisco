@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 25 — EIGRP-Routen und Alternativen einordnen
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkten Nachbarn R2 prüfen. Halte den unkonfigurierten EIGRP-Nachbarzustand getrennt vom erfolgreichen Linktest fest.
+
     **Stufe:** Selbstständig · **Zeitbox:** 40 Minuten
 
     **Blueprint:** 3.2.a (EIGRP-Anteil).

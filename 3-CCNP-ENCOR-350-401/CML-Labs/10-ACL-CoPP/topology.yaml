@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 10 — Transit-ACL und CoPP getrennt belegen
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf PC1 mit `ping 172.16.0.10` den freien Pfad zum DMZ-Server prüfen. Nach der Antwort mit Teil A, Schritt 2 zum Managementzugang fortfahren.
+
     **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
     **Blueprint:** 5.2.a, 5.2.b.

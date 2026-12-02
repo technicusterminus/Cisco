@@ -1,5 +1,7 @@
 # Lab 07 – First-Hop-Redundanz: HSRP, VRRP und GLBP
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip interface brief` die physische Verbindung zum LAN und den Link zu R2 identifizieren. Der Peer 10.0.12.2 soll antworten. Die virtuelle Gateway-Adresse ist Teil der Aufgabe.
+
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 1× iosvl2, 7× iosv
 
 Zwei Distribution-Router, ein Access-Switch, drei VLANs mit je einem anderen FHRP-Protokoll. Dazu Tracking, Preemption, Timer und die Frage, welche Redundanzstufe (Link, Gerät, Standort) Hochverfügbarkeit wirklich liefert.

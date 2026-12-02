@@ -1,5 +1,7 @@
 # Lab 27 – Redistribution zwischen OSPF und EIGRP mit Tags und Filtern
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und R4. Vergleiche `show ip protocols` und die Routingtabellen. Suche je eine intern gelernte Route, bevor du Routen zwischen den Domänen austauschst.
+
 **Dauer:** 100 min · **Niveau:** schwer · **Nodes:** 4× iosv
 
 Zwei Routing-Domänen (OSPF und EIGRP) werden an **zwei** Punkten gegenseitig verbunden. Ohne Schutz entstehen Routing-Schleifen und Rückkopplungen. Du lernst Metrik-Zuweisung, Route-Tags, Route-Maps und Prefix-Listen als Filter.

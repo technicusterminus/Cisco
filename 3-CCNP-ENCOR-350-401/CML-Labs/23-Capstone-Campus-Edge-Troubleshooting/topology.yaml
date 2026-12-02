@@ -4,13 +4,15 @@ lab:
   notes: |-
     ## Lab 23 — Abschlusslab Campus und Edge
 
+    Bauvariante: Öffne Teil A im Lab-README für den geführten Aufbau. Für den eigenständigen Abschlussfall importiere topology-repair.yaml separat.
+
     **Stufe:** Transfer · **Zeitbox:** 110 Minuten
 
     **Blueprint:** 3.1.a–c, 3.2.b (IPv4), 3.3.a (NTP), 3.3.b–c, 5.1.a, 5.2.a.
 
     **Voraussetzung:** 05–11, 01, 33 und idealerweise 31
 
-    **Start:** Starte die Reparaturvariante. Campus, Gateway-Paar, Edge und ISP sind als Szenario gegeben.
+    **Start:** Für den Aufbau gelten die Basisadressen im Topologieabschnitt des README.
 
     **Auftrag:** Bearbeite die Tickets schichtweise, priorisiere Abhängigkeiten und dokumentiere je Ursache die kleinste wirksame Änderung. Wähle deine Nachweise selbst.
 

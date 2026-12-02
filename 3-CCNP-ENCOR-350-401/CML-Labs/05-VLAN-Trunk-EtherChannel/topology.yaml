@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 05 — VLAN, Trunk und Bündel am Symptom unterscheiden
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf SW1 mit `show interfaces status` Gi0/0 zum SW2 suchen. Der Port muss nach dem Boot connected melden. Trunk und Bündel richtest du anschließend ein.
+
     **Stufe:** Geführt · **Zeitbox:** 60 Minuten
 
     **Blueprint:** 3.1.a, 3.1.b.

@@ -1,5 +1,7 @@
 # Lab 14 – GRE, IPsec und VTI
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf CE1 mit `ping 198.51.100.2` den ISP auf dem Transportweg erreichen. Zeichne diesen physischen Weg ein, bevor du den Tunnel ergänzt.
+
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 3× iosv
 
 Standortvernetzung über ein unsicheres Transportnetz: GRE-Tunnel, OSPF darüber, IPsec Tunnel Protection (IKEv1), anschließend IKEv2 und VTI. Dazu MTU/MSS und das typische Rekursiv-Routing-Problem.

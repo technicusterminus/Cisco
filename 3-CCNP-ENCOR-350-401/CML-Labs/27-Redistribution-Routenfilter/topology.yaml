@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 27 — Redistribution ohne Rückverteilung
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und R4. Vergleiche `show ip protocols` und die Routingtabellen. Suche je eine intern gelernte Route, bevor du Routen zwischen den Domänen austauschst.
+
     **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
     **Blueprint:** Vertiefung zu 3.2.a–b; Redistribution kein eigenes Blueprint-Ziel.

@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 26 — Interne und externe BGP-Lernwege vergleichen
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip route 10.255.0.2` den OSPF-Weg zur R2-Loopback prüfen. Erst wenn der Transport steht, iBGP darüber aufbauen.
+
     **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
     **Blueprint:** Vertiefung zu 3.2.c; direktes eBGP ergänzend, iBGP kein eigenes Blueprint-Ziel.

@@ -56,13 +56,15 @@ Kontrolliere Area und Interface-Aktivierung auf beiden Seiten.
 
 </details>
 
-**Nachweis:** show ospfv3 neighbor und show ipv6 route ospf; IPv6-Quellping von Lo0. Für EIGRP show ip eigrp topology und RD/FD vergleichen. IPv6-Multi-Area-Filter bleibt eine Lücke.
+**Nachweis:** show ospfv3 neighbor und show ipv6 route ospf; IPv6-Quellping von Lo0. Für EIGRP show ip eigrp topology und RD/FD vergleichen. Für den ABR-Versuch die exakten Präfixlängen, R2s Inter-Area-Prefix-LSAs auf R1 und die Erreichbarkeit von ::12 als unabhängige Kontrolle protokollieren.
 
-**Soll:** Die IPv6-Nachbarn stehen in der vorgesehenen Area und beide neuen Loopbacks erscheinen auf R1 als Inter-Area-Ziele. EIGRP und OSPFv3 sind getrennt zu beobachten.
+**Soll:** Im separaten ABR-Startstand belegen LSDB, RIB und Pings auf R1 zunächst drei Einzelpräfixe, dann Aggregat plus Kontrollziel und schließlich nur das Kontrollziel. EIGRP und OSPFv3 sind getrennt zu beobachten.
 
 **Gegenprobe:** Kontrolliere, dass ein IPv4-Routingproblem keinen OSPFv3-Ausfall vortäuscht.
 
 Den Referenzweg findest du im gleich nummerierten Lab-Ordner. Bei Labs 21 und 22 stehen die Antworten in der Fallstudie.
+
+[OSPFv3-ABR: Startdatei und Ablauf](02-EIGRP-OSPFv3/OSPFv3-ABR.md) · [Musterabnahme](02-EIGRP-OSPFv3/solutions/OSPFv3-ABR.md)
 
 ## Lab 03 — Direktes eBGP und Pfadwahl
 

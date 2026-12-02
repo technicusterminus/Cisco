@@ -1,5 +1,7 @@
 # Lab 19 – RESTCONF, NETCONF, YANG und EEM
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne die Ubuntu-Konsole API-CLIENT, melde dich mit `cisco/cisco` an und prüfe `ping -c 3 192.0.2.1`. Nach Antworten mit dem dokumentierten SSH-Bootstrap auf CSR1 fortfahren.
+
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 1× csr1000v, 1× Ubuntu, 1× iosv
 
 Ein IOS-XE-Router wird programmierbar: RESTCONF und NETCONF aktivieren, YANG-Daten lesen und per HTTP-Methoden ändern, HTTP-Statuscodes lesen und ein EEM-Applet schreiben. Der Ubuntu-Knoten API-CLIENT bringt den API-Zugang im isolierten Lab mit. Beide Varianten starten mit festen IP-Adressen, lokalem Benutzer und AAA-Basis.

@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 07 — Gateway-Failover beobachten
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip interface brief` die physische Verbindung zum LAN und den Link zu R2 identifizieren. Der Peer 10.0.12.2 soll antworten. Die virtuelle Gateway-Adresse ist Teil der Aufgabe.
+
     **Stufe:** Geführt · **Zeitbox:** 55 Minuten
 
     **Blueprint:** 3.3.c; FHRP-Anteil von 1.1.b.

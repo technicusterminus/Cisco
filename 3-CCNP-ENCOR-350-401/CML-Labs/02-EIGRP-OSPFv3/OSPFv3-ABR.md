@@ -1,0 +1,21 @@
+# OSPFv3 am Area Border Router
+
+**Erster Durchgang:** Importiere [ospfv3-abr.yaml](ospfv3-abr.yaml) separat, starte die drei Router und öffne die Konsole von R2. Mit `show ospfv3 neighbor` müssen nach der Konvergenz R1 (1.1.1.1) und R3 (3.3.3.3) FULL sein. Fehlt ein Nachbar, vergleiche zuerst Linkstatus und Area beider Linkenden. Plane nach dem Boot etwa 30 Minuten ein.
+
+R1 beobachtet Area 0. R2 verbindet als einziger Area Border Router (ABR) Area 0 und Area 1. R3 stellt in Area 1 die Testdienste bereit. Drei Loopbacks ersetzen hier drei einzelne IPv6-Dienstadressen.
+
+| Verbindung | IPv6-Adressen |
+|---|---|
+| R1 Gi0/0 – R2 Gi0/0, Area 0 | 2001:db8:12::1 und ::2 im /64 |
+| R2 Gi0/1 – R3 Gi0/0, Area 1 | 2001:db8:23::1 und ::2 im /64 |
+| R3 Lo10, Lo11, Lo12 | 2001:db8:31::10/128, ::11/128 und ::12/128 |
+
+**1. Ausgangszustand sichern.** Lies auf R1 mit `show ipv6 route ospf` die drei exakten Präfixe ab. Prüfe mit `show ospfv3 database inter-area prefix` die von R2 angekündigten Präfixe in der Link-State-Datenbank (LSDB). Pinge alle drei Ziele von R1 mit Quelle 2001:db8:12::1. Fehlt ein Eintrag, kontrolliere auf R2 zuerst die OSPF-Routen aus Area 1. Erst weiterarbeiten, wenn alle drei Ziele erreichbar sind.
+
+**2. Zwei Ziele zusammenfassen.** Leite aus den letzten Bits von ::10 und ::11 das kleinstmögliche gemeinsame Präfix ab. ::12 bleibt außerhalb. Fasse am ABR nur die beiden ersten Adressen aus Area 1 zusammen. Sage voraus, welche exakten Einträge anschließend auf R1 und R2 stehen. Vergleiche LSDB, Routingtabelle und dieselben drei Pings. Ein erfolgreicher Ping allein unterscheidet Einzelrouten und Summary nicht.
+
+**3. Bekanntgabe begrenzen.** Die Backbone-Router sollen nun die Zusammenfassung nicht mehr lernen. ::12 muss als Einzelroute sichtbar bleiben. Verwende am ABR eine IPv6-Prefix-List für Inter-Area-Prefix-LSAs in Richtung Area 0. Halte Quelle, Area und Testziele konstant. Prüfe nach der Konvergenz auch auf R2, ob die ursprünglichen Dienste von dort weiterhin erreichbar sind.
+
+**4. Rücknahme und Transfer.** Löse zuerst die Filterbindung. Belege die Rückkehr des Aggregats auf R1. Entferne dann die Zusammenfassung. Belege die Rückkehr beider Einzelrouten und die durchgehende Erreichbarkeit des Kontrollziels. Erkläre, weshalb ein Paketfilter am Transitinterface die geforderte LSDB-Änderung nicht nachweisen könnte.
+
+[Hinweise, Beispielkonfiguration und Abnahmematrix](solutions/OSPFv3-ABR.md)

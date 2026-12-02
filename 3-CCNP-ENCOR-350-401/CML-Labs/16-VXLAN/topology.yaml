@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 16 — VLAN-zu-VNI-Mapping im VXLAN
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
+
     **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
     **Blueprint:** 2.3.b.

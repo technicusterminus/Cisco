@@ -14,7 +14,7 @@ Zum gezielten Üben der Access Lists führt die [ACL-Werkstatt](10-ACL-CoPP/ACL-
 
 Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing Assurance](Routing-Assurance/README.md) OSPF, direktes eBGP und IP SLA auf drei IOSv-Routern. Drei importierbare Startstände trainieren Pfadwechsel, Störungsdiagnose und einen unbekannten Transferfall.
 
-Für den Einstieg importiere die Bauvariante und öffne den Guide. Die bisherigen README-Schritte kannst du bei Bedarf als geführte Fassung verwenden. Für Transfer startest du 23, 24 und 30 aus der jeweiligen Reparaturdatei.
+Öffne das README des gewählten Labs und folge oben dem **ersten Durchgang**. Dort findest du Startdatei, erste Konsole und die erste Beobachtung. Nach dem Import öffnest du die Konsole über den jeweiligen Knoten im CML-Canvas. Bleibt der erste Test ohne das erwartete Ergebnis, prüfe zuerst Bootzustand, Linkenden und Adressen anhand der Lab-Tabelle. Bei Reparaturfällen hältst du die Abweichung als ersten Befund fest. Beginne bei freier Themenwahl mit [Lab 05](05-VLAN-Trunk-EtherChannel/README.md). Lies dort nach dem Linktest Teil A, bei späteren Wiederholungen den CML-Guide. Für IPv6 folgt auf Lab 02 die [OSPFv3-ABR-Übung](02-EIGRP-OSPFv3/OSPFv3-ABR.md). Die bisherigen README-Schritte kannst du bei Bedarf als geführte Fassung verwenden. Für Transfer startest du 23, 24 und 30 aus der jeweiligen Reparaturdatei.
 
 ## So ist jedes CML-Lab aufgebaut
 

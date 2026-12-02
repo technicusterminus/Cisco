@@ -1,5 +1,7 @@
 # Lab 02 – EIGRP (Named Mode) und OSPFv3
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping ipv6 2001:db8:12::2` den direkten Nachbarn R2 prüfen. Für den ersten IPv6-Durchgang zu Teil A, Schritt 7 gehen. Der separate ABR-Versuch folgt danach.
+
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 3× iosv
 
 Dual-Stack-Dreieck: IPv4 mit EIGRP im Named Mode (inkl. Unequal-Cost-Load-Balancing, Summarization, Authentifizierung), IPv6 mit OSPFv3 Address-Families. So vergleichst du beide IGPs am selben Netz.
@@ -86,7 +88,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 </details>
 
-**OSPFv3-Vertiefung.** Verschiebe nach dem Area-0-Test nur R3 Gi0/0 und R2 Gi0/1 in Area 1. Lege auf R3 zwei zusätzliche IPv6-Loopbacks mit Adressen im Bereich `2001:db8:31::/48` an und kündige sie in Area 1 an. R1–R2 und R1–R3 bleiben in Area 0. Prüfe auf R1 die Inter-Area-Routen zu den neuen Loopbacks. Begründe anhand der Topologie, welche Router ABRs sind.
+**OSPFv3-Vertiefung für Ziel 3.2.b.** Wechsle nach dem Single-Area-Versuch in die [ABR-Übung](OSPFv3-ABR.md). Ihr eigener vorbereiteter Startstand hat genau einen Übergang zwischen zwei Areas. Dort leitest du ein Aggregat her und prüfst, welche Präfixe nach einer Filteränderung noch angekündigt und erreicht werden.
 
 ## Teil B – Reparieren
 

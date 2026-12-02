@@ -1,5 +1,7 @@
 # Lab 25 – EIGRP klassisch: Nachbarschaft, Authentifizierung, Summary und Stub
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkten Nachbarn R2 prüfen. Halte den unkonfigurierten EIGRP-Nachbarzustand getrennt vom erfolgreichen Linktest fest.
+
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 4× iosv
 
 EIGRP im klassischen Modus über vier Router: Nachbarschaftsbedingungen (AS, K-Werte, Authentifizierung), Summarisierung, Stub-Router und das Lesen der Topology Table (Feasible Successor, FD/RD). Dazu die Abgrenzung zu OSPF.

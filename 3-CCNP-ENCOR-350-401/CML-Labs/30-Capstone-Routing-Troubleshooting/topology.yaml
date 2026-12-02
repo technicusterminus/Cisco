@@ -4,13 +4,15 @@ lab:
   notes: |-
     ## Lab 30 — Abschluss Routing im kombinierten Netz
 
+    Bauvariante: Öffne Teil A im Lab-README für den geführten Aufbau. Für den eigenständigen Abschlussfall importiere topology-repair.yaml separat.
+
     **Stufe:** Transfer · **Zeitbox:** 90 Minuten
 
     **Blueprint:** 3.2.a, 3.2.b (IPv4), 3.2.c.
 
     **Voraussetzung:** 01, 03, 25, 27 und 34
 
-    **Start:** Reparaturvariante mit Provider und internen Routingdomänen.
+    **Start:** Für den Aufbau gelten die Basisadressen im Topologieabschnitt des README.
 
     **Auftrag:** Rekonstruiere schrittweise die Pfade vom Provider zu den internen Netzen. Bearbeite die Tickets in begründeter Reihenfolge und wähle pro Mechanismus den stärksten Nachweis.
 

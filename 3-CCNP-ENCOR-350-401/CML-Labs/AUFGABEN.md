@@ -8,6 +8,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 01 — OSPFv2 über einen ABR
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkt angeschlossenen R2 prüfen. Erst wenn Antworten eintreffen, mit OSPF beginnen.
+
 **Stufe:** Geführt · **Zeitbox:** 50 Minuten
 
 **Blueprint:** 3.2.b; Vergleich für 3.2.a.
@@ -28,6 +30,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 02 — EIGRP und OSPFv3 getrennt nachweisen
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping ipv6 2001:db8:12::2` den direkten Nachbarn R2 prüfen. Für den ersten IPv6-Durchgang zu Teil A, Schritt 7 gehen. Der separate ABR-Versuch folgt danach.
+
 **Stufe:** Geführt · **Zeitbox:** 65 Minuten
 
 **Blueprint:** 3.2.a, 3.2.b.
@@ -40,13 +44,17 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 **Grenzen:** Behalte Adressplan und bereitgestellte Infrastruktur bei. Nimm für Gegenproben vorübergehend erzeugte Fehler zurück.
 
-**Erfolgskriterium:** Die IPv6-Nachbarn stehen in der vorgesehenen Area und beide neuen Loopbacks erscheinen auf R1 als Inter-Area-Ziele. EIGRP und OSPFv3 sind getrennt zu beobachten.
+**Erfolgskriterium:** Im separaten ABR-Startstand belegen LSDB, RIB und Pings auf R1 zunächst drei Einzelpräfixe, dann Aggregat plus Kontrollziel und schließlich nur das Kontrollziel. EIGRP und OSPFv3 sind getrennt zu beobachten.
 
 **Gegenprobe:** Kontrolliere, dass ein IPv4-Routingproblem keinen OSPFv3-Ausfall vortäuscht.
 
 **Wiederholung oder Transfer:** 34 für Filterprinzipien, 30 zum Routingvergleich
 
+[OSPFv3-ABR: Startdatei und Ablauf](02-EIGRP-OSPFv3/OSPFv3-ABR.md) · [Musterabnahme](02-EIGRP-OSPFv3/solutions/OSPFv3-ABR.md)
+
 ## Lab 03 — Direktes eBGP und Pfadwahl
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.12.0.2` den Transport zu R2 prüfen. Die direkte Erreichbarkeit muss bereits vor dem BGP-Peering bestehen.
 
 **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
@@ -68,6 +76,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 04 — PBR mit aktivem Erreichbarkeitsnachweis
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` das Gateway prüfen. Halte Quellhost und Ziel fest, bevor du verschiedene Pfade vergleichst.
+
 **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
 **Blueprint:** 3.2.d, 4.4.
@@ -87,6 +97,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 **Wiederholung oder Transfer:** 35 und 24
 
 ## Lab 05 — VLAN, Trunk und Bündel am Symptom unterscheiden
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf SW1 mit `show interfaces status` Gi0/0 zum SW2 suchen. Der Port muss nach dem Boot connected melden. Trunk und Bündel richtest du anschließend ein.
 
 **Stufe:** Geführt · **Zeitbox:** 60 Minuten
 
@@ -108,6 +120,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 06 — STP-Entscheidungen und Schutzfunktionen
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte SW1 bis SW4 und die Hosts; SW5 bleibt bis zum Schutztest aus. Prüfe auf SW3 mit `show vlan brief`, dass Gi1/0 in VLAN 10 liegt. Sende dann von H1 einen Ping zu H2 gemäß Adresstabelle.
+
 **Stufe:** Geführt · **Zeitbox:** 60 Minuten
 
 **Blueprint:** 3.1.c.
@@ -127,6 +141,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 **Wiederholung oder Transfer:** 31 und 23
 
 ## Lab 07 — Gateway-Failover beobachten
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip interface brief` die physische Verbindung zum LAN und den Link zu R2 identifizieren. Der Peer 10.0.12.2 soll antworten. Die virtuelle Gateway-Adresse ist Teil der Aufgabe.
 
 **Stufe:** Geführt · **Zeitbox:** 55 Minuten
 
@@ -148,6 +164,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 08 — Zeit, Meldungen und Management interpretieren
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` die Verbindung zu R2 prüfen. Lies anschließend mit `show clock` die Ausgangszeit ab und notiere sie für den späteren NTP-Vergleich.
+
 **Stufe:** Geführt · **Zeitbox:** 45 Minuten
 
 **Blueprint:** 3.3.a, 4.1.
@@ -167,6 +185,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 **Wiederholung oder Transfer:** 33 und 23
 
 ## Lab 09 — NAT/PAT am Datenverkehr verifizieren
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf PC1 mit `ping 192.168.10.1` den Innenpfad bis R1 prüfen. Markiere auf der Skizze, an welchem Router später die Quelladresse wechseln soll.
 
 **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
@@ -188,6 +208,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 10 — Transit-ACL und CoPP getrennt belegen
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf PC1 mit `ping 172.16.0.10` den freien Pfad zum DMZ-Server prüfen. Nach der Antwort mit Teil A, Schritt 2 zum Managementzugang fortfahren.
+
 **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
 **Blueprint:** 5.2.a, 5.2.b.
@@ -207,6 +229,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 **Wiederholung oder Transfer:** 23 für ACLs
 
 ## Lab 11 — Zugriff und AAA-Fallback
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne die Konsole von R1 und pinge 10.0.12.2. Halte diese Konsole während der späteren Anmeldung von R2 aus offen.
 
 **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
@@ -228,6 +252,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 12 — Multicast vom Empfänger bis zur Quelle
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` drei FULL-Nachbarn suchen. Prüfe dann von SRC per Unicast die beiden Empfänger. Erst anschließend Gruppenbeitritte untersuchen.
+
 **Stufe:** Geführt · **Zeitbox:** 55 Minuten
 
 **Blueprint:** 3.3.d.
@@ -247,6 +273,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 **Wiederholung oder Transfer:** 32
 
 ## Lab 13 — VRF-Trennung mit überlappenden Netzen
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne CR1 und CB1 und vergleiche `show ip interface brief`. Beide Kunden verwenden 10.1.1.2. Ordne die getrennten Kabel am Providerrouter zu, bevor du Routingtabellen anlegst.
 
 **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
@@ -268,6 +296,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 14 — GRE/IPsec vom Underlay bis zur SA
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf CE1 mit `ping 198.51.100.2` den ISP auf dem Transportweg erreichen. Zeichne diesen physischen Weg ein, bevor du den Tunnel ergänzt.
+
 **Stufe:** Selbstständig · **Zeitbox:** 60 Minuten
 
 **Blueprint:** 2.2.b.
@@ -287,6 +317,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 **Wiederholung oder Transfer:** 24
 
 ## Lab 15 — LISP-Mapping aus Verkehr erklären
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf xTR1 mit `ping 10.0.1.2` CORE im Transportnetz prüfen. Ordne anschließend im Plan Endgeräteadresse und Transportadresse verschiedenen Interfaces zu.
 
 **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
@@ -308,6 +340,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 16 — VLAN-zu-VNI-Mapping im VXLAN
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
+
 **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
 **Blueprint:** 2.3.b.
@@ -327,6 +361,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 **Wiederholung oder Transfer:** 21: Fabric-Fallstudie, 24: Underlay/Overlay-Diagnose
 
 ## Lab 17 — QoS-Konfiguration und Zähler interpretieren
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.0.20.10` SRV erreichen. Verfolge den Echo Request über R1 vom LAN- zum WAN-Port. Diese beiden Links brauchst du für den Markierungsvergleich.
 
 **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
@@ -348,6 +384,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 18 — NetFlow messen und Spiegelung planen
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.20.20.10` den Server erreichen. Finde R1–SRV im Canvas; dort beobachtest du später den Export.
+
 **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
 **Blueprint:** 4.2; 4.3 als Ersatzübung.
@@ -367,6 +405,8 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 **Wiederholung oder Transfer:** 33 für methodische Diagnose
 
 ## Lab 19 — NETCONF und RESTCONF Ende zu Ende
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne die Ubuntu-Konsole API-CLIENT, melde dich mit `cisco/cisco` an und prüfe `ping -c 3 192.0.2.1`. Nach Antworten mit dem dokumentierten SSH-Bootstrap auf CSR1 fortfahren.
 
 **Stufe:** Selbstständig · **Zeitbox:** 65 Minuten
 
@@ -390,6 +430,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 ## Lab 20 — Python, JSON und API-Payloads ohne CML
 
+**Erster Durchgang:** Ohne CML. Öffne ex01_predict/p1.py. Notiere zuerst die erwartete Ausgabe und führe die Datei mit Python 3 aus. Vergleiche den tatsächlichen Wert mit deiner Vorhersage.
+
 **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
 **Blueprint:** 6.1–6.3, 6.5, 6.7; Catalyst-Center-Teil von 6.4.
@@ -409,6 +451,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 **Wiederholung oder Transfer:** 19
 
 ## Lab 21 — Designentscheidungen und Betriebsabläufe begründen
+
+**Erster Durchgang:** Ohne CML. Lies Fall 1 zum Campus mit sechs Gebäuden. Skizziere die Standorte und schreibe eine Anforderung auf, die deine Wahl zwischen zwei und drei Ebenen beeinflusst.
 
 **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
@@ -430,6 +474,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 ## Lab 22 — Security-Entscheidungen erklären
 
+**Erster Durchgang:** Ohne CML. Lies Fall 1 zum API-Skript. Markiere die schützenswerte Information und beschreibe einen sinnvollen Umgang damit, bevor du den Lösungsschlüssel öffnest.
+
 **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
 **Blueprint:** 5.3, 5.4.a–d.
@@ -449,6 +495,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 **Wiederholung oder Transfer:** 10, 11 und 23 für Geräteebene
 
 ## Lab 23 — Abschlusslab Campus und Edge
+
+**Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne SW1 und führe `show etherchannel summary` aus. Notiere, welche Ports tatsächlich gebündelt sind. Beginne dann mit der Arbeitsfolge im Reparatur-Guide.
 
 **Stufe:** Transfer · **Zeitbox:** 110 Minuten
 
@@ -470,6 +518,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 ## Lab 24 — WAN- und Overlay-Transfer
 
+**Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und prüfe mit `show ip interface brief` die ISP-seitige Adresse 198.51.100.1. Protokolliere als Ausgangsbefund, ob der direkte Nachbar auf dem Transportlink antwortet.
+
 **Stufe:** Transfer · **Zeitbox:** 100 Minuten
 
 **Blueprint:** 2.2.a–b, 3.2.b (IPv4), 3.2.c.
@@ -489,6 +539,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 **Wiederholung oder Transfer:** 30 für Routing unter geänderten Randbedingungen
 
 ## Lab 25 — EIGRP-Routen und Alternativen einordnen
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkten Nachbarn R2 prüfen. Halte den unkonfigurierten EIGRP-Nachbarzustand getrennt vom erfolgreichen Linktest fest.
 
 **Stufe:** Selbstständig · **Zeitbox:** 40 Minuten
 
@@ -510,6 +562,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 ## Lab 26 — Interne und externe BGP-Lernwege vergleichen
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip route 10.255.0.2` den OSPF-Weg zur R2-Loopback prüfen. Erst wenn der Transport steht, iBGP darüber aufbauen.
+
 **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
 **Blueprint:** Vertiefung zu 3.2.c; direktes eBGP ergänzend, iBGP kein eigenes Blueprint-Ziel.
@@ -529,6 +583,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 **Wiederholung oder Transfer:** 30; iBGP/RR ist Vertiefung
 
 ## Lab 27 — Redistribution ohne Rückverteilung
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und R4. Vergleiche `show ip protocols` und die Routingtabellen. Suche je eine intern gelernte Route, bevor du Routen zwischen den Domänen austauschst.
 
 **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
@@ -550,6 +606,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 ## Lab 28 — OSPF-Area-Verhalten anhand der LSDB
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den benachbarten R2 prüfen. Zeichne die vorgesehenen Area-Grenzen in den Plan ein, bevor du sie konfigurierst.
+
 **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
 **Blueprint:** 3.2.b (IPv4).
@@ -569,6 +627,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 **Wiederholung oder Transfer:** 34 und 30
 
 ## Lab 29 — PBR nach Quelle und Anwendung interpretieren
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne H2 und mache eine Traceroute zum Ziel 192.0.2.44. Halte den Standardweg fest; denselben Fluss verwendest du nach der Policy erneut.
 
 **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
@@ -590,6 +650,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 ## Lab 30 — Abschluss Routing im kombinierten Netz
 
+**Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und lies `show ip bgp summary`. Notiere den tatsächlichen Zustand des Provider-Peerings, bevor du eine Fehlerursache vermutest.
+
 **Stufe:** Transfer · **Zeitbox:** 90 Minuten
 
 **Blueprint:** 3.2.a, 3.2.b (IPv4), 3.2.c.
@@ -609,6 +671,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 **Wiederholung oder Transfer:** 24 und 23 für andere Architekturgrenzen
 
 ## Lab 31 — MST-Regionen und PVST-Grenze
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf DS1 mit `show spanning-tree summary` den aktiven STP-Modus ablesen. Vergleiche ihn mit LEG1 und markiere die spätere Regionsgrenze im Plan.
 
 **Stufe:** Selbstständig · **Zeitbox:** 65 Minuten
 
@@ -630,6 +694,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 ## Lab 32 — SSM, Bidir-PIM und Anycast-RP vergleichen
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` die Nachbarn R1 und R3 prüfen. Erst wenn beide FULL sind, den ersten Multicast-Beitritt untersuchen.
+
 **Stufe:** Selbstständig · **Zeitbox:** 70 Minuten
 
 **Blueprint:** 3.3.d.
@@ -649,6 +715,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 **Wiederholung oder Transfer:** 12 als Vergleich, 33 als Methoden-Transfer
 
 ## Lab 33 — Diagnose aus Ausgaben und Gegenproben
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` den ersten Hop prüfen. Notiere die Quelle für den späteren Vergleich mit einem Test bis SRV.
 
 **Stufe:** Geführt · **Zeitbox:** 50 Minuten
 
@@ -670,6 +738,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 ## Lab 34 — OSPF-Filter und Netztyp ohne Ratespiel
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den ersten Transitlink prüfen. Markiere dann in der Präfixtabelle, welche Einträge in der Nachbar-Area sichtbar werden sollen.
+
 **Stufe:** Selbstständig · **Zeitbox:** 65 Minuten
 
 **Blueprint:** 3.2.b (IPv4).
@@ -690,6 +760,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 ## Lab 35 — IP SLA zur Umschaltung einsetzen
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 192.168.1.1` R1 erreichen. Ordne in der Topologie die beiden Providerpfade zu und notiere vor der ersten Messung deren Ziel.
+
 **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
 **Blueprint:** 4.4.
@@ -709,6 +781,8 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 **Wiederholung oder Transfer:** 24, zusätzlich Diagnose in 33
 
 ## Lab 36 — Ereignisgesteuerte Diagnose
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip ospf neighbor` zwei FULL-Nachbarschaften zu R2 prüfen. Markiere Gi0/0 als Kontrollpfad und Gi0/1 als Testpfad, bevor du ein Ereignis auslöst.
 
 **Stufe:** Selbstständig · **Zeitbox:** 35 Minuten · **Ziel:** 6.6
 

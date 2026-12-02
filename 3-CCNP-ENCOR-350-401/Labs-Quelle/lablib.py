@@ -11,7 +11,7 @@ Fehlerliste und Diff immer überein.
 import ipaddress, os, re
 from pathlib import Path
 
-from annotate_cml import annotate
+from annotate_cml import CURRICULUM, annotate
 import yaml
 
 HEADER = ["no ip domain-lookup", "service timestamps log datetime msec",
@@ -394,7 +394,15 @@ def readme(lab, plat):
     if plat == "eve":
         sol = sol.replace("<Gerät>", "<Node>") + (f"\n\nDie gleiche Topologie gibt es als CML-Import: "
                                                   f"[`../../CML-Labs/{lab['slug']}/`](../../CML-Labs/{lab['slug']}/).")
-    parts = [head(lab, plat)]
+    intro = head(lab, plat)
+    if plat == "cml":
+        number = lab["slug"][:2]
+        entry = re.search(rf"^## Lab {number} — [^\n]+\n\n(\*\*Erster Durchgang:\*\* [^\n]+)", CURRICULUM.read_text(encoding="utf-8"), re.M)
+        if not entry:
+            raise ValueError(f"Einstieg fehlt für Lab {number}")
+        title, rest = intro.split("\n", 1)
+        intro = title + "\n\n" + entry[1] + "\n" + rest
+    parts = [intro]
     if plat == "eve":
         parts.append(eve_build(lab))
     parts += [topology_section(lab), part_a(lab), part_b(lab, plat), verification(lab), part_c(lab), exam(lab), sol]

@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 03 — Direktes eBGP und Pfadwahl
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.12.0.2` den Transport zu R2 prüfen. Die direkte Erreichbarkeit muss bereits vor dem BGP-Peering bestehen.
+
     **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
     **Blueprint:** 3.2.c.

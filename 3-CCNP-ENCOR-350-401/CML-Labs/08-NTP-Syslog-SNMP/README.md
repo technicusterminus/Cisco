@@ -1,5 +1,7 @@
 # Lab 08 – NTP, Syslog und SNMPv3
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` die Verbindung zu R2 prüfen. Lies anschließend mit `show clock` die Ausgangszeit ab und notiere sie für den späteren NTP-Vergleich.
+
 **Dauer:** 75 min · **Niveau:** leicht bis mittel · **Nodes:** 3× iosv
 
 Management-Plane-Grundlagen: authentifizierte NTP-Hierarchie (Stratum, Server/Peer), Syslog mit Severity und Quell-Interface, SNMPv3 mit authPriv. PTP wird konzeptionell behandelt (Hardwareunterstützung nötig).

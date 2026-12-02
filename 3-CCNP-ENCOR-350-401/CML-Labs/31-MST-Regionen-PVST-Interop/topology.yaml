@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 31 — MST-Regionen und PVST-Grenze
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf DS1 mit `show spanning-tree summary` den aktiven STP-Modus ablesen. Vergleiche ihn mit LEG1 und markiere die spätere Regionsgrenze im Plan.
+
     **Stufe:** Selbstständig · **Zeitbox:** 65 Minuten
 
     **Blueprint:** 3.1.c.

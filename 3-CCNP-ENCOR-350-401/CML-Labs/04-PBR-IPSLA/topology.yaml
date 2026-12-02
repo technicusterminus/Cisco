@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 04 — PBR mit aktivem Erreichbarkeitsnachweis
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` das Gateway prüfen. Halte Quellhost und Ziel fest, bevor du verschiedene Pfade vergleichst.
+
     **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
     **Blueprint:** 3.2.d, 4.4.

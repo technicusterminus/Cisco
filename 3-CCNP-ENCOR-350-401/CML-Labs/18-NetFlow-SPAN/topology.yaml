@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 18 — NetFlow messen und Spiegelung planen
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.20.20.10` den Server erreichen. Finde R1–SRV im Canvas; dort beobachtest du später den Export.
+
     **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
     **Blueprint:** 4.2; 4.3 als Ersatzübung.

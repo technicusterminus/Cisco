@@ -1,5 +1,7 @@
 # Lab 28 – OSPF vertieft: Area-Typen, Summarisierung und Authentifizierung
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den benachbarten R2 prüfen. Zeichne die vorgesehenen Area-Grenzen in den Plan ein, bevor du sie konfigurierst.
+
 **Dauer:** 100 min · **Niveau:** schwer · **Nodes:** 4× iosv
 
 Ein ABR verbindet Area 0 mit einer Totally-Stubby-Area und einer NSSA. Dazu Zusammenfassung am ABR, Redistribution im NSSA und MD5-Authentifizierung. Du liest LSA-Typen und verstehst, warum Area-Typen auf beiden Seiten übereinstimmen müssen.

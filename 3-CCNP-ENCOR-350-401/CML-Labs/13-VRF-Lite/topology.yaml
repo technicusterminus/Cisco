@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 13 — VRF-Trennung mit überlappenden Netzen
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne CR1 und CB1 und vergleiche `show ip interface brief`. Beide Kunden verwenden 10.1.1.2. Ordne die getrennten Kabel am Providerrouter zu, bevor du Routingtabellen anlegst.
+
     **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
     **Blueprint:** 2.2.a.

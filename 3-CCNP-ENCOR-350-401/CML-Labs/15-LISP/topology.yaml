@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 15 — LISP-Mapping aus Verkehr erklären
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf xTR1 mit `ping 10.0.1.2` CORE im Transportnetz prüfen. Ordne anschließend im Plan Endgeräteadresse und Transportadresse verschiedenen Interfaces zu.
+
     **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
     **Blueprint:** 2.3.a.

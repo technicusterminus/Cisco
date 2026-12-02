@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 29 — PBR nach Quelle und Anwendung interpretieren
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne H2 und mache eine Traceroute zum Ziel 192.0.2.44. Halte den Standardweg fest; denselben Fluss verwendest du nach der Policy erneut.
+
     **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
     **Blueprint:** 3.2.d.

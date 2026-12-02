@@ -1,5 +1,7 @@
 # Lab 22 – Security-Szenarien: REST-API, Threat Defense, Endpoint, NGFW, TrustSec/MACsec
 
+**Erster Durchgang:** Ohne CML. Lies Fall 1 zum API-Skript. Markiere die schützenswerte Information und beschreibe einen sinnvollen Umgang damit, bevor du den Lösungsschlüssel öffnest.
+
 **Dauer:** ca. 2,5 h · **Art:** Fallstudien ohne CML (Papier-/Denkaufgaben mit Lösungsschlüssel)
 
 Szenarien zu den Security-Themen, die sich nicht sinnvoll im CML nachstellen lassen. Du bewertest Entwürfe, liest Konfigurationen und begründest Entscheidungen.

@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 02 — EIGRP und OSPFv3 getrennt nachweisen
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping ipv6 2001:db8:12::2` den direkten Nachbarn R2 prüfen. Für den ersten IPv6-Durchgang zu Teil A, Schritt 7 gehen. Der separate ABR-Versuch folgt danach.
+
     **Stufe:** Geführt · **Zeitbox:** 65 Minuten
 
     **Blueprint:** 3.2.a, 3.2.b.
@@ -16,11 +18,13 @@ lab:
 
     **Grenzen:** Behalte Adressplan und bereitgestellte Infrastruktur bei. Nimm für Gegenproben vorübergehend erzeugte Fehler zurück.
 
-    **Erfolgskriterium:** Die IPv6-Nachbarn stehen in der vorgesehenen Area und beide neuen Loopbacks erscheinen auf R1 als Inter-Area-Ziele. EIGRP und OSPFv3 sind getrennt zu beobachten.
+    **Erfolgskriterium:** Im separaten ABR-Startstand belegen LSDB, RIB und Pings auf R1 zunächst drei Einzelpräfixe, dann Aggregat plus Kontrollziel und schließlich nur das Kontrollziel. EIGRP und OSPFv3 sind getrennt zu beobachten.
 
     **Gegenprobe:** Kontrolliere, dass ein IPv4-Routingproblem keinen OSPFv3-Ausfall vortäuscht.
 
     **Wiederholung oder Transfer:** 34 für Filterprinzipien, 30 zum Routingvergleich
+
+    [OSPFv3-ABR: Startdatei und Ablauf](02-EIGRP-OSPFv3/OSPFv3-ABR.md) · [Musterabnahme](02-EIGRP-OSPFv3/solutions/OSPFv3-ABR.md)
   version: 0.2.0
 nodes:
 - id: n0

@@ -1,5 +1,7 @@
 # Lab 18 – Flexible NetFlow, SPAN und RSPAN
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.20.20.10` den Server erreichen. Finde R1–SRV im Canvas; dort beobachtest du später den Export.
+
 **Dauer:** 75 min · **Niveau:** mittel · **Nodes:** 2× iosvl2, 4× iosv
 
 In CML konfigurierst und verifizierst du Flexible NetFlow. SPAN, RSPAN und ERSPAN übst du anhand von Konfigurationsauszügen. IOSvL2 übernimmt hier reguläres Switching, da Cisco [Port-Mirroring auf IOSvL2](https://developer.cisco.com/docs/modeling-labs/2-10/iosvl2/) als nicht unterstützt aufführt.

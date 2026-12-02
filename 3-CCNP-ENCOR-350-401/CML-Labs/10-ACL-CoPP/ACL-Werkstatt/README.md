@@ -1,5 +1,7 @@
 # ACL-Werkstatt · Vom Paket zur Regel
 
+**Erster Durchgang:** Importiere [topology.yaml](topology.yaml), starte die Geräte und öffne PC1. Pinge 172.16.0.10. Nach einer Antwort beginne mit Stufe 1; die Reparaturdatei folgt erst in Stufe 4.
+
 **ENCOR 5.2.a · IPv4 · 55 Minuten plus Wiederholung.** Im Betrieb meldet ein Team „Der Server geht nicht“. Du sollst genauer sagen können, für welche Quelle, welches Protokoll und welchen Dienst das gilt. Routen, Rückwege und HTTP-Dienst sind vorbereitet. Halte die Konsolen von PC1, PC2 und R1 offen. CoPP folgt anschließend im [Hauptlab](../README.md).
 
 | Station | Was du wissen musst |

@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 06 — STP-Entscheidungen und Schutzfunktionen
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte SW1 bis SW4 und die Hosts; SW5 bleibt bis zum Schutztest aus. Prüfe auf SW3 mit `show vlan brief`, dass Gi1/0 in VLAN 10 liegt. Sende dann von H1 einen Ping zu H2 gemäß Adresstabelle.
+
     **Stufe:** Geführt · **Zeitbox:** 60 Minuten
 
     **Blueprint:** 3.1.c.

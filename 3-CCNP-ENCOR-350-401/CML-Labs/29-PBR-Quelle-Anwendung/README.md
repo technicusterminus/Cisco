@@ -1,5 +1,7 @@
 # Lab 29 – Policy-Based Routing nach Quelle und Anwendung
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne H2 und mache eine Traceroute zum Ziel 192.0.2.44. Halte den Standardweg fest; denselben Fluss verwendest du nach der Policy erneut.
+
 **Dauer:** 75 min · **Niveau:** mittel · **Nodes:** 1× unmanaged_switch, 6× iosv
 
 Ein Branch-Router mit zwei Providern: Die Routing-Tabelle sendet alles über Provider A, per PBR wird ein bestimmter Host und Web-Verkehr über Provider B geleitet. Dazu die Wirkung von `deny` in einer PBR-Route-Map, die Reihenfolge der Auswertung und der Unterschied zwischen `ip policy` und `ip local policy`.

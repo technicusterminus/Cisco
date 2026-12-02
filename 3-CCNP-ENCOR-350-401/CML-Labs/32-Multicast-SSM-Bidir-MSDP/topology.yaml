@@ -4,6 +4,8 @@ lab:
   notes: |-
     ## Lab 32 — SSM, Bidir-PIM und Anycast-RP vergleichen
 
+    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` die Nachbarn R1 und R3 prüfen. Erst wenn beide FULL sind, den ersten Multicast-Beitritt untersuchen.
+
     **Stufe:** Selbstständig · **Zeitbox:** 70 Minuten
 
     **Blueprint:** 3.3.d.

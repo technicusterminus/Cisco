@@ -1,6 +1,8 @@
 # Lab 10 – ACLs und Control-Plane Policing
 
-Für den ersten Durchgang beginne mit der [ACL-Werkstatt](ACL-Werkstatt/README.md). Dort übst du Quellfilter, Port und Richtung, Reihenfolge sowie gezielte Änderungen in zwei eigenen CML-Startständen. Nutze anschließend hier Teil A für VTY-Schutz, Rückverkehr und CoPP.
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf PC1 mit `ping 172.16.0.10` den freien Pfad zum DMZ-Server prüfen. Nach der Antwort mit Teil A, Schritt 2 zum Managementzugang fortfahren.
+
+Die [ACL-Werkstatt](ACL-Werkstatt/README.md) bietet zusätzliche Wiederholungen zu Wildcards, Regelreihenfolge und gezielten Änderungen.
 
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 1× unmanaged_switch, 5× iosv
 

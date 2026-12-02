@@ -1,5 +1,7 @@
 # Lab 03 – eBGP Dual-Homing und Policy
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.12.0.2` den Transport zu R2 prüfen. Die direkte Erreichbarkeit muss bereits vor dem BGP-Peering bestehen.
+
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 4× iosv
 
 Kunde mit zwei Providern: eBGP-Sessions, Best-Path-Auswahl, Local-Preference, AS-Path-Prepending, MED, No-Transit-Filter und Soft-Reset. Private AS-Nummern dienen nur der Übung.
