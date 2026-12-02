@@ -1,5 +1,5 @@
 lab:
-  title: Lab 26 – iBGP mit Route Reflector, Local Preference und Communities
+  title: Lab 26 – iBGP · Route Reflector und Communities
   description: 'Ein AS mit drei Routern und zwei Upstream-Providern: iBGP über Loopbacks mit Route Reflector, `next-hop-self`, Pfadsteuerung per Local Preference und Markierung per Community. Der OSPF-Underlay liefer'
   notes: |-
     ## Lab 26 — Interne und externe BGP-Lernwege vergleichen

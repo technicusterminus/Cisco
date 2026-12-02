@@ -51,6 +51,7 @@ event manager applet HEARTBEAT
  action 1.0 syslog msg "EEM: Heartbeat"'''
 
 LAB = dict(
+    cml_title="EEM · Ereignisse, Aktionen und Fehlersuche",
     slug="36-EEM-Applets", num="36",
     title="EEM-Applets: Ereignisse, Aktionen und die typischen Fallen", minutes=90, level="mittel",
     summary=("Ziel 6.6 verlangt, ein EEM-Applet zu konstruieren, das konfiguriert, Fehler eingrenzt oder Daten sammelt. "

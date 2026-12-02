@@ -1,5 +1,5 @@
 lab:
-  title: 'Lab 25 – EIGRP klassisch: Nachbarschaft, Authentifizierung, Summary und Stub'
+  title: Lab 25 – EIGRP · Nachbarn, Summary und Stub
   description: 'EIGRP im klassischen Modus über vier Router: Nachbarschaftsbedingungen (AS, K-Werte, Authentifizierung), Summarisierung, Stub-Router und das Lesen der Topology Table (Feasible Successor, FD/RD). Dazu '
   notes: |-
     ## Lab 25 — EIGRP-Routen und Alternativen einordnen

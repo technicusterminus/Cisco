@@ -1,5 +1,5 @@
 lab:
-  title: 'Lab 30 – Capstone: Routing-Fehlersuche (OSPF, EIGRP, BGP, Redistribution)'
+  title: Lab 30 – Routing · OSPF, EIGRP, BGP und Redistribution
   description: 'Ein Unternehmensnetz mit OSPF (Area 0 und Stub-Area 1), einem EIGRP-Standort, eBGP zum Provider und Default-Route-Weitergabe. Acht Fehler quer durch alle Protokolle, teils voneinander verdeckt: Die Au'
   notes: |-
     ## Lab 30 — Abschluss Routing im kombinierten Netz

@@ -99,7 +99,7 @@ nodes:
   x: 300
   y: 150
   configuration:
-  - name: ios_config.txt
+  - name: iosxe_config.txt
     content: |
       hostname CSR1
       no ip domain-lookup

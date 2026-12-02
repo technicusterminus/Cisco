@@ -1,5 +1,5 @@
 lab:
-  title: 'Lab 31 – MST vertieft: Regionen, Instanzen, Pfadkosten und PVST-Interop (Reparatur)'
+  title: Lab 31 – MST · Regionen, Pfadkosten und PVST-Interop (Repair)
   description: 'Vier Switches in einer MST-Region, ein Legacy-Switch mit Rapid-PVST: Region planen, Root je Instanz, Pfadkosten pro Instanz, IST, Boundary und PVST-Simulation.'
   notes: |-
     ## Reparieren

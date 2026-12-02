@@ -1,5 +1,5 @@
 lab:
-  title: Lab 27 – Redistribution zwischen OSPF und EIGRP mit Tags und Filtern (Repair)
+  title: Lab 27 – Redistribution und Routenfilter (Repair)
   description: Zwei Routing-Domänen (OSPF und EIGRP) werden an **zwei** Punkten gegenseitig verbunden. Ohne Schutz entstehen Routing-Schleifen und Rückkopplungen. Du lernst Metrik-Zuweisung, Route-Tags, Route-Maps u
   notes: |-
     ## Reparieren

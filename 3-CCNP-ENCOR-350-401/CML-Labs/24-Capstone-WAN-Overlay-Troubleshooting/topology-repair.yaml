@@ -1,5 +1,5 @@
 lab:
-  title: 'Lab 24 – Capstone: WAN, eBGP und IPsec-Overlay, Fehlersuche (Repair)'
+  title: Lab 24 – WAN, eBGP und IPsec · Fehlersuche (Repair)
   description: Zwei Standorte sind per eBGP an einen ISP angebunden und über einen GRE-Tunnel mit IPsec-Schutz verbunden. Darüber läuft OSPF mit Authentifizierung. Dazu ein VRF-Lite für Gäste am Standort 1. Neun Feh
   notes: |-
     ## Lab 24 — WAN- und Overlay-Transfer

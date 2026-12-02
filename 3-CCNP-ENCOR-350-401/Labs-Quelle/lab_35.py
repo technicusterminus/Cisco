@@ -3,6 +3,7 @@ from lab_34 import gi, lo
 HOST = "no ip routing\ninterface GigabitEthernet0/0\n ip address 192.168.1.10 255.255.255.0\n no shutdown\nip default-gateway 192.168.1.1"
 
 LAB = dict(
+    cml_title="IP SLA · Tracking, UDP-Jitter und TCP-Connect",
     slug="35-IPSLA-Tracking-Jitter", num="35",
     title="IP SLA vertieft: Tracking mit Floating Static, UDP-Jitter mit Responder, TCP-Connect", minutes=90, level="mittel",
     summary=("Lab 04 nutzt IP SLA nur als Zulieferer für PBR. Ziel 4.4 verlangt, IP SLA selbst zu konfigurieren und zu "

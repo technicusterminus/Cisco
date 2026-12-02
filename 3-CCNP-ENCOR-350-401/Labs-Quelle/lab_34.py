@@ -13,6 +13,7 @@ def ospf_if(name, area, p2p=True):
 ANY = "permit 0.0.0.0/0 le 32"
 
 LAB = dict(
+    cml_title="OSPF · Routenfilter, Netztyp und MTU",
     slug="34-OSPF-Filter-Netztyp-MTU", num="34",
     title="OSPF: Routen filtern (ABR, ASBR, lokal) und Nachbarschaften mit Netztyp- und MTU-Fehlern", minutes=110, level="schwer",
     summary=("Das Blueprint nennt bei OSPF ausdrücklich Filterung, Nachbarschaft und die Netztypen Point-to-Point und "

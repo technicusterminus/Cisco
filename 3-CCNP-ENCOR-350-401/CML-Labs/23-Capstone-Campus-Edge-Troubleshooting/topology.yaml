@@ -1,5 +1,5 @@
 lab:
-  title: 'Lab 23 – Capstone: Campus und Edge, Fehlersuche im Gesamtnetz'
+  title: Lab 23 – Campus und Edge · Fehlersuche
   description: 'Ein komplettes kleines Campus-Netz mit Internet-Edge: Access-Switch mit EtherChannel, Distribution-Router mit HSRP, OSPF, NAT, ACL, NTP und SSH. Der Schwerpunkt liegt auf der Reparatur: Zehn Fehler au'
   notes: |-
     ## Lab 23 — Abschlusslab Campus und Edge

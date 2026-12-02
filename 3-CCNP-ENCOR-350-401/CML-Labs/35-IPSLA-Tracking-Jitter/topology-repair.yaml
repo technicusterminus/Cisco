@@ -1,5 +1,5 @@
 lab:
-  title: 'Lab 35 – IP SLA vertieft: Tracking mit Floating Static, UDP-Jitter mit Responder, TCP-Connect (Repair)'
+  title: Lab 35 – IP SLA · Tracking, UDP-Jitter und TCP-Connect (Repair)
   description: 'Lab 04 nutzt IP SLA nur als Zulieferer für PBR. Ziel 4.4 verlangt, IP SLA selbst zu konfigurieren und zu prüfen. Hier baust du einen Standort mit zwei Providern: Eine Messung überwacht den Weg über ISP1 und schaltet bei einem Ausfall *hinter* dem Provider-Router auf ISP2 um. Dabei läufst du absichtlich in die zwei klassischen Fehler (Messung nicht gestartet, Messung folgt der Umschaltung). Danach misst du Jitter und Paketverlust mit einem Responder und die Antwortzeit eines TCP-Dienstes.'
   notes: |-
     ## Reparieren

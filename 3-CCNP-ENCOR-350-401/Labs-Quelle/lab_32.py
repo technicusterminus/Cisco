@@ -25,6 +25,7 @@ interface Loopback0
  ip pim sparse-mode"""
 
 LAB = dict(
+    cml_title="Multicast · SSM, Bidir-PIM und Anycast-RP",
     slug="32-Multicast-SSM-Bidir-MSDP", num="32",
     title="Multicast vertieft: IGMPv3 und SSM, Bidir-PIM, Anycast-RP mit MSDP", minutes=120, level="schwer",
     summary=("Lab 12 hat PIM Sparse Mode mit einem RP gezeigt. Hier baust du auf demselben Netz nacheinander die drei "

@@ -104,7 +104,8 @@ def cml_yaml(lab, repair):
     for k, (a, ia, b, ib) in enumerate(lab["links"]):
         links.append({"id": f"l{k}", "n1": nid[a], "n2": nid[b], "i1": ifid(ia), "i2": ifid(ib),
                       "label": f"{a}-{long_if(ia)}<->{b}-{long_if(ib)}"})
-    title = f"Lab {lab['num']} – {lab['title']}" + (" (Repair)" if repair else "")
+    display_title = lab.get("cml_title", lab["title"])
+    title = f"Lab {lab['num']} – {display_title}" + (" (Repair)" if repair else "")
     doc = {"lab": {"title": title, "description": lab["summary"], "notes": "Aufgaben: siehe README.md",
                    "version": "0.2.0"}, "nodes": nodes, "links": links}
     return yaml.dump(doc, sort_keys=False, allow_unicode=True, width=10000)

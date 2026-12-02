@@ -1,5 +1,5 @@
 lab:
-  title: 'Lab 28 – OSPF vertieft: Area-Typen, Summarisierung und Authentifizierung'
+  title: Lab 28 – OSPF · Area-Typen, Summary und Authentisierung
   description: Ein ABR verbindet Area 0 mit einer Totally-Stubby-Area und einer NSSA. Dazu Zusammenfassung am ABR, Redistribution im NSSA und MD5-Authentifizierung. Du liest LSA-Typen und verstehst, warum Area-Typen
   notes: |-
     ## Lab 28 — OSPF-Area-Verhalten anhand der LSDB

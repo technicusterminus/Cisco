@@ -259,7 +259,7 @@ def syntax_labs(only, *, eve=False):
                     continue
                 if isinstance(configuration, list):
                     configuration = next(entry["content"] for entry in configuration
-                                         if entry["name"] in {"ios_config.txt", "nxos_config.txt"})
+                                         if entry["name"] in {"ios_config.txt", "iosxe_config.txt", "nxos_config.txt"})
                 with_files[node["label"]] = configuration
         cfg = {label: [line for line in configuration.splitlines()
                        if line.strip() and not line.startswith(("hostname ", "!")) and line.strip() != "end"]

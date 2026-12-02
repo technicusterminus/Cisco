@@ -11,6 +11,7 @@ R3_BASE = router(3, [("GigabitEthernet0/0", "10.0.23.2") + P30, ("GigabitEtherne
     " ip address 10.0.23.2 255.255.255.252\n", " ip address 10.0.23.2 255.255.255.252\n ip mtu 1400\n")
 
 LAB = dict(
+    cml_title="Diagnose · Ping, Traceroute und Debug",
     slug="33-Diagnose-Ping-Traceroute-Debug", num="33",
     title="Diagnose: Ping und Traceroute lesen, Debug und Conditional Debug sicher einsetzen", minutes=90, level="mittel",
     summary=("Ziel 4.1 verlangt, Netzprobleme mit Debugs, Conditional Debugs, Traceroute, Ping, SNMP und Syslog einzugrenzen. "

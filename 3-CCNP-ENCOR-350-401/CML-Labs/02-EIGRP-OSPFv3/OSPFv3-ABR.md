@@ -2,6 +2,8 @@
 
 **Erster Durchgang:** Importiere [ospfv3-abr.yaml](ospfv3-abr.yaml) separat, starte die drei Router und öffne die Konsole von R2. Mit `show ospfv3 neighbor` müssen nach der Konvergenz R1 (1.1.1.1) und R3 (3.3.3.3) FULL sein. Fehlt ein Nachbar, vergleiche zuerst Linkstatus und Area beider Linkenden. Plane nach dem Boot etwa 30 Minuten ein.
 
+**Startkontrolle auf IOSv 15.9(3)M10.** Im Live-Test blieben Transitports trotz der Startkonfiguration administrativ down. Prüfe auf allen drei Routern `show ipv6 interface brief`. Bei `administratively down` setze nach dem Boot unter den betroffenen Interfaces `no shutdown` (R1 Gi0/0, R2 Gi0/0 und Gi0/1, R3 Gi0/0). Warte auf zwei FULL-Nachbarn auf R2 und drei /128-Routen auf R1. Erst dann mit der Zusammenfassung beginnen.
+
 R1 beobachtet Area 0. R2 verbindet als einziger Area Border Router (ABR) Area 0 und Area 1. R3 stellt in Area 1 die Testdienste bereit. Drei Loopbacks ersetzen hier drei einzelne IPv6-Dienstadressen.
 
 | Verbindung | IPv6-Adressen |
