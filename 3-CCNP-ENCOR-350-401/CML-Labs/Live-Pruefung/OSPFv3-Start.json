@@ -1,0 +1,18 @@
+{
+  "R1 show ospfv3 neighbor": "show ospfv3 neighbor\nR1#\nR1#",
+  "R1 show ipv6 interface brief": "show ipv6 interface brief\nGigabitEthernet0/0     [administratively down/down]\n    FE80::5054:FF:FEDD:2490\n    2001:DB8:12::1\nGigabitEthernet0/1     [administratively down/down]\n    unassigned\nGigabitEthernet0/2     [administratively down/down]\n    unassigned\nGigabitEthernet0/3     [administratively down/down]\n    unassigned\nR1#\nR1#",
+  "R1 show running-config | section router ospfv3": "show running-config | section router ospfv3\nrouter ospfv3 1\n router-id 1.1.1.1\n !\n address-family ipv6 unicast\n exit-address-family\nR1#\nR1#",
+  "R1 show ospfv3 interface brief": "show ospfv3 interface brief\nInterface    PID   Area            AF         Cost  State Nbrs F/C\nGi0/0        1     0               ipv6       1     DOWN  0/0\nR1#\nR1#",
+  "R2 show ospfv3 neighbor": "show ospfv3 neighbor\nR2#\nR2#",
+  "R2 show ipv6 interface brief": "show ipv6 interface brief\nGigabitEthernet0/0     [administratively down/down]\n    FE80::5054:FF:FEF9:D213\n    2001:DB8:12::2\nGigabitEthernet0/1     [administratively down/down]\n    FE80::5054:FF:FEFC:3914\n    2001:DB8:23::1\nGigabitEthernet0/2     [administratively down/down]\n    unassigned\nGigabitEthernet0/3     [administratively down/down]\n    unassigned\nR2#\nR2#",
+  "R2 show running-config | section router ospfv3": "show running-config | section router ospfv3\nrouter ospfv3 1\n router-id 2.2.2.2\n !\n address-family ipv6 unicast\n exit-address-family\nR2#\nR2#",
+  "R2 show ospfv3 interface brief": "show ospfv3 interface brief\nInterface    PID   Area            AF         Cost  State Nbrs F/C\nGi0/0        1     0               ipv6       1     DOWN  0/0\nGi0/1        1     1               ipv6       1     DOWN  0/0\nR2#\nR2#",
+  "Basis": {
+    "route": "show ipv6 route ospf\nIPv6 Routing Table - default - 1 entries\nCodes: C - Connected, L - Local, S - Static, U - Per-user Static route\n       B - BGP, HA - Home Agent, MR - Mobile Router, R - RIP\n       H - NHRP, I1 - ISIS L1, I2 - ISIS L2, IA - ISIS interarea\n       IS - ISIS summary, D - EIGRP, EX - EIGRP external, NM - NEMO\n       ND - ND Default, NDp - ND Prefix, DCE - Destination, NDr - Redirect\n       RL - RPL, O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1\n       OE2 - OSPF ext 2, ON1 - OSPF NSSA ext 1, ON2 - OSPF NSSA ext 2\n       la - LISP alt, lr - LISP site-registrations, ld - LISP dyn-eid\n       lA - LISP away, a - Application\nR1#\nR1#",
+    "lsa": "show ospfv3 database inter-area prefix\n\n          OSPFv3 1 address-family ipv6 (router-id 1.1.1.1)\nR1#\nR1#",
+    "10": "ping ipv6 2001:db8:31::10 source 2001:db8:12::1 repeat 2 timeout 1\n% No valid source address for destination\nR1#\nR1#",
+    "11": "ping ipv6 2001:db8:31::11 source 2001:db8:12::1 repeat 2 timeout 1\n% No valid source address for destination\nR1#\nR1#",
+    "12": "ping ipv6 2001:db8:31::12 source 2001:db8:12::1 repeat 2 timeout 1\n% No valid source address for destination\nR1#\nR1#"
+  },
+  "Hinweis": "Basis enthält das Kontrollpräfix nicht."
+}
