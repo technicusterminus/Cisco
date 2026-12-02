@@ -23,10 +23,10 @@
   "Zwei mögliche Fehlerdomänen durch Vergleichstests trennen",
   "Eine Policy-Änderung per REST reproduzierbar prüfen"
  ],
- "intro": "Nach einem Change ist der Webshop gestört. Starte mit einer kleinen Testmatrix: web1 → app1 und web-vm1 → app-vm1, jeweils Ping und TCP 8080. Notiere vor der Änderung, welcher Befund für oder gegen ein VMM-Problem spricht. Verfolge im Tenant Shop die Beziehung vom Contract über das Subject zum Filter. Lies dessen Eintrag per MO-GET.",
+ "intro": "Nach einem Change ist der Webshop gestört. Starte mit einer kleinen Testmatrix: web1 → app1 und web-vm1 → app-vm1, jeweils Ping und TCP 8080. Notiere vor der Änderung, welcher Befund für oder gegen ein VMM-Problem spricht. Prüfe beide Endpoints und entscheide anhand deiner Messwerte, ob du als Nächstes die VM-Anbindung oder die Dienstfreigabe untersuchst. Begründe deine Wahl. Vergleiche bei der Policy den erwarteten Dienst mit den wirksamen Attributen des Filtereintrags.",
  "requirements": [
   "Stelle TCP 8080 für beide Hostpaare wieder her. Ping bleibt erlaubt, SSH und andere TCP-Dienste bleiben gesperrt.",
-  "Sende die kleinste passende Objektänderung per REST. Wiederhole denselben POST und lies den DN erneut per GET. Vergleiche Attribute und Anzahl der Einträge. Protokolliere Vorher, Nachher und die Gegenprobe in Rückrichtung."
+  "Nutze den REST-Client aus Lab 08 oder die Entwicklerkonsole des angemeldeten Trainer-Tabs. Der DN ist der Objektpfad. Mit `await API.mo(dn)` liest du ihn, mit `await API.postMo(dn, body)` sendest du deinen APIC-JSON-Objektbaum. Setze dn auf den ermittelten Pfad und body auf deine Änderung. Im API Inspector siehst du Methode, URL und Antwort. Wiederhole den POST und lies denselben DN erneut. Vergleiche Attribute und Anzahl der Einträge. Protokolliere Vorher, Nachher und die Gegenprobe in Rückrichtung."
  ],
  "limits": [
   "Automatisch bewertet werden Objektzustand und Verkehrsverhalten. Den REST-Ablauf und die beiden GET-Ergebnisse vergleichst du selbst."

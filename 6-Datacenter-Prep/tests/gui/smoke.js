@@ -73,6 +73,50 @@ const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FEHLER ') + msg); 
     await p.check('.modal input[type=checkbox]'); await confirm();
     check((await L('03').textContent()).includes('Stände (0)'), 'Default mit Löschen entfernt alle Stände');
 
+    // Dieselben sichtbaren Befunde müssen im geführten Lab wie bei der automatischen Abnahme entstehen.
+    const flow = async (src, dst, proto, port) => {
+      await p.evaluate(() => App.go('ops', 'vis'));
+      const panel = p.locator('.traffic');
+      await panel.locator('select').nth(0).selectOption(src);
+      await panel.locator('select').nth(1).selectOption(dst);
+      await panel.locator('select').nth(2).selectOption(proto);
+      await panel.locator('input[placeholder=Port]').fill(String(port));
+      await panel.getByRole('button', { name: 'Start' }).click();
+      return (await p.locator('.trace .verdict').innerText()).trim();
+    };
+    for (const id of ['49', '50']) {
+      await p.evaluate(() => App.go('sim', 'labs'));
+      await L(id).locator('.labrow-act button:has-text("Starten")').click(); await confirm();
+      await p.evaluate(() => App.go('sim', 'vcenter'));
+      const groups = p.getByRole('heading', { name: /Distributed Port Groups/ }).locator('xpath=following-sibling::*[1]');
+      const names = await groups.innerText();
+      check(names.includes('Shop|Webshop|Web') && names.includes('Shop|Webshop|App') === (id === '50'), 'Lab ' + id + ': sichtbare Port Groups');
+      check((await flow('web1', 'app1', 'tcp', 8080)).includes(id === '49' ? 'ALLOW' : 'DROP'), 'Lab ' + id + ': physischer Vergleichspfad');
+      check((await flow('web-vm1', 'app-vm1', 'tcp', 8080)).includes('DROP'), 'Lab ' + id + ': virtueller Dienst fällt aus');
+      if (id === '49') {
+        await p.evaluate(() => API.postMo('uni/tn-Shop/ap-Webshop/epg-App', {
+          fvAEPg: { attributes: {}, children: [{ fvRsDomAtt: { attributes: { tDn: 'uni/vmmp-VMware/dom-VDS-Prod', resImedcy: 'immediate' } } }] },
+        }));
+      } else {
+        check((await flow('web-vm1', 'app-vm1', 'icmp', 0)).includes('ALLOW'), 'Lab 50: virtueller Ping gelingt');
+        check((await flow('web1', 'app1', 'tcp', 8081)).includes('ALLOW'), 'Lab 50: falscher Port vor Änderung offen');
+        const limits = await p.evaluate(async () => {
+          const dn = 'uni/tn-Shop/flt-tcp-8080/e-tcp-8080';
+          const limits = async () => (await API.mo(dn)).map(r => [r.vzEntry.attributes.dFromPort, r.vzEntry.attributes.dToPort]);
+          const observations = [await limits()];
+          for (let n = 0; n < 2; n++) {
+            await API.postMo(dn, { vzEntry: { attributes: { dFromPort: '8080', dToPort: '8080' } } });
+            observations.push(await limits());
+          }
+          return observations;
+        });
+        check(JSON.stringify(limits) === JSON.stringify([[['8081', '8081']], [['8080', '8080']], [['8080', '8080']]]), 'Lab 50: GET vor und nach zwei identischen POSTs');
+        check((await flow('web1', 'app1', 'tcp', 8081)).includes('DROP'), 'Lab 50: alter Port wieder geschlossen');
+      }
+      check((await flow('web-vm1', 'app-vm1', 'tcp', 8080)).includes('ALLOW'), 'Lab ' + id + ': virtueller Dienst repariert');
+      check((await flow('web-vm1', 'app-vm1', 'tcp', 22)).includes('DROP'), 'Lab ' + id + ': SSH weiterhin gesperrt');
+    }
+
     await p.click('.tbtn:has-text("👤")'); await p.click('.ctxitem:has-text("Benutzerverwaltung")'); await p.waitForSelector('.modal table');
     await p.locator('.modal .card input').first().fill('Anna');
     await p.locator('.modal .card input[type=password]').first().fill('geheim');

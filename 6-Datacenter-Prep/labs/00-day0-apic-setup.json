@@ -21,7 +21,7 @@
   "Wissen, welche Werte sich später nicht mehr ändern lassen (TEP-Pool, Infra-VLAN, Fabric-Name, Pod-ID)",
   "Die Werte am APIC per CLI verifizieren"
  ],
- "intro": "Der APIC steht frisch ausgepackt im Rack, die Konsole (CIMC-KVM) ist offen. Nach dem Laden des Labs startet der **Setup-Dialog** – die GUI ist erst danach erreichbar.\n\n**Vorgaben aus dem Low-Level-Design:**\n- Fabric Name **DC-FRA**, Fabric ID 1, **ein** Controller, Pod 1, Controller-Name apic1\n- TEP-Pool **10.0.0.0/16**, Infra-VLAN **3967**, GIPo 225.0.0.0/15\n- OOB **192.168.10.1/24**, Gateway **192.168.10.254**\n- Admin-Passwort **Fabric!2026** (Strong Passwords an)",
+ "intro": "Der APIC steht frisch ausgepackt im Rack, die Konsole (CIMC-KVM) ist offen. Nach dem Laden des Labs startet der **Setup-Dialog** – die GUI ist erst danach erreichbar.\n\n**Vorgaben aus dem Low-Level-Design:**\n- Fabric Name **DC-FRA**, Fabric ID 1, **ein** Controller, Pod 1, Controller-Name apic1\n- TEP-Pool **10.0.0.0/16**, Infra-VLAN **3967**, GIPo 225.0.0.0/15\n- OOB **192.168.10.1/24**, Gateway **192.168.10.254**\n- Admin-Passwort **Fabric!2026** (Strong Passwords an)\n\nOrdne vor der Eingabe die Netze zu: Über OOB (Out-of-Band) erreichst du die Verwaltung. Aus dem TEP-Pool erhalten die Tunnelendpunkte der Fabric ihre IP-Adressen. Das Infra-VLAN verbindet unter anderem den APIC mit den Leaves. Der GIPo-Bereich enthält Multicast-Gruppen für die Verteilung von Verkehr innerhalb der Fabric.",
  "requirements": [
   "Der APIC ist nach den Vorgaben des Designs eingerichtet; der Cluster ist mit einem Controller vollständig (Fully Fit).",
   "Der Admin-Zugang ist mit dem neuen Passwort gesichert, das Standardpasswort funktioniert nicht mehr.",

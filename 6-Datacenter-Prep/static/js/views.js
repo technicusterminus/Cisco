@@ -378,8 +378,14 @@ const Views = {
   /* ================================================================ Operations */
   async 'ops/vis'(w) {
     const st = App.state;
-    const srcSel = h('select', null, st.hosts.map(x => h('option', { value: x.name }, 'Host ' + x.name + ' (' + x.ip + ')')), st.routers.map(x => h('option', { value: x.name }, 'Router ' + x.name + ' (' + x.ip + ')')));
-    const dstSel = h('select', null, st.hosts.map(x => h('option', { value: x.name }, 'Host ' + x.name + ' (' + x.ip + ')')), st.routers.map(x => h('option', { value: x.name }, 'Router ' + x.name + ' (' + x.ip + ')')), h('option', { value: '__ip' }, 'Andere IP-Adresse …'));
+    const peers = [
+      ...st.hosts.map(x => [x, 'Host']),
+      ...(st.vcenters || []).flatMap(vc => vc.hosts.flatMap(esxi => esxi.vms.map(vm => [vm, 'VM']))),
+      ...st.routers.map(x => [x, 'Router']),
+    ];
+    const peerOptions = () => peers.map(([x, kind]) => h('option', { value: x.name }, kind + ' ' + x.name + ' (' + x.ip + ')'));
+    const srcSel = h('select', null, peerOptions());
+    const dstSel = h('select', null, peerOptions(), h('option', { value: '__ip' }, 'Andere IP-Adresse …'));
     const ip = h('input', { placeholder: 'z. B. 8.8.8.8 oder Gateway 10.1.1.1', style: { display: 'none' } });
     dstSel.onchange = () => { ip.style.display = dstSel.value === '__ip' ? '' : 'none'; };
     const proto = h('select', null, h('option', { value: 'icmp' }, 'ICMP (ping)'), h('option', { value: 'tcp' }, 'TCP'), h('option', { value: 'udp' }, 'UDP'));
@@ -392,7 +398,7 @@ const Views = {
       } catch (e) { errToast(e); }
     };
     w.appendChild(paneHead('Traffic Inspector', 'Verkehr zwischen Endpoints testen: Ergebnis, Ursache, angewandte Policy und alle Prüfschritte'));
-    if (!st.hosts.length) w.appendChild(h('div', { class: 'card note warn' }, 'Noch keine simulierten Hosts. Lege unter ', h('a', { class: 'lnk', onclick: () => App.go('sim', 'topo') }, 'Simulation > Topologie & Hosts'), ' Hosts an oder lade ein Lab.'));
+    if (!peers.length) w.appendChild(h('div', { class: 'card note warn' }, 'Noch keine simulierten Hosts. Lege unter ', h('a', { class: 'lnk', onclick: () => App.go('sim', 'topo') }, 'Simulation > Topologie & Hosts'), ' Hosts an oder lade ein Lab.'));
     w.appendChild(h('div', { class: 'card' }, h('div', { class: 'traffic' }, h('label', null, 'Quelle'), srcSel, h('label', null, 'Ziel'), dstSel, ip, h('label', null, 'Protokoll'), proto, port,
       h('button', { class: 'btn primary', onclick: run }, 'Start'))));
     w.appendChild(out);
@@ -819,7 +825,7 @@ const Views = {
       row(null, 'Freies Üben', 'Eigene Konfiguration ohne Lab – wird beim Wechsel in ein Lab automatisch gesichert', null, d.free, 'discovered');
       const stages = [
         ['Fabric in Betrieb nehmen', 'Starte an der APIC-Konsole. Woran erkennst du danach, dass die richtigen Leaves zur Fabric gehören?', [0, 1, 10]],
-        ['Vom Switchport zum Endpoint', 'Verfolge einen Server vom Leaf-Port über Policy Group, AEP und Domain bis zur EPG. Belege am Leaf, wo er gelernt wird.', [2, 3, 33, 34, 45, 36, 44, 47, 5]],
+        ['Vom Switchport zum Endpoint', 'Starte am Anschluss des Servers. Der Leaf ist sein Zugangsswitch. Verfolge die Portkonfiguration bis zur Endpoint Group (EPG), für die später die Verkehrsregeln gelten. Prüfe am Leaf, wo die MAC-Adresse gelernt wird.', [2, 3, 33, 34, 45, 36, 44, 47, 5]],
         ['Dienste gezielt freigeben', 'Sage für Quelle, Ziel, Protokoll und Port das Ergebnis voraus. Vergleiche Hinrichtung, Rückrichtung und einen unzulässigen Dienst.', [32, 35, 4, 37, 7, 38, 39, 46, 40, 11, 13, 23]],
         ['Virtuelle und externe Systeme anbinden', 'Vergleiche virtuelle und physische Endpoints. Trenne bei externen Zielen Nachbarschaft, Route, Rückweg und Contract.', [12, 49, 14, 6, 41, 42, 9, 15, 16]],
         ['Änderungen kontrolliert betreiben', 'Sichere den Ausgangszustand, ändere ein Objekt und prüfe die Wirkung. In Lab 50 führst du REST-Abfrage, Endpoint-Diagnose und Diensttest zusammen.', [25, 43, 21, 22, 26, 8, 50]],

@@ -158,7 +158,10 @@ lab(id='00-day0-apic-setup', title='00 Day 0: APIC-Ersteinrichtung', topic='Fabr
           '- Fabric Name **DC-FRA**, Fabric ID 1, **ein** Controller, Pod 1, Controller-Name apic1\n'
           '- TEP-Pool **10.0.0.0/16**, Infra-VLAN **3967**, GIPo 225.0.0.0/15\n'
           '- OOB **192.168.10.1/24**, Gateway **192.168.10.254**\n'
-          '- Admin-Passwort **Fabric!2026** (Strong Passwords an)',
+          '- Admin-Passwort **Fabric!2026** (Strong Passwords an)\n\n'
+          'Ordne vor der Eingabe die Netze zu: Über OOB (Out-of-Band) erreichst du die Verwaltung. Aus dem TEP-Pool '
+          'erhalten die Tunnelendpunkte der Fabric ihre IP-Adressen. Das Infra-VLAN verbindet unter anderem den APIC mit den Leaves. '
+          'Der GIPo-Bereich enthält Multicast-Gruppen für die Verteilung von Verkehr innerhalb der Fabric.',
     requirements=['Der APIC ist nach den Vorgaben des Designs eingerichtet; der Cluster ist mit einem Controller vollständig (Fully Fit).', 'Der Admin-Zugang ist mit dem neuen Passwort gesichert, das Standardpasswort funktioniert nicht mehr.', 'leaf101 (SAL1931LA01) und leaf102 (SAL1931LA02) sind als Node 101 und 102 registriert und aktiv.'],
     limits=['Der Setup-Dialog ist nachgebaut; Hardware-Checks, CIMC und Cluster-Synchronisation mit mehreren APICs fehlen.'],
     hints=['**Konzept:** Einige Werte aus dem Setup-Dialog sind später nicht mehr änderbar (Fabric-Name, TEP-Pool, Infra-VLAN, Pod-ID). Die Vorschläge in eckigen Klammern passen nicht immer zum Design.', '**Wo:** Konsole des APIC (Setup-Dialog), danach GUI-Login und *Fabric > Inventory > Fabric Membership*.', '**Prüfschritte:** Die Zusammenfassung vor dem Anwenden genau lesen. Danach `cat /data/data_admin/sam_exported.config` und `acidiag avread`.', '**Lösung:** Fabric DC-FRA, ID 1, **1** aktiver Controller (Vorschlag ist 3), Pod 1, apic1, TEP 10.0.0.0/16, Infra-VLAN 3967, GIPo 225.0.0.0/15, OOB 192.168.10.1/24 GW .254, Strong Passwords Y, Passwort Fabric!2026. Danach die beiden Leafs registrieren.'],
@@ -3272,7 +3275,7 @@ lab(id='49-vmm-portgroup', title='49 Nur die App-VM fehlt', topic='VMM / Trouble
     goals=['Eine Störung auf eine EPG eingrenzen', 'Controllerverbindung, Port Group und Endpoint auseinanderhalten'],
     intro='web-vm1 erreicht app-vm1 auf TCP 8080 nicht. Beide VMs sollen dieselben Dienste nutzen wie web1 und app1. '
           'Beginne mit web1 → app1 auf TCP 8080. Notiere, welche gemeinsame Ursache dieser Vergleich weniger wahrscheinlich macht. '
-          'Formuliere vor der ersten Änderung eine Hypothese. Vergleiche für beide VMs Port Group im vCenter und Endpoint auf dem Leaf.',
+          'Öffne Simulation > vCenter. Vergleiche für jede VM den Network Adapter mit den tatsächlich vorhandenen Distributed Port Groups. Prüfe auf leaf101 und leaf102 mit `show endpoint` die MAC-Adressen aus der VM-Tabelle. Welche Beobachtung trennt ein gemeinsames Controllerproblem von einem Fehler nur auf der App-Seite?',
     requirements=['Stelle den App-Dienst für die beiden VMs wieder her. Die funktionierende Bare-Metal-Verbindung muss erhalten bleiben.',
                   'Belege die Reparatur mit beiden gelernten VMs, einem erfolgreichen Dienstaufruf und einem gezielt abgewiesenen SSH-Aufruf.'],
     limits=['Port Groups und Endpoint Learning werden im Simulator berechnet. ESXi-Tasks und zeitversetzte vCenter-Ereignisse fehlen.'],
@@ -3298,9 +3301,9 @@ lab(id='50-service-drift', title='50 Abschlussfall: Ping grün, Dienst gestört'
     goals=['Zwei mögliche Fehlerdomänen durch Vergleichstests trennen', 'Eine Policy-Änderung per REST reproduzierbar prüfen'],
     intro='Nach einem Change ist der Webshop gestört. Starte mit einer kleinen Testmatrix: web1 → app1 und web-vm1 → app-vm1, '
           'jeweils Ping und TCP 8080. Notiere vor der Änderung, welcher Befund für oder gegen ein VMM-Problem spricht. '
-          'Verfolge im Tenant Shop die Beziehung vom Contract über das Subject zum Filter. Lies dessen Eintrag per MO-GET.',
+          'Prüfe beide Endpoints und entscheide anhand deiner Messwerte, ob du als Nächstes die VM-Anbindung oder die Dienstfreigabe untersuchst. Begründe deine Wahl. Vergleiche bei der Policy den erwarteten Dienst mit den wirksamen Attributen des Filtereintrags.',
     requirements=['Stelle TCP 8080 für beide Hostpaare wieder her. Ping bleibt erlaubt, SSH und andere TCP-Dienste bleiben gesperrt.',
-                  'Sende die kleinste passende Objektänderung per REST. Wiederhole denselben POST und lies den DN erneut per GET. '
+                  'Nutze den REST-Client aus Lab 08 oder die Entwicklerkonsole des angemeldeten Trainer-Tabs. Der DN ist der Objektpfad. Mit `await API.mo(dn)` liest du ihn, mit `await API.postMo(dn, body)` sendest du deinen APIC-JSON-Objektbaum. Setze dn auf den ermittelten Pfad und body auf deine Änderung. Im API Inspector siehst du Methode, URL und Antwort. Wiederhole den POST und lies denselben DN erneut. '
                   'Vergleiche Attribute und Anzahl der Einträge. Protokolliere Vorher, Nachher und die Gegenprobe in Rückrichtung.'],
     limits=['Automatisch bewertet werden Objektzustand und Verkehrsverhalten. Den REST-Ablauf und die beiden GET-Ergebnisse vergleichst du selbst.'],
     hints=['Trenne Endpoint Learning von Dienstfreigabe. Sind beide VMs in der vorgesehenen EPG sichtbar?',

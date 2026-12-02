@@ -187,6 +187,11 @@ Unter *Simulation > Labs & Stände* laden. Jedes Lab setzt die Konfiguration auf
 | 43 | Change mit Snapshot absichern und zurückrollen | 20 min |
 | 44 | Access-Diagnose: drei Server, drei Ursachen (Domain, VLAN Pool, Static Port) | 30 min |
 | 45 | Zwei Bridge Domains, eine VRF: Routing ohne L3Out | 20 min |
+| 46 | Contract-Prioritäten: alles offen, ein Paar gesperrt | 25 min |
+| 47 | Ein VLAN, zwei EPGs: encap-already-in-use | 15 min |
+| 48 | VIP nach Failover: Traffic landet beim Standby | 20 min |
+| 49 | Nur die App-VM fehlt | 25 min |
+| 50 | Abschlussfall: Ping grün, Dienst gestört | 35 min |
 
 **Lab-Format** (alle Labs): Statt einer Klickanleitung gibt es Anforderungen. Der Rest im Überblick:
 
