@@ -45,7 +45,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 2. **Ausfall ohne BFD messen.** Öffne die R1-Konsole. Notiere aus `show ip ospf neighbor` die restliche Dead Time für R2. Prüfe mit `show clock` die Startzeit und unterbrich den Link SW–R2.
    - **Prüfen:** Auf R1 bleibt Gi1 up/up. Notiere Uhrzeit und Grund der OSPF-Meldung sowie den Next-Hop zu 10.2.2.2. Stelle den Link wieder her. Wiederhole erst, wenn beide Nachbarn FULL sind und der direkte Weg aktiv ist.
    - **Denkfrage:** Warum erkennt R1 den Ausfall nicht sofort am Interface?
-3. **BFD-Timer am Interface setzen.** Auf R1, R2 und R3 an jedem Interface mit OSPF-Nachbarn: `bfd interval 300 min_rx 300 multiplier 3`.
+3. **BFD-Timer am Interface setzen.** Auf R1, R2 und R3 an jedem Interface mit OSPF-Nachbarn: zuerst `bfd interval 300 min_rx 300 multiplier 3`, danach `no bfd echo`.
    - **Prüfen:** `show bfd neighbors` ist noch leer, weil noch kein Client (OSPF) die Sitzung anfordert.
    - **Denkfrage:** Was legt `interval` fest, was `min_rx`, was `multiplier`?
 4. **OSPF als BFD-Client anmelden.** Unter `router ospf 1` auf allen Routern `bfd all-interfaces`.
@@ -136,7 +136,7 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 ## Hinweis zum Image
 
-CML benötigt die Node-Definition csr1000v mit installiertem CSR1000v-Referenzimage. Prüfe vor der Messung in `show bfd neighbors details` den Zustand Up, OSPF als Client und die ausgehandelten Timer. Echo ist deaktiviert. 900 ms sind bei 300 ms × 3 ein nomineller Detektionswert. Hostlast, SPF und FIB beeinflussen die beobachtete Unterbrechung.
+CML benötigt die Node-Definition csr1000v mit installiertem CSR1000v-Referenzimage. Prüfe vor der Messung in `show bfd neighbors details` den Zustand Up, OSPF als Client und die ausgehandelten Timer. Prüfe nach der Clientanmeldung in den Sitzungsdetails, ob Echo tatsächlich aus ist. Bei `using echo function` setze `no bfd echo` erneut auf den beteiligten Interfaces. Der [Live-Vergleich auf CSR1000v](Messprotokoll.md) zeigt die R1-Meldungen für beide Betriebsarten. 900 ms sind bei 300 ms × 3 ein nomineller Detektionswert. Hostlast, SPF und FIB beeinflussen die beobachtete Unterbrechung.
 
 ## Lösungen
 

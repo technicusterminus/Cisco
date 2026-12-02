@@ -90,7 +90,7 @@ def cml_yaml(lab, repair):
              "x": n["x"], "y": n["y"]}
         if n["type"] != "switch":
             cfg = "\n".join(full_config(n, repair, lab["faults"] if repair else ())) + "\n"
-            d["configuration"] = ([{"name": "ios_config.txt", "content": Lit(cfg)}]
+            d["configuration"] = ([{"name": "iosxe_config.txt", "content": Lit(cfg)}]
                                   if n["type"] == "csr" else Lit(cfg))
         d["tags"] = []
         d["interfaces"] = interfaces(n["type"])

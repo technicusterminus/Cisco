@@ -29,7 +29,7 @@ LAB = dict(
         dict(t="Ausfall ohne BFD messen.", body="Öffne die R1-Konsole. Notiere aus `show ip ospf neighbor` die restliche Dead Time für R2. Prüfe mit `show clock` die Startzeit und unterbrich den Link SW–R2.",
              check="Auf R1 bleibt Gi1 up/up. Notiere Uhrzeit und Grund der OSPF-Meldung sowie den Next-Hop zu 10.2.2.2. Stelle den Link wieder her. Wiederhole erst, wenn beide Nachbarn FULL sind und der direkte Weg aktiv ist.",
              think="Warum erkennt R1 den Ausfall nicht sofort am Interface?"),
-        dict(t="BFD-Timer am Interface setzen.", body="Auf R1, R2 und R3 an jedem Interface mit OSPF-Nachbarn: `bfd interval 300 min_rx 300 multiplier 3`.",
+        dict(t="BFD-Timer am Interface setzen.", body="Auf R1, R2 und R3 an jedem Interface mit OSPF-Nachbarn: zuerst `bfd interval 300 min_rx 300 multiplier 3`, danach `no bfd echo`.",
              check="`show bfd neighbors` ist noch leer, weil noch kein Client (OSPF) die Sitzung anfordert.",
              think="Was legt `interval` fest, was `min_rx`, was `multiplier`?"),
         dict(t="OSPF als BFD-Client anmelden.", body="Unter `router ospf 1` auf allen Routern `bfd all-interfaces`.",
@@ -52,11 +52,9 @@ LAB = dict(
         dict(name="R1", type="csr", x=200, y=100,
              base="""
 interface GigabitEthernet1
- no bfd echo
  ip address 10.0.12.1 255.255.255.0
  no shutdown
 interface GigabitEthernet2
- no bfd echo
  ip address 10.0.13.1 255.255.255.252
  no shutdown
 interface Loopback1
@@ -71,16 +69,16 @@ router ospf 1
  bfd all-interfaces
 interface GigabitEthernet1
  bfd interval 300 min_rx 300 multiplier 3
+ no bfd echo
 interface GigabitEthernet2
- bfd interval 300 min_rx 300 multiplier 3"""),
+ bfd interval 300 min_rx 300 multiplier 3
+ no bfd echo"""),
         dict(name="R2", type="csr", x=500, y=100,
              base="""
 interface GigabitEthernet1
- no bfd echo
  ip address 10.0.12.2 255.255.255.0
  no shutdown
 interface GigabitEthernet2
- no bfd echo
  ip address 10.0.23.1 255.255.255.252
  no shutdown
 interface Loopback1
@@ -95,16 +93,16 @@ router ospf 1
  bfd all-interfaces
 interface GigabitEthernet1
  bfd interval 300 min_rx 300 multiplier 3
+ no bfd echo
 interface GigabitEthernet2
- bfd interval 300 min_rx 300 multiplier 3"""),
+ bfd interval 300 min_rx 300 multiplier 3
+ no bfd echo"""),
         dict(name="R3", type="csr", x=350, y=300,
              base="""
 interface GigabitEthernet1
- no bfd echo
  ip address 10.0.13.2 255.255.255.252
  no shutdown
 interface GigabitEthernet2
- no bfd echo
  ip address 10.0.23.2 255.255.255.252
  no shutdown""",
              sol="""
@@ -115,8 +113,10 @@ router ospf 1
  bfd all-interfaces
 interface GigabitEthernet1
  bfd interval 300 min_rx 300 multiplier 3
+ no bfd echo
 interface GigabitEthernet2
- bfd interval 300 min_rx 300 multiplier 3"""),
+ bfd interval 300 min_rx 300 multiplier 3
+ no bfd echo"""),
         dict(name="SW", type="switch", x=350, y=100)],
     links=[("R1", "Gi1", "SW", "port0"), ("R2", "Gi1", "SW", "port1"),
            ("R1", "Gi2", "R3", "Gi1"), ("R2", "Gi2", "R3", "Gi2")],
@@ -154,7 +154,7 @@ interface GigabitEthernet2
                   ("`show ip route 10.2.2.2` auf R1", "Next-Hop 10.0.12.2; nach dem Ausfall 10.0.13.2")],
     caveat=("CML benötigt die Node-Definition csr1000v mit installiertem CSR1000v-Referenzimage. "
             "Prüfe vor der Messung in `show bfd neighbors details` den Zustand Up, OSPF als Client und die ausgehandelten Timer. "
-            "Echo ist deaktiviert. 900 ms sind bei 300 ms × 3 ein nomineller Detektionswert. Hostlast, SPF und FIB beeinflussen die beobachtete Unterbrechung."),
+            "Prüfe nach der Clientanmeldung in den Sitzungsdetails, ob Echo tatsächlich aus ist. Bei `using echo function` setze `no bfd echo` erneut auf den beteiligten Interfaces. Der [Live-Vergleich auf CSR1000v](Messprotokoll.md) zeigt die R1-Meldungen für beide Betriebsarten. 900 ms sind bei 300 ms × 3 ein nomineller Detektionswert. Hostlast, SPF und FIB beeinflussen die beobachtete Unterbrechung."),
     teilc=[("`bfd all-interfaces` steht im OSPF, trotzdem gibt es keine BFD-Sitzung. Was prüfst du?",
             "**Interface-Timer, Gegenseite und Interface-Override.** 1) Hat das Interface `bfd interval …`? 2) Meldet auch die Gegenseite BFD an (`show ip ospf interface`)? 3) Steht am Interface `ip ospf bfd disable`? 4) Ist der OSPF-Nachbar überhaupt FULL? BFD wird erst nach einer aufgebauten Nachbarschaft angefordert."),
            ("Was ist der Unterschied zwischen BFD im Asynchronous Mode und im Echo Mode?",

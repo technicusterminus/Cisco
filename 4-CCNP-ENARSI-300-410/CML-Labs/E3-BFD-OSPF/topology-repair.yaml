@@ -10,7 +10,7 @@ nodes:
   x: 200
   y: 100
   configuration:
-  - name: ios_config.txt
+  - name: iosxe_config.txt
     content: |
       hostname R1
       no ip domain-lookup
@@ -19,11 +19,9 @@ nodes:
        exec-timeout 0 0
        logging synchronous
       interface GigabitEthernet1
-       no bfd echo
        ip address 10.0.12.1 255.255.255.0
        no shutdown
       interface GigabitEthernet2
-       no bfd echo
        ip address 10.0.13.1 255.255.255.252
        no shutdown
       interface Loopback1
@@ -38,7 +36,9 @@ nodes:
       interface GigabitEthernet1
        ip ospf cost 10
        bfd interval 300 min_rx 300 multiplier 3
+       no bfd echo
       interface GigabitEthernet2
+       no bfd echo
   tags: []
   interfaces:
   - id: i0
@@ -63,7 +63,7 @@ nodes:
   x: 500
   y: 100
   configuration:
-  - name: ios_config.txt
+  - name: iosxe_config.txt
     content: |
       hostname R2
       no ip domain-lookup
@@ -72,11 +72,9 @@ nodes:
        exec-timeout 0 0
        logging synchronous
       interface GigabitEthernet1
-       no bfd echo
        ip address 10.0.12.2 255.255.255.0
        no shutdown
       interface GigabitEthernet2
-       no bfd echo
        ip address 10.0.23.1 255.255.255.252
        no shutdown
       interface Loopback1
@@ -89,8 +87,10 @@ nodes:
        network 10.2.2.0 0.0.0.255 area 0
       interface GigabitEthernet1
        bfd interval 300 min_rx 300 multiplier 30
+       no bfd echo
       interface GigabitEthernet2
        bfd interval 300 min_rx 300 multiplier 3
+       no bfd echo
   tags: []
   interfaces:
   - id: i0
@@ -115,7 +115,7 @@ nodes:
   x: 350
   y: 300
   configuration:
-  - name: ios_config.txt
+  - name: iosxe_config.txt
     content: |
       hostname R3
       no ip domain-lookup
@@ -124,11 +124,9 @@ nodes:
        exec-timeout 0 0
        logging synchronous
       interface GigabitEthernet1
-       no bfd echo
        ip address 10.0.13.2 255.255.255.252
        no shutdown
       interface GigabitEthernet2
-       no bfd echo
        ip address 10.0.23.2 255.255.255.252
        no shutdown
       router ospf 1
@@ -138,9 +136,11 @@ nodes:
        bfd all-interfaces
       interface GigabitEthernet1
        bfd interval 300 min_rx 300 multiplier 3
+       no bfd echo
       interface GigabitEthernet2
        ip ospf bfd disable
        bfd interval 300 min_rx 300 multiplier 3
+       no bfd echo
   tags: []
   interfaces:
   - id: i0
