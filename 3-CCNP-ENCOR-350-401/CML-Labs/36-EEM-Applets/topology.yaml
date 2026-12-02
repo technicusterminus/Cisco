@@ -139,8 +139,8 @@ annotations:
 - type: rectangle
   x1: 46
   y1: 10
-  x2: 846
-  y2: 130
+  x2: 800
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -211,8 +211,8 @@ annotations:
 - type: rectangle
   x1: 54
   y1: 144
-  x2: 163
-  y2: 242
+  x2: 109
+  y2: 98
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -238,8 +238,8 @@ annotations:
 - type: rectangle
   x1: 454
   y1: 144
-  x2: 549
-  y2: 242
+  x2: 95
+  y2: 98
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''

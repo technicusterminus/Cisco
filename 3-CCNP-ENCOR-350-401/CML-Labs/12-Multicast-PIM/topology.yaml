@@ -18,7 +18,7 @@ lab:
 
     **Erfolgskriterium:** Die beiden Empfänger liefern Multicast-Antworten. IGMP, PIM-Nachbarn, Gruppen- und Quellzustand passen zum vorgesehenen Baum.
 
-    **Gegenprobe:** Ohne Beitritt eines Empfängers darf dieser Zweig keinen Zustellnachweis liefern. Unicast bleibt als Kontrolltest verfügbar.
+    **Gegenprobe:** Ohne Beitritt eines Empfängers darf dieser Zweig keinen Zustellnachweis liefern. Unicast bleibt als Kontrolltest verfügbar. Vergleiche RPF und Unicast-Rückweg getrennt. Prüfe Requests am REC1-Link und den unveränderten Empfang auf REC2.
 
     **Wiederholung oder Transfer:** 32
   version: 0.2.0
@@ -366,8 +366,8 @@ annotations:
 - type: rectangle
   x1: -54
   y1: -90
-  x2: 754
-  y2: 30
+  x2: 808
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -438,8 +438,8 @@ annotations:
 - type: rectangle
   x1: -46
   y1: 144
-  x2: 46
-  y2: 242
+  x2: 92
+  y2: 98
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -465,8 +465,8 @@ annotations:
 - type: rectangle
   x1: 54
   y1: 44
-  x2: 546
-  y2: 342
+  x2: 492
+  y2: 298
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''
@@ -492,8 +492,8 @@ annotations:
 - type: rectangle
   x1: 654
   y1: 44
-  x2: 746
-  y2: 342
+  x2: 92
+  y2: 298
   color: '#FBBF2428'
   border_color: '#A05C10FF'
   border_style: ''

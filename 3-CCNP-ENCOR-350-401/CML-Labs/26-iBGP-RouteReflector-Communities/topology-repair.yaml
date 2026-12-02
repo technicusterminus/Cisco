@@ -4,11 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 6 → 1 → 5 → 2 → 3 → 4. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
     **Ticket 1:** Die iBGP-Session R1–R3 bleibt `Active`/`Idle`, auf R1 steht R3 nicht im Zustand `Established`. R1–R2 läuft.
 
-    **Ticket 2:** R1 und R3 listen die Prefixe von ISP1 mit Next-Hop 192.0.2.2 ohne `>` (nicht Best), `show ip bgp` zeigt `inaccessible`.
+    **Ticket 2:** Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive 198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom RR.
 
     **Ticket 3:** Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2, obwohl ISP1 bevorzugt sein soll.
 
@@ -307,8 +307,8 @@ annotations:
 - type: rectangle
   x1: 66
   y1: -130
-  x2: 866
-  y2: -10
+  x2: 800
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -379,8 +379,8 @@ annotations:
 - type: rectangle
   x1: 74
   y1: 4
-  x2: 526
-  y2: 272
+  x2: 452
+  y2: 268
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -406,8 +406,8 @@ annotations:
 - type: rectangle
   x1: 74
   y1: 344
-  x2: 526
-  y2: 442
+  x2: 452
+  y2: 98
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''

@@ -3,7 +3,7 @@ lab:
   version: 0.2.0
   description: OSPF, eBGP und IP SLA auf drei IOSv-Routern.
   notes: |-
-    Ein Dienst fällt aus, das Kontrollziel antwortet. Nutze auf PROBE als Quelle Loopback0. Unterscheide OSPF, BGP, Filterung und Rückweg. Stelle den Dienst bei weiter aktiver Eingangsfilterung wieder her.
+    Ein Dienst fällt aus, das Kontrollziel antwortet. Nutze auf PROBE als Quelle Loopback0. Unterscheide OSPF, BGP, Filterung und Rückweg. Stelle den Dienst bei weiter aktiver Eingangsfilterung wieder her. ISP kündigt zusätzlich 203.0.113.99/32 an. Belege auf EDGE die Ablehnung dieses Präfixes.
     Adressen, Ablauf und Erfolgskriterien stehen im README der Praxisstrecke Routing-Assurance.
 nodes:
 - id: n0
@@ -124,10 +124,14 @@ nodes:
      ip address 192.0.2.2 255.255.255.252
      no shutdown
     !
+    interface Loopback2
+     ip address 203.0.113.99 255.255.255.255
+    !
     router bgp 65020
      bgp router-id 192.0.2.2
      neighbor 192.0.2.1 remote-as 65010
      network 203.0.113.10 mask 255.255.255.255
+     network 203.0.113.99 mask 255.255.255.255
      network 198.51.100.10 mask 255.255.255.255
     end
   tags: []

@@ -24,9 +24,9 @@ lab:
 
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 7 → 1 → 2 → 6 → 10 → 4 → 3 → 5 → 8 → 9. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
-    **Ticket 1:** H20 erreicht seinen Gateway nicht, H10 schon. Von R1 aus ist 10.10.20.12 nicht erreichbar.
+    **Ticket 1:** Nach Wiederherstellung von Po1 erreicht H20 die physische VLAN-20-Adresse von R1 (10.10.20.2) nicht. Prüfe die Trunk-Zulassung zu R1. Das virtuelle Gateway kann über R2 erreichbar bleiben.
 
     **Ticket 2:** Nach dem Reparieren des Trunks melden in VLAN 10 beide Router `Active`. `show standby brief` auf R1 und R2 zeigt jeweils `Active` und keinen Standby-Partner; Hosts erhalten ARP-Antworten verschiedener Router.
 
@@ -639,8 +639,8 @@ annotations:
 - type: rectangle
   x1: 96
   y1: -420
-  x2: 896
-  y2: -300
+  x2: 800
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -711,8 +711,8 @@ annotations:
 - type: rectangle
   x1: 254
   y1: -286
-  x2: 346
-  y2: -188
+  x2: 92
+  y2: 98
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -738,8 +738,8 @@ annotations:
 - type: rectangle
   x1: 254
   y1: -136
-  x2: 346
-  y2: -38
+  x2: 92
+  y2: 98
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''
@@ -765,8 +765,8 @@ annotations:
 - type: rectangle
   x1: 104
   y1: 44
-  x2: 496
-  y2: 142
+  x2: 392
+  y2: 98
   color: '#FBBF2428'
   border_color: '#A05C10FF'
   border_style: ''
@@ -792,8 +792,8 @@ annotations:
 - type: rectangle
   x1: 104
   y1: 194
-  x2: 496
-  y2: 592
+  x2: 392
+  y2: 398
   color: '#C084FC28'
   border_color: '#7E22CEFF'
   border_style: ''

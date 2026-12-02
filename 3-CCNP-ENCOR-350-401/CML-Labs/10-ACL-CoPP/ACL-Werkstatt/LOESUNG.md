@@ -17,7 +17,7 @@ interface GigabitEthernet0/2
  ip access-group DMZ-QUELLEN out
 ```
 
-Die abschließende explizite Ablehnung macht die negative Gegenprobe zählbar. Beide PC-Pings zum Server treffen Sequenz 10. Der ISP-Ping trifft 20. Der Kontroll-Ping zum ISP verlässt Gi0/1. Vor der nächsten Stufe unter Gi0/2 `no ip access-group DMZ-QUELLEN out` eingeben.
+Die abschließende explizite Ablehnung macht die negative Gegenprobe zählbar. Beide PC-Pings zum Server treffen Sequenz 10. Der ISP-Ping und die Probe von PC2 mit .16 treffen 20. Mit einer versehentlichen /24-Freigabe würde .16 dagegen Sequenz 10 treffen. Der erfolgreiche Kontroll-Ping belegt weiterhin Gateway und Rückweg. Nach Rückkehr auf .12 steigt bei einem neuen DMZ-Ping wieder 10. Der Kontroll-Ping zum ISP verlässt Gi0/1. Vor der nächsten Stufe unter Gi0/2 `no ip access-group DMZ-QUELLEN out` eingeben.
 
 ## Extended-ACL
 

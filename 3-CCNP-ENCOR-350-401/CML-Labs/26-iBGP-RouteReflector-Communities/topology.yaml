@@ -18,7 +18,7 @@ lab:
 
     **Erfolgskriterium:** Du zeigst einen Route-Reflector-Client-Pfad und den Best Path für beide Protokollkontexte.
 
-    **Gegenprobe:** Eine unerwünschte Route mit falscher Community wird gemäß Vorgabe nicht als bevorzugt behandelt.
+    **Gegenprobe:** Vergleiche auf R3 den Local-Pref-Wert und die Community des ISP1-Pfads mit dem direkten ISP2-Pfad. Entferne vorübergehend send-community Richtung R3 auf dem RR und aktualisiere die Ankündigung weich. Die Markierung verschwindet; Local Preference und Best Path bleiben gleich. Stelle die Übertragung wieder her.
 
     **Wiederholung oder Transfer:** 30; iBGP/RR ist Vertiefung
   version: 0.2.0
@@ -274,8 +274,8 @@ annotations:
 - type: rectangle
   x1: 66
   y1: -130
-  x2: 866
-  y2: -10
+  x2: 800
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -346,8 +346,8 @@ annotations:
 - type: rectangle
   x1: 74
   y1: 4
-  x2: 526
-  y2: 272
+  x2: 452
+  y2: 268
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -373,8 +373,8 @@ annotations:
 - type: rectangle
   x1: 74
   y1: 344
-  x2: 526
-  y2: 442
+  x2: 452
+  y2: 98
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''

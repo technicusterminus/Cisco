@@ -2,7 +2,7 @@
 
 Für Ziel 5.2.a gibt es die [ACL-Werkstatt mit Dienstmatrix und Transferauftrag](10-ACL-CoPP/ACL-Werkstatt/README.md).
 
-Die [Zusatzaufgaben zur Routing Assurance](Routing-Assurance/README.md) verbinden OSPF-Pfadwechsel, eBGP und aktives Dienstmonitoring in zwei CML-Startständen.
+Die [Zusatzaufgaben zur Routing Assurance](Routing-Assurance/README.md) verbinden OSPF-Pfadwechsel, eBGP und aktives Dienstmonitoring in drei CML-Startständen.
 
 Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Trainingszeiten ab betriebsbereiter Topologie. Prüfkriterien gelten unabhängig vom Lösungsweg. Hinweise, konkrete Nachweise und Lösungspfade stehen in [NACHWEISE.md](NACHWEISE.md).
 
@@ -242,7 +242,7 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 **Erfolgskriterium:** Die beiden Empfänger liefern Multicast-Antworten. IGMP, PIM-Nachbarn, Gruppen- und Quellzustand passen zum vorgesehenen Baum.
 
-**Gegenprobe:** Ohne Beitritt eines Empfängers darf dieser Zweig keinen Zustellnachweis liefern. Unicast bleibt als Kontrolltest verfügbar.
+**Gegenprobe:** Ohne Beitritt eines Empfängers darf dieser Zweig keinen Zustellnachweis liefern. Unicast bleibt als Kontrolltest verfügbar. Vergleiche RPF und Unicast-Rückweg getrennt. Prüfe Requests am REC1-Link und den unveränderten Empfang auf REC2.
 
 **Wiederholung oder Transfer:** 32
 
@@ -342,7 +342,7 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 **Erfolgskriterium:** Klasse, Richtung, Zähler und DSCP passen je Testfluss zur Aufgabe. Du erklärst Policing, Shaping und Priorität anhand der jeweiligen Konfiguration.
 
-**Gegenprobe:** Der Gaststrom erhält keine priorisierte Behandlung. Virtuelle Rate/Timing-Messung ist kein Hardware-Benchmark.
+**Gegenprobe:** Erzeuge je einen EF-markierten Testfluss von H1 und H3. Vergleiche DSCP am LAN- und WAN-Link. Nur H3 soll auf Default wechseln. Trenne Policer- von Queue-Drops und dokumentiere die tatsächlich angebotene Last.
 
 **Wiederholung oder Transfer:** 18 bei Messnachweisen, alternativ QoS-Exhibit
 
@@ -524,7 +524,7 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 **Erfolgskriterium:** Du zeigst einen Route-Reflector-Client-Pfad und den Best Path für beide Protokollkontexte.
 
-**Gegenprobe:** Eine unerwünschte Route mit falscher Community wird gemäß Vorgabe nicht als bevorzugt behandelt.
+**Gegenprobe:** Vergleiche auf R3 den Local-Pref-Wert und die Community des ISP1-Pfads mit dem direkten ISP2-Pfad. Entferne vorübergehend send-community Richtung R3 auf dem RR und aktualisiere die Ankündigung weich. Die Markierung verschwindet; Local Preference und Best Path bleiben gleich. Stelle die Übertragung wieder her.
 
 **Wiederholung oder Transfer:** 30; iBGP/RR ist Vertiefung
 
@@ -644,7 +644,7 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 **Erfolgskriterium:** Du weist (S,G) bei SSM, den Shared Tree bei Bidir sowie die RP-/MSDP-Zustände für die Anycast-Gruppe nach.
 
-**Gegenprobe:** Zwei aufeinanderfolgende Gruppenversuche müssen getrennt bleiben. SSM ohne Quelle darf keinen erfolgreichen Zustelltest liefern.
+**Gegenprobe:** Zwei aufeinanderfolgende Gruppenversuche müssen getrennt bleiben. SSM ohne Quelle darf keinen erfolgreichen Zustelltest liefern. Prüfe nach Abschalten der Anycast-Loopback die neue ASM-Gruppe 239.1.1.77 am verbleibenden RP und am Empfänger. Ein vorhandener Quellbaum kann weiterleiten.
 
 **Wiederholung oder Transfer:** 12 als Vergleich, 33 als Methoden-Transfer
 

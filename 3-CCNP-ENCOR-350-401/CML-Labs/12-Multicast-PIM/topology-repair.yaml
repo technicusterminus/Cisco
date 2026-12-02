@@ -4,13 +4,13 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 4 → 3 → 2 → 1. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
     **Ticket 1:** R3 hat keinen PIM-Nachbarn zu R2; REC1 bekommt keine Pakete, REC2 funktioniert.
 
     **Ticket 2:** REC2 empfängt keine Pakete, `show ip pim rp mapping` auf R4 zeigt einen anderen RP als auf den übrigen Routern.
 
-    **Ticket 3:** Weder REC1 noch REC2 empfangen etwas, obwohl alle Join-Zustände stehen. Auf R1 gibt es keine `(S,G)`-Einträge.
+    **Ticket 3:** Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine `(S,G)`-Einträge.
 
     **Ticket 4:** Der RP zeigt `(*,G)`-Einträge nicht und Multicast wird auf R2 nicht weitergeleitet.
 
@@ -395,8 +395,8 @@ annotations:
 - type: rectangle
   x1: -54
   y1: -90
-  x2: 754
-  y2: 30
+  x2: 808
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -467,8 +467,8 @@ annotations:
 - type: rectangle
   x1: -46
   y1: 144
-  x2: 46
-  y2: 242
+  x2: 92
+  y2: 98
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -494,8 +494,8 @@ annotations:
 - type: rectangle
   x1: 54
   y1: 44
-  x2: 546
-  y2: 342
+  x2: 492
+  y2: 298
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''
@@ -521,8 +521,8 @@ annotations:
 - type: rectangle
   x1: 654
   y1: 44
-  x2: 746
-  y2: 342
+  x2: 92
+  y2: 298
   color: '#FBBF2428'
   border_color: '#A05C10FF'
   border_style: ''

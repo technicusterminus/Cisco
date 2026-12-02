@@ -357,8 +357,8 @@ annotations:
 - type: rectangle
   x1: -54
   y1: -90
-  x2: 746
-  y2: 30
+  x2: 800
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -429,8 +429,8 @@ annotations:
 - type: rectangle
   x1: -46
   y1: 44
-  x2: 146
-  y2: 342
+  x2: 192
+  y2: 298
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -456,8 +456,8 @@ annotations:
 - type: rectangle
   x1: 404
   y1: 44
-  x2: 496
-  y2: 342
+  x2: 92
+  y2: 298
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''
@@ -483,8 +483,8 @@ annotations:
 - type: rectangle
   x1: 604
   y1: 144
-  x2: 696
-  y2: 242
+  x2: 92
+  y2: 98
   color: '#FBBF2428'
   border_color: '#A05C10FF'
   border_style: ''

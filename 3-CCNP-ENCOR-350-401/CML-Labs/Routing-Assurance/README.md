@@ -1,6 +1,6 @@
 # Routing Assurance mit OSPF, eBGP und IP SLA
 
-**Drei IOSv-Router, etwa 60 Minuten.** Du betreust zwei Dienste eines Providers. Zuerst misst du den Normalbetrieb und einen internen Pfadwechsel. Danach grenzt du einen einzelnen Dienstausfall ein. Die beiden CML-Dateien sind unabhängige Startstände. Die Zeitbox beginnt nach dem Boot.
+**Drei IOSv-Router, etwa 60 Minuten.** Du betreust zwei Dienste eines Providers. Zuerst misst du den Normalbetrieb und einen internen Pfadwechsel. Danach grenzt du einen einzelnen Dienstausfall ein. Die drei CML-Dateien sind unabhängige Startstände. Plane den Transferfall als zusätzliche Wiederholung ein. Die Zeitbox beginnt nach dem Boot.
 
 | Verbindung oder Rolle | Adressen |
 |---|---|
@@ -24,11 +24,15 @@ Nimm auf PROBE Transit A kurz außer Betrieb. Warte, bis die Route über Transit
 
 ## 3. Störung unabhängig diagnostizieren · 20 Minuten
 
-Importiere [Störungsfall](topology-repair.yaml) als neues Lab. Die Messung ist bereits eingerichtet. Das Monitoring meldet einen Ausfall von 203.0.113.10. Das Kontrollziel 198.51.100.10 muss von derselben Quelle weiterhin antworten. Für eingehende Providerankündigungen gilt eine Freigabeliste. Nur die beiden dokumentierten Dienste sind zulässig.
+Importiere [Störungsfall](topology-repair.yaml) als neues Lab. Die Messung ist bereits eingerichtet. Das Monitoring meldet einen Ausfall von 203.0.113.10. Das Kontrollziel 198.51.100.10 muss von derselben Quelle weiterhin antworten. Für eingehende Providerankündigungen gilt eine Freigabeliste. Nur die beiden dokumentierten Dienste sind zulässig. ISP kündigt außerdem den Testpräfix 203.0.113.99/32 an. Weise seine Ankündigung auf ISP sowie sein Fehlen in BGP und RIB auf EDGE vor und nach deiner Änderung nach. Ein Timeout allein genügt dafür nicht.
 
 1. Reproduziere beide Ergebnisse. Sichere den letzten SLA-Rückgabecode. Formuliere zwei mögliche Ursachen und je eine Beobachtung, die sie unterscheidet.
 2. Grenze ein, an welcher Stelle der betroffene Präfix verloren geht. Belege deine Diagnose auf beiden Seiten der AS-Grenze. Prüfe Hin- und Rückweg separat.
 3. Stelle beide Dienste unter Beibehaltung der Freigabeliste und der bestehenden BGP-Sitzung wieder her. Belege den Erfolg mit einem neuen SLA-Ergebnis, dem Kontroll-Ping und dem installierten Präfix.
+
+## Transfer am Folgetag
+
+Importiere den [unbekannten Störungsfall](topology-transfer.yaml). Es gelten dieselbe Dienstmeldung, dieselben Freigaben und dieselbe Messquelle. Notiere vor einer Änderung zwei plausible Ursachen, den unterscheidenden Test und dessen erwartetes Ergebnis. Stelle die Messung wieder her und belege weiter die Erreichbarkeit des Kontrollziels sowie die Filterung von 203.0.113.99/32.
 
 **Abgabe:** Halte pro Versuch Zeitpunkt, Messquelle, Ziel, Vorhersage, Beobachtung und Schlussfolgerung fest. Für den Pfadwechsel genügt ein Vorher/Nachher-Paar. Für die Störung gehören auch der erste abweichende Befund und die Gegenprobe nach der Reparatur dazu.
 

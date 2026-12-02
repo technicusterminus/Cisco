@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 4 → 3 → 5. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
     **Ticket 1:** H2 und Web-Verkehr gehen über Provider A; `show ip policy` ist leer.
 
@@ -12,7 +12,7 @@ lab:
 
     **Ticket 3:** H2 geht über Provider A, obwohl Sequenz 10 auf `permit` steht und in `show route-map PBR` Treffer zählt.
 
-    **Ticket 4:** H2 geht über Provider A, obwohl ACL und Next-Hop stimmen; nur Web-Verkehr (Sequenz 20) wird umgeleitet.
+    **Ticket 4:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Prüfe zuerst die Aktion dieser Sequenz. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
 
     **Ticket 5:** H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei R3.
 
@@ -361,8 +361,8 @@ annotations:
 - type: rectangle
   x1: -54
   y1: -140
-  x2: 754
-  y2: -20
+  x2: 808
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -433,8 +433,8 @@ annotations:
 - type: rectangle
   x1: -46
   y1: -6
-  x2: 146
-  y2: 292
+  x2: 192
+  y2: 298
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -460,8 +460,8 @@ annotations:
 - type: rectangle
   x1: 254
   y1: 94
-  x2: 346
-  y2: 192
+  x2: 92
+  y2: 98
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''
@@ -487,8 +487,8 @@ annotations:
 - type: rectangle
   x1: 454
   y1: -6
-  x2: 546
-  y2: 292
+  x2: 92
+  y2: 298
   color: '#FBBF2428'
   border_color: '#A05C10FF'
   border_style: ''
@@ -514,8 +514,8 @@ annotations:
 - type: rectangle
   x1: 654
   y1: 94
-  x2: 746
-  y2: 192
+  x2: 92
+  y2: 98
   color: '#C084FC28'
   border_color: '#7E22CEFF'
   border_style: ''

@@ -30,13 +30,13 @@ Branch-Router mit schmaler WAN-Strecke (2 Mbit/s): Klassifizieren und Markieren 
 | R1 Gi0/1 – R2 Gi0/0 | 10.0.12.0/30 (R1 .1, R2 .2) |
 | R2 Gi0/1 – SRV | 10.0.20.0/24 (R2 .1, SRV .10) |
 
-Statische Routen sind vorhanden. Ping-Quellen: H1 Ping mit `tos 184` (EF, DSCP 46), H2 mit `tos 136` (AF41), H3 ohne Markierung.
+Statische Routen sind vorhanden. Ping-Quellen: H1 Ping mit `tos 184` (EF, DSCP 46), H2 mit `tos 136` (AF41), H3 zunächst ohne Markierung, für die Gegenprobe mit ToS 184.
 
 ## Teil A – Bauen
 Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
 
 1. **Trust Boundary festlegen.** H1 und H2 sind vertrauenswürdig, ihre Markierung bleibt. H3 (Gast) wird auf DSCP 0 zurückgesetzt. Baue dafür eine ACL für H3, eine `class-map` darauf und eine `policy-map MARK` mit `set dscp default`. Binde sie mit `service-policy input MARK` an Gi0/0.
-   - **Prüfen:** `show policy-map interface Gi0/0` zählt Pakete in der Gast-Klasse, sobald H3 sendet.
+   - **Gegenprobe:** Starte Captures auf SW–R1 und R1–R2. Sende auf H1 und H3 nacheinander wenige Echo Requests an 10.0.20.10 mit ToS 184. Filtere nach Quell-IP und Echo Request. Am Eingang müssen beide EF (46) tragen, am Ausgang H1 EF und H3 Default (0). Notiere je ein Paket pro Quelle und Link. Ein Gast-Klassentreffer allein belegt die Änderung am Paket nicht.
    - **Denkfrage:** Warum darf man nicht jedem Endgerät seine Markierung glauben?
 2. **Klassen anlegen.** Lege an: `class-map match-any VOICE` mit `match dscp ef`, `VIDEO` mit `match dscp af41` und `CRIT` mit `match dscp af31`.
    - **Denkfrage:** Wann ist `match-any` nötig, und was passiert bei `match-all` mit zwei verschiedenen DSCP-Werten?
@@ -48,8 +48,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 5. **Gast begrenzen.** Ergänze in der Gast-Klasse von `MARK` einen Policer: `police rate 256000 bps conform-action transmit exceed-action drop`.
    - **Denkfrage:** Was ist der Unterschied zwischen Policing und Shaping?
 6. **Unter Last testen.** Pinge gleichzeitig von H1 (`tos 184`), H2 (`tos 136`) und H3 mit `repeat 1000 size 1200` zu SRV.
-   - **Prüfen:** `show policy-map interface Gi0/1` zeigt Pakete pro Klasse und Drops. Die meisten Drops entstehen in `class-default`.
-   - **Denkfrage:** Warum verliert `class-default` zuerst Pakete und nicht VIDEO?
+   - **Prüfen:** Erfasse vor und nach dem Versuch auf Gi0/0 die conform/exceed-Zähler des Policers und auf Gi0/1 angebotene Rate, Shaper und Drops je Child-Klasse. Halte Messintervall und Differenzen fest. Erst bei belegter Überlast lässt sich das Queueing bewerten. Null Egress-Drops sind ein zulässiges Ergebnis.
+   - **Denkfrage:** An welcher Stelle könnte der Gaststrom bereits vor dem Shaper Pakete verlieren? Welche Beobachtung würde diese Erklärung stützen?
 7. **Begriffe ordnen.**
    - **Denkfrage:** Was bedeuten EF, AF, CS und BE? Was ist der Unterschied zwischen Tail Drop und WRED und zwischen Congestion Management und Congestion Avoidance?
 
@@ -60,12 +60,14 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 - **Zu 3:** Die Priority-Queue wird immer zuerst bedient, das hält Verzögerung und Jitter klein. Damit sie die anderen nicht aushungert, begrenzt ein eingebauter Policer sie bei Stau auf die konfigurierte Rate. `bandwidth` garantiert nur einen Mindestanteil, ohne Vorrang.
 - **Zu 4:** Warteschlangen greifen nur, wenn das Interface selbst überlastet ist. Gi0/1 schafft weit mehr als 2 Mbit/s, also staut sich beim Router nichts. Der Provider würde stattdessen wahllos verwerfen. Der Shaper erzeugt den Engpass von 2 Mbit/s im Router selbst, und erst damit wirken die Warteschlangen.
 - **Zu 5:** Policing verwirft oder markiert um, was über der Rate liegt, sofort und ohne Puffer. Es geht in beide Richtungen. Shaping puffert den Überschuss und sendet ihn später. Das glättet den Verkehr, kostet aber Verzögerung, und geht nur ausgehend.
-- **Zu 6:** VIDEO hat 30 % fest zugesagt. `class-default` hat keine Zusage und bekommt nur, was übrig bleibt. WRED verwirft dort außerdem schon früh.
+- **Zu 6:** Steigt der exceed/drop-Zähler der Gastklasse, verwirft der Eingangs-Policer. Drops in einer Ausgangsklasse haben einen eigenen Zähler. Anzahl und Größe der Pings bestimmen die angebotene Rate erst zusammen mit der gemessenen Sendedauer.
 - **Zu 7:** EF (Expedited Forwarding) für Sprache, AF (Assured Forwarding) in vier Klassen mit je drei Drop-Stufen, CS (Class Selector) kompatibel zu IP Precedence, BE (Best Effort) = DSCP 0. Tail Drop verwirft erst, wenn die Warteschlange voll ist, und trifft dann alle Verbindungen gleichzeitig. WRED verwirft vorher zufällig und nach Markierung gewichtet. Congestion Management heißt einreihen und bedienen (CBWFQ, LLQ). Congestion Avoidance heißt Stau vermeiden, bevor er entsteht (WRED).
 
 </details>
 
 ## Teil B – Reparieren
+
+Arbeitsfolge für den gemeinsamen Startstand: 2 → 3 → 1 → 4. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
@@ -88,7 +90,7 @@ show ip interface Gi0/1 | include service
 | Befehl | Das solltest du sehen |
 |---|---|
 | `show policy-map interface Gi0/1` | VOICE zählt Pakete mit DSCP 46, ohne Drops, solange H1 unter 20 % bleibt |
-| | `class-default` verwirft bei Überlast |
+| | Policer- und Queue-Drops getrennt als Vorher/Nachher-Differenzen erfassen |
 | `show policy-map interface Gi0/0` | Gast-Verkehr im Policer als exceeded |
 
 ## Teil C – Üben

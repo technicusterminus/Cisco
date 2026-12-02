@@ -31,7 +31,7 @@
 
 ## Ticket 3 (R1)
 
-- **Symptom:** Weder REC1 noch REC2 empfangen etwas, obwohl alle Join-Zustände stehen. Auf R1 gibt es keine `(S,G)`-Einträge.
+- **Symptom:** Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine `(S,G)`-Einträge.
 - **So findest du es:** `show ip mroute` auf R1 zeigt keine `(S,G)`-Einträge. `show ip pim interface` listet das Quell-LAN Gi0/1 nicht.
 - **Ursache:** Das Quell-LAN-Interface von R1 (Gi0/1) ist nicht PIM-aktiv: Der First-Hop-Router erkennt die Quelle nicht und sendet keine Register-Nachricht.
 - **Fix:** PIM Sparse Mode auf R1 Gi0/1.

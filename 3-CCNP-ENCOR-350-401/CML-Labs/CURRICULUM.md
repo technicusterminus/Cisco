@@ -56,7 +56,7 @@ Verglichen wurde GitHub-Commit [1bde11b](https://github.com/technicusterminus/Ci
 
 ## Reihenfolge
 
-Nach 01, 03 und 35 folgt als zusätzliche CML-Praxis die [Routing-Assurance-Strecke](Routing-Assurance/README.md) (60 Minuten). Sie verknüpft 3.2.b, 3.2.c, 4.1 und 4.4. Der Nachweis umfasst OSPF-Pfadwahl in beiden Richtungen, BGP-Ankündigung und Installation sowie eine aktive Messung mit definiertem Rückweg.
+Nach 01, 03 und 35 folgt als zusätzliche CML-Praxis die [Routing-Assurance-Strecke](Routing-Assurance/README.md) (60 Minuten plus separater Transferfall). Sie verknüpft 3.2.b, 3.2.c, 4.1 und 4.4. Der Nachweis umfasst OSPF-Pfadwahl in beiden Richtungen, BGP-Ankündigung und Installation sowie eine aktive Messung mit definiertem Rückweg.
 
 | Abschnitt | Reihenfolge | Voraussetzung und späterer Nachweis |
 |---|---|---|
@@ -81,7 +81,7 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 4 · Messung in der [Routing-Assurance-Strecke](Routing-Assurance/README.md) | Erfasse Dienst und Kontrollziel von derselben Quelle. Vergleiche RIB, FIB und IP SLA erst im Normalbetrieb und dann während einer Störung. | Formuliere zwei Ursachen für einen Timeout und benenne für jede genau einen Test, der sie ausschließt. |
 | 5 · Transfer in 23 | Öffne das Campus-Abschlusslab. Wähle den Fluss von H20 zu H10. Bestimme den aktuellen HSRP-Forwarder und prüfe den VLAN- und Gateway-Pfad, bevor du aus ACL-Zählern auf eine Ursache schließt. | Gib einem Kollegen Quelle, Ziel, erste abweichende Beobachtung, minimale Änderung und Gegenprobe. Falls ein vorgelagerter Defekt den Test verdeckt, dokumentiere den Zwischenstand und wiederhole den Fluss nach dessen Behebung. |
 
-**Wiederholung ohne Vorlage.** Am Folgetag bearbeitest du nur den Änderungsauftrag der ACL-Werkstatt. Eine Woche später beginnst du mit dem Störungsfall der Routing-Assurance-Strecke und einer leeren Skizze. Notiere getrennt, was du vorhergesagt hast, welche Messung deine Annahme bestätigt oder widerlegt hat und welchen Hinweis du benötigt hast. Eine richtige Vorhersage bei veränderter Quelle oder geändertem Ziel ist der Nachweis für den Transfer. Wer die Lösung erst nach einem Hinweis findet, wiederholt genau diesen Teil mit einer anderen Quelle.
+**Wiederholung ohne Vorlage.** Am Folgetag bearbeitest du nur den Änderungsauftrag der ACL-Werkstatt. Eine Woche später beginnst du mit dem [unbekannten Transferfall der Routing-Assurance-Strecke](Routing-Assurance/topology-transfer.yaml) und einer leeren Skizze. Notiere getrennt, was du vorhergesagt hast, welche Messung deine Annahme bestätigt oder widerlegt hat und welchen Hinweis du benötigt hast. Eine richtige Vorhersage bei veränderter Quelle oder geändertem Ziel ist der Nachweis für den Transfer. Wer die Lösung erst nach einem Hinweis findet, wiederholt genau diesen Teil mit einer anderen Quelle.
 
 ## Abdeckungsmatrix zum Blueprint
 

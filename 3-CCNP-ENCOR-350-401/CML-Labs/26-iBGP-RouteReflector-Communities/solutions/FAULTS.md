@@ -19,8 +19,8 @@
 
 ## Ticket 2 (R2)
 
-- **Symptom:** R1 und R3 listen die Prefixe von ISP1 mit Next-Hop 192.0.2.2 ohne `>` (nicht Best), `show ip bgp` zeigt `inaccessible`.
-- **So findest du es:** `show ip bgp` auf R1 und R3 zeigt die ISP1-Präfixe ohne `>`. `show ip bgp <Präfix>` meldet den Next-Hop 192.0.2.2 als „inaccessible“.
+- **Symptom:** Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive 198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom RR.
+- **So findest du es:** Vergleiche `show ip bgp 198.51.100.0` auf R1 und R3. Auf R1 ist 192.0.2.2 unerreichbar; R1 kann diesen ungültigen Pfad nicht als Best Path reflektieren. Nach der Korrektur ist das Präfix auf beiden sichtbar.
 - **Ursache:** Der Next-Hop der eBGP-Routen (192.0.2.2) liegt nicht im IGP; ohne `next-hop-self` kann der RR/R3 ihn nicht auflösen.
 - **Fix:** `next-hop-self` auf R2 Richtung R1.
 - **Eingebaut:**

@@ -340,7 +340,7 @@ Prüfe, ob RP und Quelle über das richtige Interface erreichbar sind.
 
 **Soll:** Die beiden Empfänger liefern Multicast-Antworten. IGMP, PIM-Nachbarn, Gruppen- und Quellzustand passen zum vorgesehenen Baum.
 
-**Gegenprobe:** Ohne Beitritt eines Empfängers darf dieser Zweig keinen Zustellnachweis liefern. Unicast bleibt als Kontrolltest verfügbar.
+**Gegenprobe:** Ohne Beitritt eines Empfängers darf dieser Zweig keinen Zustellnachweis liefern. Unicast bleibt als Kontrolltest verfügbar. Für den isolierten Versuch bleibt Unicast bis SRC erreichbar. Vergleiche den RPF-Nachbarn und den Capture am REC1-Link vor, während und nach der statischen mroute.
 
 Den Referenzweg findest du im gleich nummerierten Lab-Ordner. Bei Labs 21 und 22 stehen die Antworten in der Fallstudie.
 
@@ -480,7 +480,7 @@ Vergleiche Service-Policy-Richtung und DSCP im Capture.
 
 **Soll:** Klasse, Richtung, Zähler und DSCP passen je Testfluss zur Aufgabe. Du erklärst Policing, Shaping und Priorität anhand der jeweiligen Konfiguration.
 
-**Gegenprobe:** Der Gaststrom erhält keine priorisierte Behandlung. Virtuelle Rate/Timing-Messung ist kein Hardware-Benchmark.
+**Gegenprobe:** Erzeuge je einen EF-markierten Testfluss von H1 und H3. Vergleiche DSCP am LAN- und WAN-Link. Nur H3 soll auf Default wechseln. Trenne Policer- von Queue-Drops und dokumentiere die tatsächlich angebotene Last.
 
 Den Referenzweg findest du im gleich nummerierten Lab-Ordner. Bei Labs 21 und 22 stehen die Antworten in der Fallstudie.
 
@@ -732,7 +732,7 @@ Prüfe Loopback-Next-Hop, Client-Rolle und gesendete Community.
 
 **Soll:** Du zeigst einen Route-Reflector-Client-Pfad und den Best Path für beide Protokollkontexte.
 
-**Gegenprobe:** Eine unerwünschte Route mit falscher Community wird gemäß Vorgabe nicht als bevorzugt behandelt.
+**Gegenprobe:** Vergleiche auf R3 den Local-Pref-Wert und die Community des ISP1-Pfads mit dem direkten ISP2-Pfad. Entferne vorübergehend send-community Richtung R3 auf dem RR und aktualisiere die Ankündigung weich. Die Markierung verschwindet; Local Preference und Best Path bleiben gleich. Stelle die Übertragung wieder her.
 
 Den Referenzweg findest du im gleich nummerierten Lab-Ordner. Bei Labs 21 und 22 stehen die Antworten in der Fallstudie.
 
@@ -900,7 +900,7 @@ Prüfe pro Gruppe, ob die erwartete Art von Multicast-Eintrag entsteht.
 
 **Soll:** Du weist (S,G) bei SSM, den Shared Tree bei Bidir sowie die RP-/MSDP-Zustände für die Anycast-Gruppe nach.
 
-**Gegenprobe:** Zwei aufeinanderfolgende Gruppenversuche müssen getrennt bleiben. SSM ohne Quelle darf keinen erfolgreichen Zustelltest liefern.
+**Gegenprobe:** Zwei aufeinanderfolgende Gruppenversuche müssen getrennt bleiben. SSM ohne Quelle darf keinen erfolgreichen Zustelltest liefern. Für eine frische Gruppe im Anycast-Bereich muss der verbleibende RP nach dem Join den (*,G)-Zustand zeigen. Erst danach den Sender starten und am Empfänger prüfen.
 
 Den Referenzweg findest du im gleich nummerierten Lab-Ordner. Bei Labs 21 und 22 stehen die Antworten in der Fallstudie.
 

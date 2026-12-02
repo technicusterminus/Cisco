@@ -19,7 +19,7 @@ Prüfe von beiden PCs den Ping zu SRV und öffne jeweils mit `telnet 172.16.0.10
 
 Nur Quellen aus **192.168.10.8 bis einschließlich .15** dürfen zur DMZ. Verkehr zum ISP soll weiterlaufen. Leite Netzadresse und Wildcard für genau diesen Block ab. Prüfe auf Papier, wie die Regel über .7, .8, .15 und .16 entscheidet. Die LAN-Geräte behalten ihre /24-Maske.
 
-Setze die Vorgabe auf R1 mit einer benannten **Standard-ACL** um. Wähle Interface und Richtung. Begründe anhand des Paketwegs, weshalb die Quellregel dort genau die DMZ schützt. Prüfe die beiden PC-Pings zu SRV, den ISP-Ping zu SRV und PC2 → 8.8.8.8. Lies auf R1 Bindung und Treffer ab. Erkläre, warum diese ACL für PC2 keinen Unterschied zwischen Ping und HTTP machen kann.
+Setze die Vorgabe auf R1 mit einer benannten **Standard-ACL** um. Wähle Interface und Richtung. Begründe anhand des Paketwegs, weshalb die Quellregel dort genau die DMZ schützt. Prüfe die beiden PC-Pings zu SRV, den ISP-Ping zu SRV und PC2 → 8.8.8.8. Setze auf PC2 an Gi0/0 vorübergehend 192.168.10.16/24 mit demselben Gateway. Wiederhole den DMZ-Ping und den Kontroll-Ping zu 8.8.8.8. Nur der erste muss scheitern und die explizite Ablehnung auf R1 zählen. Stelle .12/24 wieder her und belege den erfolgreichen DMZ-Ping. Lies auf R1 Bindung und Treffer ab. Erkläre, warum diese ACL für PC2 keinen Unterschied zwischen Ping und HTTP machen kann.
 
 ## 3 · Eine Anforderung in Regeln übersetzen (17 min)
 

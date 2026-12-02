@@ -1,5 +1,9 @@
 # Zweitreview der ENCOR-CML-Labs
 
+## Umsetzung nach der Nachprüfung
+
+Die nummerierten CML-Labs enthalten korrigierte Canvas-Maße und überarbeitete Startkonfigurationen, Ticketfolgen und Nachweise. Die ACL-Werkstatt testet die benachbarte Adresse .16; der BGP-Störungsfall enthält ein drittes angekündigtes Präfix. Die [Routing-Assurance-Strecke](Routing-Assurance/README.md) ergänzt einen eigenen Transferimport. Die folgenden Abschnitte dokumentieren die damaligen Befunde. Die überarbeiteten Artefakte sind statisch geprüft; ein Boot- und Workbench-Test auf CML steht aus.
+
 ## Nachprüfung am 2. Dezember 2026
 
 Statischer Vergleich der ENCOR-Labs auf `main` (`7019caf`, 66 Topologiedateien) und Curriculum-Branch (`d0705dd`, 70). Die ACL-Werkstatt und Routing Assurance liegen auf dem Curriculum-Branch. Die dort am Vortag beschriebenen Lücken in den Gegenproben bestehen weiter. Die folgenden Befunde betreffen die nummerierten Labs.

@@ -288,8 +288,8 @@ annotations:
 - type: rectangle
   x1: 46
   y1: -160
-  x2: 846
-  y2: -20
+  x2: 800
+  y2: 140
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -362,8 +362,8 @@ annotations:
 - type: rectangle
   x1: 54
   y1: -6
-  x2: 546
-  y2: 422
+  x2: 492
+  y2: 428
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''

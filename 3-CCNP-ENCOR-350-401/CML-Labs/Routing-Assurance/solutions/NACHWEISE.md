@@ -39,8 +39,12 @@ Beim Shutdown von PROBE Gi0/0 bleibt die zweite OSPF-Adjazenz bestehen. PROBE er
 
 **Hinweis 2.** Vergleiche auf ISP `show ip bgp neighbors 192.0.2.1 advertised-routes` mit `show ip bgp 203.0.113.10` auf EDGE. Untersuche dort Nachbarkonfiguration und `show ip prefix-list SERVICES`. Eine Abfrage von ungefilterten received-routes ist für diese Diagnose entbehrlich.
 
-**Ursache.** ISP kündigt beide /32 an. Auf EDGE lässt die eingehende Liste nur das Kontrollziel zu. Die implizite Ablehnung trifft den überwachten Dienst. EDGE besitzt keinen alternativen Pfad zu diesem Ziel. Die Gegenrichtung zur PROBE-Loopback ist intakt.
+**Ursache.** ISP kündigt beide Dienst-/32 sowie 203.0.113.99/32 an. Auf EDGE lässt die eingehende Liste nur das Kontrollziel zu. Die implizite Ablehnung trifft den überwachten Dienst. EDGE besitzt keinen alternativen Pfad zu diesem Ziel. Die Gegenrichtung zur PROBE-Loopback ist intakt.
 
-**Reparatur.** Auf EDGE im Konfigurationsmodus `ip prefix-list SERVICES seq 10 permit 203.0.113.10/32` ergänzen. Anschließend im EXEC-Modus mit `clear ip bgp 192.0.2.2 soft in` eine weiche Neubewertung auslösen. Auf EDGE beide installierten /32 und die fortlaufende Sitzungsdauer prüfen. Auf PROBE nach einer neuen Operation deren Uhrzeit und OK-Status sichern und das Kontrollziel erneut mit Quelle Loopback0 testen. Die Liste muss weiterhin genau die beiden /32 erlauben.
+**Reparatur.** Auf EDGE im Konfigurationsmodus `ip prefix-list SERVICES seq 10 permit 203.0.113.10/32` ergänzen. Anschließend im EXEC-Modus mit `clear ip bgp 192.0.2.2 soft in` eine weiche Neubewertung auslösen. Auf EDGE beide installierten /32 und die fortlaufende Sitzungsdauer prüfen. Auf PROBE nach einer neuen Operation deren Uhrzeit und OK-Status sichern und das Kontrollziel erneut mit Quelle Loopback0 testen. Prüfe auf ISP auch die Ankündigung von 203.0.113.99/32. Auf EDGE darf dieses Präfix weder in der BGP-Tabelle noch als spezifische Route stehen. Die beiden Dienstpräfixe müssen installiert sein. Ein permit für alle /32 würde diese Gegenprobe verletzen.
+
+## Auflösung Transfer
+
+Im Transfer sind beide Dienste auf EDGE bereits über ISP installiert. Der Kontroll-Ping mit derselben Quelle gelingt. Ein neuer SLA-Versuch erhöht auf EDGE Sequenz 10 in SERVICE-EGRESS (Ausgang Gi0/2). Ersetze die veraltete Sperre durch Entfernen von Sequenz 10 in dieser ACL. Prüfe neuen SLA-Zeitpunkt, OK, Kontroll-Ping und den weiterhin ausgefilterten dritten BGP-Präfix. Die BGP-Eingangsliste bleibt aktiv.
 
 **Stand.** Startkonfigurationen und erwartete Pfade sind statisch geprüft. Laufzeit, Konvergenzzeiten und tatsächliche SLA-Messwerte sind beim Import mit dem eingesetzten IOSv-Image zu erheben.

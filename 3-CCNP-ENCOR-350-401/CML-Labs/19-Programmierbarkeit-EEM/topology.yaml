@@ -35,6 +35,10 @@ nodes:
     content: |
       #cloud-config
       hostname: api-client
+      system_info:
+        default_user:
+          name: cisco
+      users: [default]
       password: cisco
       chpasswd:
         expire: false
@@ -202,8 +206,8 @@ annotations:
 - type: rectangle
   x1: -4
   y1: -40
-  x2: 796
-  y2: 80
+  x2: 800
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -274,8 +278,8 @@ annotations:
 - type: rectangle
   x1: 4
   y1: 94
-  x2: 96
-  y2: 192
+  x2: 92
+  y2: 98
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -301,8 +305,8 @@ annotations:
 - type: rectangle
   x1: 254
   y1: 94
-  x2: 346
-  y2: 192
+  x2: 92
+  y2: 98
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''
@@ -328,8 +332,8 @@ annotations:
 - type: rectangle
   x1: 504
   y1: 94
-  x2: 599
-  y2: 192
+  x2: 95
+  y2: 98
   color: '#FBBF2428'
   border_color: '#A05C10FF'
   border_style: ''

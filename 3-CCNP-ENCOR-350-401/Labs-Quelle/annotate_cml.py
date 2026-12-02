@@ -88,7 +88,7 @@ PALETTE = (
 
 def rectangle(left, top, right, bottom, border, fill):
     return {
-        "type": "rectangle", "x1": left, "y1": top, "x2": right, "y2": bottom,
+        "type": "rectangle", "x1": left, "y1": top, "x2": right - left, "y2": bottom - top,
         "color": fill, "border_color": border, "border_style": "", "border_radius": 12,
         "thickness": 2, "rotation": 0, "z_index": 0,
     }
@@ -154,9 +154,11 @@ def learner_guide(readme, number, repair):
         brief = task.group().strip() + "\n\n" if number in {"23", "24", "30"} else ""
         bootstrap = ("Bei Lab 19 zuerst den dokumentierten Client- und SSH-Bootstrap ausführen.\n\n"
                      if number == "19" else "")
+        sequence = re.search(r"^Arbeitsfolge für den gemeinsamen Startstand: .+$", readme, re.M)
+        reset = sequence.group() if sequence else "Stelle den Testzustand nach jedem Versuch wieder her."
         return (brief + "## Reparieren\n\n" + bootstrap + "Importiere diese Datei als separates Lab. Reproduziere pro "
                 "Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. "
-                "Stelle den Testzustand nach jedem Versuch wieder her.\n\n"
+                + reset + "\n\n"
                 + "\n\n".join(tickets)
                 + "\n\nDie Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.")
     return task.group().strip()
@@ -192,7 +194,7 @@ def main():
     cml = Path(__file__).resolve().parents[1] / "CML-Labs"
     for name in ("topology.yaml", "topology-repair.yaml"):
         for path in sorted(cml.glob(f"*/{name}")):
-            if not args.labs or path.parent.name[:2] in args.labs:
+            if path.parent.name[:2].isdigit() and (not args.labs or path.parent.name[:2] in args.labs):
                 annotate(path)
 
 

@@ -18,7 +18,7 @@ lab:
 
     **Erfolgskriterium:** Klasse, Richtung, Zähler und DSCP passen je Testfluss zur Aufgabe. Du erklärst Policing, Shaping und Priorität anhand der jeweiligen Konfiguration.
 
-    **Gegenprobe:** Der Gaststrom erhält keine priorisierte Behandlung. Virtuelle Rate/Timing-Messung ist kein Hardware-Benchmark.
+    **Gegenprobe:** Erzeuge je einen EF-markierten Testfluss von H1 und H3. Vergleiche DSCP am LAN- und WAN-Link. Nur H3 soll auf Default wechseln. Trenne Policer- von Queue-Drops und dokumentiere die tatsächlich angebotene Last.
 
     **Wiederholung oder Transfer:** 18 bei Messnachweisen, alternativ QoS-Exhibit
   version: 0.2.0
@@ -336,8 +336,8 @@ annotations:
 - type: rectangle
   x1: -54
   y1: -140
-  x2: 854
-  y2: -20
+  x2: 908
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -408,8 +408,8 @@ annotations:
 - type: rectangle
   x1: -46
   y1: -6
-  x2: 196
-  y2: 392
+  x2: 242
+  y2: 398
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -435,8 +435,8 @@ annotations:
 - type: rectangle
   x1: 304
   y1: 144
-  x2: 413
-  y2: 242
+  x2: 109
+  y2: 98
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''
@@ -462,8 +462,8 @@ annotations:
 - type: rectangle
   x1: 554
   y1: 144
-  x2: 846
-  y2: 242
+  x2: 292
+  y2: 98
   color: '#FBBF2428'
   border_color: '#A05C10FF'
   border_style: ''

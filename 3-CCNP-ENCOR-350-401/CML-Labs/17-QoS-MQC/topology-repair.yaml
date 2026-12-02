@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 2 → 3 → 1 → 4. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
     **Ticket 1:** Die Klasse VOICE bleibt in `show policy-map interface` bei null Paketen, obwohl H1 mit DSCP 46 sendet.
 
@@ -362,8 +362,8 @@ annotations:
 - type: rectangle
   x1: -54
   y1: -140
-  x2: 854
-  y2: -20
+  x2: 908
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -434,8 +434,8 @@ annotations:
 - type: rectangle
   x1: -46
   y1: -6
-  x2: 196
-  y2: 392
+  x2: 242
+  y2: 398
   color: '#60A5FA28'
   border_color: '#2563EBFF'
   border_style: ''
@@ -461,8 +461,8 @@ annotations:
 - type: rectangle
   x1: 304
   y1: 144
-  x2: 413
-  y2: 242
+  x2: 109
+  y2: 98
   color: '#2DD4BF28'
   border_color: '#0F766EFF'
   border_style: ''
@@ -488,8 +488,8 @@ annotations:
 - type: rectangle
   x1: 554
   y1: 144
-  x2: 846
-  y2: 242
+  x2: 292
+  y2: 98
   color: '#FBBF2428'
   border_color: '#A05C10FF'
   border_style: ''
