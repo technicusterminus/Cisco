@@ -86,7 +86,7 @@ Vergleiche advertised-routes und den ersten unterschiedlichen Attributwert.
 
 </details>
 
-**Nachweis:** show ip bgp summary, show ip bgp für das Zielpräfix, show ip route und traceroute vor/nach dem Ausfall.
+**Nachweis:** show ip bgp summary, show ip bgp für das Zielpräfix, show ip route sowie auf R1 traceroute 198.51.100.1 source 203.0.113.10 vor/nach dem Ausfall.
 
 **Soll:** Alle vorgesehenen Sessions sind Established, das Zielpräfix ist über zwei BGP-Pfade sichtbar und der Best Path entspricht der Präferenz.
 

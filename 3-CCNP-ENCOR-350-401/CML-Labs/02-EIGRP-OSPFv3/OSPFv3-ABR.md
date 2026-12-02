@@ -10,7 +10,7 @@ R1 beobachtet Area 0. R2 verbindet als einziger Area Border Router (ABR) Area 0 
 | R2 Gi0/1 – R3 Gi0/0, Area 1 | 2001:db8:23::1 und ::2 im /64 |
 | R3 Lo10, Lo11, Lo12 | 2001:db8:31::10/128, ::11/128 und ::12/128 |
 
-**1. Ausgangszustand sichern.** Lies auf R1 mit `show ipv6 route ospf` die drei exakten Präfixe ab. Prüfe mit `show ospfv3 database inter-area prefix` die von R2 angekündigten Präfixe in der Link-State-Datenbank (LSDB). Pinge alle drei Ziele von R1 mit Quelle 2001:db8:12::1. Fehlt ein Eintrag, kontrolliere auf R2 zuerst die OSPF-Routen aus Area 1. Erst weiterarbeiten, wenn alle drei Ziele erreichbar sind.
+**1. Ausgangszustand sichern.** Lies auf R1 mit `show ipv6 route ospf` die drei exakten Präfixe ab. Prüfe mit `show ospfv3 database inter-area prefix` die von R2 angekündigten Präfixe in der Link-State-Datenbank (LSDB). Pinge alle drei Ziele von R1 mit Quelle 2001:db8:12::1. Für den ersten Test auf R1 im EXEC-Modus: `ping ipv6 2001:db8:31::10 source 2001:db8:12::1`. Wiederhole den Aufruf mit den vollständigen Zieladressen 2001:db8:31::11 und 2001:db8:31::12. In der Datenbank suche die Präfixzeile im LSA von Advertising Router 2.2.2.2. Die Link State ID ist eine eigene Kennung. Fehlt ein Eintrag, kontrolliere auf R2 zuerst die OSPF-Routen aus Area 1. Erst weiterarbeiten, wenn alle drei Ziele erreichbar sind.
 
 **2. Zwei Ziele zusammenfassen.** Leite aus den letzten Bits von ::10 und ::11 das kleinstmögliche gemeinsame Präfix ab. ::12 bleibt außerhalb. Fasse am ABR nur die beiden ersten Adressen aus Area 1 zusammen. Sage voraus, welche exakten Einträge anschließend auf R1 und R2 stehen. Vergleiche LSDB, Routingtabelle und dieselben drei Pings. Ein erfolgreicher Ping allein unterscheidet Einzelrouten und Summary nicht.
 

@@ -1,5 +1,11 @@
 # Zweitreview der ENCOR-CML-Labs
 
+## Unabhängiger CCNA-Durchgang für Stand `394eb28`
+
+Astra prüfte die Einstiege, den separaten OSPFv3-ABR-Versuch und die BGP-Fälle statisch. Der ABR-Versuch und die drei Routing-Assurance-Startstände waren fachlich schlüssig. Bei Lab 27 bot der vorgeschlagene Beobachtungsrouter die gesuchte EIGRP-Route zum Start nicht an. Der Einstieg führt jetzt auf R2 zu je einer überprüfbaren OSPF- und EIGRP-Route. Lab 02 trennt den ersten IPv6-Durchgang, den zweiten Import und die optionale EIGRP-Vertiefung.
+
+In 03 werden die Sitzungen, die MED-Messpunkte, die Voraussetzungen für den Exporttest und eine erreichbare Messquelle explizit benannt. In 26 erfolgt die Diagnose der falschen Local Preference auf R2. Die überarbeiteten Ticketfolgen in 24 und 30 berücksichtigen die Abhängigkeiten der Fehler sowie die Sicht eines Routers in einer Stub-Area. Die dokumentierten Sollzustände benötigen noch einen Durchlauf auf einem CML-Server.
+
 ## Umsetzung nach der Nachprüfung
 
 Die nummerierten CML-Labs enthalten korrigierte Canvas-Maße und überarbeitete Startkonfigurationen, Ticketfolgen und Nachweise. Die ACL-Werkstatt testet die benachbarte Adresse .16; der BGP-Störungsfall enthält ein drittes angekündigtes Präfix. Die [Routing-Assurance-Strecke](Routing-Assurance/README.md) ergänzt einen eigenen Transferimport. Die folgenden Abschnitte dokumentieren die damaligen Befunde. Die überarbeiteten Artefakte sind statisch geprüft; ein Boot- und Workbench-Test auf CML steht aus.

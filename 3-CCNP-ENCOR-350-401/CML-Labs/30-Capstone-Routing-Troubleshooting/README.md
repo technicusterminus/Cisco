@@ -68,15 +68,17 @@ Dieses Lab ist vor allem zum Reparieren gedacht. Wenn du es selbst baust, gehe v
 
 ## Teil B – Reparieren
 
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 3 → 2 → 4 → 7 → 5 → 6 → 8. Behalte Reparaturen bei. Prüfe Default-Routen jeweils am genannten Router.
+
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **8 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** Kein BGP: R1 hat keine Default-Route, R2/R3/R4 erreichen 203.0.113.1 nicht.
 
-**Ticket 2:** BGP steht, R1 hat eine Default-Route, aber R2 und R3 haben keine.
+**Ticket 2:** BGP steht und R1 hat eine Default-Route. Auf R2 fehlt die externe OSPF-Default von R1. R3 kann nach Reparatur der Stub-Nachbarschaft bereits eine Inter-Area-Default von R2 haben.
 
 **Ticket 3:** R2 und R3 bilden keine Nachbarschaft; Mismatched Stub/Transit-Option im Debug.
 
-**Ticket 4:** R1 und R3 sehen 172.20.4.0/24 nicht.
+**Ticket 4:** Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Prüfe nach dem Fix dort die Type-5-LSA. Auf R3 in der Stub-Area bleibt sie aus; der Rückweg läuft über die Inter-Area-Default von R2.
 
 **Ticket 5:** Auf R4 fehlen die OSPF-Routen (R3-Loopback, 10.0.12.0/30); nur die statische Default erreicht R2.
 

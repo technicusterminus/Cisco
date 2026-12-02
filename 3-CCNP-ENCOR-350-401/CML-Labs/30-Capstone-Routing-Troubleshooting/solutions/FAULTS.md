@@ -17,7 +17,7 @@
 
 ## Ticket 2 (R1)
 
-- **Symptom:** BGP steht, R1 hat eine Default-Route, aber R2 und R3 haben keine.
+- **Symptom:** BGP steht und R1 hat eine Default-Route. Auf R2 fehlt die externe OSPF-Default von R1. R3 kann nach Reparatur der Stub-Nachbarschaft bereits eine Inter-Area-Default von R2 haben.
 - **So findest du es:** `show ip route 0.0.0.0` auf R2 meldet „Network not in table“. `show running-config | section router ospf` auf R1 zeigt kein `default-information originate`.
 - **Ursache:** R1 gibt die Default nicht in OSPF weiter.
 - **Fix:** `default-information originate` unter `router ospf 1` auf R1.
@@ -41,7 +41,7 @@
 
 ## Ticket 4 (R2)
 
-- **Symptom:** R1 und R3 sehen 172.20.4.0/24 nicht.
+- **Symptom:** Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Prüfe nach dem Fix dort die Type-5-LSA. Auf R3 in der Stub-Area bleibt sie aus; der Rückweg läuft über die Inter-Area-Default von R2.
 - **So findest du es:** `show ip ospf database external` auf R1 enthält 172.20.4.0 nicht. Auf R2 fehlt `subnets` beim `redistribute eigrp`.
 - **Ursache:** Ohne `subnets` redistribuiert OSPF nur klassenbehaftete Netze.
 - **Fix:** `subnets` ergänzen.

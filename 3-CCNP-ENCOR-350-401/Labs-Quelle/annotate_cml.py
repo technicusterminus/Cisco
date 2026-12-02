@@ -165,6 +165,8 @@ def learner_guide(readme, number, repair):
     if number in {"23", "24", "30"}:
         guide = re.sub(r"^\*\*Erster Durchgang:\*\* .+$", "Bauvariante: Öffne Teil A im Lab-README für den geführten Aufbau. Für den eigenständigen Abschlussfall importiere topology-repair.yaml separat.", guide, flags=re.M)
         guide = re.sub(r"^\*\*Start:\*\* .+$", "**Start:** Für den Aufbau gelten die Basisadressen im Topologieabschnitt des README.", guide, flags=re.M)
+    if number == "02":
+        guide = re.sub(r"^\[OSPFv3-ABR:.*$", "Im heruntergeladenen Ordner 02-EIGRP-OSPFv3 findest du OSPFv3-ABR.md und ospfv3-abr.yaml. Öffne die Anleitung dort und importiere die YAML separat.", guide, flags=re.M)
     return guide
 
 

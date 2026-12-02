@@ -4,7 +4,7 @@
 
 **Hinweis 2.** Die Range gehört zur Herkunfts-Area 1. Für die Filterung kannst du dagegen die Ziel-Area 0 mit Richtung `in` wählen. Dieses `in` beschreibt die Bekanntgabe *in eine Area*. Es bezeichnet keine Paketflussrichtung an einem Interface.
 
-Auf R2 im Konfigurationsmodus zuerst nur die Zusammenfassung setzen und messen:
+Wechsle auf R2 über `enable` und `configure terminal` in den Konfigurationsmodus. Zuerst nur die Zusammenfassung setzen und messen:
 
 ```text
 router ospfv3 1

@@ -61,11 +61,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Teil 2: OSPFv3 für IPv6**
 
-7. **OSPFv3 starten.** `ipv6 unicast-routing` ist gesetzt, die Interfaces haben schon IPv6-Adressen. Starte `router ospfv3 1` mit `address-family ipv6 unicast`. Setze die Router-ID von Hand auf die IPv4-Adresse der Loopback0. Aktiviere OSPFv3 an den beiden Transit-Interfaces und Loopback0 mit `ospfv3 1 ipv6 area 0`.
+7. **OSPFv3 starten.** `ipv6 unicast-routing` ist gesetzt, die Interfaces haben schon IPv6-Adressen. Starte `router ospfv3 1`, setze dort die Router-ID auf die IPv4-Adresse der Loopback0 und wechsle dann in `address-family ipv6 unicast`. Aktiviere OSPFv3 an den beiden Transit-Interfaces und Loopback0 mit `ospfv3 1 ipv6 area 0`.
    - **Prüfen:** `show ospfv3 neighbor` zeigt alle Nachbarn im Zustand FULL. Ein Ping von Lo0 zu Lo0 per IPv6 klappt.
 8. **Link-Local verstehen.** Sieh dir `show ipv6 route ospf` an.
    - **Denkfrage:** Warum sind die Next-Hops fe80::-Adressen? Welche zwei LSA-Typen sind in OSPFv3 neu?
-9. **Vergleichen.** Fülle diese Tabelle selbst aus, bevor du die Antwort aufklappst: Metrik, Algorithmus, IP-Protokoll, Administrative Distanz, ungleiche Lastverteilung bei EIGRP und OSPF.
+9. **Vergleichen nach dem optionalen EIGRP-Durchgang.** Fülle diese Tabelle selbst aus, bevor du die Antwort aufklappst: Metrik, Algorithmus, IP-Protokoll, Administrative Distanz, ungleiche Lastverteilung bei EIGRP und OSPF.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 
@@ -88,7 +88,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 </details>
 
-**OSPFv3-Vertiefung für Ziel 3.2.b.** Wechsle nach dem Single-Area-Versuch in die [ABR-Übung](OSPFv3-ABR.md). Ihr eigener vorbereiteter Startstand hat genau einen Übergang zwischen zwei Areas. Dort leitest du ein Aggregat her und prüfst, welche Präfixe nach einer Filteränderung noch angekündigt und erreicht werden.
+**Nächster Import nach den IPv6-Schritten 7 und 8.** Wechsle nach dem Single-Area-Versuch in die [ABR-Übung](OSPFv3-ABR.md). Ihr eigener vorbereiteter Startstand hat genau einen Übergang zwischen zwei Areas. Dort leitest du ein Aggregat her und prüfst, welche Präfixe nach einer Filteränderung noch angekündigt und erreicht werden.
 
 ## Teil B – Reparieren
 

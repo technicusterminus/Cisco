@@ -40,7 +40,7 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 **Start:** IPv4 und IPv6 sind auf den Transitinterfaces und Loopbacks adressiert.
 
-**Auftrag:** Richte OSPFv3 für die IPv6-Erreichbarkeit der Loopbacks ein und erweitere um eine zweite Area. Vergleiche zum Schluss den ausgewählten IPv4-Pfad nach EIGRP mit dem IPv6-Pfad. EIGRP Named Mode ist die Vertiefung.
+**Auftrag:** Richte in Teil A, Schritt 7 OSPFv3 für die IPv6-Erreichbarkeit der Loopbacks in Area 0 ein. Prüfe in den Schritten 7 und 8 die drei Nachbarschaftspaare und einen IPv6-Ping von Loopback zu Loopback. Importiere dann ospfv3-abr.yaml als eigenes Lab. Dort sind beide Areas bereits vorbereitet. Vergleiche die Pfade von EIGRP und OSPFv3 erst im optionalen IPv4-Durchgang nach Teil A, Schritten 1–6.
 
 **Grenzen:** Behalte Adressplan und bereitgestellte Infrastruktur bei. Nimm für Gegenproben vorübergehend erzeugte Fehler zurück.
 
@@ -584,7 +584,7 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 
 ## Lab 27 — Redistribution ohne Rückverteilung
 
-**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und R4. Vergleiche `show ip protocols` und die Routingtabellen. Suche je eine intern gelernte Route, bevor du Routen zwischen den Domänen austauschst.
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R2. Prüfe mit `show ip route 10.1.0.0` den von R1 über OSPF gelernten /24-Eintrag (O) und mit `show ip route 10.4.0.0` den von R4 über EIGRP gelernten /24-Eintrag (D). Beide existieren bereits vor der Redistribution.
 
 **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 

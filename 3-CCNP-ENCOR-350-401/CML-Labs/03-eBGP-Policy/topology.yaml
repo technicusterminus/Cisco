@@ -46,6 +46,8 @@ nodes:
     interface GigabitEthernet0/1
      ip address 10.13.0.1 255.255.255.252
      no shutdown
+    interface Loopback10
+     ip address 203.0.113.10 255.255.255.255
     ip route 203.0.113.0 255.255.255.0 Null0
   tags: []
   interfaces:

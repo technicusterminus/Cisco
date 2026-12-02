@@ -32,9 +32,9 @@
 ## Ticket 3 (R2)
 
 - **Symptom:** Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2, obwohl ISP1 bevorzugt sein soll.
-- **So findest du es:** `show ip bgp 203.0.113.0` auf R1 zeigt beim ISP1-Pfad Local Preference 50, beim ISP2-Pfad 100.
+- **So findest du es:** `show ip bgp 203.0.113.0` auf R2 zeigt beim direkt gelernten ISP1-Pfad Local Preference 50, beim ISP2-Pfad 100.
 - **Ursache:** Local-Pref 50 auf den ISP1-Routen: Die ISP2-Route (Standard 100) gewinnt.
-- **Fix:** `set local-preference 200` in `ISP1-IN`.
+- **Fix:** `set local-preference 200` in `ISP1-IN` setzen. Auf R2 im EXEC-Modus `clear ip bgp 192.0.2.2 soft in` ausführen. Nach Konvergenz auf R1 den von R2 erhaltenen Best Path und auf R3 die Auswahl über den RR prüfen.
 - **Eingebaut:**
 
 ```diff

@@ -29,8 +29,8 @@
 
 ## Ticket 3 (ISP)
 
-- **Symptom:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es ankündigt. Beim ISP steht der Prefix in `show ip bgp neighbors 198.51.100.1 received-routes`, nicht aber im Table.
-- **So findest du es:** `show ip bgp neighbors 198.51.100.1 received-routes` auf dem ISP zeigt das Präfix, `show ip bgp` nicht. Die Prefix-List in der Eingangsrichtung nennt ein anderes Netz.
+- **Symptom:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es ankündigt. Auf R1 steht der Präfix in den advertised-routes zum ISP. Vergleiche ihn mit der Eingangsfilterung und dem BGP-Eintrag auf ISP.
+- **So findest du es:** Auf R1 muss `show ip bgp neighbors 198.51.100.2 advertised-routes` das /30 zeigen. Prüfe auf ISP `show ip prefix-list FROM-R1` und `show ip bgp 198.51.100.0`. Eine Connected-Route am ISP beweist keine BGP-Annahme.
 - **Ursache:** Die eingehende Prefix-Liste des ISP für R1 erlaubt den falschen Prefix (198.51.100.4/30): R1s Ankündigung wird verworfen.
 - **Fix:** Prefix-Liste auf `198.51.100.0/30` korrigieren und `clear ip bgp 198.51.100.1 soft in`.
 - **Eingebaut:**
@@ -68,7 +68,7 @@
 
 ## Ticket 6 (R2)
 
-- **Symptom:** Nach der IPsec-Korrektur bleibt der OSPF-Nachbar in `EXSTART`/`EXCHANGE` hängen (`%OSPF-5-ADJCHG` wechselt, `Neighbor ... stuck`).
+- **Symptom:** Nach der Authentisierungskorrektur bleibt der OSPF-Nachbar in `EXSTART`/`EXCHANGE` hängen (`%OSPF-5-ADJCHG` wechselt, `Neighbor ... stuck`).
 - **So findest du es:** `show ip ospf neighbor` zeigt EXSTART oder EXCHANGE. `show ip interface Tunnel0 | include MTU` zeigt auf R1 1400, auf R2 1476.
 - **Ursache:** MTU-Mismatch: R1 hat Tunnel-MTU 1400, R2 den Standard (1476): OSPF verwirft die DBD-Pakete.
 - **Fix:** `ip mtu 1400` auf Tunnel0 von R2.
@@ -80,7 +80,7 @@
 
 ## Ticket 7 (R2)
 
-- **Symptom:** Nach der MTU-Korrektur kommt noch immer kein OSPF-Nachbar hoch; das Log meldet `%OSPF-4-ERRRCV: Received invalid packet: Mismatch Authentication Key`.
+- **Symptom:** Nach der IPsec-Korrektur kommt kein OSPF-Nachbar hoch; das Log meldet `%OSPF-4-ERRRCV: Received invalid packet: Mismatch Authentication Key`.
 - **So findest du es:** Das Log meldet „Mismatch Authentication Key“. `show ip ospf interface Tunnel0` zeigt auf beiden Seiten MD5, die Keys vergleichst du in der Konfiguration.
 - **Ursache:** Der MD5-Key auf R2 weicht ab: OSPF verwirft jedes Paket.
 - **Fix:** Gleichen Key `OspfKey` auf beiden Seiten setzen.
@@ -105,7 +105,7 @@
 
 ## Ticket 9 (R1)
 
-- **Symptom:** H3 (Gast) pingt H1 erfolgreich und sogar 10.99.0.2. `show ip route vrf GUEST` ist leer, die Gast-LAN liegt in der globalen Routing-Tabelle.
+- **Symptom:** H3 (Gast) kann H1 erreichen. Nach der Reparatur soll H3 sein eigenes Gateway erreichen, der Ping zu H1 muss scheitern. `show ip route vrf GUEST` ist leer, die Gast-LAN liegt in der globalen Routing-Tabelle.
 - **So findest du es:** `show ip vrf interfaces` auf R1 listet Gi0/2 nicht unter GUEST.
 - **Ursache:** Gi0/2 gehört nicht zum VRF GUEST: Es gibt keine Isolation, das Interface nutzt die globale Tabelle.
 - **Fix:** `ip vrf forwarding GUEST` am Interface, danach IP neu setzen.

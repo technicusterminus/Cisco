@@ -14,7 +14,7 @@ lab:
 
     **Start:** IPv4 und IPv6 sind auf den Transitinterfaces und Loopbacks adressiert.
 
-    **Auftrag:** Richte OSPFv3 für die IPv6-Erreichbarkeit der Loopbacks ein und erweitere um eine zweite Area. Vergleiche zum Schluss den ausgewählten IPv4-Pfad nach EIGRP mit dem IPv6-Pfad. EIGRP Named Mode ist die Vertiefung.
+    **Auftrag:** Richte in Teil A, Schritt 7 OSPFv3 für die IPv6-Erreichbarkeit der Loopbacks in Area 0 ein. Prüfe in den Schritten 7 und 8 die drei Nachbarschaftspaare und einen IPv6-Ping von Loopback zu Loopback. Importiere dann ospfv3-abr.yaml als eigenes Lab. Dort sind beide Areas bereits vorbereitet. Vergleiche die Pfade von EIGRP und OSPFv3 erst im optionalen IPv4-Durchgang nach Teil A, Schritten 1–6.
 
     **Grenzen:** Behalte Adressplan und bereitgestellte Infrastruktur bei. Nimm für Gegenproben vorübergehend erzeugte Fehler zurück.
 
@@ -24,7 +24,7 @@ lab:
 
     **Wiederholung oder Transfer:** 34 für Filterprinzipien, 30 zum Routingvergleich
 
-    [OSPFv3-ABR: Startdatei und Ablauf](02-EIGRP-OSPFv3/OSPFv3-ABR.md) · [Musterabnahme](02-EIGRP-OSPFv3/solutions/OSPFv3-ABR.md)
+    Im heruntergeladenen Ordner 02-EIGRP-OSPFv3 findest du OSPFv3-ABR.md und ospfv3-abr.yaml. Öffne die Anleitung dort und importiere die YAML separat.
   version: 0.2.0
 nodes:
 - id: n0

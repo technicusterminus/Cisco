@@ -17,9 +17,9 @@
 
 ## Ticket 2 (R1)
 
-- **Symptom:** R1 wählt zu 198.51.100.0/24 den Pfad über ISP-B, obwohl ISP-A bevorzugt sein soll (LocPrf überall 100).
-- **So findest du es:** `show ip bgp 198.51.100.0` zeigt beide Pfade mit Local Preference 100. `show ip bgp neighbors 10.12.0.2 | include route-map` bleibt leer: Die Route-Map hängt nicht an der Sitzung.
-- **Ursache:** Die Route-Map FROM-ISPA hängt nicht an der Sitzung. Ohne sie herrscht Gleichstand bis zu den letzten Tie-Breakern. Der Pfad über ISP-B ist der ältere eBGP-Pfad, denn die Sitzung zu ISP-A kam erst mit Ticket 1 hoch. Auch bei der Router-ID läge ISP-B vorn (3.3.3.3 gegen 20.20.20.20).
+- **Symptom:** Nach Wiederherstellung beider Providerpfade fehlt auf dem ISP-A-Pfad die geforderte Local Preference 200. Der aktuelle Gewinner kann von der Lernreihenfolge abhängen.
+- **So findest du es:** Vergleiche auf R1 die Präfixdetails beider Pfade. Mit `show running-config | include neighbor 10.12.0.2 route-map` siehst du nach Ticket 3 TO-ISPA out. Die Eingangsbindung FROM-ISPA in fehlt.
+- **Ursache:** FROM-ISPA ist vorhanden, aber eingehend nicht am Peer gebunden. Beide Pfade verwenden die Standardpräferenz. Der Nachweis ist der fehlende Wert 200 am ISP-A-Pfad.
 - **Fix:** `neighbor 10.12.0.2 route-map FROM-ISPA in`, danach `clear ip bgp 10.12.0.2 soft in`.
 - **Eingebaut:**
 
@@ -29,10 +29,10 @@
 
 ## Ticket 3 (R1)
 
-- **Symptom:** Auf R2 erscheint 198.51.100.0/24 zusätzlich mit AS-Path `65001 65020 65100`, R1 wird zum Transit.
+- **Symptom:** Bei getrenntem R2–R4-Link lernt R2 das Präfix 198.51.100.0/24 ausschließlich über R1 mit AS-Pfad `65001 65020 65100`. Nach der Filterkorrektur muss es auf R2 verschwinden und auf R1 erhalten bleiben.
 - **So findest du es:** `show ip bgp neighbors 10.12.0.2 advertised-routes` auf R1 enthält auch Präfixe von ISP-B.
 - **Ursache:** Der Ausgangsfilter zu ISP-A fehlt; R1 reicht ISP-B-Routen weiter.
-- **Fix:** `neighbor 10.12.0.2 route-map TO-ISPA out` setzen.
+- **Fix:** `neighbor 10.12.0.2 route-map TO-ISPA out` setzen. Auf R1 `clear ip bgp 10.12.0.2 soft out` ausführen. Bei weiterhin ausgeschaltetem R2–R4-Link muss der ISP-B-Pfad auf R1 bleiben und auf R2 verschwinden. Anschließend R2 Gi0/1 wieder aktivieren.
 - **Eingebaut:**
 
 ```diff
@@ -54,7 +54,7 @@
 
 ## Ticket 5 (R1)
 
-- **Symptom:** Der Kundenbereich 203.0.113.0/24 ist aus dem Internet nicht erreichbar, R2/R3 sehen kein Präfix von R1.
+- **Symptom:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. Prüfe BGP und die exakte Route auf R1. Der Null0-Anker muss exakt /24 sein. Nach Wiederherstellung beider Ankündigungen ist 203.0.113.10 auf R1 ein erreichbares Testziel.
 - **So findest du es:** `show ip bgp` auf R1 hat 203.0.113.0/24 nicht als lokale Route. `show ip route 203.0.113.0` zeigt nur ein /25 nach Null0, das `network`-Statement verlangt aber /24.
 - **Ursache:** Die Null0-Anker-Route (/25) stimmt nicht mit dem `network`-Statement (/24) überein.
 - **Fix:** Anker-Route auf /24 korrigieren.
