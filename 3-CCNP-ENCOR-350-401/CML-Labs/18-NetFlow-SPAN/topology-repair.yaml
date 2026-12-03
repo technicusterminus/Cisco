@@ -6,7 +6,7 @@ lab:
 
     Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
-    **Ticket 1:** `show flow monitor MON cache` ist leer, obwohl Verkehr läuft; der Exporter zählt keine Pakete.
+    **Ticket 1:** `show flow monitor MON cache` ist leer, obwohl Verkehr läuft; prüfe auf R1 zuerst `show flow interface`. Unterscheide „has no cache“ vor der Bindung von einem vorhandenen Cache mit null aktuellen Einträgen nach dem Ablauf. Wiederhole dieselbe Pingprobe nach der Korrektur, lies den Cache sofort und prüfe später die Statistik sowie den Export auf R1–SRV.
 
     **Ticket 2:** Im Flow-Cache stehen nur noch Einträge je Host-Paar und Protokoll, Anwendungen (Ports) lassen sich nicht unterscheiden.
 

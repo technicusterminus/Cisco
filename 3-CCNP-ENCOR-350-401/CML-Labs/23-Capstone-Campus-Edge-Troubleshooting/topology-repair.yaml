@@ -40,7 +40,7 @@ lab:
 
     **Ticket 6:** `show spanning-tree root` zeigt für VLAN 10 und 20 SW2 als Root, Design verlangt SW1. Der Verkehr der Hosts nimmt einen Umweg, SW1 hat `Root port Po1`.
 
-    **Ticket 7:** Po1 bündelt nicht: `show etherchannel summary` zeigt auf SW1 `(s)`/`(I)`-Ports, die Verbindung zu H10 und H20 ist unzuverlässig oder fällt ganz aus.
+    **Ticket 7:** Prüfe auf beiden Switches mit `show etherchannel summary`, ob Gi0/2 und Gi0/3 als Mitglieder (P) in Po1 arbeiten. Vergleiche das Verfahren und die Aushandlung mit `show etherchannel 1 detail` und `show lacp neighbor`. Halte die tatsächlichen Flags jeder Seite fest. Nach der Reparatur sollen auf beiden Switches Po1(SU), beide Ports (P) und die Partnerports sichtbar sein. Prüfe mit `show interfaces trunk`, ob Po1 VLAN 10 und 20 trägt.
 
     **Ticket 8:** `show ntp status` auf R2: `Clock is unsynchronized`, R1 ist synchron. `show ntp associations` zeigt Reach 0.
 

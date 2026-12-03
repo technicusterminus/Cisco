@@ -193,6 +193,20 @@ def annotate(path):
         path.write_text(changed, encoding="utf-8", newline="\n")
 
 
+def write_iol_variant(path):
+    """Preserve the eBGP exercise and its faults while mapping the router model."""
+    source = path.read_text(encoding="utf-8")
+    variant = source.replace("node_definition: iosv", "node_definition: iol-xe")
+    variant = variant.replace("GigabitEthernet", "Ethernet")
+    variant = re.sub(r"\bGi(?=\d+/\d+)", "Et", variant)
+    variant = re.sub(r"^  title: (.+)$", r"  title: \1 (IOL XE)", variant, count=1, flags=re.M)
+    for original in ("topology.yaml", "topology-repair.yaml"):
+        variant = variant.replace(original, original.replace(".yaml", "-iol.yaml"))
+    target = path.with_name(path.stem + "-iol.yaml")
+    if not target.exists() or target.read_text(encoding="utf-8") != variant:
+        target.write_text(variant, encoding="utf-8", newline="\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("labs", nargs="*", help="Optionale Lab-Nummern, z. B. 06 18")
@@ -202,6 +216,8 @@ def main():
         for path in sorted(cml.glob(f"*/{name}")):
             if path.parent.name[:2].isdigit() and (not args.labs or path.parent.name[:2] in args.labs):
                 annotate(path)
+                if path.parent.name.startswith("03-"):
+                    write_iol_variant(path)
 
 
 if __name__ == "__main__":

@@ -62,7 +62,7 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 **Voraussetzung:** IPv4-Next-Hop, /30-Links, BGP-Attribute
 
-**Start:** Vier Router mit direkten Transportlinks und vorgegebenen AS-Rollen.
+**Start:** Vier Router mit direkten Transportlinks und vorgegebenen AS-Rollen. Auf dem geprüften Controller funktionierten alle vier Direktlinks mit der IOL-XE-Variante. Im Ordner 03 liegen dafür `topology-iol.yaml` zum Aufbau und `topology-repair-iol.yaml` für die Tickets.
 
 **Auftrag:** Stelle die direkten Nachbarschaften her und erreiche die Zielnetze über beide Anbieter. Setze eine nachvollziehbare Primärpräferenz und belege den Wechsel beim Ausfall.
 

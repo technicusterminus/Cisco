@@ -4,7 +4,7 @@
 
 **Dauer:** 75 min · **Niveau:** schwer · **Nodes:** 2× iosv, 2× nxosv9000
 
-Zwei NX-OS-Leafs spannen VLAN 10 über ein geroutetes Underlay als VXLAN-Segment (VNI 10010). Statische Ingress Replication statt EVPN, damit die Grundmechanik sichtbar bleibt. **Ressourcenhungrig:** NX-OSv 9000 braucht mehrere GB RAM pro Node.
+Zwei NX-OS-Leafs spannen VLAN 10 über ein geroutetes Underlay als VXLAN-Segment (VNI 10010). Statische Ingress Replication statt EVPN, damit die Grundmechanik sichtbar bleibt. **Ressourcenhungrig:** Prüfe in CML vor dem Start die RAM-Vorgabe des ausgewählten NX-OS-Images und die Compute-Kapazität. Beim geprüften NX-OS 9300v 10.5.3.F waren es 12 GiB je Leaf. Mit zwei IOSv à 512 MiB ergibt das 25 GiB Gast-RAM zuzüglich Controller und Virtualisierung. Ein einzeln gestarteter Leaf erlaubt lokale Interface- und VNI-Prüfungen; für Verkehr zwischen H1 und H2 müssen beide Leafs gleichzeitig laufen.
 
 **Lernziele:** Nach diesem Lab kannst du …
 

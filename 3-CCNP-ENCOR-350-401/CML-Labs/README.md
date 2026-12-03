@@ -18,6 +18,8 @@ Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing
 
 Öffne das README des gewählten Labs und folge oben dem **ersten Durchgang**. Dort findest du Startdatei, erste Konsole und die erste Beobachtung. Nach dem Import öffnest du die Konsole über den jeweiligen Knoten im CML-Canvas. Bleibt der erste Test ohne das erwartete Ergebnis, prüfe zuerst Bootzustand, Linkenden und Adressen anhand der Lab-Tabelle. Bei Reparaturfällen hältst du die Abweichung als ersten Befund fest. Beginne bei freier Themenwahl mit [Lab 05](05-VLAN-Trunk-EtherChannel/README.md). Lies dort nach dem Linktest Teil A, bei späteren Wiederholungen den CML-Guide. Für IPv6 folgt auf Lab 02 die [OSPFv3-ABR-Übung](02-EIGRP-OSPFv3/OSPFv3-ABR.md). Die bisherigen README-Schritte kannst du bei Bedarf als geführte Fassung verwenden. Für Transfer startest du 23, 24 und 30 aus der jeweiligen Reparaturdatei.
 
+**Wann ist ein IOSv-Router bereit?** Auf dem getesteten Controller konnte CML bereits einen gebooteten Knoten anzeigen, während IOSv noch nach einer TFTP-Konfiguration suchte. Warte an der Konsole auf die Übernahme der Startkonfiguration und den Gerätenamen am Prompt. Kontrolliere dann mit `show ip interface brief` beziehungsweise `show ipv6 interface brief` die vorgesehenen Adressen und Ports. Bei der Fehlersuche zuerst den Ausgangsbefund festhalten. Welche Ports aktiv sein sollen, ergibt sich aus der jeweiligen Aufgabe.
+
 ## So ist jedes CML-Lab aufgebaut
 
 | Datei | Zweck |

@@ -63,7 +63,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show access-lists` zeigt die neue Zeile an Position 15 und die Treffer pro Zeile.
    - **Denkfrage:** Wie erkennst du an den Zählern eine Zeile, die nie greifen kann?
 7. **Control-Plane Policing.** Lege Class-Maps an für ICMP, für Management (Telnet und SSH aus dem LAN) und für Routing-Protokolle. Begrenze in `policy-map COPP` ICMP mit `police rate 64000 bps conform-action transmit exceed-action drop`. Binde die Policy mit `control-plane` und `service-policy input COPP`.
-   - **Prüfen:** Ping vom ISP mit `repeat 500 size 1500` auf R1: `show policy-map control-plane` zeigt Pakete in conformed und exceeded.
+   - **Prüfen:** Lies auf R1 zuerst `show policy-map control-plane`. Pinge dann von PC1 die R1-LAN-Adresse 192.168.10.1 und vergleiche die ICMP-Klasse erneut. Die WAN-ACL aus Schritt 3 verwirft eingehende Echo Requests vom ISP bereits am Interface. Eine kleine Pingserie belegt die Klassifizierung durch steigende Treffer. Der Zähler `exceeded` steigt erst, wenn die am Policer ankommende Last seine Rate und Burst-Toleranz überschreitet.
 8. **Grenzen von CoPP.**
    - **Denkfrage:** Warum schützt CoPP nicht vor Verkehr, der nur durch den Router hindurchgeht? Was ist Control Plane Protection (CPPr)?
 
@@ -103,7 +103,7 @@ telnet 192.168.10.1                 ! von PC1 und vom ISP
 |---|---|
 | Telnet von PC1 / vom ISP auf R1 | PC1 kommt durch, der ISP nicht |
 | `show access-lists` | steigende Zähler bei den Zeilen, die du getestet hast |
-| `show policy-map control-plane` | Pakete in conformed und exceeded bei der ICMP-Klasse |
+| `show policy-map control-plane` | Treffer der ICMP-Klasse nach Pings an R1, bei Überschreitung der Policerrate zusätzlich Pakete unter exceeded |
 
 ## Teil C – Üben
 

@@ -4,6 +4,8 @@
 
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 4× iosv
 
+**Image auswählen.** Auf dem getesteten CML-Controller waren in zwei IOSv-Importen unterschiedliche Direktverbindungen trotz `up/up` unerreichbar. Für diesen Controller empfehlen wir IOL XE: [Aufbau](topology-iol.yaml) und [Reparatur](topology-repair-iol.yaml). Adressierung, AS-Nummern und Aufgaben sind gleich. Auf IOL heißen die Ports `Ethernet0/0` und `Ethernet0/1`; auf IOSv `GigabitEthernet0/0` und `GigabitEthernet0/1`.
+
 Kunde mit zwei Providern: eBGP-Sessions, Best-Path-Auswahl, Local-Preference, AS-Path-Prepending, MED, No-Transit-Filter und Soft-Reset. Private AS-Nummern dienen nur der Übung.
 
 **Lernziele:** Nach diesem Lab kannst du …
@@ -49,7 +51,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Warte auf R1, bis `show ip bgp 198.51.100.0` zwei gültige Pfade für das /24 zeigt. Notiere für beide Next Hop, Local Preference und AS-Pfad. Welcher trägt die Markierung `best`? Vergleiche den Next Hop mit `show ip route 198.51.100.1`. Die Route muss über denselben Nachbarn führen.
    - **Denkfrage:** Welcher Pfad gewinnt auf R1, und an welcher Stelle der Best-Path-Auswahl fällt die Entscheidung?
 3. **Ausgehenden Verkehr steuern.** R1 soll über ISP-A (R2) senden. Setze dazu per Route-Map eingehend auf die Routen von R2 `local-preference 200`.
-   - **Prüfen:** Wende die geänderte Import-Policy auf R1 mit `clear ip bgp 10.12.0.2 soft in` auf die bereits empfangenen Routen an. `show ip bgp` zeigt beim Pfad über 10.12.0.2 LocPrf 200 und das Zeichen `>`.
+   - **Prüfen:** Wende die geänderte Import-Policy auf R1 mit `clear ip bgp 10.12.0.2 soft in` auf die bereits empfangenen Routen an. Warte nach dem Befehl auf den aktualisierten Pfad: `show ip bgp` zeigt bei 10.12.0.2 LocPrf 200 und das Zeichen `>`. Der CLI-Prompt kann bereits zurückkehren, während die Tabelle noch den alten Wert zeigt.
    - **Gegenprobe:** Setze den Wert für R2 vorübergehend auf 50 und wiederhole den Soft-In. Prüfe mit `show ip bgp 198.51.100.0` und `show ip route 198.51.100.1`, ob BGP und Routing-Tabelle jetzt R3 wählen. Stelle 200 wieder her, wiederhole den Soft-In und kontrolliere den Rückwechsel auf R2. So kannst du die Wirkung auch belegen, wenn R2 schon vor Schritt 3 gewonnen hat.
    - **Datenpfad:** Nutze auf R1 `ping 198.51.100.1 source 203.0.113.10`. Vergleiche den Hinweg mit `traceroute 198.51.100.1 source 203.0.113.10`. Für die Antwort muss R4 das Kunden-/24 gelernt haben.
    - **Ausfallprobe:** Schalte auf R1 nur das Interface zum bevorzugten Provider ab. Warte, bis die Route über R3 installiert ist. Wiederhole den Ping mit derselben Quelle. Aktiviere das Interface wieder und warte auf beide BGP-Pfade. Prüfe, ob die Präferenz 200 den Hinweg erneut über R2 führt.

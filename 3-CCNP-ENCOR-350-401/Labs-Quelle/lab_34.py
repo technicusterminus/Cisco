@@ -121,7 +121,7 @@ LAB = dict(
     links=[("R1", "Gi0/0", "R2", "Gi0/0"), ("R2", "Gi0/1", "R3", "Gi0/0"), ("R1", "Gi0/1", "R4", "Gi0/0")],
     staggered=True,
     tickets=["R1 und R2 zeigen einander als `FULL`, aber R1 lernt keine einzige Route über R2 und umgekehrt.",
-             "R3 kommt mit R2 nicht über `EXSTART` hinaus.",
+             "R3 kommt mit R2 nicht über `EXSTART` hinaus.\n\nNotiere den Zustand auf beiden Seiten. Vergleiche die MTU aus `show interfaces` mit der IPv4-MTU aus `show ip interface` für R2 Gi0/1 und R3 Gi0/0. Belege die Reparatur mit dem Nachbarzustand und einem 1500-Byte-Ping mit DF-Bit zur Transitadresse des Partners.",
              "Aus Area 1 ist außerhalb gar kein Netz mehr sichtbar, auch die Summary 10.1.16.0/23 nicht. Innerhalb von Area 1 ist alles in Ordnung.",
              "R4 hat eine Route nach 10.1.18.0/24. Laut Vorgabe 3 darf Area 2 dieses Netz nicht kennen.",
              "198.51.100.0/24 fehlt im ganzen Netz als externe Route. Auf R4 ist die statische Route vorhanden."],

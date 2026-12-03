@@ -126,7 +126,7 @@ LAB = dict(
     nodes=[dict(name="R1", type="router", x=100, y=200, base=base(1, 2), cml_base="logging buffered 16384 informational", sol=SOL),
            dict(name="R2", type="router", x=500, y=200, base=base(2, 1), sol="")],
     links=[("R1", "Gi0/0", "R2", "Gi0/0"), ("R1", "Gi0/1", "R2", "Gi0/1")],
-    tickets=["Nach `write memory` meldet das Log „Sicherung … angestossen“, aber `dir flash:` zeigt keine `backup.cfg`.",
+    tickets=["Nach `write memory` meldet das Log „Sicherung … angestossen“, aber `dir flash:` zeigt keine `backup.cfg`.\n\nPrüfe nach demselben Speichervorgang die BACKUP-Zeile in `show event manager history events`, den Speicherdialog und den Verzeichniseintrag mit `dir flash: | include backup.cfg`. Welcher Beleg zeigt, dass die Datei tatsächlich geschrieben wurde?",
              "Gi0/1 flattert im Test dreimal in fünf Minuten. FLAPGUARD schreibt seine kritische Meldung, das Interface bleibt aber in Betrieb.",
              "OSPF-DOWN löst nie aus. `show event manager history events` enthält keinen Lauf dieses Applets, obwohl Nachbarschaften abreißen.",
              "Wer `debug all` eingibt, bekommt die Sperrmeldung im Log. `show debugging` zeigt danach trotzdem alle Debugs als aktiv."],

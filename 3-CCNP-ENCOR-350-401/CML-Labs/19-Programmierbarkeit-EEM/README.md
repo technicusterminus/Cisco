@@ -96,7 +96,7 @@ Importiere `topology-repair.yaml` und prüfe den SSH-Schlüssel wie oben. Reprod
 
 **Ticket 4:** Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
 
-**Ticket 5:** `show track 1` auf CSR1 ist Down (IP SLA 2.2.2.2 schlägt fehl), R2 antwortet nicht.
+**Ticket 5:** `show track 1` auf CSR1 ist Down (IP SLA 2.2.2.2 schlägt fehl), Prüfe auf CSR1 getrennt den direkten Nachbarn 10.0.12.2 und das Messziel 2.2.2.2. Vergleiche `show ip route 2.2.2.2` mit dem Zustand von Loopback0 auf R2. Wiederhole nach der Reparatur die zwei Pings. Prüfe nach dem nächsten SLA-Intervall den Rückgabecode und den Zustand von Track 1.
 
 ## Verifikation
 ```

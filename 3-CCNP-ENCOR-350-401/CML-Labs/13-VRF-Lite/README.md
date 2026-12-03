@@ -72,7 +72,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Im Log steht `Address 10.1.1.1 overlaps with GigabitEthernet0/0`, BLUE-Site 1 (CB1) ist nicht erreichbar.
+**Ticket 1:** Prüfe auf R1 denselben lokalen Nachbarn 10.1.1.2 zweimal: `ping vrf RED 10.1.1.2 repeat 5` und `ping vrf BLUE 10.1.1.2 repeat 5`. Vergleiche `show vrf` und die Interfaces Gi0/0 und Gi0/1 mit dem Plan. Eine fehlende nutzbare Quelladresse in BLUE ist bereits ein Befund. Nach der Reparatur müssen beide Pings antworten. Ordne die Antworten über die Ausgangsports in den beiden VRF-Routingtabellen und `show cdp neighbors` den richtigen Kunden zu.
 
 **Ticket 2:** RED läuft Ende zu Ende, BLUE hat zwischen R1 und R2 keine OSPF-Nachbarschaft.
 

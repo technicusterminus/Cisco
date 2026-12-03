@@ -90,7 +90,7 @@ Nutze die Schritte 5–7 auf einer Plattform, die die jeweilige Spiegelungsart u
 
 Importiere `topology-repair.yaml`. In CML liegen **zwei NetFlow-Fehler** vor. Löse zuerst Ticket 1 und erzeuge danach neuen Verkehr für Ticket 2. Tickets 3 und 4 bearbeitest du anhand der angegebenen Konfiguration. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** `show flow monitor MON cache` ist leer, obwohl Verkehr läuft; der Exporter zählt keine Pakete.
+**Ticket 1:** `show flow monitor MON cache` ist leer, obwohl Verkehr läuft; prüfe auf R1 zuerst `show flow interface`. Unterscheide „has no cache“ vor der Bindung von einem vorhandenen Cache mit null aktuellen Einträgen nach dem Ablauf. Wiederhole dieselbe Pingprobe nach der Korrektur, lies den Cache sofort und prüfe später die Statistik sowie den Export auf R1–SRV.
 
 **Ticket 2:** Im Flow-Cache stehen nur noch Einträge je Host-Paar und Protokoll, Anwendungen (Ports) lassen sich nicht unterscheiden.
 
@@ -101,13 +101,13 @@ Importiere `topology-repair.yaml`. In CML liegen **zwei NetFlow-Fehler** vor. L�
 ## Verifikation
 ```
 show flow monitor MON cache
-show flow exporter EXP statistics
+show flow monitor MON statistics
 ```
 
 | Befehl | Das solltest du sehen |
 |---|---|
 | `show flow monitor MON cache` | Flows von H1 zu SRV, getrennt nach Protokoll und Port |
-| `show flow exporter EXP statistics` | steigende Zahl exportierter Records |
+| `show flow monitor MON statistics` | Differenz von Flows added und Flows aged vor und nach der Pingprobe; den tatsächlichen Export auf dem Link R1–SRV belegen |
 | CML-Link-Capture R1–SRV | NetFlow-v9-Verkehr an UDP 2055 nach Ablauf der Flow-Einträge |
 
 ## Teil C – Üben

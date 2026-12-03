@@ -24,4 +24,11 @@ Prüfe auf R2 erneut beide FULL-Nachbarn und die drei Dienstpräfixe mit `show i
 
 **4. Rücknahme und Transfer.** Löse zuerst die Filterbindung. Belege die Rückkehr des Aggregats auf R1. Entferne dann die Zusammenfassung. Belege die Rückkehr beider Einzelrouten und die durchgehende Erreichbarkeit des Kontrollziels. Erkläre, weshalb ein Paketfilter am Transitinterface die geforderte LSDB-Änderung nicht nachweisen könnte.
 
+<details>
+<summary>CLI-Hilfe für den ersten Versuch</summary>
+
+Auf R2 zeigt `show running-config | section router ospfv3`, welchen Prozess und welche Address Family die Startkonfiguration benutzt. Im Konfigurationsmodus dieser Address Family zeigt `area ?` die möglichen Area-Angaben. Gib die gewählte Area ein und ergänze ein weiteres `?`, um die Optionen für Zusammenfassung und Filterbindung zu sehen. Zeichne vor der Wahl von `in` oder `out` den Weg der Ankündigung relativ zur angegebenen Area ein. Mit `show ipv6 prefix-list` kannst du Reihenfolge und Präfixlängen deiner Regeln kontrollieren.
+
+</details>
+
 [Hinweise, Beispielkonfiguration und Abnahmematrix](solutions/OSPFv3-ABR.md)

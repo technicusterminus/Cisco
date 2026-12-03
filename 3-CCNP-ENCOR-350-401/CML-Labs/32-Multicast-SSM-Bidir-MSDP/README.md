@@ -103,6 +103,8 @@ Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist g
 
 **Ticket 3:** Anycast-RP: `show ip msdp summary` zeigt auf R2 und R3 keinen Peer im Zustand `Up`.
 
+Pinge vom Loopback0 jedes RPs die eindeutige Loopback0-Adresse des anderen RPs. Vergleiche die getesteten Adressen mit den Partnern in der MSDP-Tabelle. Belege die Reparatur an beiden Enden mit `show ip msdp peer` und notiere den SA-Zähler getrennt vom Sitzungszustand.
+
 **Ticket 4:** Anycast-RP: Auch mit stehender MSDP-Sitzung antwortet REC nicht auf Pings an 239.1.1.1. Der SA-Cache auf R3 bleibt leer, während SRC sendet.
 
 ## Verifikation

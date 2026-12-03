@@ -74,6 +74,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 1:** Kein BGP: R1 hat keine Default-Route, R2/R3/R4 erreichen 203.0.113.1 nicht.
 
+Vergleiche zuerst auf R1 und ISP die lokale AS-Nummer mit der Partnerangabe der Gegenseite. Beobachte nach einer Änderung auf R1 die Spalte `State/PfxRcd`: Eine Zahl meldet eine aufgebaute Sitzung und zählt empfangene Präfixe. Prüfe anschließend die beiden Routen und pinge 203.0.113.1 zunächst mit Quelle 198.51.100.1. Halte den Test aus einem internen Netz separat fest.
+
 **Ticket 2:** BGP steht und R1 hat eine Default-Route. Auf R2 fehlt die externe OSPF-Default von R1. R3 kann nach Reparatur der Stub-Nachbarschaft bereits eine Inter-Area-Default von R2 haben.
 
 **Ticket 3:** R2 und R3 bilden keine Nachbarschaft; Mismatched Stub/Transit-Option im Debug.

@@ -4,6 +4,8 @@
 
 Die Durchläufe beginnen mit der Aufgabenstellung und einem frischen Import. Die Befunde enthalten die beobachteten Ursachen und eignen sich zum Vergleich nach dem eigenen Versuch.
 
+Der Controller importierte alle 74 Topologien einschließlich der beiden IOL-Varianten von Lab 03. Bei jeder Datei wurden die vollständigen Lab-Notizen sowie die Anzahl der Knoten und Links mit der importierten Topologie verglichen. Die folgenden Berichte nennen die zusätzlich auf laufenden Geräten geprüften Fälle.
+
 - [OSPFv3 am Area Border Router – Routen, LSDB und Erreichbarkeit in fünf Zuständen](OSPFv3-CCNA-Durchlauf.md)
 - [NTP, Syslog und SNMPv3 – Zeitquelle, Schlüsselgegenprobe und lokale Geräteanzeigen](08-Management.md)
 - [eBGP-Best-Path und Routing – Transport, Pfadauswahl und Gegenproben](CCNA-Praxis-BGP-und-Routing.md)

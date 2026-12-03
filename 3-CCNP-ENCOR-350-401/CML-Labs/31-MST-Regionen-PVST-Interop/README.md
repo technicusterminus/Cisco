@@ -107,6 +107,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 1:** Auf AS2 zeigt `show spanning-tree mst` Boundary-Ports zu DS1 und DS2, und AS2 hält sich für Instanz 2 selbst für die Root.
 
+Vergleiche Regionsname, Revision und VLAN-Zuordnung auf beiden Seiten eines betroffenen Trunks. Mit `show spanning-tree mst configuration digest` kannst du das Mapping vergleichen. Sichere in MST0 vor und nach der Korrektur die Portzeile sowie die regionale Root. Wiederhole den Vergleich auf dem zweiten Uplink.
+
 **Ticket 2:** Die Lastverteilung fehlt: Auch VLAN 20 läuft über DS1, `show spanning-tree mst 2` zeigt DS1 als Root.
 
 **Ticket 3:** VLAN 10 von H1 läuft über DS2 zur Root DS1, obwohl AS1 einen direkten Uplink zu DS1 hat. Instanz 2 ist unauffällig.

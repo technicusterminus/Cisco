@@ -160,7 +160,7 @@ interface GigabitEthernet0/0
     staggered=True,
     tickets=["SSM: REC ist 232.1.1.1 mit Quelle 192.168.1.10 beigetreten, bekommt aber nichts. Auf R4 gibt es keinen `(S,G)`-Eintrag für die Gruppe.",
              "Bidir: Der Ping von SRC an 239.2.1.1 bleibt unbeantwortet. Die Gruppe 239.1.1.1 ist davon nicht betroffen, sobald die übrigen Tickets gelöst sind.",
-             "Anycast-RP: `show ip msdp summary` zeigt auf R2 und R3 keinen Peer im Zustand `Up`.",
+             "Anycast-RP: `show ip msdp summary` zeigt auf R2 und R3 keinen Peer im Zustand `Up`.\n\nPinge vom Loopback0 jedes RPs die eindeutige Loopback0-Adresse des anderen RPs. Vergleiche die getesteten Adressen mit den Partnern in der MSDP-Tabelle. Belege die Reparatur an beiden Enden mit `show ip msdp peer` und notiere den SA-Zähler getrennt vom Sitzungszustand.",
              "Anycast-RP: Auch mit stehender MSDP-Sitzung antwortet REC nicht auf Pings an 239.1.1.1. Der SA-Cache auf R3 bleibt leer, während SRC sendet."],
     faults=[
         dict(node="R4", old=" ip igmp version 3", new=None,

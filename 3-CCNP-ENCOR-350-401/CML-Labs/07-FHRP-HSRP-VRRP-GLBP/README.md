@@ -44,11 +44,12 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 1. **Subinterfaces und Switch.** Lege auf R1 und R2 die Subinterfaces `Gi0/0.10`, `.20` und `.30` an (`encapsulation dot1Q`, R1 jeweils .2, R2 jeweils .3). Lege auf dem Switch die VLANs 10, 20 und 30 an, mache die Ports zu R1 und R2 zu Trunks (erlaubt: 10, 20, 30) und die Host-Ports zu Access-Ports (H1 VLAN 10, H2 VLAN 20, H3 und H4 VLAN 30).
    - **Prüfen:** R1 pingt R2 in allen drei VLANs.
-2. **HSRP in VLAN 10.** Konfiguriere `standby version 2` und Gruppe 10 mit der virtuellen IP 10.10.10.1. R1 bekommt Priorität 110 mit `preempt`, R2 behält 100.
-   - **Prüfen:** `show standby brief` zeigt R1 als Active, R2 als Standby und die virtuelle MAC `0000.0C9F.F00A`.
+2. **HSRP in VLAN 10.** Konfiguriere `standby version 2` und Gruppe 10 mit der virtuellen IP 10.10.10.1. R1 bekommt Priorität 110, R2 behält 100. Aktiviere auf beiden `standby 10 preempt`. So kann R2 in Schritt 3 übernehmen, obwohl der bisherige Active-Router weiterhin HSRP-Hellos sendet.
+   - **Prüfen:** Vergleiche die Rollen mit `show standby brief` auf beiden Routern. Die virtuelle MAC `0000.0C9F.F00A` steht in der Detailausgabe `show standby Gi0/0.10`.
    - **Denkfrage:** Warum ist Preempt bei HSRP standardmäßig aus?
 3. **Tracking.** Lege auf R1 `track 1 interface Gi0/2 line-protocol` an und koppel es mit `standby 10 track 1 decrement 20` an HSRP. Schalte dann Gi0/2 auf R1 ab.
    - **Prüfen:** `show standby` auf R1 zeigt Priorität 90, R2 wird Active.
+   - **Rücknahme:** Aktiviere R1 Gi0/2 wieder. Warte, bis `show track 1` Up meldet und R1 bei Priorität 110 die Active-Rolle zurückgewonnen hat. Damit ist der Ausgangszustand für den späteren Timertest hergestellt.
    - **Denkfrage:** Welcher Decrement ist mindestens nötig? Und warum reicht der Zustand des Interfaces bei einem Layer-3-Uplink oft nicht aus?
 4. **VRRP in VLAN 20.** Konfiguriere `vrrp 20 ip 10.10.20.1` auf beiden Routern, R2 bekommt `vrrp 20 priority 110`.
    - **Prüfen:** `show vrrp brief` zeigt R2 als Master.
