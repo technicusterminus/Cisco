@@ -1,10 +1,15 @@
 lab:
   title: Lab 02 · OSPFv3 am Area Border Router
   description: IPv6-Präfixe am Übergang von Area 1 nach Area 0 zusammenfassen und filtern.
-  notes: Starte R1, R2 und R3. Prüfe zuerst auf R2 mit show ospfv3 neighbor die beiden FULL-Nachbarn. Auf R1 müssen
-    die drei Test-/128 aus Area 1 erscheinen. Halte den Ausgangszustand fest. Fasse ::10 und ::11 zusammen, behalte
-    ::12 als Kontrolle. Filtere danach nur die Zusammenfassung am ABR. Prüfe RIB, LSDB und Ping vor und nach jeder
-    Änderung. Aufgaben und Musterabnahme stehen in OSPFv3-ABR.md.
+  notes: |-
+    Starte die drei Router. Prüfe auf R2 mit show ospfv3 neighbor, ob R1 und R3 FULL erreichen. Fehlt ein Nachbar,
+    kontrolliere mit show ipv6 interface brief beide Enden des Links. Die Transitports sind R1 Gi0/0, R2 Gi0/0 und
+    Gi0/1 sowie R3 Gi0/0. Aktiviere administrativ abgeschaltete Transitports. Warte auf beide FULL-Nachbarn.
+
+    Auf R1 müssen drei Dienstadressen aus Area 1 als /128 erscheinen. Fasse ::10 und ::11 am ABR zusammen und
+    behalte ::12 als Kontrolle. Filtere danach nur die Zusammenfassung. Vergleiche vor und nach jeder Änderung
+    auf R1 und R2 die exakten Routen und drei gezielte Pings. Prüfe auf R1 auch Alter und Status der Inter-Area-LSA.
+    Nimm Filter und Zusammenfassung einzeln zurück. Adressplan und Arbeitsblatt stehen in OSPFv3-ABR.md.
   version: 0.2.0
 nodes:
 - id: n0

@@ -38,7 +38,7 @@ Statische Routen sind vorhanden. Ping-Quellen: H1 Ping mit `tos 184` (EF, DSCP 4
 Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
 
 1. **Trust Boundary festlegen.** H1 und H2 sind vertrauenswürdig, ihre Markierung bleibt. H3 (Gast) wird auf DSCP 0 zurückgesetzt. Baue dafür eine ACL für H3, eine `class-map` darauf und eine `policy-map MARK` mit `set dscp default`. Binde sie mit `service-policy input MARK` an Gi0/0.
-   - **Gegenprobe:** Starte Captures auf SW–R1 und R1–R2. Sende auf H1 und H3 nacheinander wenige Echo Requests an 10.0.20.10 mit ToS 184. Filtere nach Quell-IP und Echo Request. Am Eingang müssen beide EF (46) tragen, am Ausgang H1 EF und H3 Default (0). Notiere je ein Paket pro Quelle und Link. Ein Gast-Klassentreffer allein belegt die Änderung am Paket nicht.
+   - **Gegenprobe:** Starte Captures auf SW–R1 und R1–R2. Sende auf H1 und H3 nacheinander wenige Echo Requests an 10.0.20.10 mit ToS 184. Auf H1 und H3 eignet sich derselbe Befehl: `ping 10.0.20.10 repeat 5 timeout 1 tos 184`. Filtere in Wireshark mit `icmp.type == 8 && (ip.src == 192.168.10.11 || ip.src == 192.168.10.13)`. Vergleiche für jede Quelle dieselbe ICMP-Sequenznummer auf beiden Links und lies im IPv4-Header DSCP ab. Am Eingang müssen beide EF (46) tragen, am Ausgang H1 EF und H3 Default (0). Notiere je ein Paket pro Quelle und Link. Ein Gast-Klassentreffer allein belegt die Änderung am Paket nicht.
    - **Denkfrage:** Warum darf man nicht jedem Endgerät seine Markierung glauben?
 2. **Klassen anlegen.** Lege an: `class-map match-any VOICE` mit `match dscp ef`, `VIDEO` mit `match dscp af41` und `CRIT` mit `match dscp af31`.
    - **Denkfrage:** Wann ist `match-any` nötig, und was passiert bei `match-all` mit zwei verschiedenen DSCP-Werten?
@@ -73,27 +73,27 @@ Arbeitsfolge für den gemeinsamen Startstand: 2 → 3 → 1 → 4. Behalte jede 
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Die Klasse VOICE bleibt in `show policy-map interface` bei null Paketen, obwohl H1 mit DSCP 46 sendet.
+**Ticket 1:** Lies den VOICE-Paketzähler auf R1 Gi0/1, sende von H1 fünf EF-Echo-Requests und lies erneut ab. Am WAN-Ausgang ist EF sichtbar, aber der VOICE-Zähler wächst nicht wie erwartet. Belege nach der Reparatur die Zunahme mit derselben Probe.
 
-**Ticket 2:** Der WAN-Link wird überfüllt, Voice leidet, `show policy-map interface Gi0/1` zeigt keine Policy.
+**Ticket 2:** Prüfe mit `show policy-map interface Gi0/1`, ob R1 ausgehende Pakete der WAN-Policy übergibt. Vergleiche die Richtung mit dem Weg eines Echo Requests von H1 zu SRV. Belege nach der Korrektur die aktive Bindung und die sichtbare Child-Policy.
 
-**Ticket 3:** Der Durchsatz Richtung SRV bricht auf einen winzigen Bruchteil ein, Pings dauern extrem lang.
+**Ticket 3:** Vergleiche am WAN-Ausgang `target shape rate` in Bit/s mit der vereinbarten WAN-Rate von 2 Mbit/s. Notiere Istwert, Sollwert und den nach der Korrektur angezeigten Wert. Eine einzelne Ping-Laufzeit reicht zur Ratenmessung nicht aus.
 
-**Ticket 4:** Der Gast (H3) wird als Voice klassifiziert und nimmt der echten Sprache die Priority-Queue weg.
+**Ticket 4:** Sende nacheinander von H3 und H1 fünf EF-Echo-Requests. Prüfe einzeln, welcher Strom den VOICE-Zähler erhöht. Weise anschließend mit der Paketgegenprobe aus Teil A nach, dass nur der vertrauenswürdige Strom am WAN-Ausgang EF behält.
 
 ## Verifikation
 ```
 show policy-map interface GigabitEthernet0/1
 show policy-map interface GigabitEthernet0/0
 show class-map
-show ip interface Gi0/1 | include service
+show policy-map WAN
 ```
 
 | Befehl | Das solltest du sehen |
 |---|---|
-| `show policy-map interface Gi0/1` | VOICE zählt Pakete mit DSCP 46, ohne Drops, solange H1 unter 20 % bleibt |
+| `show policy-map interface Gi0/1` | VOICE zählt die EF-Probe von H1. Lies für die LLQ zusätzlich `b/w exceed drops` ab. |
 | | Policer- und Queue-Drops getrennt als Vorher/Nachher-Differenzen erfassen |
-| `show policy-map interface Gi0/0` | Gast-Verkehr im Policer als exceeded |
+| `show policy-map interface Gi0/0` | Teil A nach Schritt 5: Die H3-Probe erhöht die Summe aus conform und exceed. Im Reparaturstand ohne Policer lies stattdessen die Gast-Klassentreffer und „Packets marked“ ab. Ein Anstieg von exceed belegt eine Überschreitung, null zusätzliche exceed-Pakete sind bei kleiner Last plausibel. |
 
 ## Teil C – Üben
 
@@ -123,8 +123,8 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 ## Prüfungsbezug
 - DSCP: EF = 46, AF41 = 34, AF31 = 26, CS3 = 24, BE = 0.
 - Policing wirkt ein- und ausgehend, Shaping nur ausgehend.
-- `priority` (LLQ) hat immer einen eingebauten Policer.
-- Mit `bandwidth` lassen sich standardmäßig höchstens 75 % der Interface-Bandbreite vergeben.
+- Bei Überlast begrenzt `priority percent 20` in diesem Lab den bevorzugten Voice-Verkehr. Lies Überschreitungen bei `b/w exceed drops` ab.
+- Rechne für diese Hierarchie mit der Parent-Rate von 2 Mbit/s: Für VOICE, VIDEO und CRIT ergeben sich 400, 600 und 500 kbit/s. Vergleiche mit den Angaben der Child-Policy.
 - Warteschlangen greifen nur bei Überlast. Auf schnellen Ethernet-Interfaces braucht es dafür oft einen Shaper als Parent.
 
 ## Lösungen

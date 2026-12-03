@@ -54,7 +54,7 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 ## Lab 03 — Direktes eBGP und Pfadwahl
 
-**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.12.0.2` den Transport zu R2 prüfen. Die direkte Erreichbarkeit muss bereits vor dem BGP-Peering bestehen.
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Prüfe vor dem BGP-Peering die vier Direktverbindungen: auf R1 mit `ping 10.12.0.2` und `ping 10.13.0.2`, auf R4 mit `ping 10.24.0.1` und `ping 10.34.0.1`. Wiederhole den Ping nach der ersten ARP-Auflösung. Bleibt ein Nachbar unerreichbar, vergleiche auf beiden Enden `show ip interface brief`, `show ip arp` und die CML-Verkabelung mit der Linktabelle. Für den Best-Path-Vergleich müssen beide Providerpfade funktionieren.
 
 **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
@@ -70,7 +70,7 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 **Erfolgskriterium:** Alle vorgesehenen Sessions sind Established, das Zielpräfix ist über zwei BGP-Pfade sichtbar und der Best Path entspricht der Präferenz.
 
-**Gegenprobe:** Nach Abschalten des Primärpfades wechselt der ausgewählte Pfad. Fremde Präfixe bleiben außerhalb der vereinbarten Policy.
+**Gegenprobe:** Halte beide Peerings aktiv. Kehre die Präferenz vorübergehend um. Vergleiche für dasselbe Präfix beide Kandidaten, Best-Markierung und installierten Next Hop. Stelle die Präferenz wieder her und prüfe danach den Ausfall des Primärpfades. Kontrolliere separat die angekündigten Präfixe.
 
 **Wiederholung oder Transfer:** 24 und 30
 
@@ -378,7 +378,7 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 **Erfolgskriterium:** Klasse, Richtung, Zähler und DSCP passen je Testfluss zur Aufgabe. Du erklärst Policing, Shaping und Priorität anhand der jeweiligen Konfiguration.
 
-**Gegenprobe:** Erzeuge je einen EF-markierten Testfluss von H1 und H3. Vergleiche DSCP am LAN- und WAN-Link. Nur H3 soll auf Default wechseln. Trenne Policer- von Queue-Drops und dokumentiere die tatsächlich angebotene Last.
+**Gegenprobe:** Erzeuge je einen EF-markierten Testfluss von H1 und H3. Notiere vor und nach jeder einzelnen Paketserie den VOICE-Zähler auf R1. Vergleiche die Echo Requests derselben Quelle am LAN- und WAN-Link. Nur H3 soll auf Default wechseln. Trenne Policer- von Queue-Drops und dokumentiere die tatsächlich angebotene Last.
 
 **Wiederholung oder Transfer:** 18 bei Messnachweisen, alternativ QoS-Exhibit
 

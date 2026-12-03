@@ -20,7 +20,7 @@ lab:
 
     **Erfolgskriterium:** Klasse, Richtung, Zähler und DSCP passen je Testfluss zur Aufgabe. Du erklärst Policing, Shaping und Priorität anhand der jeweiligen Konfiguration.
 
-    **Gegenprobe:** Erzeuge je einen EF-markierten Testfluss von H1 und H3. Vergleiche DSCP am LAN- und WAN-Link. Nur H3 soll auf Default wechseln. Trenne Policer- von Queue-Drops und dokumentiere die tatsächlich angebotene Last.
+    **Gegenprobe:** Erzeuge je einen EF-markierten Testfluss von H1 und H3. Notiere vor und nach jeder einzelnen Paketserie den VOICE-Zähler auf R1. Vergleiche die Echo Requests derselben Quelle am LAN- und WAN-Link. Nur H3 soll auf Default wechseln. Trenne Policer- von Queue-Drops und dokumentiere die tatsächlich angebotene Last.
 
     **Wiederholung oder Transfer:** 18 bei Messnachweisen, alternativ QoS-Exhibit
   version: 0.2.0

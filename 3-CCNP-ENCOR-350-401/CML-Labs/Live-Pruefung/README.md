@@ -1,4 +1,16 @@
-# ENCOR · Live-Prüfung am 2. Dezember 2026
+# ENCOR · Prüfungen auf CML
+
+## Durchläufe aus CCNA-Sicht am 3. Dezember 2026
+
+Die Durchläufe beginnen mit der Aufgabenstellung und einem frischen Import. Die Befunde enthalten die beobachteten Ursachen und eignen sich zum Vergleich nach dem eigenen Versuch.
+
+- [OSPFv3 am Area Border Router – Routen, LSDB und Erreichbarkeit in fünf Zuständen](OSPFv3-CCNA-Durchlauf.md)
+- [NTP, Syslog und SNMPv3 – Zeitquelle, Schlüsselgegenprobe und lokale Geräteanzeigen](08-Management.md)
+- [eBGP-Best-Path und Routing – Transport, Pfadauswahl und Gegenproben](CCNA-Praxis-BGP-und-Routing.md)
+- [Diagnosewege in den Vertiefungslabs 27 bis 36](CCNA-Diagnose-27-36.md)
+- [QoS und weitere Reparaturübungen – Beobachtungen vor und nach der Änderung](CCNA-Praxis-12-bis-24.md)
+
+## Live-Prüfung am 2. Dezember 2026
 
 CML 2.9.1+build.7. Die Import- und Geräteprüfungen begannen auf Stand `d6e7e6a`. Nach den Exportkorrekturen in `3d17364` nahm der Controller alle **72 von 72 YAML-Dateien** an und übernahm alle vorgegebenen Startkonfigurationen.
 

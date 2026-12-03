@@ -1,6 +1,6 @@
 # Lab 03 – eBGP Dual-Homing und Policy
 
-**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.12.0.2` den Transport zu R2 prüfen. Die direkte Erreichbarkeit muss bereits vor dem BGP-Peering bestehen.
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Prüfe vor dem BGP-Peering die vier Direktverbindungen: auf R1 mit `ping 10.12.0.2` und `ping 10.13.0.2`, auf R4 mit `ping 10.24.0.1` und `ping 10.34.0.1`. Wiederhole den Ping nach der ersten ARP-Auflösung. Bleibt ein Nachbar unerreichbar, vergleiche auf beiden Enden `show ip interface brief`, `show ip arp` und die CML-Verkabelung mit der Linktabelle. Für den Best-Path-Vergleich müssen beide Providerpfade funktionieren.
 
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 4× iosv
 
@@ -46,14 +46,16 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Beispiel für die erste Verbindung:** Auf R1 unter `router bgp 65001` den Peer `neighbor 10.12.0.2 remote-as 65010` anlegen. Auf R2 unter `router bgp 65010` die Gegenrichtung mit `neighbor 10.12.0.1 remote-as 65001` konfigurieren. Übertrage das Muster anhand der Linktabelle auf die restlichen Verbindungen.
    - **Prüfen:** `show ip bgp summary` zeigt bei jedem Nachbarn eine Zahl in der letzten Spalte, also Established. Eine 0 ist vor der ersten Präfixankündigung normal. Idle oder Active sind Sitzungszustände.
 2. **Präfixe ankündigen.** R1 kündigt 203.0.113.0/24 an, R4 kündigt 198.51.100.0/24 an. Beide Präfixe brauchen eine passende Route in der Routing-Tabelle.
-   - **Prüfen:** `show ip bgp 198.51.100.0` auf R1 zeigt zwei Pfade.
+   - **Prüfen:** Warte auf R1, bis `show ip bgp 198.51.100.0` zwei gültige Pfade für das /24 zeigt. Notiere für beide Next Hop, Local Preference und AS-Pfad. Welcher trägt die Markierung `best`? Vergleiche den Next Hop mit `show ip route 198.51.100.1`. Die Route muss über denselben Nachbarn führen.
    - **Denkfrage:** Welcher Pfad gewinnt auf R1, und an welcher Stelle der Best-Path-Auswahl fällt die Entscheidung?
 3. **Ausgehenden Verkehr steuern.** R1 soll über ISP-A (R2) senden. Setze dazu per Route-Map eingehend auf die Routen von R2 `local-preference 200`.
-   - **Prüfen:** `show ip bgp` auf R1 zeigt beim Pfad über 10.12.0.2 LocPrf 200 und das Zeichen `>`.
+   - **Prüfen:** Wende die geänderte Import-Policy auf R1 mit `clear ip bgp 10.12.0.2 soft in` auf die bereits empfangenen Routen an. `show ip bgp` zeigt beim Pfad über 10.12.0.2 LocPrf 200 und das Zeichen `>`.
+   - **Gegenprobe:** Setze den Wert für R2 vorübergehend auf 50 und wiederhole den Soft-In. Prüfe mit `show ip bgp 198.51.100.0` und `show ip route 198.51.100.1`, ob BGP und Routing-Tabelle jetzt R3 wählen. Stelle 200 wieder her, wiederhole den Soft-In und kontrolliere den Rückwechsel auf R2. So kannst du die Wirkung auch belegen, wenn R2 schon vor Schritt 3 gewonnen hat.
    - **Datenpfad:** Nutze auf R1 `ping 198.51.100.1 source 203.0.113.10`. Vergleiche den Hinweg mit `traceroute 198.51.100.1 source 203.0.113.10`. Für die Antwort muss R4 das Kunden-/24 gelernt haben.
+   - **Ausfallprobe:** Schalte auf R1 nur das Interface zum bevorzugten Provider ab. Warte, bis die Route über R3 installiert ist. Wiederhole den Ping mit derselben Quelle. Aktiviere das Interface wieder und warte auf beide BGP-Pfade. Prüfe, ob die Präferenz 200 den Hinweg erneut über R2 führt.
    - **Denkfrage:** Warum wirkt Local Preference nur im eigenen AS, und wie erfahren andere Router im AS davon?
 4. **Eingehenden Verkehr steuern.** R1 hängt bei der Ankündigung an R3 die eigene AS einmal zusätzlich vorne an (AS-Path-Prepending).
-   - **Prüfen:** `show ip bgp 203.0.113.0` auf R4 zeigt den Pfad über R3 mit `65020 65001 65001` und wählt den kürzeren über R2.
+   - **Prüfen:** Sende die Ankündigung von R1 mit `clear ip bgp 10.13.0.2 soft out` erneut. `show ip bgp 203.0.113.0` auf R4 zeigt den Pfad über R3 mit `65020 65001 65001` und wählt den kürzeren über R2.
    - **Denkfrage:** Warum steuert Prepending nur den Verkehr, der zu dir hereinkommt?
 5. **MED am direkten Nachbarn beobachten.** Entferne das zusätzliche Prepending. Setze am R1 in den ausgehenden Route-Maps für das Kundenpräfix 203.0.113.0/24 Richtung R2 die Metrik 50 und Richtung R3 die Metrik 100. Sende die Ankündigungen mit einem nachbarbezogenen Soft-Out erneut.
    - **Prüfen:** Vergleiche für 203.0.113.0/24 auf R2 und R3 jeweils den direkt von R1 gelernten Pfad. Seine Metrik ist 50 bzw. 100. Auf R4 lassen sich diese beiden ursprünglichen Werte nicht als Auswahlkriterium nachweisen.

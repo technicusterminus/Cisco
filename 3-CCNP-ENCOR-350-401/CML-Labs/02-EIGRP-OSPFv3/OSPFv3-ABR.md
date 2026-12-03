@@ -18,6 +18,10 @@ R1 beobachtet Area 0. R2 verbindet als einziger Area Border Router (ABR) Area 0 
 
 **3. Bekanntgabe begrenzen.** Die Backbone-Router sollen nun die Zusammenfassung nicht mehr lernen. ::12 muss als Einzelroute sichtbar bleiben. Verwende am ABR eine IPv6-Prefix-List für Inter-Area-Prefix-LSAs in Richtung Area 0. Halte Quelle, Area und Testziele konstant. Prüfe nach der Konvergenz auch auf R2, ob die ursprünglichen Dienste von dort weiterhin erreichbar sind.
 
+**Gegenprobe bei aktivem Filter.** Wiederhole auf R1 die drei Pings aus Schritt 1. Lies für jedes Dienstpräfix in der LSDB `Prefix Address` und `Prefix Length` gemeinsam. Ein zurückgezogenes LSA kann während der Konvergenz noch mit `Delete flag is set for this LSA` und `LS age: MAXAGE(...)` erscheinen. Zähle nur aktive Ankündigungen und vergleiche sie mit den `OI`-Einträgen (OSPF Inter-Area) in der Routingtabelle. Erfasse das Transitnetz 2001:db8:23::/64 getrennt von den Dienstpräfixen.
+
+Prüfe auf R2 erneut beide FULL-Nachbarn und die drei Dienstpräfixe mit `show ipv6 route ospf`. Pinge von R2 dieselben drei Ziele mit Quelle 2001:db8:23::1. Falls ein Ziel nur von R1 ausfällt, erkläre anhand der beiden Routingtabellen, bis wohin seine Route bekannt ist.
+
 **4. Rücknahme und Transfer.** Löse zuerst die Filterbindung. Belege die Rückkehr des Aggregats auf R1. Entferne dann die Zusammenfassung. Belege die Rückkehr beider Einzelrouten und die durchgehende Erreichbarkeit des Kontrollziels. Erkläre, weshalb ein Paketfilter am Transitinterface die geforderte LSDB-Änderung nicht nachweisen könnte.
 
 [Hinweise, Beispielkonfiguration und Abnahmematrix](solutions/OSPFv3-ABR.md)

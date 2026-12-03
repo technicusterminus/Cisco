@@ -46,7 +46,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ntp associations detail` zeigt Stratum, Reach, Delay, Offset und Jitter. In der Liste trägt die gewählte Quelle ein `*`.
    - **Denkfrage:** Welches Stratum erwartest du auf R2 und R3?
 4. **Authentisierung.** Setze auf allen Routern `ntp authenticate`, `ntp authentication-key 1 md5 NtpKey123` und `ntp trusted-key 1`. Die Clients bekommen `ntp server … key 1`. Teste danach einen falschen Schlüssel.
-   - **Prüfen:** Mit falschem Schlüssel zeigt `show ntp associations detail` „authenticated: no“ bzw. keine Synchronisation mehr.
+   - **Prüfen:** Halte zuerst R2s und R3s gewählte Quelle (`*` in `show ntp associations`) und den lokalen Status aus `show ntp status` fest. Ändere dann nur auf R3 den Schlüssel der Verbindung zu R2. Pinge R2 erneut und beobachte mehrere Abfragen mit `show ntp associations detail`. Auf IOSv kann auch eine abgelehnte Verbindung als `authenticated` erscheinen. Vergleiche deshalb Reach, Fehlerzähler und die NTP-Meldungen in `show logging`. Stelle denselben Schlüssel wieder her und prüfe erneut Quelle und lokalen Status.
    - **Denkfrage:** Wogegen schützt die Authentisierung?
 5. **Quell-Interface.** Setze auf R2 und R3 `ntp source Loopback0`.
    - **Denkfrage:** Warum ist eine Loopback als Absender stabiler?
@@ -83,7 +83,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 1:** Weder R2 noch R3 synchronisieren; `show ntp associations` zeigt auf R2 `~` und Stratum 16 (R1 selbst hat keine Quelle).
 
-**Ticket 2:** R2 hat eine Assoziation mit R1, aber sie wird nie als Sys.Peer gewählt; `authenticated` steht auf `no`.
+**Ticket 2:** R2 erreicht R1 per Ping. Eine Assoziation ist eingerichtet, aber R2 übernimmt die Zeit nicht. Prüfe zuerst den lokalen Status des Zeitservers und werte dann auf R2 mehrere NTP-Abfragen und die zugehörigen Meldungen aus.
 
 **Ticket 3:** R3 bleibt unsynchronisiert, `show ntp associations` zeigt Reach 0 zu 10.0.23.10.
 
