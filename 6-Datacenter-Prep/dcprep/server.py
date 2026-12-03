@@ -1,4 +1,5 @@
 """HTTP-Server: APIC-REST-API, Simulator-API, Weboberflaeche."""
+import copy
 import hashlib
 import json
 import mimetypes
@@ -573,6 +574,21 @@ class Sim:
                     bad = [x for x in adj if x['state'] != 'FULL']
                     ok = len(adj) == len(c['serials']) and not bad
                     info = '; '.join('%s: %s' % (x['serial'], x['why'] or x['state']) for x in bad) or 'alle FULL'
+                elif t == 'radiusInband':
+                    provider = 'uni/userext/radiusext/radiusprovider-' + c['ip']
+                    rel = self.store.attrs(provider + '/rsSecProvToEpg') or {}
+                    target = rel.get('tDn', '')
+                    ok = rel.get('state') == 'formed' and '/inb-' in target and aaa._provider_reachable(self, provider, c['ip'])[0]
+                    info = target or 'Kein Management-EPG am Provider'
+                elif t == 'blockedAccessVlan':
+                    allowed = []
+                    for (node, port), cfg in e.ports.items():
+                        if node not in c['nodes'] or port not in c['ports'] or not cfg['pg']:
+                            continue
+                        if any(e.vlan_in_domain(dom, c['vlan']) for dom in e._pg_info(cfg['pg'])['domains']):
+                            allowed.append('leaf%d %s' % (node, port))
+                    ok = not allowed
+                    info = ', '.join(allowed) if allowed else 'VLAN auf den geprüften Ports gesperrt'
                 elif t == 'inb':
                     ok = all(n in getattr(e, 'inb', {}) for n in c['nodes'])
                     info = 'In-Band aktiv auf: %s' % (', '.join(str(n) for n in sorted(getattr(e, 'inb', {}))) or 'keinem Node')
@@ -581,6 +597,23 @@ class Sim:
                     has = c['prefix'] in rs.get('learned', [])
                     ok = has == c.get('expect', True)
                     info = '%s kennt von der ACI: %s' % (c['router'], ', '.join(rs.get('learned', [])) or 'nichts')
+                elif t == 'slaWithdrawal':
+                    vrf = 'uni/tn-%s/ctx-%s' % tuple(c['vrf'].split(':'))
+                    key = (vrf, c['node'])
+                    def installed(engine):
+                        return any(r['prefix'] == c['prefix'] for r in engine.routes.get(key, []))
+                    trial = copy.deepcopy(self.sim)
+                    router = next((r for r in trial['routers'] if r['name'] == c['router']), None)
+                    if not router:
+                        raise ValueError('Router %s fehlt' % c['router'])
+                    router['slaSilent'] = True
+                    store = Store()
+                    store.restore(self.store.backup())
+                    failed = Engine(store, trial)
+                    failed.rebuild(now=e.now)
+                    ok = installed(e) and not installed(failed)
+                    info = ('Route mit erreichbarem Ziel: %s, bei ausbleibender SLA-Antwort: %s'
+                            % ('vorhanden' if installed(e) else 'fehlt', 'vorhanden' if installed(failed) else 'fehlt'))
                 elif t == 'route':
                     v = 'uni/tn-%s/ctx-%s' % tuple(c['vrf'].split(':'))
                     has = any(r['prefix'] == c['prefix'] and (not c.get('proto') or r['proto'] == c['proto'])
@@ -612,8 +645,9 @@ class Sim:
                 elif t == 'bgptimer':
                     rs = e.routers.get(c['router'], {})
                     tm = next(iter((rs.get('timers') or {}).values()), {})
-                    ok = tm.get('hold') == c['hold']
-                    info = 'Hold Time: %s' % tm.get('hold')
+                    ok = all(tm.get(key) == c[key] for key in ('hold', 'aciKa', 'aciHold') if key in c)
+                    info = ('Lokal Keepalive/Hold: %s/%s s, ausgehandelte Hold Time: %s s'
+                            % (tm.get('aciKa'), tm.get('aciHold'), tm.get('hold'))) if tm else 'Keine aktive BGP-Session'
             except (KeyError, ValueError) as ex:
                 info = 'Pruefung fehlerhaft: %s' % ex
             res.append({'desc': c['desc'], 'ok': bool(ok), 'info': info, 'category': c.get('category', 'function')})
@@ -1028,6 +1062,7 @@ class Sim:
         clean['bond'] = r.get('bond') if r.get('bond') in ('none', 'lacp-active', 'lacp-passive', 'static') else 'none'
         clean['bfd'] = bool(r.get('bfd'))
         clean['down'] = bool(r.get('down'))
+        clean['slaSilent'] = bool(r.get('slaSilent'))
         e_ = r.get('eigrp') or {}
         clean['eigrp'] = {'asn': str(e_.get('asn', '1')), 'hello': int(e_.get('hello', 5)), 'hold': int(e_.get('hold', 15))}
         clean['vlan'] = int(r.get('vlan') or 0)

@@ -760,7 +760,8 @@ const Views = {
       { k: 'bhold', l: 'BGP Hold / Keepalive', ph: '180', show: v => v.protocol === 'bgp' }, { k: 'bka', l: 'BGP Keepalive', ph: '60', show: v => v.protocol === 'bgp' },
       { k: 'bsrc', l: 'Update-Source (Loopback des Routers)', ph: 'leer = Interface-IP', show: v => v.protocol === 'bgp', help: 'Für eBGP über Loopbacks: Router-Loopback, die in der ACI als BGP Peer im Node Profile steht' },
       { k: 'bpeer', l: 'Neighbor (ACI-Adresse)', ph: 'leer = Interface-IP der ACI', show: v => v.protocol === 'bgp' },
-      { k: 'down', l: 'Router ausgeschaltet', t: 'yesno', help: 'Simuliert einen Ausfall (z. B. für IP SLA / Track)' },
+      { k: 'down', l: 'Router ausgeschaltet', t: 'yesno' },
+      { k: 'slaSilent', l: 'IP-SLA-Antwort der Anschlussadresse aussetzen', t: 'yesno', help: 'Der Link bleibt aktiv. Prüfe auf dem Leaf den Track-Zustand und die Routingtabelle.' },
       { k: 'networks', l: 'Netze hinter dem Router', ph: '8.8.8.0/24, 1.1.1.0/24', help: 'Ziele, die der Router erreicht (für den Traffic-Test)' },
       { k: 'advertise', l: 'Kündigt der ACI an (OSPF/BGP)', ph: '0.0.0.0/0' },
       { k: 'staticBack', l: 'Statische Routen zurück in die ACI', ph: '10.1.0.0/16', help: 'nur nötig bei Static-L3Out ohne Routing-Protokoll' },
@@ -770,7 +771,7 @@ const Views = {
       mtuIgnore: (o.ospf || {}).mtuIgnore ? 'yes' : 'no', asn: (o.bgp || {}).asn || '65100', peerAs: (o.bgp || {}).peerAs || '65001',
       att2: (o.links && o.links[1]) ? o.links[1][0] + '|' + o.links[1][1] : '', bond: o.bond || 'none', easn: (o.eigrp || {}).asn || '100', bfd: o.bfd ? 'yes' : 'no',
       bpwd: (o.bgp || {}).password || '', bhold: String((o.bgp || {}).hold || 180), bka: String((o.bgp || {}).keepalive || 60), bsrc: (o.bgp || {}).updateSource || '',
-      bpeer: (o.bgp || {}).peerAddr || '', down: o.down ? 'yes' : 'no',
+      bpeer: (o.bgp || {}).peerAddr || '', down: o.down ? 'yes' : 'no', slaSilent: o.slaSilent ? 'yes' : 'no',
       networks: (o.networks || ['8.8.8.0/24']).join(', '), advertise: (o.advertise || ['0.0.0.0/0']).join(', '), staticBack: (o.staticBack || []).join(', '),
     }, {}, 'create');
     const list = s => String(s || '').split(',').map(z => z.trim()).filter(Boolean);
@@ -781,7 +782,7 @@ const Views = {
         const links = [[serial, port]].concat(v.att2 ? [v.att2.split('|')] : []);
         const r = { name: v.name, serial, port, links, bond: v.att2 ? v.bond : 'none', vlan: Number(v.vlan || 0), ip: v.ip, mtu: Number(v.mtu || 1500), routerId: v.routerId, protocol: v.protocol,
           ospf: { area: v.area, areaType: v.areaType, nwT: v.nwT, hello: Number(v.hello || 10), dead: Number(v.dead || 40), mtuIgnore: v.mtuIgnore === 'yes' },
-          eigrp: { asn: v.easn || '100' }, bfd: v.bfd === 'yes', down: v.down === 'yes',
+          eigrp: { asn: v.easn || '100' }, bfd: v.bfd === 'yes', down: v.down === 'yes', slaSilent: v.slaSilent === 'yes',
           bgp: { asn: v.asn, peerAs: v.peerAs, password: v.bpwd, hold: Number(v.bhold || 180), keepalive: Number(v.bka || 60), updateSource: v.bsrc, peerAddr: v.bpeer },
           networks: list(v.networks), advertise: list(v.advertise), staticBack: list(v.staticBack) };
         await API.sim('routers', { router: r, old: x ? x.name : null });

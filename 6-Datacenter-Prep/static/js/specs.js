@@ -47,6 +47,9 @@ function leafSelBody(name, from, to) {
   return mo('infraLeafS', { name, type: 'range' }, mo('infraNodeBlk', { name: 'blk' + from + '-' + (to || from), from_: String(from), to_: String(to || from) }));
 }
 
+const EPG_QOS = { k: 'prio', l: 'QoS Class', t: 'select', def: 'unspecified',
+  o: [['unspecified', 'Unspecified'], ...[1, 2, 3, 4, 5, 6].map(n => ['level' + n, 'Level ' + n])] };
+
 const SPEC = {
   /* ---------------- Tenant ---------------- */
   fvTenant: {
@@ -147,7 +150,7 @@ const SPEC = {
   },
   fvAEPg: {
     groups: [['general', 'General']],
-    fields: [NAME, ALIAS,
+    fields: [NAME, ALIAS, EPG_QOS,
       relName('fvRsBd', 'tnFvBDName', 'Bridge Domain', 'fvBD', { req: true }),
       { k: 'pcEnfPref', l: 'Intra EPG Isolation', t: 'radio', o: [['unenforced', 'Unenforced'], ['enforced', 'Enforced']] },
       { k: 'prefGrMemb', l: 'Preferred Group Member', t: 'radio', o: [['exclude', 'Exclude'], ['include', 'Include']] },
@@ -159,10 +162,10 @@ const SPEC = {
     wizard: {
       title: 'Create Application EPG',
       steps: [
-        { l: 'Identity', fields: [NAME, ALIAS, relName('fvRsBd', 'tnFvBDName', 'Bridge Domain', 'fvBD', { req: true }),
+        { l: 'Identity', fields: [NAME, ALIAS, EPG_QOS, relName('fvRsBd', 'tnFvBDName', 'Bridge Domain', 'fvBD', { req: true }),
           { k: 'pcEnfPref', l: 'Intra EPG Isolation', t: 'radio', o: [['unenforced', 'Unenforced'], ['enforced', 'Enforced']], def: 'unenforced' },
           { k: 'prefGrMemb', l: 'Preferred Group Member', t: 'radio', o: [['exclude', 'Exclude'], ['include', 'Include']], def: 'exclude' }, DESCR,
-          { k: '_doms', l: 'Associate to Domain Profiles', t: 'rows', cols: [{ k: 'tDn', l: 'Domain Profile', t: 'tdn', target: ['physDomP', 'vmmDomP'] }, { k: 'imm', l: 'Resolution Immediacy', t: 'select', o: RES_IMM, def: 'immediate' }] },
+          { k: '_doms', l: 'Associate to Domain Profiles', t: 'rows', help: 'Bei einer uSeg-EPG prüft die Fabric IP- und MAC-Attribute für Endpoints, deren Basis-EPG dieselbe Bridge Domain und mindestens eine gemeinsame Domain nutzt.', cols: [{ k: 'tDn', l: 'Domain Profile', t: 'tdn', target: ['physDomP', 'vmmDomP'] }, { k: 'imm', l: 'Resolution Immediacy', t: 'select', o: RES_IMM, def: 'immediate' }] },
           { k: 'isAttrBasedEPg', l: 'uSeg EPG (attributbasiert)', t: 'yesno', def: 'no' },
           { k: '_uip', l: 'uSeg Attribut: IP oder Subnetz', ph: '10.10.10.50 oder 10.10.10.0/28', show: v => v.isAttrBasedEPg === 'yes' },
           { k: '_umac', l: 'uSeg Attribut: MAC', ph: '00:50:56:AA:BB:CC', show: v => v.isAttrBasedEPg === 'yes' },
@@ -173,7 +176,7 @@ const SPEC = {
       ],
       build: (v, parent) => ({
         dn: parent + '/epg-' + v.name,
-        body: mo('fvAEPg', { name: v.name, nameAlias: v.nameAlias, descr: v.descr, pcEnfPref: v.pcEnfPref, prefGrMemb: v.prefGrMemb, isAttrBasedEPg: v.isAttrBasedEPg || 'no' },
+        body: mo('fvAEPg', { name: v.name, nameAlias: v.nameAlias, descr: v.descr, prio: v.prio, pcEnfPref: v.pcEnfPref, prefGrMemb: v.prefGrMemb, isAttrBasedEPg: v.isAttrBasedEPg || 'no' },
           mo('fvRsBd', { tnFvBDName: v['fvRsBd.tnFvBDName'] }),
           v.isAttrBasedEPg === 'yes' ? mo('fvCrtrn', { match: 'any' }, v._uip ? mo('fvIpAttr', { name: 'ip1', ip: v._uip }) : null, v._umac ? mo('fvMacAttr', { name: 'mac1', mac: v._umac.toUpperCase() }) : null) : null,
           (v._doms || []).filter(d => d.tDn).map(d => mo('fvRsDomAtt', { tDn: d.tDn, resImedcy: d.imm || 'immediate' })),
@@ -1216,8 +1219,8 @@ const TREE = {
   ipRouteP: [{ l: 'Next Hop Addresses', cls: ['ipNexthopP'], flat: 1 }],
   l3extLIfP: [{ l: 'Routed Interfaces / Sub-Interfaces / SVIs', cls: ['l3extRsPathL3OutAtt'] }, { l: 'Floating SVI', cls: ['l3extVirtualLIfP'] },
     { l: 'OSPF Interface Profile', cls: ['ospfIfP'], flat: 1, max: 1 }, { l: 'EIGRP Interface Profile', cls: ['eigrpIfP'], flat: 1, max: 1 }, { l: 'BFD Interface Profile', cls: ['bfdIfP'], flat: 1, max: 1 }],
-  l3extRsPathL3OutAtt: [{ l: 'vPC Members (Side A / Side B)', cls: ['l3extMember'], flat: 1, max: 2 }, { l: 'IPv4 Secondary Addresses', cls: ['l3extIp'], flat: 1 }, { l: 'BGP Peer Connectivity Profiles', cls: ['bgpPeerP'], flat: 1 }],
-  l3extMember: [{ l: 'IPv4 Secondary Addresses', cls: ['l3extIp'], flat: 1 }],
+  l3extRsPathL3OutAtt: [{ l: 'vPC Members (Side A / Side B)', cls: ['l3extMember'], flat: 1, max: 2 }, { l: 'IPv4 Secondary Addresses am Einzelpfad', cls: ['l3extIp'], flat: 1 }, { l: 'BGP Peer Connectivity Profiles', cls: ['bgpPeerP'], flat: 1 }],
+  l3extMember: [{ l: 'IPv4 Secondary Addresses dieses vPC-Members', cls: ['l3extIp'], flat: 1 }],
   l3extVirtualLIfP: [{ l: 'Path Attributes', cls: ['l3extRsDynPathAtt'], flat: 1 }, { l: 'IPv4 Secondary Addresses', cls: ['l3extIp'], flat: 1 }],
   fvTrackList: [{ l: 'Track Members', cls: ['fvRsOtmListMember'], flat: 1 }],
   l3extInstP: [{ l: 'Subnets', cls: ['l3extSubnet'], flat: 1 }, { l: 'Contracts', cls: ['fvRsProv', 'fvRsCons', 'fvRsConsIf', 'fvRsProtBy'], flat: 1 }],

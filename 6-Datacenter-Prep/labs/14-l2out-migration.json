@@ -24,7 +24,7 @@
   "Verstehen, warum stille Hosts in einer reinen Layer-2-BD unerreichbar bleiben",
   "BD-Einstellungen für eine Migrationsphase wählen"
  ],
- "intro": "Das Subnetz **10.10.50.0/24** zieht vom alten Netz in die ACI. Das Gateway **10.10.50.1** bleibt während der Migration noch auf dem Legacy-Router – die **BD-Migration** ist deshalb reines Layer 2 (Unicast Routing aus, kein Subnetz). Der neue Server **web2** (EPG **Neu**) ist schon in der ACI.\n\nDer Legacy-Switch hängt an **leaf103 eth1/20** und spricht **VLAN 300**. Dahinter steht **old-srv** (10.10.50.20) – ein Altsystem, das nie von selbst sendet.\n\nFür die Migrationsphase ist zwischen dem alten Netz und der EPG Neu freier Verkehr abgenommen (Filter *default* aus common).",
+ "intro": "Das Subnetz **10.10.50.0/24** zieht vom alten Netz in die ACI. Das Gateway **10.10.50.1** bleibt während der Migration noch auf dem Legacy-Router – die **BD-Migration** ist deshalb reines Layer 2 (Unicast Routing aus, kein Subnetz). Der neue Server **web2** (EPG **Neu**) ist schon in der ACI.\n\nDer Legacy-Switch hängt an **leaf103 eth1/20** und spricht **VLAN 300**. Dahinter steht **old-srv** (10.10.50.20) – ein Altsystem, das nie von selbst sendet. Unter *Simulation > Topologie & Hosts* siehst du old-srv am Übergabeport zum Altnetz. Der Legacy-Switch ist in diesem Lab kein eigenes bedienbares Gerät.\n\nFür die Migrationsphase ist zwischen dem alten Netz und der EPG Neu freier Verkehr abgenommen (Filter *default* aus common).",
  "requirements": [
   "Das alte Netz ist als L2Out **Legacy** an BD-Migration angebunden, über leaf103 eth1/20 mit VLAN 300.",
   "web2 erreicht old-srv, obwohl old-srv nie von selbst sendet.",

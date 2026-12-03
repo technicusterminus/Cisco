@@ -67,7 +67,7 @@ def _provider_reachable(S, prov_dn, ip):
     rs = st.attrs(prov_dn + '/rsSecProvToEpg') or {}
     epg = rs.get('tDn') or 'uni/tn-mgmt/mgmtp-default/oob-default'
     if '/inb-' in epg:
-        if not getattr(e, 'inb', {}).get(1):
+        if not any(g['dn'] == epg and g['nodes'].get(1, 'fehlt') is None for g in e.inb_info):
             return False, 'Management EPG ist In-Band, aber der APIC hat keine aktive In-Band-Adresse'
     elif not e.oob.get(1):
         return False, 'Der APIC hat keine Out-of-Band-Adresse'

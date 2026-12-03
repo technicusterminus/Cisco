@@ -127,7 +127,7 @@ async function exercise(page, lab) {
   for (const t of tests) before.push(await flow(page, t));
   assert.equal((await grade(page)).passed, false, 'Ausgangszustand bereits bestanden');
   if (lab.id.startsWith('24-')) await page.evaluate(() => API.sim('settings', { upgradeSeconds: 5 }));
-  if (id === '37') assert.deepEqual(before, ['PORT_ADMIN_DOWN', 'POLICY_IMPLICIT_DENY']);
+  if (id === '37') assert.deepEqual(before, ['PORT_ADMIN_DOWN', 'POLICY_IMPLICIT_DENY', 'LINK_DOWN']);
   if (id === '48') assert.deepEqual(before, ['EP_IP_STANDBY']);
   if (id === '07') {
     await go(page, 'system', 'faults');

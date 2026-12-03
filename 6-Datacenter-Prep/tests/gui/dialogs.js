@@ -336,6 +336,14 @@ async function exercise(page, lab) {
       await attachDomain(page, key, body.fvAEPg.children[0].fvRsDomAtt.attributes);
     } else if (body.fvAEPg?.children?.length === 1 && body.fvAEPg.children[0].fvRsPathAtt) {
       await deployPort(page, key, body.fvAEPg.children[0].fvRsPathAtt.attributes);
+    } else if (lab.id.startsWith('28-') && body.fvAEPg?.attributes.prio) {
+      await pick(page, key, 'Eigenschaften bearbeiten');
+      await field(modal(page), 'QoS Class', body.fvAEPg.attributes.prio);
+      await save(page);
+    } else if (lab.id.startsWith('28-') && body.epLoopProtectP) {
+      await pick(page, 'uni/infra/epCtrlP-default', 'Eigenschaften bearbeiten');
+      await modal(page).getByLabel('Admin State').check();
+      await save(page);
     } else if (body.fvCtx?.attributes.ipDataPlaneLearning) {
       await pick(page, key, 'Eigenschaften bearbeiten');
       const row = modal(page).locator('.frow').filter({ hasText: 'IP Data-plane Learning' });

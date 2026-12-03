@@ -974,7 +974,7 @@ lab(id='14-l2out-migration', title='14 L2Out und Migration: stille Hosts und ARP
     intro='Das Subnetz **10.10.50.0/24** zieht vom alten Netz in die ACI. Das Gateway **10.10.50.1** bleibt während der Migration noch '
           'auf dem Legacy-Router – die **BD-Migration** ist deshalb reines Layer 2 (Unicast Routing aus, kein Subnetz). Der neue Server '
           '**web2** (EPG **Neu**) ist schon in der ACI.\n\nDer Legacy-Switch hängt an **leaf103 eth1/20** und spricht **VLAN 300**. Dahinter '
-          'steht **old-srv** (10.10.50.20) – ein Altsystem, das nie von selbst sendet.\n\nFür die Migrationsphase ist zwischen dem alten '
+          'steht **old-srv** (10.10.50.20) – ein Altsystem, das nie von selbst sendet. Unter *Simulation > Topologie & Hosts* siehst du old-srv am Übergabeport zum Altnetz. Der Legacy-Switch ist in diesem Lab kein eigenes bedienbares Gerät.\n\nFür die Migrationsphase ist zwischen dem alten '
           'Netz und der EPG Neu freier Verkehr abgenommen (Filter *default* aus common).',
     requirements=['Das alte Netz ist als L2Out **Legacy** an BD-Migration angebunden, über leaf103 eth1/20 mit VLAN 300.',
                   'web2 erreicht old-srv, obwohl old-srv nie von selbst sendet.',
@@ -1301,7 +1301,7 @@ lab(id='18-ebgp-loopback-md5-summary', title='18 eBGP über Loopbacks: Multihop,
           '**1.1.1.104** (Router ID von leaf104) an. Weitere Vorgaben: MD5-Passwort **Partner#2026**, Keepalive **10 s**, Hold **30 s**.\n\n'
           'L3Out **Partner**, External EPG und Contract (Partner ↔ Web/App, nur Ping) sind vorbereitet. partner1 wird nicht verändert.',
     requirements=['Die BGP-Session zu partner1 ist aufgebaut, zwischen den Loopbacks und mit dem vereinbarten Passwort.',
-                  'Die Session nutzt Keepalive 10 s und Hold 30 s.',
+                  'Auf der Fabric-Seite im Routingkontext Prod sind Keepalive 10 s und Hold 30 s vorgegeben. Prüfe die lokal wirksamen Werte und die ausgehandelte Hold Time der Session.',
                   'Der Partner sieht für den Webshop genau eine Route 10.10.0.0/16, keine einzelnen BD-Subnetze.',
                   'Das Partnernetz 192.168.50.0/24 erreicht web1 per Ping, sonst nichts.'],
     limits=['BGP vereinfacht wie in Lab 09; Passwort, TTL/Multihop, Update Source und Timer werden geprüft.'],
@@ -1317,7 +1317,7 @@ lab(id='18-ebgp-loopback-md5-summary', title='18 eBGP über Loopbacks: Multihop,
     cause='Die Session ist auf der ACI-Seite nicht konfiguriert, die Loopback des Partners ist nicht erreichbar, es gibt keine Timer- und keine Summary-Policy.',
     config=[SERVER_ACCESS, ACC18, BGP_TREE, shop_tenant(), TEN18], hosts=[WEB1, APP1], routers=[PARTNER18], tasks=[],
     checks=[check('BGP partner1 Established', 'router', name='partner1', adj='Established'),
-            check('Ausgehandelte Hold Time 30 s', 'bgptimer', router='partner1', hold=30),
+            check('Lokale Timer 10/30 s und ausgehandelte Hold Time 30 s', 'bgptimer', router='partner1', hold=30, aciKa=10, aciHold=30),
             check('partner1 lernt die Summary 10.10.0.0/16', 'learned', router='partner1', prefix='10.10.0.0/16'),
             check('192.168.50.10 → web1 Ping', 'traffic', src='192.168.50.10', dst='web1', proto='icmp', expect=True),
             check('partner1 lernt 10.10.10.0/24 nicht einzeln', 'learned', router='partner1', prefix='10.10.10.0/24', expect=False,
@@ -1394,7 +1394,7 @@ lab(id='19-eigrp-static-track', title='19 EIGRP und Static Route mit IP SLA Trac
            '**Objekte:** EIGRP Interface Policy (Timer), L3Out mit EIGRP-AS, Node, Routed Interface, External EPG mit Contract. '
            'IP SLA Monitoring Policy, Track Member (Ziel, Scope), Track List und an der Static Route die Track Policy.',
            '**Prüfschritte:** leaf103 `show ip eigrp neighbors vrf Shop:Prod`: keine Nachbarschaft? AS, Timer und MTU vergleichen. '
-           'leaf104 `show track`, `show ip route vrf Shop:Prod`. Unter *Simulation > Externe Router* inet1 ausschalten und erneut schauen.',
+           'leaf104 `show track`, `show ip route vrf Shop:Prod`. Unter *Simulation > Externe Router* bei inet1 die IP-SLA-Antwort aussetzen, bei aktivem Link erneut prüfen und die Antwort wieder einschalten.',
            '**Lösung:** EIGRP Interface Policy (Hello 5, Hold 15). L3Out Branch (Prod, L3Dom-WAN, EIGRP AS 100), Node 103, eth1/48 '
            '172.16.0.1/30 MTU 1500, External EPG 10.50.0.0/16 mit web-to-branch (bereitstellen). IP SLA icmp alle 5 s, Track Member auf '
            '172.16.1.2 (Scope L3Out Internet), Track List, an der Route 0.0.0.0/0 die Track Policy.'],
@@ -1402,7 +1402,7 @@ lab(id='19-eigrp-static-track', title='19 EIGRP und Static Route mit IP SLA Trac
     config=[SERVER_ACCESS] + ACC19 + [BGP_TREE, shop_tenant(), TEN19], hosts=[WEB1, APP1], routers=[BRANCH19, INET19], tasks=[],
     checks=[check('EIGRP-Nachbarschaft zu branch1', 'router', name='branch1', adj='UP'),
             check('web1 → 10.50.1.10 Ping', 'traffic', src='web1', dst='10.50.1.10', proto='icmp', expect=True),
-            check('Default Route hängt an einer Erreichbarkeitsprüfung des Next Hops', 'class', cls='ipRsRouteTrack', under='uni/tn-Shop/out-Internet/'),
+            check('Default Route bei ausbleibender Antwort von inet1', 'slaWithdrawal', node=104, vrf='Shop:Prod', prefix='0.0.0.0/0', router='inet1'),
             check('Default Route auf leaf104 aktiv', 'route', node=104, vrf='Shop:Prod', prefix='0.0.0.0/0', proto='static'),
             check('web1 → 8.8.8.8 Ping', 'traffic', src='web1', dst='8.8.8.8', proto='icmp', expect=True),
             check('Least Privilege Web → Filiale: nur Ping', 'exposure', src='web1', dst='10.50.1.10', allow=['icmp'], category='security'),
@@ -1593,15 +1593,15 @@ lab(id='22-inband-management', title='22 In-Band-Management', topic='Fabric-Betr
     config=[SERVER_ACCESS], hosts=[WEB1],
     aaa=[{'name': 'radius1', 'ip': '192.168.20.41', 'type': 'radius', 'key': 'Rad#2026', 'down': False,
           'users': [{'name': 'opsuser', 'pwd': 'Ops#2026', 'avpair': 'shell:domains=all/read-all/'}]}], tasks=[],
-    checks=[check('In-Band aktiv auf apic1, leaf101 und leaf102', 'inb', nodes=[1, 101, 102]),
+    checks=[check('In-Band aktiv auf apic1, leaf101 und leaf102', 'inb', nodes=[1, 101, 102],
+                  addresses={'1': '10.90.0.10/24', '101': '10.90.0.101/24', '102': '10.90.0.102/24'}),
             check('Keine In-Band-Faults im Tenant mgmt', 'nofaults', under='uni/tn-mgmt', code='S0211'),
             check('opsuser meldet sich über RADIUS an', 'login', user='apic#RAD\\opsuser', pwd='Ops#2026', role='read-all'),
-            check('RADIUS wird über In-Band erreicht', 'class', cls='aaaRsSecProvToEpg', under='uni/userext/radiusext/',
-                  attrs={'tDn': 'uni/tn-mgmt/mgmtp-default/inb-default'}),
+            check('RADIUS wird über In-Band erreicht', 'radiusInband', ip='192.168.20.41'),
             check('opsuser darf nichts ändern', 'rbac', user='apic#RAD\\opsuser', pwd='Ops#2026', dn='uni/tn-common/BD-default', expect=False,
                   category='security'),
-            check('vlan-90 kommt nicht auf die Server-Ports', 'class', cls='infraRsDomP', under='uni/infra/attentp-AAEP-Server/',
-                  attrs={'tDn': 'uni/phys-PhysDom-INB'}, expect=False, category='security')],
+            check('vlan-90 kommt nicht auf die Server-Ports', 'blockedAccessVlan', vlan=90, nodes=[101, 102],
+                  ports=['eth1/%d' % i for i in range(1, 11)], category='security')],
     questions=[{'id': 'q1', 'q': 'Warum braucht der Port zum APIC eine Access Policy, obwohl der APIC kein Server ist?',
                 'options': ['Das In-Band-VLAN wird wie jedes andere VLAN auf einem Access-Port gegen Domain und Pool geprüft',
                             'Braucht er nicht', 'Wegen LLDP', 'Wegen der Discovery'],
@@ -1751,10 +1751,10 @@ lab(id='25-config-export-import', title='25 Config Export und Import', topic='Fa
            'Exporte mit AES-Verschlüsselung erstellen, damit Passwörter und Keys enthalten sind'],
     intro='Gestern Abend hat ein Kollege versehentlich den Tenant **Shop** gelöscht. Auf dem SCP-Server **192.168.10.50** (backup / Backup123!) '
           'liegt das nächtliche Backup **ce2_Shop-Nightly-2026-10-26T23-00-00.tar.gz** in `/backup`. Die Server web1 und app1 sind seitdem offline.\n\n'
-          'Danach soll ein nächtlicher **Export der ganzen Fabric** eingerichtet werden – diesmal mit Passwörtern und Keys.',
+          'Erstelle nach der Wiederherstellung einen **Export der ganzen Fabric** mit verschlüsselten Passwörtern und Keys. Prüfe das Ergebnis des Exportjobs.',
     config=[SERVER_ACCESS], hosts=[WEB1, APP1],
     fileserver={'files': {'/backup/ce2_Shop-Nightly-2026-10-26T23-00-00.tar.gz': _backup25()}},
-    requirements=['Der Tenant Shop ist aus dem Backup wiederhergestellt, web1 erreicht app1 wieder.', 'Die übrige Konfiguration (z. B. die Access Policies) bleibt beim Wiederherstellen unverändert.', 'Ein nächtlicher Export der ganzen Fabric läuft – mit Passwörtern und Keys, die dafür verschlüsselt sein müssen.'],
+    requirements=['Der Tenant Shop ist aus dem Backup wiederhergestellt, web1 erreicht app1 wieder.', 'Die übrige Konfiguration (z. B. die Access Policies) bleibt beim Wiederherstellen unverändert.', 'Ein vollständiger Fabric-Export wurde erfolgreich auf dem SCP-Server abgelegt und enthält die verschlüsselten Zugangsdaten.'],
     limits=['Export und Import arbeiten mit dem simulierten Fileserver; Dateiformat und Inhalt sind vereinfacht (JSON statt tar.gz mit XML).'],
     hints=['**Konzept:** Import und Export laufen über eine Remote Location. Ein Import kann zusammenführen (Merge) oder ersetzen (Replace). Passwörter und Keys landen nur in einem Export, wenn sie verschlüsselt werden.', '**Objekte:** *Admin > Import/Export*: Remote Location (SCP, OOB), Import Policy (Merge/Replace, Atomic/Best Effort), Export Policy, *System > Global AES Passphrase Encryption Settings*.', '**Prüfschritte:** Job-Status unter Import/Export: Fehlermeldung lesen. Danach Traffic Inspector web1 → app1. Steht im Export-Job „ohne Secure Properties“?', '**Lösung:** Remote Location SCP-Backup (192.168.10.50, /backup, backup/Backup123!, OOB). Import Restore-Shop mit der Backup-Datei, Merge, Atomic. AES-Verschlüsselung mit Passphrase (mind. 16 Zeichen) aktivieren, dann Export der Fabric mit Secure Fields.'],
     cause='Der Tenant Shop ist gelöscht; es gibt weder Remote Location noch Import- oder Export-Policy.',
@@ -2366,7 +2366,7 @@ lab(id='37-link-or-policy', title='37 Interface-Ausfall oder Policy-Drop?', topi
     requirements=['Ticket 1: „web1 erreicht app1 nicht auf TCP 8080.“ – beheben.',
                   'Ticket 2: „jump1 kommt per SSH nicht auf web1.“ – beheben, jump1 darf nur SSH zu Web.',
                   'Ticket 3: „web3 ist nicht erreichbar.“ – Ursache klären. Liegt sie nicht in der ACI, nichts an der Konfiguration ändern '
-                  'und die Frage unten beantworten.'],
+                  'und den Befund für das Vor-Ort-Team notieren. Die automatische Abnahme prüft den Zustand des Anschlusses. Mit der ersten Verständnisfrage kannst du deine Diagnose selbst prüfen.'],
     limits=['Physische Ausfälle (Kabel, NIC) sind in der Simulation Ereignisse am Host (simulator-spezifisch).',
             'Disabled Interfaces werden wie beim APIC über die Out-of-Service-Policy (fabricRsOosPath) modelliert.'],
     hints=['**Konzept:** Bevor man an Contracts dreht: Ist der Host überhaupt gelernt, und hat sein Port Link? Ein Policy-Drop setzt '
@@ -2383,6 +2383,8 @@ lab(id='37-link-or-policy', title='37 Interface-Ausfall oder Policy-Drop?', topi
     checks=[check('Ticket 1: web1 → app1 TCP 8080', 'traffic', src='web1', dst='app1', proto='tcp', port=8080, expect=True),
             check('Ticket 2: jump1 → web1 SSH', 'traffic', src='jump1', dst='web1', proto='tcp', port=22, expect=True),
             check('Least Privilege jump1 → Web: nur SSH', 'exposure', src='jump1', dst='web1', allow=['tcp/22'], category='security'),
+            check('Ticket 3: Fehlerort am Anschluss von web3 bleibt nachvollziehbar', 'traffic', src='web1', dst='web3',
+                  proto='icmp', expect=False, reason='LINK_DOWN'),
             check('Web baut keine Verbindungen zu jump1 auf', 'exposure', src='web1', dst='jump1', allow=[], category='security')],
     questions=[{'id': 'q1', 'q': 'Ticket 3: Was ist die Ursache bei web3?',
                 'options': ['Fehlender Contract zwischen Web und Web', 'Kein Link am Leaf-Port (Kabel oder NIC) – außerhalb der ACI-Konfiguration',

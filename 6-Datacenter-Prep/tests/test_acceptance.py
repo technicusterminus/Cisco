@@ -864,6 +864,47 @@ class TestRequirementLabs(unittest.TestCase):
         r, by = self.result()
         self.assertEqual([k for k, v in by.items() if not v], [])
 
+    def test_lab22_radius_uses_the_selected_operational_epg(self):
+        lab = self.load('22-inband-management')
+        self.apply(*lab['solutionConfig'])
+        base = 'uni/tn-mgmt/mgmtp-default'
+        name = 'Campus'
+        provider = 'uni/userext/radiusext/radiusprovider-192.168.20.41'
+        self.apply((base, mo('mgmtInB', {'name': name, 'encap': 'vlan-90'},
+                             mo('mgmtRsMgmtBD', {'tnFvBDName': 'inb'}))),
+                   (provider, mo('aaaRsSecProvToEpg', {'tDn': base + '/inb-' + name})))
+        check = 'RADIUS wird über In-Band erreicht'
+        self.assertFalse(self.result()[1][check])
+        self.apply((base + '/inb-' + name, mo('mgmtRsInBStNode', {
+            'tDn': 'topology/pod-1/node-1', 'addr': '10.90.0.10/24', 'gw': '10.90.0.1'})))
+        self.assertTrue(self.result()[1][check])
+
+    def test_lab19_only_sla_probe_fails_and_either_track_binding_works(self):
+        lab = self.load('19-eigrp-static-track')
+        self.apply(*lab['solutionConfig'])
+        check = next(c['desc'] for c in lab['checks'] if c['type'] == 'slaWithdrawal')
+        self.assertTrue(self.result()[1][check])
+        route = next(d for d in self.S.store.by_class('ipRouteP') if '/out-Internet/' in d)
+        relation = self.S.store.attrs(route + '/rsRouteTrack')['tDn']
+        self.apply((route, mo('ipRsRouteTrack', {'status': 'deleted'})))
+        self.assertFalse(self.result()[1][check])
+        self.apply((route, mo('ipNexthopP', {'nhAddr': '172.16.1.2'},
+                              mo('ipRsNexthopRouteTrack', {'tDn': relation}))))
+        self.assertTrue(self.result()[1][check])
+        self.assertTrue(self.S.engine.routers['inet1']['link'])
+        self.assertFalse(next(r for r in self.S.sim['routers'] if r['name'] == 'inet1').get('slaSilent'))
+
+    def test_lab18_peer_hold_time_does_not_prove_local_timers(self):
+        lab = self.load('18-ebgp-loopback-md5-summary')
+        self.apply(*lab['solutionConfig'])
+        timer_check = next(c['desc'] for c in lab['checks'] if c['type'] == 'bgptimer')
+        self.assertTrue(self.result()[1][timer_check])
+        self.apply(('uni/tn-Shop', mo('fvCtx', {'name': 'Prod'},
+                                      mo('fvRsBgpCtxPol', {'status': 'deleted'}))))
+        _, checks = self.result()
+        self.assertTrue(checks['BGP partner1 Established'])
+        self.assertFalse(checks[timer_check])
+
     def test_lab02_traffic_does_not_prove_the_access_range(self):
         for port_end, vlan_end in [(1, 100), (11, 200)]:
             with self.subTest(port_end=port_end, vlan_end=vlan_end):

@@ -23,7 +23,7 @@
   "Einen gelöschten Tenant per Import (Merge) aus dem Backup wiederherstellen",
   "Exporte mit AES-Verschlüsselung erstellen, damit Passwörter und Keys enthalten sind"
  ],
- "intro": "Gestern Abend hat ein Kollege versehentlich den Tenant **Shop** gelöscht. Auf dem SCP-Server **192.168.10.50** (backup / Backup123!) liegt das nächtliche Backup **ce2_Shop-Nightly-2026-10-26T23-00-00.tar.gz** in `/backup`. Die Server web1 und app1 sind seitdem offline.\n\nDanach soll ein nächtlicher **Export der ganzen Fabric** eingerichtet werden – diesmal mit Passwörtern und Keys.",
+ "intro": "Gestern Abend hat ein Kollege versehentlich den Tenant **Shop** gelöscht. Auf dem SCP-Server **192.168.10.50** (backup / Backup123!) liegt das nächtliche Backup **ce2_Shop-Nightly-2026-10-26T23-00-00.tar.gz** in `/backup`. Die Server web1 und app1 sind seitdem offline.\n\nErstelle nach der Wiederherstellung einen **Export der ganzen Fabric** mit verschlüsselten Passwörtern und Keys. Prüfe das Ergebnis des Exportjobs.",
  "config": [
   {
    "polUni": {
@@ -623,7 +623,7 @@
  "requirements": [
   "Der Tenant Shop ist aus dem Backup wiederhergestellt, web1 erreicht app1 wieder.",
   "Die übrige Konfiguration (z. B. die Access Policies) bleibt beim Wiederherstellen unverändert.",
-  "Ein nächtlicher Export der ganzen Fabric läuft – mit Passwörtern und Keys, die dafür verschlüsselt sein müssen."
+  "Ein vollständiger Fabric-Export wurde erfolgreich auf dem SCP-Server abgelegt und enthält die verschlüsselten Zugangsdaten."
  ],
  "limits": [
   "Export und Import arbeiten mit dem simulierten Fileserver; Dateiformat und Inhalt sind vereinfacht (JSON statt tar.gz mit XML)."

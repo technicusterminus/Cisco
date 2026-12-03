@@ -28,7 +28,7 @@
  "requirements": [
   "Ticket 1: „web1 erreicht app1 nicht auf TCP 8080.“ – beheben.",
   "Ticket 2: „jump1 kommt per SSH nicht auf web1.“ – beheben, jump1 darf nur SSH zu Web.",
-  "Ticket 3: „web3 ist nicht erreichbar.“ – Ursache klären. Liegt sie nicht in der ACI, nichts an der Konfiguration ändern und die Frage unten beantworten."
+  "Ticket 3: „web3 ist nicht erreichbar.“ – Ursache klären. Liegt sie nicht in der ACI, nichts an der Konfiguration ändern und den Befund für das Vor-Ort-Team notieren. Die automatische Abnahme prüft den Zustand des Anschlusses. Mit der ersten Verständnisfrage kannst du deine Diagnose selbst prüfen."
  ],
  "limits": [
   "Physische Ausfälle (Kabel, NIC) sind in der Simulation Ereignisse am Host (simulator-spezifisch).",
@@ -610,6 +610,15 @@
     "tcp/22"
    ],
    "category": "security"
+  },
+  {
+   "desc": "Ticket 3: Fehlerort am Anschluss von web3 bleibt nachvollziehbar",
+   "type": "traffic",
+   "src": "web1",
+   "dst": "web3",
+   "proto": "icmp",
+   "expect": false,
+   "reason": "LINK_DOWN"
   },
   {
    "desc": "Web baut keine Verbindungen zu jump1 auf",

@@ -165,6 +165,9 @@ Object.assign(SPEC, {
     { k: 'loopProtectAct', l: 'Loop Protection Action', t: 'radio', o: [['port-disable', 'Port Disable'], ['none', 'none']] },
     { k: 'initDelayTime', l: 'Initial Delay (sec)' }, { k: 'txFreq', l: 'Transmission Frequency (sec)' }],
     normalize: v => { if (!v.key) delete v.key; return v; } },
+  epControlP: { label: 'Rogue EP Control Policy', fields: [{ k: 'adminSt', l: 'Admin State', t: 'ed' },
+    { k: 'rogueEpDetectIntvl', l: 'Detection Interval (sec)' }, { k: 'rogueEpDetectMult', l: 'Detection Multiplier' },
+    { k: 'holdIntvl', l: 'Hold Interval (sec)' }] },
   epLoopProtectP: { label: 'EP Loop Protection Policy', fields: [{ k: 'adminSt', l: 'Admin State', t: 'ed' }, { k: 'loopDetectIntvl', l: 'Loop Detection Interval (sec)' }, { k: 'loopDetectMult', l: 'Loop Detection Multiplication Factor' },
     { k: 'action', l: 'Action', t: 'checks', o: [['bd-learn-disable', 'BD Learn Disable'], ['port-disable', 'Port Disable']] }] },
 });
