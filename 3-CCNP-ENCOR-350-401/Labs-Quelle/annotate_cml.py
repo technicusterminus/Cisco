@@ -155,6 +155,9 @@ def learner_guide(readme, number, repair):
         bootstrap = ("Bei Lab 19 zuerst den dokumentierten Client- und SSH-Bootstrap ausführen.\n\n"
                      if number == "19" else "")
         sequence = re.search(r"^Arbeitsfolge für den gemeinsamen Startstand: .+$", readme, re.M)
+        access = re.search(r"^\*\*Laborkonten im Reparaturimport:\*\* .+$", readme, re.M)
+        if access:
+            bootstrap += access.group() + "\n\n"
         reset = sequence.group() if sequence else "Stelle den Testzustand nach jedem Versuch wieder her."
         return (brief + "## Reparieren\n\n" + bootstrap + "Importiere diese Datei als separates Lab. Reproduziere pro "
                 "Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. "

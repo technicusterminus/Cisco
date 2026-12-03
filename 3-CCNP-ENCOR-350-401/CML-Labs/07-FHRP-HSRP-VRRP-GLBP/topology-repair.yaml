@@ -4,11 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: Prüfe zunächst auf R1 und R2 den physischen VLAN-Trunk Gi0/0 mit `show ip interface brief`. Steht er nach dem IOSv-Start auf `administratively down`, aktiviere ihn auf beiden Routern mit `no shutdown`. Warte, bis die Subinterfaces up/up sind und die Rollen gewählt wurden. Bearbeite danach Ticket 1, dann 2 und 4 mit demselben Uplink-Ausfall. Ticket 3 betrifft das separate VLAN 20.
 
-    **Ticket 1:** Auf VLAN 10 melden beide Router `Active`, im Log steht `%HSRP-4-DIFFVIP1`.
+    **Ticket 1:** Die beiden Router zeigen in der HSRP-Gruppe 10 unterschiedliche virtuelle IP-Adressen. Ein Router meldet `%HSRP-4-DIFFVIP1`. Vergleiche die Rollen, die konfigurierte VIP und die vom Nachbarn angekündigte VIP.
 
-    **Ticket 2:** Nach Abschalten von R1 Gi0/2 bleibt R1 HSRP Active, der Verkehr von VLAN 10 geht ins Leere.
+    **Ticket 2:** Nach Abschalten von R1 Gi0/2 meldet der Track Down, aber R1 bleibt HSRP Active. Vergleiche die wirksame Priorität beider Router und prüfe nach der Korrektur die Rollen bei weiterhin abgeschaltetem Uplink.
 
     **Ticket 3:** VLAN 20 zeigt auf beiden Routern `Master`, Hosts erhalten unregelmäßig Pings.
 

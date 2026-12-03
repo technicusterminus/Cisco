@@ -128,7 +128,7 @@ ip route 0.0.0.0 0.0.0.0 10.0.13.2 10"""),
     staggered=True,
     tickets=["Der gesamte Verkehr von H1 läuft über ISP2, obwohl ISP1 in Ordnung ist. `show track 1` auf R1 steht auf `Down`.",
              "Sobald Ticket 1 gelöst ist: `show ip route 0.0.0.0` auf R1 zeigt zwei Next-Hops. Ein Teil der Verbindungen läuft weiter über ISP2.",
-             "Die Jitter-Messung (IP SLA 2) liefert seit dem letzten Wartungsfenster nur `No connection`.",
+             "Die Jitter-Messung (IP SLA 2) liefert seit dem letzten Wartungsfenster nur `No connection`.\n\nPinge das Messziel zuerst mit Quelle 10.0.12.1. Vergleiche nach der Korrektur einen neuen Lauf auf R1 mit den Kontrollmeldungen im Responder auf R4. Notiere Anzahl der RTT-Werte, Paketverluste und Return Code getrennt. Das folgende Ticket kann den Return Code auch bei erfolgreich ausgetauschten Messpaketen beeinflussen.",
              "Sobald Ticket 3 gelöst ist: `show track 2` bleibt `Down`, obwohl die Jitter-Messung Werte liefert."],
     faults=[
         dict(node="R1", old="ip sla schedule 1 life forever start-time now", new=None,

@@ -8,7 +8,7 @@ lab:
 
     **Ticket 1:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht (Map-Reply negativ).
 
-    **Ticket 2:** xTR1 registriert sein EID-Netz nicht beim MSMR (SITE1 `no`), Rückverkehr von H2 funktioniert nicht.
+    **Ticket 2:** Prüfe SITE1 mit `show lisp site` auf dem MSMR. Warte an xTR1, CORE und MSMR auf den IOS-Prompt. Prüfe anschließend die RLOC-Verbindung xTR1 → MSMR und zurück per Ping mit expliziter Quelle. Vergleiche auf xTR1 in `show ip lisp` die getrennten Rollen ITR und ETR und lies die SITE1-Zeile nach der Korrektur erneut. Notiere EID-Präfix und registrierenden RLOC. SITE2 bleibt eine getrennte Kontrolle.
 
     **Ticket 3:** Der MSMR zeigt SITE2 nicht registriert, im Log `EID-prefix not configured`.
 

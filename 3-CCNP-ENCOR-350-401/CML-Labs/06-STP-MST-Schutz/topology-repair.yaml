@@ -27,6 +27,7 @@ nodes:
     line con 0
      exec-timeout 0 0
      logging synchronous
+    vtp mode transparent
     vlan 10
      name USERS
     vlan 20
@@ -140,6 +141,7 @@ nodes:
     line con 0
      exec-timeout 0 0
      logging synchronous
+    vtp mode transparent
     vlan 10
      name USERS
     vlan 20
@@ -252,6 +254,7 @@ nodes:
     line con 0
      exec-timeout 0 0
      logging synchronous
+    vtp mode transparent
     vlan 10
      name USERS
     vlan 20
@@ -373,6 +376,7 @@ nodes:
     line con 0
      exec-timeout 0 0
      logging synchronous
+    vtp mode transparent
     vlan 10
      name USERS
     vlan 20
@@ -488,6 +492,7 @@ nodes:
     line con 0
      exec-timeout 0 0
      logging synchronous
+    vtp mode transparent
     vlan 10
      name USERS
     spanning-tree mode mst

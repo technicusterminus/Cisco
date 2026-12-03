@@ -101,7 +101,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 6:** `show spanning-tree root` zeigt für VLAN 10 und 20 SW2 als Root, Design verlangt SW1. Der Verkehr der Hosts nimmt einen Umweg, SW1 hat `Root port Po1`.
 
-**Ticket 7:** Prüfe auf beiden Switches mit `show etherchannel summary`, ob Gi0/2 und Gi0/3 als Mitglieder (P) in Po1 arbeiten. Vergleiche das Verfahren und die Aushandlung mit `show etherchannel 1 detail` und `show lacp neighbor`. Halte die tatsächlichen Flags jeder Seite fest. Nach der Reparatur sollen auf beiden Switches Po1(SU), beide Ports (P) und die Partnerports sichtbar sein. Prüfe mit `show interfaces trunk`, ob Po1 VLAN 10 und 20 trägt.
+**Ticket 7:** Prüfe auf beiden Switches mit `show etherchannel summary`, ob Gi0/2 und Gi0/3 als Mitglieder (P) in Po1 arbeiten. Vergleiche das Verfahren und die Aushandlung mit `show etherchannel 1 detail` und `show lacp neighbor`. Halte die tatsächlichen Flags jeder Seite fest. Nach der Reparatur sollen auf beiden Switches Po1(SU), beide Ports (P) und die Partnerports sichtbar sein. Wenn IOSvL2 den Gruppenwechsel als unvollständig zurückweist, lies den bisherigen Modus am Mitgliedsport und verwende ihn auch beim Entfernen der Gruppenzugehörigkeit. Vergleiche danach auf beiden Switches `show vlan brief` und unter `show interfaces trunk` die beiden Listen „allowed“ und „allowed and active“. VLAN 10 und 20 müssen im lokalen VLAN-Bestand aktiv sein, damit Po1 sie weiterleitet.
 
 **Ticket 8:** `show ntp status` auf R2: `Clock is unsynchronized`, R1 ist synchron. `show ntp associations` zeigt Reach 0.
 

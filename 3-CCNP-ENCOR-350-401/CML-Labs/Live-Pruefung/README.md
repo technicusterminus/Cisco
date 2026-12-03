@@ -6,11 +6,14 @@ Die Durchläufe beginnen mit der Aufgabenstellung und einem frischen Import. Die
 
 Der Controller importierte alle 74 Topologien einschließlich der beiden IOL-Varianten von Lab 03. Bei jeder Datei wurden die vollständigen Lab-Notizen sowie die Anzahl der Knoten und Links mit der importierten Topologie verglichen. Die folgenden Berichte nennen die zusätzlich auf laufenden Geräten geprüften Fälle.
 
+In 32 der 33 nummerierten CML-Labs wurde mindestens ein Diagnoseweg auf laufenden Geräten geprüft. Die einzelnen Berichte geben an, welche Tickets und Geräte beteiligt waren. Bei Lab 16 blieb bereits der Einzelstart eines NX-OS-Leafs in der Warteschlange. Die Pakete 20–22 enthalten lokale Programmierübungen und Fallstudien.
+
 - [OSPFv3 am Area Border Router – Routen, LSDB und Erreichbarkeit in fünf Zuständen](OSPFv3-CCNA-Durchlauf.md)
 - [NTP, Syslog und SNMPv3 – Zeitquelle, Schlüsselgegenprobe und lokale Geräteanzeigen](08-Management.md)
-- [eBGP-Best-Path und Routing – Transport, Pfadauswahl und Gegenproben](CCNA-Praxis-BGP-und-Routing.md)
+- [Labs 01, 03, 04, 07, 09–11, 25 und 26 – Routing, Gateway-Redundanz, ACL und Gerätezugang](CCNA-Praxis-BGP-und-Routing.md)
 - [Diagnosewege in den Vertiefungslabs 27 bis 36](CCNA-Diagnose-27-36.md)
-- [QoS und weitere Reparaturübungen – Beobachtungen vor und nach der Änderung](CCNA-Praxis-12-bis-24.md)
+- [Labs 02, 05 und 06 sowie Routing Assurance und ACL-Werkstatt](CCNA-Zusatzfaelle.md)
+- [Labs 12–19, 23 und 24 – QoS, Overlays, Management und Capstones](CCNA-Praxis-12-bis-24.md)
 
 ## Live-Prüfung am 2. Dezember 2026
 

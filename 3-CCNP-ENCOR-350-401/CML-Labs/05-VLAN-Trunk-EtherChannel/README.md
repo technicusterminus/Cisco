@@ -77,6 +77,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 1:** Po1 kommt nicht hoch: Auf SW1 sind die Ports `s` (suspended), H1 hat keine Verbindung.
 
+Vergleiche auf beiden Switches die Protokollspalte, die Flags von Po1 und die Flags jedes Mitgliedsports. Lies mit `show lacp neighbor` ab, ob beide Partnerports tatsächlich miteinander sprechen. Schalte nach der Reparatur in der Testkopie ein einzelnes Mitglied kurz ab, prüfe den Zustand des Bündels und stelle das Mitglied wieder her. Belege zum Schluss, dass beide Ports wieder ein `P` tragen.
+
 **Ticket 2:** H2 (VLAN 20) hat weder Gateway noch Verbindung, H3 (VLAN 10) funktioniert.
 
 **Ticket 3:** Alle Hosts in VLAN 20 erreichen ihr Gateway 10.10.20.1 nicht, VLAN 10 ist in Ordnung.

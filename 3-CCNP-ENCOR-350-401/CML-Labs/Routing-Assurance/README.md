@@ -32,6 +32,8 @@ Importiere [Störungsfall](topology-repair.yaml) als neues Lab. Die Messung ist 
 2. Grenze ein, an welcher Stelle der betroffene Präfix verloren geht. Belege deine Diagnose auf beiden Seiten der AS-Grenze. Prüfe Hin- und Rückweg separat.
 3. Stelle beide Dienste unter Beibehaltung der Freigabeliste und der bestehenden BGP-Sitzung wieder her. Belege den Erfolg mit einem neuen SLA-Ergebnis, dem Kontroll-Ping und dem installierten Präfix.
 
+Notiere auf EDGE die Sitzungsdauer und den empfangenen Präfixzähler vor und nach der Änderung. Lies auf PROBE den Startzeitpunkt des letzten SLA-Laufs ab. Ist das Dienstpräfix gerade erst in der Routingtabelle erschienen, warte auf einen später gestarteten Messlauf und vergleiche dessen Return Code mit dem ersten Befund.
+
 ## Transfer am Folgetag
 
 Importiere den [unbekannten Störungsfall](topology-transfer.yaml). Es gelten dieselbe Dienstmeldung, dieselben Freigaben und dieselbe Messquelle. Notiere vor einer Änderung zwei plausible Ursachen, den unterscheidenden Test und dessen erwartetes Ergebnis. Stelle die Messung wieder her und belege weiter die Erreichbarkeit des Kontrollziels sowie die Filterung von 203.0.113.99/32.

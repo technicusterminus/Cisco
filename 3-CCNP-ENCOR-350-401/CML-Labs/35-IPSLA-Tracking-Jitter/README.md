@@ -106,6 +106,8 @@ Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist g
 
 **Ticket 3:** Die Jitter-Messung (IP SLA 2) liefert seit dem letzten Wartungsfenster nur `No connection`.
 
+Pinge das Messziel zuerst mit Quelle 10.0.12.1. Vergleiche nach der Korrektur einen neuen Lauf auf R1 mit den Kontrollmeldungen im Responder auf R4. Notiere Anzahl der RTT-Werte, Paketverluste und Return Code getrennt. Das folgende Ticket kann den Return Code auch bei erfolgreich ausgetauschten Messpaketen beeinflussen.
+
 **Ticket 4:** Sobald Ticket 3 gelöst ist: `show track 2` bleibt `Down`, obwohl die Jitter-Messung Werte liefert.
 
 ## Verifikation

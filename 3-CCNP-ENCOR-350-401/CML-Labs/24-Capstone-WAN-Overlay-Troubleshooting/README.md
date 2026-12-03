@@ -73,7 +73,7 @@ Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4 → 5 → 7 �
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **9 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Die BGP-Session R1–ISP kommt nicht hoch (`Idle`/`Active`), im Log steht `%BGP-3-NOTIFICATION: sent to neighbor 198.51.100.2 2/2 (peer in wrong AS)`.
+**Ticket 1:** Pinge auf R1 den physischen ISP-Nachbarn 198.51.100.2 und vergleiche die lokalen und erwarteten Peer-AS auf beiden Routern mit `show ip bgp summary` und `show ip bgp neighbors`. Halte den BGP-Zustand getrennt vom Ping fest. Eine vorhandene Notification 2/2 kann die Diagnose stützen. Prüfe nach der Korrektur den Zustand Established. Eine Zahl in der Spalte State/PfxRcd zählt empfangene Präfixe; auch die Zahl 0 kennzeichnet in dieser Ausgabe eine aufgebaute Sitzung.
 
 **Ticket 2:** R1 lernt das Transportnetz von R2 nicht (`show ip bgp` ohne 203.0.113.0/30), R1 erreicht 203.0.113.1 nicht, der Tunnel kommt von R1 aus nicht hoch.
 

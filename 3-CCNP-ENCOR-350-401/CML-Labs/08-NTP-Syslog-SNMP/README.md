@@ -42,7 +42,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Denkfrage:** Warum ist eine korrekte Uhrzeit für Syslog, Zertifikate und Forensik so wichtig?
 2. **NTP-Master.** Mache R1 mit `ntp master 3` zur Zeitquelle mit Stratum 3.
    - **Denkfrage:** Wann ist `ntp master` sinnvoll, wann gefährlich? Was ist der Unterschied zwischen `ntp server` und `ntp peer`?
-3. **Hierarchie aufbauen.** R2 bekommt `ntp server 10.0.12.1`, R3 bekommt `ntp server 10.0.23.1`. Warte ein paar Minuten.
+3. **Hierarchie aufbauen.** Warte auf R1 in `show ntp status` auf `Clock is synchronized` mit Stratum 3. Richte auf R2 `ntp server 10.0.12.1` ein. Sobald R2 selbst synchronisiert ist, richte auf R3 `ntp server 10.0.23.1` ein. In CML dauerte die Driftmessung aufeinanderfolgender Router deutlich länger als ein einzelnes Abfrageintervall. Notiere je Router Referenz, lokales Stratum und Status. Ein Stern neben der Quelle kann bereits während der Driftmessung erscheinen.
    - **Prüfen:** `show ntp associations detail` zeigt Stratum, Reach, Delay, Offset und Jitter. In der Liste trägt die gewählte Quelle ein `*`.
    - **Denkfrage:** Welches Stratum erwartest du auf R2 und R3?
 4. **Authentisierung.** Setze auf allen Routern `ntp authenticate`, `ntp authentication-key 1 md5 NtpKey123` und `ntp trusted-key 1`. Die Clients bekommen `ntp server … key 1`. Teste danach einen falschen Schlüssel.

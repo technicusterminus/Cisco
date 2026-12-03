@@ -43,6 +43,7 @@ Hosts: H1 10.10.10.11, H2 10.10.20.12, H3 10.10.30.13, H4 10.10.30.14 (Gateway =
 Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
 
 1. **Subinterfaces und Switch.** Lege auf R1 und R2 die Subinterfaces `Gi0/0.10`, `.20` und `.30` an (`encapsulation dot1Q`, R1 jeweils .2, R2 jeweils .3). Lege auf dem Switch die VLANs 10, 20 und 30 an, mache die Ports zu R1 und R2 zu Trunks (erlaubt: 10, 20, 30) und die Host-Ports zu Access-Ports (H1 VLAN 10, H2 VLAN 20, H3 und H4 VLAN 30).
+   - **Transport:** Prüfe auf beiden Routern mit `show ip interface brief`, ob Gi0/0 sowie die Subinterfaces up/up sind. Bei administrativ abgeschaltetem Gi0/0 aktiviere das physische Interface. Prüfe mit `show interfaces trunk` auf dem Switch, ob VLAN 10 auf beiden Trunks weitergeleitet wird, bevor du die HSRP-Rollen vergleichst.
    - **Prüfen:** R1 pingt R2 in allen drei VLANs.
 2. **HSRP in VLAN 10.** Konfiguriere `standby version 2` und Gruppe 10 mit der virtuellen IP 10.10.10.1. R1 bekommt Priorität 110, R2 behält 100. Aktiviere auf beiden `standby 10 preempt`. So kann R2 in Schritt 3 übernehmen, obwohl der bisherige Active-Router weiterhin HSRP-Hellos sendet.
    - **Prüfen:** Vergleiche die Rollen mit `show standby brief` auf beiden Routern. Die virtuelle MAC `0000.0C9F.F00A` steht in der Detailausgabe `show standby Gi0/0.10`.
@@ -78,9 +79,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Auf VLAN 10 melden beide Router `Active`, im Log steht `%HSRP-4-DIFFVIP1`.
+Arbeitsfolge für den gemeinsamen Startstand: Prüfe zunächst auf R1 und R2 den physischen VLAN-Trunk Gi0/0 mit `show ip interface brief`. Steht er nach dem IOSv-Start auf `administratively down`, aktiviere ihn auf beiden Routern mit `no shutdown`. Warte, bis die Subinterfaces up/up sind und die Rollen gewählt wurden. Bearbeite danach Ticket 1, dann 2 und 4 mit demselben Uplink-Ausfall. Ticket 3 betrifft das separate VLAN 20.
 
-**Ticket 2:** Nach Abschalten von R1 Gi0/2 bleibt R1 HSRP Active, der Verkehr von VLAN 10 geht ins Leere.
+**Ticket 1:** Die beiden Router zeigen in der HSRP-Gruppe 10 unterschiedliche virtuelle IP-Adressen. Ein Router meldet `%HSRP-4-DIFFVIP1`. Vergleiche die Rollen, die konfigurierte VIP und die vom Nachbarn angekündigte VIP.
+
+**Ticket 2:** Nach Abschalten von R1 Gi0/2 meldet der Track Down, aber R1 bleibt HSRP Active. Vergleiche die wirksame Priorität beider Router und prüfe nach der Korrektur die Rollen bei weiterhin abgeschaltetem Uplink.
 
 **Ticket 3:** VLAN 20 zeigt auf beiden Routern `Master`, Hosts erhalten unregelmäßig Pings.
 

@@ -83,7 +83,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 3:** PC1 kommt raus, PC2 danach nicht mehr; `show ip nat statistics` zeigt Misses.
 
-**Ticket 4:** Der ISP erreicht 203.0.113.10 (Server) nicht, `show ip nat translations` zeigt die Zuordnung zu .11.
+**Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. Vergleiche in `show ip nat translations` bei der statischen Zuordnung Inside global mit dem Ziel des ISP und Inside local mit der tatsächlichen Serveradresse. Wiederhole denselben Ping nach der Korrektur.
 
 ## Verifikation
 ```

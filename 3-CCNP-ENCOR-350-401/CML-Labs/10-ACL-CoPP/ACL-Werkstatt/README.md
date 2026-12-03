@@ -42,6 +42,8 @@ Führe jeden Test einzeln aus. Vergleiche davor und danach die Treffer der angew
 
 Öffne [die Reparaturvariante](topology-repair.yaml) als eigenes Lab. Das Soll aus Stufe 3 gilt. HTTP von beiden PCs und der Diagnose-Ping von PC1 fallen aus. Repariere einen Dienst und teste beide, bevor du den nächsten Fehler anfasst. Deine Änderung darf PC2 den Diagnose-Ping nicht freigeben. Halte für jeden Fehler Ausgangsbefund, erste passende Regel, minimale Änderung und Gegenprobe fest.
 
+Lies nach dem Verschieben einer Regel die tatsächlich vorhandenen Sequenzen mit `show access-lists` erneut ab. Prüfe, ob die Regel an der neuen Position existiert, und vergleiche ihre Treffer vor und nach einer frischen Verbindung. Ein HTTP-Verbindungsaufbau kann mehrere Pakete und damit mehrere Treffer erzeugen.
+
 ## 5 · Transfer ohne Vorlage (8 min, am Folgetag wiederholen)
 
 Der Fachbereich zieht **nur die HTTP-Freigabe für PC2** zurück. Alle übrigen Ergebnisse der Matrix bleiben gleich. Starte mit deiner funktionierenden Policy. Formuliere die erforderliche Ausnahme, sage die betroffenen Zähler voraus, setze die Änderung um und prüfe die gesamte Matrix erneut. Nimm die Ausnahme danach zurück und stelle den vorherigen Dienstzustand nachweisbar wieder her.

@@ -10,7 +10,7 @@ lab:
 
     **Ticket 2:** R3 erscheint nirgends als Nachbar, R2 und R4 sehen nur sich gegenseitig.
 
-    **Ticket 3:** R1 sieht vier einzelne /24 (10.1.16–19) statt der Zusammenfassung.
+    **Ticket 3:** Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von 10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22. Vergleiche die Routen auf beiden Seiten des ABR.
 
     **Ticket 4:** R4 bleibt in `INIT`/taucht nicht als Nachbar auf, während R3 und R2 sich sehen.
 
@@ -187,15 +187,19 @@ nodes:
      ip address 10.1.234.3 255.255.255.0
      no shutdown
     interface Loopback10
+     ip ospf network point-to-point
      ip address 10.1.16.1 255.255.255.0
      no shutdown
     interface Loopback11
+     ip ospf network point-to-point
      ip address 10.1.17.1 255.255.255.0
      no shutdown
     interface Loopback12
+     ip ospf network point-to-point
      ip address 10.1.18.1 255.255.255.0
      no shutdown
     interface Loopback13
+     ip ospf network point-to-point
      ip address 10.1.19.1 255.255.255.0
      no shutdown
     router ospf 1

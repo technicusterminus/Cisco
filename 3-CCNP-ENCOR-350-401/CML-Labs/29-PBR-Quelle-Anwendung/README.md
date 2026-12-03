@@ -78,6 +78,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 5:** H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei R3.
 
+Grenze den letzten Abschnitt ein. Pinge von R3 mit derselben Quelladresse zuerst den R4-Transitnachbarn und dann 192.0.2.44. Vergleiche den Zielpräfix auf R3 mit dem Serverinterface auf R4. Wiederhole nach der Reparatur beide Pings und anschließend die ursprüngliche Traceroute von H2.
+
 ## Verifikation
 ```
 show ip policy

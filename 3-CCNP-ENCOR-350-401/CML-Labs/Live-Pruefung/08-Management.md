@@ -2,6 +2,10 @@
 
 Im Bau-Lab vom 3. Dezember 2026 erreichte jeder Router den direkt benachbarten Testpartner mit drei von drei Pings.
 
+**Zeitkette nach der Konvergenz.** Mit aktiviertem NTP-Schlüssel zeigte R1 `Clock is synchronized, stratum 3, reference is 127.127.1.1`, R2 Stratum 4 mit Referenz 10.0.12.1 und R3 Stratum 5 mit Referenz 10.0.23.1. Jeder Router erreichte den Zustand `CTRL`. Auf R3 erschienen die gültige Quelle und das lokale Stratum 5 schon im vorhergehenden Zustand `FREQ`, während dieselbe Ausgabe noch `Clock is unsynchronized` meldete.
+
+Die erneute Schlüsselgegenprobe nach vollständiger Synchronisation lieferte auf R3 einen erfolgreichen Ping (3/3), Reach 0 und eine neue `Invalid-NAK`-Meldung. Nach Wiederherstellung der gültigen Zuordnung nahm R3 eine Antwort mit Peer-Stratum 4 und null Assoziationsfehlern an. Bei der unabhängigen Schlusskontrolle um 21:50 UTC meldeten alle drei Router wieder `Clock is synchronized`. Auf R3 war 10.0.23.1 erneut mit Stern ausgewählt und Reach auf 3 gestiegen.
+
 | Messpunkt | Beobachtung | Aussage |
 |---|---|---|
 | R1 nach Einrichtung der lokalen Zeitquelle | `*~127.127.1.1` mit Reach 377. Gleichzeitig meldete `show ntp status` zunächst `Clock is unsynchronized, stratum 3` und den Zustand `FREQ`. | Der ausgewählte Referenzpeer und der Synchronisationszustand der lokalen Uhr sind zwei getrennte Beobachtungen. |

@@ -88,6 +88,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 2:** Instanz 2 hat dieselbe Root wie Instanz 1 (SW1), die VLAN-Lastverteilung fehlt.
 
+Falls `show spanning-tree mst 1` oder `2` keine Instanzinformationen liefert, prüfe auf SW1 und SW2 zuerst `show vlan brief` und die Zeile „Vlans allowed and active in management domain“ in `show interfaces trunk`. Die aktuellen Importdateien legen die VLANs lokal im VTP-Transparentmodus an. Bei einer älteren Instanz können VLAN 10 und 20 trotz korrektem Mapping fehlen. Lege in diesem Fall die VLANs gemäß Plan an und vergleiche dann die Root- und Bridge-Prioritäten beider Instanzen. Belege nach der Korrektur die geänderte Root von MST2 und die bestehende Root von MST1 auf beiden Switches.
+
 **Ticket 3:** Nachdem jemand an Gi1/1 einen kleinen Switch angeschlossen hat, wechselt die Root und das Netz flattert. SW3 zeigt eine neue Root über Gi1/1.
 
 ## Verifikation
