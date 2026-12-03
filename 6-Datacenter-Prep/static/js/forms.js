@@ -301,12 +301,8 @@ function pathWidget(value, ro, types, onchange) {
 function portNum(p) { const m = /eth1\/(\d+)/.exec(p || ''); return m ? Number(m[1]) : 0; }
 
 function pathLabel(dn) {
-  let m = /protpaths-(\d+)-(\d+)\/pathep-\[(.+)\]$/.exec(dn || '');
-  if (m) return 'Pod-1/Node-' + m[1] + '-' + m[2] + '/' + m[3];
-  m = /paths-(\d+)\/pathep-\[(.+)\]$/.exec(dn || '');
-  if (m) return 'Pod-1/Node-' + m[1] + '/' + m[2];
-  m = /node-(\d+)$/.exec(dn || '');
-  if (m) return 'Pod-1/Node-' + m[1];
+  const path = /pod-(\d+)\/(?:protpaths|paths|node)-([\d-]+)(?:\/pathep-\[(.+)\])?$/.exec(dn || '');
+  if (path) return 'Pod-' + path[1] + '/Node-' + path[2] + (path[3] ? '/' + path[3] : '');
   return dn;
 }
 

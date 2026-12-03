@@ -16,7 +16,7 @@
  ],
  "tools": [
   "Simulation > Multi-Site (NDO)",
-  "Simulation > IPN/ISN",
+  "Simulation > IPN & WAN",
   "Traffic Inspector",
   "CLI: show bgp l2vpn evpn summary vrf overlay-1 (simuliert eingeschränkt)"
  ],
@@ -464,7 +464,7 @@
  "hints": [
   "**Konzept:** Bei Multi-Site ist jede Fabric eigenständig; der NDO verteilt gemeinsame Objekte per Template an die Sites. Zwischen den Sites laufen OSPF (Underlay) und BGP EVPN (Overlay) über das ISN.",
   "**Objekte:** NDO: Site onboarden (Site ID), Infra-Konfiguration je Spine (Interface, OSPF, BGP-EVPN-Router-ID, Overlay TEP), Schema mit Templates (gestreckt und site-lokal), Deploy.",
-  "**Prüfschritte:** NDO-Infra-Status, *Simulation > IPN/ISN*: MTU von isn1. Traffic Inspector web1 → ham-web1: Steht „ISN“ im Pfad?",
+  "**Prüfschritte:** NDO-Infra-Status, *Simulation > IPN & WAN*: MTU von isn1. Traffic Inspector web1 → ham-web1: Steht „ISN“ im Pfad?",
   "**Lösung:** Site ID 1, Infra wie im Design, ISN-MTU auf 9150, Templates Shop-Stretched (beide Sites) und HAM-Local deployen."
  ],
  "cause": "Die Site ist nicht im NDO, die Infra zwischen den Sites fehlt, und isn1 hat nur MTU 1500.",

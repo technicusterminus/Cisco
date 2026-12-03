@@ -864,6 +864,28 @@ class TestRequirementLabs(unittest.TestCase):
         r, by = self.result()
         self.assertEqual([k for k, v in by.items() if not v], [])
 
+    def test_lab02_traffic_does_not_prove_the_access_range(self):
+        for port_end, vlan_end in [(1, 100), (11, 200)]:
+            with self.subTest(port_end=port_end, vlan_end=vlan_end):
+                lab = self.load('02-access-policies')
+                dn, body = copy.deepcopy(lab['solutionConfig'][0])
+
+                def adjust(tree):
+                    cls, obj = next(iter(tree.items()))
+                    if cls == 'infraPortBlk':
+                        obj['attributes']['toPort'] = str(port_end)
+                    if cls == 'fvnsEncapBlk':
+                        obj['attributes']['to'] = 'vlan-%d' % vlan_end
+                    for child in obj.get('children', []):
+                        adjust(child)
+
+                adjust(body)
+                self.apply((dn, body))
+                _, checks = self.result()
+                self.assertTrue(checks['Ping h1 → h2'])
+                self.assertFalse(checks['PhysDom-Server auf allen vorgesehenen Serverports'])
+                self.assertFalse(checks['Statischer VLAN-Bereich der Physical Domain'])
+
     def test_lab02_binding_a_free_port_fails_security(self):
         lab = self.load('02-access-policies')
         self.apply(*[(dn, body) for dn, body in lab['solutionConfig']],

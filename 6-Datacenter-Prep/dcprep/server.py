@@ -491,6 +491,16 @@ class Sim:
                           and (not c.get('code') or self.store.attrs(d)['code'] == c['code'])]
                     ok = not fl
                     info = '%d Fault(s)' % len(fl)
+                elif t == 'accessports':
+                    wanted = {(n, 'eth1/%d' % i) for n in c['nodes'] for i in range(c['first'], c['last'] + 1)}
+                    actual = {port for port, cfg in e.ports.items() if cfg['pg'] and c['domain'] in e._pg_info(cfg['pg'])['domains']}
+                    ok = actual == wanted
+                    info = '%d von %d Soll-Ports, %d weitere Ports' % (len(actual & wanted), len(wanted), len(actual - wanted))
+                elif t == 'staticvlans':
+                    wanted = set(range(c['first'], c['last'] + 1))
+                    actual = {v for v in range(1, 4095) if e.vlan_in_domain(c['domain'], v)}
+                    ok = actual == wanted
+                    info = '%d von %d Soll-VLANs, %d weitere VLANs' % (len(actual & wanted), len(wanted), len(actual - wanted))
                 elif t == 'ntp':
                     bad = {e.nodes[n]['name']: why for n, why in e.ntp['nodes'].items() if why}
                     ok = not bad and len(e.ntp['nodes']) >= c.get('min', 1)

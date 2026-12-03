@@ -29,7 +29,7 @@
  "requirements": [
   "SCADA → PLC: **Modbus/TCP** (tcp/502).",
   "ENG → PLC: **EtherNet/IP** (tcp/44818) für die Programmierung.",
-  "MON → ENG, SCADA und PLC: **SNMP** (udp/161) und **Ping** – nur lesend, keine Administrationsprotokolle.",
+  "MON → ENG, SCADA und PLC: **SNMP** (UDP/161) und **Ping**. Alle anderen Dienste bleiben gesperrt. Leserechte für SNMP setzt der Agent am Ziel durch. Der Fabric-Filter unterscheidet GET und SET auf UDP/161 nicht.",
   "MGMT → ENG und SCADA: **SSH** (tcp/22). Kein direkter Zugriff von MGMT auf die Steuerungen.",
   "Keine laterale Kommunikation: Die Steuerungen sprechen nicht miteinander, bauen keine Verbindungen auf, ENG und SCADA sprechen nicht miteinander.",
   "Alles andere bleibt zu."

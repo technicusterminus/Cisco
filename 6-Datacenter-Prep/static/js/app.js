@@ -68,7 +68,7 @@ const App = {
         h('div', { class: 'login-who' }, 'Übungswelt von ', h('b', null, (Launcher.me || {}).user || '—'), ' · ', h('a', { href: '#', onclick: ev => { ev.preventDefault(); Launcher.logout(); } }, 'Benutzer wechseln')),
         h('label', null, 'User ID'), user, h('label', null, 'Password'), pwd, h('label', null, 'Domain'), dom, err,
         h('button', { class: 'btn primary block', onclick: go }, 'Login'),
-        h('p', { class: 'muted small' }, 'Standard-Login: admin / admin. Simulierte Umgebung zum Üben, kein Cisco-Produkt.'))));
+        h('p', { class: 'muted small' }, 'Melde dich mit dem bei der APIC-Ersteinrichtung gesetzten Passwort an. In einer neuen vorkonfigurierten Übungswelt gilt standardmäßig admin / admin.'))));
     pwd.focus();
   },
 

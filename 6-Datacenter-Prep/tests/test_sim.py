@@ -552,6 +552,13 @@ class TestNewFeatures(Base):
         self.assertEqual(v['pgs']['uni/tn-T/ap-A/epg-Web']['vlan'], 1000)
         self.assertTrue(self.e.hosts['vm1']['learned'], self.e.hosts['vm1']['reasons'])
         self.assertTrue(self.traffic('vm1', 'web1')['ok'])
+        # Bestehende Portgruppen behalten ihr VLAN, wenn eine weitere EPG hinzukommt.
+        post(self.st, 'uni/tn-T/ap-A', {'fvAEPg': {'attributes': {'name': 'App'}, 'children': [
+            {'fvRsDomAtt': {'attributes': {'tDn': 'uni/vmmp-VMware/dom-VDS1'}}}]}})
+        self.S.changed()
+        groups = self.e.vmm['uni/vmmp-VMware/dom-VDS1']['pgs']
+        self.assertEqual(groups['uni/tn-T/ap-A/epg-Web']['vlan'], 1000)
+        self.assertEqual(groups['uni/tn-T/ap-A/epg-App']['vlan'], 1001)
         # Static-Pool: keine dynamischen VLANs
         post(self.st, 'uni', self.vmm_tree(mode='static'))
         post(self.st, 'uni/vmmp-VMware/dom-VDS1', {"vmmDomP": {"attributes": {}, "children": [

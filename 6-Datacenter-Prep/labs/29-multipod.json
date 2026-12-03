@@ -15,9 +15,10 @@
   "Lab 01"
  ],
  "tools": [
+  "Fabric > Inventory > Quick Start",
   "Fabric > Inventory > Pod Fabric Setup Policy",
   "Tenant infra > L3Outs",
-  "Simulation > IPN/ISN",
+  "Simulation > IPN & WAN",
   "CLI: show ip ospf neighbors vrf overlay-1, acidiag fnvread"
  ],
  "ipn": {
@@ -664,7 +665,7 @@
  "hints": [
   "**Konzept:** Pods sind über ein Layer-3-Netz (IPN) verbunden. Die Spines sprechen OSPF über Sub-Interfaces in vlan-4 mit dem IPN; neue Switches in Pod 2 finden den APIC per DHCP Relay im IPN. Das IPN braucht eine MTU, die VXLAN trägt.",
   "**Objekte:** *Fabric > Inventory > Pod Fabric Setup Policy* (TEP Pool Pod 2), Tenant infra: L3Out multipod mit Spines, Sub-Interfaces, OSPF Area 0; Fabric External Connection Policy (Data Plane TEPs). Danach Registrierung der Pod-2-Switches.",
-  "**Prüfschritte:** *Simulation > IPN/ISN*: Nachbarschaften, MTU, PIM, Relay. `show ip ospf neighbors vrf overlay-1` auf den Spines. Traffic Inspector web1 → app1: Steht „Multi-Pod“ im Pfad?",
+  "**Prüfschritte:** *Simulation > IPN & WAN*: Nachbarschaften, MTU, PIM, Relay. `show ip ospf neighbors vrf overlay-1` auf den Spines. Traffic Inspector web1 → app1: Steht „Multi-Pod“ im Pfad?",
   "**Lösung:** TEP Pool 10.1.0.0/16 für Pod 2, Infra-L3Out mit den vier Spine-Sub-Interfaces (vlan-4), External Connection Policy mit Data Plane TEP 172.16.1.1 und 172.16.2.1. MTU von ipn2 auf mindestens 9150. Spines 203/204 und Leafs 105/106 registrieren."
  ],
  "cause": "Pod 2 ist nicht eingerichtet; ipn2 hat außerdem nur MTU 1500.",

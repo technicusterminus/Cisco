@@ -6,14 +6,26 @@ function md(text) {
   const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>');
   const out = [];
   let list = null;
-  String(text || '').split('\n').forEach(line => {
+  const lines = String(text || '').split('\n');
+  const cells = row => row.trim().slice(1, -1).split('|').map(cell => inline(cell.trim()));
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
     const m = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(line);
-    if (m) { if (!list) { list = []; } list.push('<li>' + inline(m[1]) + '</li>'); return; }
+    if (m) { if (!list) { list = []; } list.push('<li>' + inline(m[1]) + '</li>'); continue; }
     if (list) { out.push('<ul>' + list.join('') + '</ul>'); list = null; }
-    if (/^### /.test(line)) out.push('<h4>' + inline(line.slice(4)) + '</h4>');
+    if (/^\|.*\|$/.test(line.trim()) && /^\|(?:\s*:?-{3,}:?\s*\|)+$/.test((lines[i + 1] || '').trim())) {
+      const header = cells(line).map(c => '<th scope="col">' + c + '</th>').join('');
+      const rows = [];
+      i++;
+      while (i + 1 < lines.length && /^\|.*\|$/.test(lines[i + 1].trim())) {
+        rows.push('<tr>' + cells(lines[++i]).map(c => '<td>' + c + '</td>').join('') + '</tr>');
+      }
+      out.push('<table class="grid"><thead><tr>' + header + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>');
+    } else if (/^### /.test(line)) out.push('<h4>' + inline(line.slice(4)) + '</h4>');
     else if (/^## /.test(line)) out.push('<h3>' + inline(line.slice(3)) + '</h3>');
     else if (line.trim()) out.push('<p>' + inline(line) + '</p>');
-  });
+  }
   if (list) out.push('<ul>' + list.join('') + '</ul>');
   return h('div', { class: 'md', html: out.join('') });
 }
@@ -878,7 +890,7 @@ const Views = {
         hs.length ? 'Nächster Hinweis (Stufe ' + (hs.length + 1) + ')' : 'Hinweis anzeigen (Stufe 1 von ' + cur.hintCount + ')'));
     };
     if (cur.hintCount) drawHints(cur.hints || []);
-    const quiz = (cur.questions || []).length ? h('div', null, h('h4', null, 'Verständnisfragen (zählen nicht zum Bestehen)'), cur.questions.map(q => {
+    const quiz = (cur.questions || []).length ? h('details', null, h('summary', null, 'Verständnisfragen zur Nachbereitung (freiwillig)'), cur.questions.map(q => {
       const fb = h('div', { class: 'small' });
       const show = a => { clear(fb).appendChild(h('div', { class: a.ok ? 'okc' : 'badc' }, a.ok ? '✔ richtig' : '✖ nicht richtig', a.explain ? ' – ' + a.explain : '')); };
       if (cur.answers && cur.answers[q.id]) show(cur.answers[q.id]);
@@ -899,16 +911,23 @@ const Views = {
       h('p', { class: 'muted small' }, 'Deine Traffic-Tests, CLI-Befehle, Hinweise und Prüfläufe in dieser Lab-Sitzung – zum Nachvollziehen des eigenen Vorgehens.'), logBox);
     logDet.addEventListener('toggle', async () => { if (logDet.open) drawLog(await API.sim('labs/log')); });
     const sol = h('div', { style: { display: 'none' } }, md(cur.solution || ''));
+    const toolViews = {
+      'Fabric > Access Policies': ['fabric', 'access'],
+      'Fabric > Inventory > Quick Start': ['fabric', 'inventory', 'inv-qs'],
+      'Simulation > L4-L7 Geräte': ['sim', 'devices'],
+      'Simulation > IPN & WAN': ['sim', 'ipn'],
+      'Simulation > Multi-Site (NDO)': ['sim', 'ndo'],
+    };
     return h('div', { class: 'card lab' }, h('div', { class: 'card-h' }, 'Aktuelles Lab: ' + cur.title, ' ', h('span', { class: 'pill ' + (exam ? 'warn' : 'acc') }, exam ? 'Prüfungsmodus' : 'Geführter Modus')),
       cur.firstStep ? h('div', { class: 'card note' }, h('b', null, 'Erster Schritt'), h('p', null, cur.firstStep.text),
-        h('button', { class: 'btn small', onclick: () => App.go(...cur.firstStep.view) }, cur.firstStep.label)) : null,
+        h('button', { class: 'btn small', onclick: () => cur.firstStep.view[0] === 'cli' ? Term.open() : App.go(...cur.firstStep.view) }, cur.firstStep.label)) : null,
       md(cur.intro || ''),
       cur.prerequisites && cur.prerequisites.length ? h('div', { class: 'muted small' }, 'Voraussetzungen: ' + cur.prerequisites.join('; ')) : null,
       cur.goals && cur.goals.length ? h('div', null, h('h4', null, 'Lernziele'), h('ul', null, cur.goals.map(g => h('li', null, g)))) : null,
       cur.requirements && cur.requirements.length ? h('div', null, h('h4', null, 'Anforderungen'), h('ul', null, cur.requirements.map(g => h('li', null, md(g))))) : null,
       (cur.tasks || []).length ? h('div', null, h('h4', null, 'Aufgaben'),
         h('ol', { class: 'tasks' }, cur.tasks.map(t => h('li', null, h('b', null, t.title), md(t.text), t.hint ? h('details', null, h('summary', null, 'Tipp'), md(t.hint)) : null)))) : null,
-      cur.tools && cur.tools.length ? h('details', null, h('summary', null, 'Werkzeuge'), h('ul', null, cur.tools.map(g => h('li', null, g)))) : null,
+      cur.tools && cur.tools.length ? h('details', null, h('summary', null, 'Werkzeuge'), h('ul', null, cur.tools.map(g => h('li', null, toolViews[g] ? h('button', { class: 'btn small', onclick: () => App.go(...toolViews[g]) }, g) : g)))) : null,
       cur.limits && cur.limits.length ? h('details', null, h('summary', null, 'Grenzen dieses Szenarios'), h('ul', null, cur.limits.map(g => h('li', null, g)))) : null,
       hintBox, quiz, logDet,
       h('button', { class: 'btn', onclick: () => configureObjects().catch(errToast) }, 'Konfigurationsobjekte bearbeiten'),

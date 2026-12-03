@@ -46,44 +46,51 @@ Object.assign(Views, {
 
   addPodWizard() {
     const spines = (App.state.nodes || []).filter(n => n.role === 'spine');
-    const f = buildForm([{ k: 'podId', l: 'Neuer Pod', req: true, ph: '2' }, { k: 'tepPool', l: 'TEP Pool des neuen Pods', req: true, ph: '10.1.0.0/16' },
+    const fields = [{ k: 'podId', l: 'Neuer Pod', req: true, ph: '2' }, { k: 'tepPool', l: 'TEP Pool des neuen Pods', req: true, ph: '10.1.0.0/16' },
       { k: 'area', l: 'OSPF Area zum IPN', ph: '0.0.0.0' }, { k: 'tep1', l: 'Data Plane TEP Pod 1', ph: '172.16.1.1/32' }, { k: 'tep2', l: 'Data Plane TEP neuer Pod', ph: '172.16.2.1/32' },
-      { k: '_s', l: 'Spine-Interfaces zum IPN (Sub-Interface vlan-4)', t: 'rows', start: true, cols: [{ k: 'node', l: 'Node-ID', ph: '201' }, { k: 'pod', l: 'Pod', ph: '1' },
-        { k: 'port', l: 'Port', ph: 'eth1/32' }, { k: 'ip', l: 'IP/Maske', ph: '192.168.1.1/30' }, { k: 'rid', l: 'Router ID', ph: '201.201.201.201' }] }],
+      { k: '_s', l: 'Spine-Interfaces zum IPN (Sub-Interface vlan-4)', t: 'rows', start: true, cols: [{ k: 'node', l: 'Node-ID', req: true, ph: '201' }, { k: 'pod', l: 'Pod', ph: '1' },
+        { k: 'port', l: 'Port', ph: 'eth1/32' }, { k: 'ip', l: 'IP/Maske', req: true, ph: '192.168.1.1/30' }, { k: 'rid', l: 'Router ID', ph: 'optional, sonst Interface-IP' }] }];
+    const f = buildForm(fields,
     { podId: '2', tepPool: '10.1.0.0/16', area: '0.0.0.0', tep1: '172.16.1.1/32', tep2: '172.16.2.1/32',
-      _s: spines.length ? spines.map((n, i) => ({ node: String(n.id || ''), pod: String(n.pod || 1), port: 'eth1/32', ip: '', rid: '' })) : [{ port: 'eth1/32' }] }, {}, 'create');
-    modal('Add Pod – Multi-Pod einrichten', h('div', null, h('p', { class: 'muted' }, 'Legt den TEP Pool an, das Infra-L3Out multipod (Tenant infra, VRF overlay-1, OSPF und BGP) mit den Spine-Interfaces und die Fabric External Connection Policy mit den Data Plane TEPs. Spines eines neuen Pods, die noch nicht registriert sind, kannst du später ergänzen.'), f.el),
+      _s: spines.length ? spines.map(n => ({ node: String(n.id || ''), pod: String(n.pod || 1), port: 'eth1/32', ip: '', rid: '' })) : [{ port: 'eth1/32' }] }, {}, 'create');
+    modal('Add Pod – Multi-Pod einrichten', h('div', null, h('p', { class: 'muted' }, 'Legt den TEP Pool an, das Infra-L3Out multipod (Tenant infra, VRF overlay-1, OSPF und BGP) mit den Spine-Interfaces und die Fabric External Connection Policy mit den Data Plane TEPs. Trage pro Anschluss Node-ID und IP/Maske ein. Entferne Zeilen für Spines, die du später anbinden möchtest.'), f.el),
       [{ l: 'Abbrechen' }, { l: 'Anlegen', primary: true, fn: async () => {
         const v = f.get();
-        const rows = (v._s || []).filter(r => r.node && r.ip);
-        await API.postMo('uni/controller/setuppol', mo('fabricSetupPol', {}, mo('fabricSetupP', { podId: v.podId, tepPool: v.tepPool })));
-        await API.postMo('uni/tn-infra', mo('fvTenant', {}, mo('l3extOut', { name: 'multipod' }, mo('l3extRsEctx', { tnFvCtxName: 'overlay-1' }),
+        checkRequired(fields, v);
+        const rows = v._s || [];
+        const setup = mo('ctrlrInst', {}, mo('fabricSetupPol', {}, mo('fabricSetupP', { podId: v.podId, tepPool: v.tepPool })));
+        const infra = mo('fvTenant', { name: 'infra' }, mo('l3extOut', { name: 'multipod' }, mo('l3extRsEctx', { tnFvCtxName: 'overlay-1' }),
           mo('ospfExtP', { areaId: v.area || '0.0.0.0' }), mo('bgpExtP', {}),
-          mo('l3extLNodeP', { name: 'spines' }, rows.map(r => mo('l3extRsNodeL3OutAtt', { tDn: 'topology/pod-' + (r.pod || 1) + '/node-' + r.node, rtrId: r.rid || (r.node + '.' + r.node + '.' + r.node + '.' + r.node) })),
+          mo('l3extLNodeP', { name: 'spines' }, rows.map(r => mo('l3extRsNodeL3OutAtt', { tDn: 'topology/pod-' + (r.pod || 1) + '/node-' + r.node, rtrId: r.rid || r.ip.split('/')[0] })),
             rows.map(r => mo('l3extLIfP', { name: 'ipn-' + r.node }, mo('ospfIfP', {}), mo('l3extRsPathL3OutAtt', { tDn: 'topology/pod-' + (r.pod || 1) + '/paths-' + r.node + '/pathep-[' + (r.port || 'eth1/32') + ']', ifInstT: 'sub-interface', encap: 'vlan-4', addr: r.ip }))))),
           mo('fabricExtConnP', { id: '1', name: 'Multipod' }, mo('fabricPeeringP', { type: 'automatic_with_full_mesh' }),
             mo('fabricPodConnP', { id: '1' }, v.tep1 ? mo('fabricIp', { addr: v.tep1 }) : null),
-            mo('fabricPodConnP', { id: v.podId }, v.tep2 ? mo('fabricIp', { addr: v.tep2 }) : null))));
+            mo('fabricPodConnP', { id: v.podId }, v.tep2 ? mo('fabricIp', { addr: v.tep2 }) : null)));
+        await API.postMo('uni', mo('polUni', {}, setup, infra));
         toast('Multi-Pod-Konfiguration angelegt');
         await App.refreshState();
       } }], { wide: true });
   },
 
   addRlWizard() {
-    const f = buildForm([{ k: 'remoteId', l: 'Remote ID', req: true, ph: '11' }, { k: 'pool', l: 'Remote Pool', req: true, ph: '10.11.0.0/20' },
+    const fields = [{ k: 'remoteId', l: 'Remote ID', req: true, ph: '11' }, { k: 'pool', l: 'Remote Pool', req: true, ph: '10.11.0.0/20' },
       { k: 'ext', l: 'External TEP Pool (Pod 1)', req: true, ph: '172.16.10.0/24', help: 'Routbare Adressen, unter denen das Remote Leaf die Spines und APICs erreicht' },
       { k: 'serial', l: 'Serial Remote Leaf', req: true, ph: 'SAL1931RL01' }, { k: 'nodeId', l: 'Node ID', req: true, ph: '301' }, { k: 'name', l: 'Name', req: true, ph: 'leaf301' },
-      { k: 'port', l: 'Uplink-Port zum WAN-Router', ph: 'eth1/54' }, { k: 'ip', l: 'Uplink-IP (Sub-Interface vlan-4)', req: true, ph: '192.168.3.1/30' }, { k: 'rid', l: 'Router ID', ph: '30.30.30.30' }],
+      { k: 'port', l: 'Uplink-Port zum WAN-Router', ph: 'eth1/54' }, { k: 'ip', l: 'Uplink-IP (Sub-Interface vlan-4)', req: true, ph: '192.168.3.1/30' }, { k: 'rid', l: 'Router ID', ph: '30.30.30.30' }];
+    const f = buildForm(fields,
     { remoteId: '11', pool: '10.11.0.0/20', ext: '172.16.10.0/24', serial: 'SAL1931RL01', nodeId: '301', name: 'leaf301', port: 'eth1/54', rid: '30.30.30.30' }, {}, 'create');
     modal('Add Remote Leaf', h('div', null, h('p', { class: 'muted' }, 'Remote Pool, External TEP Pool, Registrierung als remote-leaf-wan und das Uplink-Interface im Infra-L3Out multipod. Das Infra-L3Out mit den Spines muss es schon geben (Add Pod oder von Hand).'), f.el),
       [{ l: 'Abbrechen' }, { l: 'Anlegen', primary: true, fn: async () => {
         const v = f.get();
-        await API.postMo('uni/controller/setuppol/setupp-1', mo('fabricSetupP', {}, mo('fabricExtSetupP', { remoteId: v.remoteId, tepPool: v.pool })));
-        await API.postMo('uni/tn-infra', mo('fvTenant', {}, mo('fabricExtConnP', { id: '1' }, mo('fabricPodConnP', { id: '1' }, mo('fabricExtRoutablePodSubnet', { pool: v.ext })))));
-        await API.postMo('uni/controller/nodeidentpol', mo('fabricNodeIdentP', { serial: v.serial, nodeId: v.nodeId, name: v.name, podId: '1', nodeType: 'remote-leaf-wan', extPoolId: v.remoteId }));
-        await API.postMo('uni/tn-infra/out-multipod', mo('l3extOut', {}, mo('l3extLNodeP', { name: 'remote-leaf-' + v.nodeId },
-          mo('l3extRsNodeL3OutAtt', { tDn: 'topology/pod-1/node-' + v.nodeId, rtrId: v.rid }),
-          mo('l3extLIfP', { name: 'wan-' + v.nodeId }, mo('ospfIfP', {}), mo('l3extRsPathL3OutAtt', { tDn: 'topology/pod-1/paths-' + v.nodeId + '/pathep-[' + (v.port || 'eth1/54') + ']', ifInstT: 'sub-interface', encap: 'vlan-4', addr: v.ip })))));
+        checkRequired(fields, v);
+        const setup = mo('fabricSetupPol', {}, mo('fabricSetupP', { podId: '1' }, mo('fabricExtSetupP', { remoteId: v.remoteId, tepPool: v.pool })));
+        const registration = mo('fabricNodeIdentPol', {}, mo('fabricNodeIdentP', { serial: v.serial, nodeId: v.nodeId, name: v.name, podId: '1', nodeType: 'remote-leaf-wan', extPoolId: v.remoteId }));
+        const connection = mo('fabricExtConnP', { id: '1' }, mo('fabricPodConnP', { id: '1' }, mo('fabricExtRoutablePodSubnet', { pool: v.ext })));
+        const uplink = mo('l3extLNodeP', { name: 'remote-leaf-' + v.nodeId },
+          mo('l3extRsNodeL3OutAtt', { tDn: 'topology/pod-1/node-' + v.nodeId, rtrId: v.rid || v.ip.split('/')[0] }),
+          mo('l3extLIfP', { name: 'wan-' + v.nodeId }, mo('ospfIfP', {}), mo('l3extRsPathL3OutAtt', { tDn: 'topology/pod-1/paths-' + v.nodeId + '/pathep-[' + (v.port || 'eth1/54') + ']', ifInstT: 'sub-interface', encap: 'vlan-4', addr: v.ip })));
+        await API.postMo('uni', mo('polUni', {}, mo('ctrlrInst', {}, setup, registration),
+          mo('fvTenant', { name: 'infra' }, connection, mo('l3extOut', { name: 'multipod' }, uplink))));
         toast('Remote Leaf ' + v.name + ' angelegt');
         await App.refreshState();
       } }], { wide: true });
@@ -95,21 +102,22 @@ Object.assign(Views, {
     const draw = async () => {
       const d = await API.sim('ipn');
       clear(w);
-      w.appendChild(paneHead('Simulation – IPN & WAN', 'Inter-Pod Network zwischen den Pods und WAN-Router zum Remote Leaf'));
+      const isn = d.config?.routers?.some(r => r.kind === 'isn');
+      w.appendChild(paneHead('Simulation – IPN & WAN', isn ? 'Intersite Network zwischen Frankfurt und DC-HAM' : 'Inter-Pod Network zwischen den Pods und WAN-Router zum Remote Leaf'));
       if (!d.active) {
         w.appendChild(h('div', { class: 'card' }, md('Die aktuelle Topologie hat nur einen Pod. **Lab 29** lädt die Multi-Pod-Topologie mit Pod 2 (spine203/204, leaf105/106), IPN-Routern ipn1/ipn2 und dem Remote Leaf leaf301 hinter dem WAN-Router wan-rl.')));
         return;
       }
-      w.appendChild(h('div', { class: 'card note' }, md('Anforderungen an das IPN: **Sub-Interface vlan-4** zu den Spines, **OSPF** (gleiche Area und MTU wie das Infra-L3Out), **MTU ≥ 9150** für VXLAN, **PIM Bidir** mit RP für den GIPo-Bereich (BUM-Verkehr) und **DHCP Relay** zu den APIC-Adressen (TEP des APIC: `' + d.apicTep + '`), damit Spines neuer Pods und Remote Leafs entdeckt werden.')));
-      w.appendChild(h('div', { class: 'card' }, h('div', { class: 'card-h' }, 'OSPF-Nachbarschaften (Infra-L3Out ↔ IPN/WAN)'),
+      w.appendChild(h('div', { class: 'card note' }, md(isn ? 'Das ISN verbindet die Spines eigenständiger Fabrics. Vergleiche OSPF-Area, Sub-Interface, Adresse und MTU auf beiden Enden. Die Spine-Seite siehst du im NDO unter Infra Configuration.' : 'Anforderungen an das IPN: **Sub-Interface vlan-4** zu den Spines, **OSPF** (gleiche Area und MTU wie das Infra-L3Out), **MTU ≥ 9150** für VXLAN, **PIM Bidir** mit RP für den GIPo-Bereich (BUM-Verkehr) und **DHCP Relay** zu den APIC-Adressen (TEP des APIC: `' + d.apicTep + '`), damit Spines neuer Pods und Remote Leafs entdeckt werden.')));
+      w.appendChild(h('div', { class: 'card' }, h('div', { class: 'card-h' }, isn ? 'OSPF-Nachbarschaften (Spine ↔ ISN)' : 'OSPF-Nachbarschaften (Infra-L3Out ↔ IPN/WAN)'),
         table([{ l: 'Switch', f: a => nodeName(a.serial) }, { l: 'Pod', f: a => a.pod }, { l: 'Port', f: a => a.port }, { l: 'Router', f: a => a.router + ' ' + a.rport },
           { l: 'Zustand', f: a => stateBadge(a.state === 'FULL' ? 'FULL' : a.state === 'EXSTART' ? 'EXSTART' : 'down') }, { l: 'Grund', f: a => a.why || '' }], d.adj)));
       const rs = Object.entries(d.reasons || {});
-      w.appendChild(h('div', { class: 'card' }, h('div', { class: 'card-h' }, 'Discovery über IPN/WAN'),
+      if (!isn) w.appendChild(h('div', { class: 'card' }, h('div', { class: 'card-h' }, 'Discovery über IPN/WAN'),
         rs.length ? table([{ l: 'Switch', f: r => nodeName(r[0]) }, { l: 'Warum (noch) nicht', f: r => r[1] }], rs) : h('p', null, 'Alle Switches hinter IPN und WAN sind erreichbar.'),
         h('p', null, h('b', null, 'Datenpfad Pod 1 ↔ Pod 2: '), d.interpod ? h('span', { class: 'bad' }, d.interpod) : 'ok')));
       d.config.routers.forEach(r => {
-        w.appendChild(h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('b', null, r.name), ' · ', r.kind === 'wan' ? 'WAN-Router (Remote Leaf)' : 'IPN Pod ' + r.pod, ' · MTU ' + r.mtu,
+        w.appendChild(h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('b', null, r.name), ' · ', r.kind === 'wan' ? 'WAN-Router (Remote Leaf)' : r.kind === 'isn' ? 'ISN-Router' : 'IPN Pod ' + r.pod, ' · MTU ' + r.mtu,
           ' · Area ' + r.area, r.kind === 'ipn' ? ' · PIM Bidir ' + (r.pim && r.rp ? 'RP ' + r.rp : 'aus') : '', ' · DHCP Relay ' + ((r.relay || []).join(', ') || '—'),
           r.down ? h('span', { class: 'bad' }, ' · ausgefallen') : '', h('span', { class: 'grow' }), h('button', { class: 'btn small', onclick: () => Views.ipnDialog(r, draw) }, 'Bearbeiten')),
         table([{ l: 'Interface zu', f: i => nodeName(i.serial) + ' ' + i.port }, { l: 'VLAN', f: i => i.vlan }, { l: 'IP', f: i => i.ip || '—' }], r.ifs)));
@@ -164,7 +172,7 @@ Object.assign(Views, {
         .map(([k, v]) => h('div', null, h('span', null, k), h('b', null, v)))),
       table([{ l: 'Spine', f: r => r.node }, { l: 'Port zum ISN', f: r => r.port }, { l: 'IP', f: r => r.ip }, { l: 'BGP-EVPN Router-ID', f: r => r.evpnRid || '—' }], inf.spines, { empty: 'Noch keine Spines konfiguriert.' }),
       h('div', { class: 'card-h' }, 'OSPF zum ISN'),
-      table([{ l: 'Spine', f: a => nodeName(a.serial) + ' ' + a.port }, { l: 'Router', f: a => a.router + ' ' + a.rport }, { l: 'Zustand', f: a => stateBadge(a.state === 'FULL' ? 'FULL' : 'down') }, { l: 'Grund', f: a => a.why || '' }], d.isn)));
+      table([{ l: 'Spine', f: a => nodeName(a.serial) + ' ' + a.port }, { l: 'Router', f: a => a.router + ' ' + a.rport }, { l: 'Zustand', f: a => stateBadge(a.state) }, { l: 'Grund', f: a => a.why || '' }], d.isn)));
       w.appendChild(h('div', { class: 'card' }, h('div', { class: 'card-h' }, 'Schema Shop – Templates', h('span', { class: 'grow' }),
         h('button', { class: 'btn small primary', onclick: () => Views.ndoTemplate(null, draw) }, '+ Template')),
       table([{ l: 'Template', f: t => t.name }, { l: 'Tenant', f: t => t.tenant }, { l: 'Sites', f: t => t.sites.map(s => s === 'local' ? 'lokal' : s).join(', ') },

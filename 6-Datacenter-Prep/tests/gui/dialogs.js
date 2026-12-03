@@ -243,17 +243,77 @@ async function ndo(page, b) {
   }
   await save(page);
 }
+async function serviceGraph(page, tenant) {
+  const parts = tenant.children.filter(o => !o.vnsLDevCtx && !o.vzBrCP);
+  await objectForm(page, 'uni', { fvTenant: { attributes: tenant.attributes, children: parts } });
+  const root = 'uni/tn-Shop';
+  await pick(page, root + '/AbsGraph-FW-Graph', 'Im APIC-Baum öffnen');
+  await page.locator('.work').getByTitle('Actions', { exact: true }).first().click();
+  await page.getByText('Apply L4-L7 Service Graph Template', { exact: true }).click();
+  const d = modal(page);
+  await field(d, 'Consumer EPG', root + '/ap-Webshop/epg-Web');
+  await field(d, 'Provider EPG', root + '/ap-Webshop/epg-App');
+  await field(d, 'Contract / Subject', root + '/brc-web-to-app/subj-subj');
+  await button(d, 'Next').click();
+  for (const [i, side] of ['Ext', 'Int'].entries()) {
+    await d.getByLabel(/^BD/).nth(i).selectOption(root + '/BD-BD-FW-' + side);
+    await d.getByLabel('Redirect Policy').nth(i).selectOption(root + '/svcCont/svcRedirectPol-PBR-' + side);
+    await d.getByLabel('Cluster Interface').nth(i).selectOption(root + '/lDevVip-FW1/lIf-' + ['consumer', 'provider'][i]);
+  }
+  await save(page);
+}
+async function connectFabric(page, pod) {
+  await page.evaluate(() => App.go('fabric', 'inventory', 'inv-qs'));
+  await button(page, pod ? 'Add Pod (IPN-Anbindung)' : 'Add Remote Leaf').click();
+  const d = modal(page);
+  await d.locator('.modal-foot .primary').click();
+  await d.locator('.modal-err').getByText(/Pflichtfeld/).waitFor();
+  if (pod) {
+    await rows(d, 'Spine-Interfaces zum IPN .*', [
+      ['201', '1', 'eth1/32', '192.168.1.1/30'],
+      ['202', '1', 'eth1/32', '192.168.1.5/30'],
+      ['203', '2', 'eth1/32', '192.168.2.1/30'],
+      ['204', '2', 'eth1/32', '192.168.2.5/30'],
+    ]);
+  } else await field(d, 'Uplink-IP', '192.168.3.1/30');
+  await save(page);
+}
 async function exercise(page, lab) {
   await openLab(page, lab);
+  if (lab.id.startsWith('01-')) {
+    const plan = page.locator('.card.lab table').filter({ has: page.getByRole('columnheader', { name: 'Seriennummer' }) });
+    assert.equal(await plan.locator('tbody tr').count(), 6);
+  }
   assert.equal((await grade(page)).passed, false);
+  const pod = lab.id.startsWith('29-');
+  const remoteLeaf = lab.id.startsWith('30-');
+  if (pod || remoteLeaf) await connectFabric(page, pod);
   for (const [key, body] of lab.solutionConfig) {
+    if (pod && (body.fvTenant || body.fabricSetupPol)) continue;
+    if (remoteLeaf && (body.fabricSetupP || body.fabricPodConnP || body.fabricNodeIdentP || body.l3extOut)) continue;
     if (key === '#setup') continue;
+    if (lab.id.startsWith('16-') && body.fvTenant) {
+      await serviceGraph(page, body.fvTenant);
+      continue;
+    }
     if (lab.id.startsWith('03-')) { await tenantLab(page); continue; }
     if (['06', '09'].includes(lab.id.slice(0, 2)) && body.fvTenant) {
       await routedLab(page, body.fvTenant, lab.id.startsWith('09-')); continue;
     }
-    if (key === '#ipn') await ipn(page, body);
-    else if (key === '#ndo') await ndo(page, body);
+    if (key === '#ipn') {
+      await ipn(page, body);
+      if (body.name === 'isn1') {
+        await go(page, 'sim', 'ndo');
+        await page.getByText('Infra zwischen den Sites ok', { exact: false }).waitFor();
+        assert.equal(await page.getByText('FULL', { exact: true }).count(), 2);
+      }
+    } else if (key === '#ndo') {
+      await ndo(page, body);
+      if (body.op === 'deployInfra') {
+        await page.getByText('EXSTART', { exact: true }).first().waitFor();
+        assert.equal(await page.getByText('EXSTART', { exact: true }).count(), 2);
+      }
+    }
     else if (key === '#snapshot') {
       await go(page, 'admin', 'rollback');
       if (body.op === 'create') {

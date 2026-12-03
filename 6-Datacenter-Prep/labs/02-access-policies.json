@@ -29,7 +29,7 @@
   "h1 und h2 werden in der EPG Server gelernt und erreichen sich per Ping.",
   "Die EPG Server meldet keinen F0467 mehr.",
   "Die Physical Domain heißt **PhysDom-Server** (darauf verweist die EPG). Alle anderen Namen sind frei wählbar.",
-  "Freigeschaltet werden die Server-Ports 1-10 auf leaf101 und leaf102 und die VLANs 100-199.",
+  "Die Freigabe für PhysDom-Server umfasst genau eth1/1 bis eth1/10 auf leaf101 und leaf102 sowie die statischen VLANs 100 bis 199.",
   "An einem freien Server-Port (h9 an leaf101 eth1/5) darf niemand in die EPG Server kommen."
  ],
  "limits": [
@@ -214,6 +214,24 @@
    "desc": "Physical Domain PhysDom-Server vorhanden",
    "type": "exists",
    "dn": "uni/phys-PhysDom-Server"
+  },
+  {
+   "desc": "PhysDom-Server auf allen vorgesehenen Serverports",
+   "type": "accessports",
+   "domain": "uni/phys-PhysDom-Server",
+   "nodes": [
+    101,
+    102
+   ],
+   "first": 1,
+   "last": 10
+  },
+  {
+   "desc": "Statischer VLAN-Bereich der Physical Domain",
+   "type": "staticvlans",
+   "domain": "uni/phys-PhysDom-Server",
+   "first": 100,
+   "last": 199
   },
   {
    "desc": "Fremdgerät h9 an leaf101 eth1/5 (ohne EPG-Bindung) bekommt keinen Zugang",

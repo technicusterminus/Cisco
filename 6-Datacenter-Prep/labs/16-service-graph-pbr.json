@@ -14,7 +14,7 @@
   "Labs 32 und 35"
  ],
  "tools": [
-  "Services > L4-L7",
+  "Tenants > Shop > Services > L4-L7",
   "Simulation > L4-L7 Geräte",
   "Traffic Inspector",
   "CLI: show zoning-rule, show service redir info"

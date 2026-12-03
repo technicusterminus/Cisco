@@ -91,7 +91,8 @@ async function exercise(page, lab) {
     await card.waitFor();
     assert.ok((await card.innerText()).includes(lab.firstStep.text));
     await card.getByRole('button', { name: lab.firstStep.label, exact: true }).first().click();
-    await page.waitForFunction(([t,s]) => App.tab === t && App.sub === s, lab.firstStep.view);
+    if (lab.firstStep.view[0] === 'cli') await page.locator('.term.floating').waitFor();
+    else await page.waitForFunction(([t,s]) => App.tab === t && App.sub === s, lab.firstStep.view);
     await page.waitForFunction(() => document.querySelector('.work')?.innerText.trim().length > 10);
   }
   // Sichtbare Belege in den Ansichten, in denen ein Traffic-Test allein keine Diagnose erlaubt.
@@ -111,7 +112,6 @@ async function exercise(page, lab) {
     await page.waitForFunction(text => document.querySelector('.work')?.innerText.includes(text), text);
   }
   if (id === '10') {
-    await page.getByRole('button', { name: /CLI/ }).first().click();
     const cli = page.locator('.term.floating');
     await cli.locator('select').selectOption('leaf101');
     await cli.locator('input').fill('show ntp peer-status');

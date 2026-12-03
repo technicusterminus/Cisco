@@ -217,6 +217,8 @@ Im Troubleshooting zuerst eine Hypothese und eine erwartete Beobachtung notieren
 
 Der [Abgleich mit dem fünftägigen Lab Guide](docs/KURSABGLEICH.md) ordnet Kursziele, Übungen und Grenzen der Simulation ein.
 
+**Wenn dein Ziel CCNP ENCOR ist**, nutze die ACI-Labs zum Üben der Fehlereingrenzung. Kannst du etwa zeigen, dass zwei Endpunkte erreichbar sind und nur ein bestimmter Dienst scheitert? Übertrage diese Gegenprobe anschließend auf eine IOS-XE-ACL. Bei Multi-Pod kannst du an der OSPF-Nachbarschaft prüfen, ob der Transport steht. Übe danach im Routing-Lab, denselben Befund auf einem Router zu erheben und die gelernte Route zu prüfen. Für die übrigen Prüfungsziele ordnet der [ENCOR-Lernplan](../3-CCNP-ENCOR-350-401/LERNPLAN.md) die Themen, der [Zielkatalog](../3-CCNP-ENCOR-350-401/CML-Labs/ZIELE.md) führt zu den jeweiligen Aufgaben.
+
 Den Stand gegenüber dem geplanten Lernpfad zeigt [docs/LAB-KATALOG.md](docs/LAB-KATALOG.md), wie man Labs schreibt [docs/LAB-AUTHORING.md](docs/LAB-AUTHORING.md).
 
 **Traffic Inspector** (*Operations > Visibility & Troubleshooting*): Jeder Test liefert ein Ergebnis aus der gemeinsamen Connectivity-Engine, dieselbe, die auch die Labs bewertet:
