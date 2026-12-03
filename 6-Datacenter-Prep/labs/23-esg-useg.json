@@ -478,6 +478,14 @@
   }
  ],
  "solution": "`{\"fvTenant\": {\"attributes\": {\"name\": \"Shop\"}, \"children\": [{\"vzFilter\": {\"attributes\": {\"name\": \"tcp-8080\"}, \"children\": [{\"vzEntry\": {\"attributes\": {\"name\": \"tcp-8080\", \"etherT\": \"ip\", \"prot\": \"tcp\", \"dFromPort\": \"8080\", \"dToPort\": \"8080\"}}}]}}, {\"vzBrCP\": {\"attributes\": {\"name\": \"frontend-to-backend\", \"scope\": \"context\"}, \"children\": [{\"vzSubj\": {\"attributes\": {\"name\": \"subj\", \"revFltPorts\": \"yes\"}, \"children\": [{\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"tcp-8080\"}}}]}}]}}, {\"fvAp\": {\"attributes\": {\"name\": \"Webshop\"}, \"children\": [{\"fvAEPg\": {\"attributes\": {\"name\": \"Web\"}, \"children\": [{\"fvRsPathAtt\": {\"attributes\": {\"tDn\": \"topology/pod-1/paths-101/pathep-[eth1/3]\", \"encap\": \"vlan-110\"}}}]}}, {\"fvAEPg\": {\"attributes\": {\"name\": \"Quarantine\", \"isAttrBasedEPg\": \"yes\"}, \"children\": [{\"fvRsBd\": {\"attributes\": {\"tnFvBDName\": \"BD-Web\"}}}, {\"fvRsDomAtt\": {\"attributes\": {\"tDn\": \"uni/phys-PhysDom-Server\"}}}, {\"fvCrtrn\": {\"attributes\": {}, \"children\": [{\"fvIpAttr\": {\"attributes\": {\"name\": \"infected\", \"ip\": \"10.10.10.66\"}}}]}}]}}, {\"fvESg\": {\"attributes\": {\"name\": \"Frontend\"}, \"children\": [{\"fvRsScope\": {\"attributes\": {\"tnFvCtxName\": \"Prod\"}}}, {\"fvEPgSelector\": {\"attributes\": {\"matchEpgDn\": \"uni/tn-Shop/ap-Webshop/epg-Web\"}}}, {\"fvRsCons\": {\"attributes\": {\"tnVzBrCPName\": \"frontend-to-backend\"}}}]}}, {\"fvESg\": {\"attributes\": {\"name\": \"Backend\"}, \"children\": [{\"fvRsScope\": {\"attributes\": {\"tnFvCtxName\": \"Prod\"}}}, {\"fvEPgSelector\": {\"attributes\": {\"matchEpgDn\": \"uni/tn-Shop/ap-Webshop/epg-App\"}}}, {\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"frontend-to-backend\"}}}]}}]}}]}}`",
+ "firstStep": {
+  "text": "Vergleiche web1 → app1 mit web-inf → app1, jeweils TCP 8080. Soll dieselbe Policy auch für das infizierte System gelten?",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

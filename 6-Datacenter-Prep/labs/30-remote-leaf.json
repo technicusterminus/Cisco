@@ -731,6 +731,14 @@
   }
  ],
  "solution": "Siehe Add-Remote-Leaf-Wizard; Objekte: fabricExtSetupP remoteId=11 tepPool=10.11.0.0/20, fabricExtRoutablePodSubnet 172.16.10.0/24, fabricNodeIdentP nodeType=remote-leaf-wan extPoolId=11, Node Profile mit `{\"l3extLIfP\": {\"attributes\": {\"name\": \"ipn-301\"}, \"children\": [{\"ospfIfP\": {\"attributes\": {}}}, {\"l3extRsPathL3OutAtt\": {\"attributes\": {\"tDn\": \"topology/pod-1/paths-301/pathep-[eth1/54]\", \"ifInstT\": \"sub-interface\", \"encap\": \"vlan-4\", \"addr\": \"192.168.3.1/30\"}}}]}}`. Auf wan-rl: Relay 10.0.0.1 und MTU 9150.",
+ "firstStep": {
+  "text": "Verfolge den Anschluss der Filiale im WAN. Über welchen Zwischenrouter soll leaf301 die Fabric erreichen?",
+  "label": "IPN & WAN",
+  "view": [
+   "sim",
+   "ipn"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

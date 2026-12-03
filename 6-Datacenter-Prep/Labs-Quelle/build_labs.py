@@ -3324,12 +3324,87 @@ lab(id='50-service-drift', title='50 Abschlussfall: Ping grün, Dienst gestört'
 SOLUTIONS['50-service-drift'] = [[SERVICE_ENTRY, mo('vzEntry', {'dFromPort': '8080', 'dToPort': '8080'})]]
 
 
+# Jeder Einstieg verknüpft eine Beobachtungsfrage mit der passenden Ansicht.
+ENTRY_VIEWS = {
+    'flow': ('Traffic Inspector', ['ops', 'vis']),
+    'membership': ('Fabric Membership', ['fabric', 'inventory', 'membership']),
+    'tenant': ('Tenant-Übersicht', ['tenants', 'all']),
+    'routers': ('Externe Router', ['sim', 'routers']),
+    'aaa': ('AAA-Server', ['sim', 'aaasrv']),
+    'servers': ('Fileserver & Monitoring', ['sim', 'servers']),
+    'policy': ('Policy-Matrix', ['ops', 'policy']),
+    'faults': ('Faults', ['system', 'faults']),
+    'hosts': ('Topologie & Hosts', ['sim', 'topo']),
+    'firmware': ('Firmware', ['admin', 'firmware']),
+    'ep': ('EP Tracker', ['ops', 'ep']),
+    'vmm': ('vCenter', ['sim', 'vcenter']),
+    'legacy': ('Legacy-Switches', ['sim', 'legacy']),
+    'ipn': ('IPN & WAN', ['sim', 'ipn']),
+    'ndo': ('Multi-Site (NDO)', ['sim', 'ndo']),
+}
+ENTRY_STEPS = {
+    1: ('membership', 'Öffne den Reiter Nodes Pending Registration. Vergleiche die sichtbaren Seriennummern mit dem Auftrag. Welche Nodes warten auf Registrierung?'),
+    2: ('flow', 'Sende einen Ping von h1 nach h2. Erreicht der Trace bereits die Policy-Prüfung? Notiere den ersten fehlgeschlagenen Schritt.'),
+    3: ('hosts', 'Vergleiche bei web1 und app1 IP, Gateway und VLAN. Welche beiden Gateway-Adressen muss die Fabric später bereitstellen?'),
+    4: ('flow', 'Teste web1 → app1 mit TCP 8080 und anschließend ICMP. Prüfe, ob die Endpoints vor der Policy-Prüfung gefunden werden.'),
+    5: ('hosts', 'Suche db1 und verfolge seine beiden Links. Welche zwei Leaf-Ports gehören zu demselben Server?'),
+    6: ('routers', 'Lies bei wan1 die lokale Adresse, den Uplink und den Nachbarschaftsstatus. Welche Angaben braucht die Fabric als Gegenstelle?'),
+    7: ('flow', 'Beginne mit app1 → 10.20.20.1 per ICMP. Wähle das Gateway als freie Zieladresse. Notiere den ersten Fehlerort, bevor du das nächste Ticket untersuchst.'),
+    8: ('tenant', 'Öffne den API Inspector oben rechts und lade die Tenant-Übersicht erneut. Suche den GET für die Liste. Ist Automation schon vorhanden?'),
+    9: ('routers', 'Suche isp1. Notiere den Anschluss, das AS und den Zustand der BGP-Nachbarschaft. Vergleiche die Werte mit dem Design.'),
+    10: ('membership', 'Wähle oben in der CLI leaf101 aus und führe show ntp peer-status aus. Welcher Peer ist vor der Änderung synchronisiert?'),
+    11: ('flow', 'Teste web1 → app1 und web1 → app2 mit TCP 8080. Vergleiche die erste Stelle, an der sich die Traces unterscheiden.'),
+    12: ('vmm', 'Vergleiche die Network Adapter der VMs mit der Liste der Distributed Port Groups. Welche Netze sollen später am vCenter erscheinen?'),
+    13: ('flow', 'Teste web1 → dns1 mit UDP 53. Verfolge den Weg von der Quell-EPG bis zum ersten fehlgeschlagenen Schritt.'),
+    14: ('flow', 'Teste web2 → old-srv mit ICMP. Gib old-srv bei Bedarf als freien Zielnamen ein. Notiere, ob der Pfad ins alte Netz zustande kommt.'),
+    15: ('flow', 'Wähle für Quelle und Ziel die freie Eingabe. Teste 192.168.50.10 → 8.8.8.8 mit ICMP. Vergleiche den Pfad mit web1 → 8.8.8.8.'),
+    16: ('flow', 'Teste web1 → app1 mit TCP 8080. Durchläuft der erfolgreiche oder fehlgeschlagene Pfad bereits ein Servicegerät?'),
+    17: ('routers', 'Suche core1. Vergleiche die Links des Port-Channels und den Nachbarschaftsstatus mit der geforderten Redundanz.'),
+    18: ('flow', 'Teste die freie Quelladresse 192.168.50.10 gegen web1 per ICMP. Prüfe danach am Partner-Router, ob eine BGP-Sitzung besteht.'),
+    19: ('routers', 'Vergleiche die zwei externen Router. Notiere für jede Verbindung, welches Routingverfahren die Aufgabenstellung vorsieht.'),
+    20: ('routers', 'Suche vrtr1. Notiere seinen aktuellen Anschluss, bevor du die Erreichbarkeit nach einem Standortwechsel beurteilst.'),
+    21: ('aaa', 'Suche den ISE-Server. Vergleiche die hinterlegten Benutzerrollen mit den im Auftrag geforderten Rechten.'),
+    22: ('aaa', 'Suche den RADIUS-Server und seine Adresse. Über welches Netz muss die Fabric ihn laut Auftrag erreichen?'),
+    23: ('flow', 'Vergleiche web1 → app1 mit web-inf → app1, jeweils TCP 8080. Soll dieselbe Policy auch für das infizierte System gelten?'),
+    24: ('firmware', 'Notiere die laufenden Versionen und die vPC-Paare aus dem Auftrag. Welcher Partner muss während eines Reloads weiterleiten?'),
+    25: ('servers', 'Suche im Backup-Verzeichnis die Sicherung vor dem Ausfall. Vergleiche Dateinamen und Sicherungsumfang mit dem fehlenden Tenant.'),
+    26: ('servers', 'Ordne Syslog-, SNMP- und Mail-Empfänger ihren Adressen zu. Prüfe am Ende dort den tatsächlichen Eingang eines Testereignisses.'),
+    27: ('hosts', 'Suche pc1 und pc2. Welche IP-Adresse haben sie vor der Änderung, und wie sollen sie später eine Adresse erhalten?'),
+    28: ('legacy', 'Suche cat-lager und verfolge beide Uplinks. Was zeigt der Simulator über den Zustand der Schleife?'),
+    29: ('ipn', 'Vergleiche die Verbindungen zu den beiden Pods. Welche Komponenten liegen zwischen den Spines?'),
+    30: ('ipn', 'Verfolge den Anschluss der Filiale im WAN. Über welchen Zwischenrouter soll leaf301 die Fabric erreichen?'),
+    31: ('ndo', 'Vergleiche Frankfurt und DC-HAM im Site-Inventar. Welche Site ist bereits bekannt, und welche Schritte sind laut Status noch offen?'),
+    32: ('flow', 'Teste web1 → app1 mit TCP 443 und web1 → 10.10.10.1 per ICMP. Erkläre, warum ein erreichbares Gateway noch keinen erfolgreichen HTTPS-Test beweist.'),
+    33: ('flow', 'Teste web1 → web2 mit TCP 22. Prüfe zuerst, in welchen EPGs die beiden Endpoints gelernt sind.'),
+    34: ('flow', 'Teste adm1 → web1 mit TCP 22. Welche Schritte für die Weiterleitung gelingen vor der Policy-Entscheidung?'),
+    35: ('policy', 'Vergleiche in der Matrix die Freigaben Web → App und App → Web. Notiere Richtung und Dienst, bevor du den ersten Filter bearbeitest.'),
+    36: ('ep', 'Suche app2 im EP Tracker. Vergleiche den früheren Port im Verlauf mit dem aktuellen physischen Anschluss.'),
+    37: ('flow', 'Vergleiche web1 → app1 auf TCP 8080 und jump1 → web1 auf TCP 22. Ordne den ersten Fehler jedes Traces einem Anschluss oder einer Policy zu.'),
+    38: ('flow', 'Teste web1 → web2 mit TCP 9100, dann die Rückrichtung. Welche Kommunikation innerhalb der EPG erlaubt der Ausgangszustand?'),
+    39: ('flow', 'Teste web1 → app1 mit TCP 1433 und app1 → web1 mit TCP 22. Notiere, welche Flüsse die Migration zeitweise ermöglichen soll.'),
+    40: ('flow', 'Teste scada1 → plc1 und scada1 → plc2 mit TCP 502. Vergleiche das Ist-Ergebnis mit den erlaubten Beziehungen im Auftrag.'),
+    41: ('flow', 'Teste web1 → 8.8.8.8 mit ICMP. Lies den ersten Abbruchpunkt. Wiederhole exakt denselben Test nach jeder einzelnen Änderung.'),
+    42: ('flow', 'Teste web1 → 8.8.8.8 mit ICMP. Trenne die Schritte der Anfrage von denen der Antwort. Auf welcher Seite fehlt der nächste Hop?'),
+    43: ('flow', 'Teste web1 → app1 mit TCP 443 und TCP 22. Halte diese Referenzwerte fest, bevor du den ersten Snapshot erstellst.'),
+    44: ('faults', 'Lies bei den offenen Faults den betroffenen Objektpfad. Vergleiche ihn mit den drei gemeldeten Serveranschlüssen. Welches Ticket erklärt der erste Fault?'),
+    45: ('flow', 'Teste web1 → app1 auf TCP 8080. Prüfe den Routing-Schritt zwischen den beiden Bridge Domains, bevor du eine Freigabe änderst.'),
+    46: ('flow', 'Vergleiche web1 → db1 und app1 → db1 auf TCP 1433. Welche Regel entscheidet heute über die beiden Anfragen?'),
+    47: ('faults', 'Lies beim neuen Fault den Objektpfad, den Leaf-Port und das VLAN. Vergleiche den Port mit dem bereits funktionierenden App-Pfad.'),
+    48: ('flow', 'Teste web1 → app1 auf TCP 8080. Vergleiche den im Trace erreichten Server mit dem vorgesehenen Besitzer der virtuellen IP.'),
+}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         if f.endswith('.json'):
             os.remove(os.path.join(OUT, f))
     for l in LABS:
+        number = int(l['id'].split('-')[0])
+        if number in ENTRY_STEPS:
+            key, text = ENTRY_STEPS[number]
+            label, view = ENTRY_VIEWS[key]
+            l['firstStep'] = {'text': text, 'label': label, 'view': view}
         l.setdefault('config', [])
         l.setdefault('hosts', [])
         l.setdefault('routers', [])

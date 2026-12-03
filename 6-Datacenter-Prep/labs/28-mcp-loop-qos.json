@@ -555,6 +555,14 @@
   }
  ],
  "solution": "`uni/infra/mcpInstP-default`: `{\"mcpInstPol\": {\"attributes\": {\"adminSt\": \"enabled\", \"key\": \"Mcp#Fabric2026\", \"ctrl\": \"pdu-per-vlan\", \"loopProtectAct\": \"port-disable\"}}}`, `uni/infra/epLoopProtectP-default` adminSt=enabled (gleichwertig und laut Cisco empfohlen: `uni/infra/epCtrlP-default` adminSt=enabled, Rogue EP Control), EPG App prio=level2.",
+ "firstStep": {
+  "text": "Suche cat-lager und verfolge beide Uplinks. Was zeigt der Simulator über den Zustand der Schleife?",
+  "label": "Legacy-Switches",
+  "view": [
+   "sim",
+   "legacy"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

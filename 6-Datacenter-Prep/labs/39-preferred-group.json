@@ -528,6 +528,14 @@
   }
  ],
  "solution": "`POST /api/mo/uni/tn-Shop.json` mit `{\"fvTenant\": {\"attributes\": {}, \"children\": [{\"fvCtx\": {\"attributes\": {\"name\": \"Prod\"}, \"children\": [{\"vzAny\": {\"attributes\": {\"prefGrMemb\": \"enabled\"}}}]}}, {\"fvAp\": {\"attributes\": {\"name\": \"Webshop\"}, \"children\": [{\"fvAEPg\": {\"attributes\": {\"name\": \"Web\", \"prefGrMemb\": \"include\"}}}, {\"fvAEPg\": {\"attributes\": {\"name\": \"App\", \"prefGrMemb\": \"include\"}}}]}}]}}`",
+ "firstStep": {
+  "text": "Teste web1 → app1 mit TCP 1433 und app1 → web1 mit TCP 22. Notiere, welche Flüsse die Migration zeitweise ermöglichen soll.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

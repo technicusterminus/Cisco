@@ -712,6 +712,14 @@
   }
  ],
  "solution": "Ticket 1: `POST /api/mo/uni/tn-Shop/ap-Webshop/epg-App.json` mit `{\"fvAEPg\":{\"attributes\":{},\"children\":[{\"fvRsDomAtt\":{\"attributes\":{\"tDn\":\"uni/phys-PhysDom-Server\"}}}]}}`.\n\nTicket 2: Static Port `topology/pod-1/paths-102/pathep-[eth1/3]` mit `encap` **vlan-110**.\n\nTicket 3: `POST /api/mo/uni/infra/vlanns-[VLAN-Pool-Server]-static.json` mit einem `fvnsEncapBlk` vlan-250 bis vlan-250.",
+ "firstStep": {
+  "text": "Lies bei den offenen Faults den betroffenen Objektpfad. Vergleiche ihn mit den drei gemeldeten Serveranschlüssen. Welches Ticket erklärt der erste Fault?",
+  "label": "Faults",
+  "view": [
+   "system",
+   "faults"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

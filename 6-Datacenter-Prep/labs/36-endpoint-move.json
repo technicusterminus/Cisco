@@ -611,6 +611,14 @@
   }
  ],
  "solution": "`POST /api/mo/uni/tn-Shop/ap-Webshop/epg-App.json` mit `{\"fvAEPg\": {\"attributes\": {}, \"children\": [{\"fvRsPathAtt\": {\"attributes\": {\"tDn\": \"topology/pod-1/paths-102/pathep-[eth1/7]\", \"encap\": \"vlan-120\"}}}, {\"fvRsPathAtt\": {\"attributes\": {\"tDn\": \"topology/pod-1/paths-101/pathep-[eth1/6]\", \"status\": \"deleted\"}}}]}}`",
+ "firstStep": {
+  "text": "Suche app2 im EP Tracker. Vergleiche den früheren Port im Verlauf mit dem aktuellen physischen Anschluss.",
+  "label": "EP Tracker",
+  "view": [
+   "ops",
+   "ep"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

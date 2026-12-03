@@ -488,6 +488,14 @@
   }
  ],
  "solution": "Filter, Contract und Rollen (POST auf `uni/tn-Shop`):\n\n`{\"fvTenant\": {\"attributes\": {\"name\": \"Shop\"}, \"children\": [{\"vzFilter\": {\"attributes\": {\"name\": \"https\"}, \"children\": [{\"vzEntry\": {\"attributes\": {\"name\": \"https\", \"etherT\": \"ip\", \"prot\": \"tcp\", \"dFromPort\": \"443\", \"dToPort\": \"443\"}}}]}}, {\"vzBrCP\": {\"attributes\": {\"name\": \"web-to-app-https\", \"scope\": \"context\"}, \"children\": [{\"vzSubj\": {\"attributes\": {\"name\": \"subj\", \"revFltPorts\": \"yes\"}, \"children\": [{\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"https\"}}}]}}]}}, {\"fvAp\": {\"attributes\": {\"name\": \"Webshop\"}, \"children\": [{\"fvAEPg\": {\"attributes\": {\"name\": \"Web\"}, \"children\": [{\"fvRsCons\": {\"attributes\": {\"tnVzBrCPName\": \"web-to-app-https\"}}}]}}, {\"fvAEPg\": {\"attributes\": {\"name\": \"App\"}, \"children\": [{\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"web-to-app-https\"}}}]}}]}}]}}`\n\nGleichwertig sind z. B.: Contract-Scope *tenant* statt *VRF*, der Filter im Tenant *common*, die Filter-Option *Stateful*, ein Port-Bereich 443-443. Nicht gleichwertig: Filter ohne Protokoll, Filter *default*, Port-Bereiche über 443 hinaus, vertauschte Rollen, Reverse Filter Ports aus.",
+ "firstStep": {
+  "text": "Teste web1 → app1 mit TCP 443 und web1 → 10.10.10.1 per ICMP. Erkläre, warum ein erreichbares Gateway noch keinen erfolgreichen HTTPS-Test beweist.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

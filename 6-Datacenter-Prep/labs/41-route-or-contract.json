@@ -903,6 +903,14 @@
   }
  ],
  "solution": "1. BGP Route Reflector: `{\"polUni\": {\"attributes\": {}, \"children\": [{\"fabricInst\": {\"attributes\": {}, \"children\": [{\"bgpInstPol\": {\"attributes\": {\"name\": \"default\"}, \"children\": [{\"bgpAsP\": {\"attributes\": {\"asn\": \"65001\"}}}, {\"bgpRRP\": {\"attributes\": {}, \"children\": [{\"bgpRRNodePEp\": {\"attributes\": {\"id\": \"201\"}}}, {\"bgpRRNodePEp\": {\"attributes\": {\"id\": \"202\"}}}]}}]}}]}}]}}`\n\n2. An der EPG Web `fvRsCons` mit `tnVzBrCPName=web-to-internet`.",
+ "firstStep": {
+  "text": "Teste web1 → 8.8.8.8 mit ICMP. Lies den ersten Abbruchpunkt. Wiederhole exakt denselben Test nach jeder einzelnen Änderung.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "vcenters": [],
  "devices": [],
  "aaa": [],

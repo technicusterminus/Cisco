@@ -384,6 +384,8 @@ class Sim:
         ses = self.lab_session()
         exam = ses['mode'] == 'exam'
         out = {k: lab.get(k) for k in ('id', 'title', 'intro', 'goals', 'level', 'topic', 'prerequisites', 'tools', 'limits', 'requirements')}
+        if not exam and lab.get('firstStep'):
+            out['firstStep'] = lab['firstStep']
         out['mode'] = ses['mode']
         out['log'] = ses.get('log', [])
         out['modes'] = lab.get('modes') or ['guided']

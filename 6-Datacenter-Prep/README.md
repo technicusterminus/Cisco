@@ -203,6 +203,8 @@ Unter *Simulation > Labs & Stände* laden. Jedes Lab setzt die Konfiguration auf
 
 ### Einstieg in den Lernpfad
 
+In den geführten Labs 01–48 öffnet der Button unter **Erster Schritt** die Ansicht zur Beobachtungsfrage. Lab 00 beginnt an der seriellen Konsole. Für externe Verkehrsflüsse kannst du im Traffic Inspector auf beiden Seiten einen Namen oder eine IP-Adresse eingeben.
+
 Öffne **Labs & Speicherstände** und starte mit **00 APIC-Ersteinrichtung**. Die Oberfläche führt durch sechs Abschnitte und zeigt pro Abschnitt die bestandenen Labs. Jedes Lab bringt seine Ausgangskonfiguration mit. Wer Access Policies und Tenant-Objekte bereits kennt, kann mit 33, 34 und 45 prüfen, wie sich EPG, BD und VRF auf denselben Verkehrsfluss auswirken.
 
 Im Troubleshooting zuerst eine Hypothese und eine erwartete Beobachtung notieren. Dann einen Vergleichsfluss testen, die kleinste passende Änderung durchführen und den zuvor funktionierenden Pfad erneut prüfen. In **49** und **50** trifft derselbe Dienstausfall auf zwei verschiedene Ausgangslagen. Die Musterlösung ist jeweils erst nach der eigenen Gegenprobe sinnvoll.

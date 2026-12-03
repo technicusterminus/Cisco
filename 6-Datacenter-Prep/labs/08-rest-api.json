@@ -119,6 +119,14 @@
   }
  ],
  "solution": "`{\"fvTenant\": {\"attributes\": {\"name\": \"Automation\"}, \"children\": [{\"fvCtx\": {\"attributes\": {\"name\": \"v1\"}}}, {\"fvBD\": {\"attributes\": {\"name\": \"bd1\"}, \"children\": [{\"fvRsCtx\": {\"attributes\": {\"tnFvCtxName\": \"v1\"}}}, {\"fvSubnet\": {\"attributes\": {\"ip\": \"192.168.1.1/24\", \"scope\": \"private\"}}}]}}, {\"fvAp\": {\"attributes\": {\"name\": \"app\"}, \"children\": [{\"fvAEPg\": {\"attributes\": {\"name\": \"epg1\"}, \"children\": [{\"fvRsBd\": {\"attributes\": {\"tnFvBDName\": \"bd1\"}}}]}}]}}]}}`\n\nDer Fehler bei arpFlood ist Code **801** (property failed validation).",
+ "firstStep": {
+  "text": "Öffne den API Inspector oben rechts und lade die Tenant-Übersicht erneut. Suche den GET für die Liste. Ist Automation schon vorhanden?",
+  "label": "Tenant-Übersicht",
+  "view": [
+   "tenants",
+   "all"
+  ]
+ },
  "config": [],
  "hosts": [],
  "routers": [],

@@ -705,6 +705,14 @@
   }
  ],
  "solution": "`{\"fileRemotePath\": {\"attributes\": {\"name\": \"SCP-Backup\", \"host\": \"192.168.10.50\", \"protocol\": \"scp\", \"remotePath\": \"/backup\", \"remotePort\": \"22\", \"userName\": \"backup\", \"userPasswd\": \"Backup123!\"}, \"children\": [{\"fileRsARemoteHostToEpg\": {\"attributes\": {\"tDn\": \"uni/tn-mgmt/mgmtp-default/oob-default\"}}}]}}` unter uni/fabric, dann `{\"configImportP\": {\"attributes\": {\"name\": \"Restore-Shop\", \"fileName\": \"ce2_Shop-Nightly-2026-10-26T23-00-00.tar.gz\", \"importType\": \"merge\", \"importMode\": \"atomic\", \"adminSt\": \"triggered\"}, \"children\": [{\"configRsRemotePath\": {\"attributes\": {\"tnFileRemotePathName\": \"SCP-Backup\"}}}]}}`; danach `uni/exportcryptkey` mit strongEncryptionEnabled=yes und Passphrase, zuletzt `{\"configExportP\": {\"attributes\": {\"name\": \"Fabric-Nightly\", \"adminSt\": \"triggered\", \"includeSecureFields\": \"yes\"}, \"children\": [{\"configRsRemotePath\": {\"attributes\": {\"tnFileRemotePathName\": \"SCP-Backup\"}}}]}}`.",
+ "firstStep": {
+  "text": "Suche im Backup-Verzeichnis die Sicherung vor dem Ausfall. Vergleiche Dateinamen und Sicherungsumfang mit dem fehlenden Tenant.",
+  "label": "Fileserver & Monitoring",
+  "view": [
+   "sim",
+   "servers"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

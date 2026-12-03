@@ -541,6 +541,14 @@
   }
  ],
  "solution": "`POST /api/mo/uni/tn-Shop/ctx-Prod.json` mit `{\"fvCtx\": {\"attributes\": {\"ipDataPlaneLearning\": \"disabled\"}}}`",
+ "firstStep": {
+  "text": "Teste web1 → app1 auf TCP 8080. Vergleiche den im Trace erreichten Server mit dem vorgesehenen Besitzer der virtuellen IP.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

@@ -618,6 +618,14 @@
   }
  ],
  "solution": "`POST /api/mo/uni.json` mit `{\"fvTenant\": {\"attributes\": {\"name\": \"Shop\"}, \"children\": [{\"fvBD\": {\"attributes\": {\"name\": \"BD-App\"}, \"children\": [{\"fvRsCtx\": {\"attributes\": {\"tnFvCtxName\": \"Prod\"}}}, {\"fvSubnet\": {\"attributes\": {\"ip\": \"10.10.21.1/24\", \"status\": \"deleted\"}}}, {\"fvSubnet\": {\"attributes\": {\"ip\": \"10.10.20.1/24\", \"scope\": \"private\"}}}]}}]}}`",
+ "firstStep": {
+  "text": "Teste web1 → app1 auf TCP 8080. Prüfe den Routing-Schritt zwischen den beiden Bridge Domains, bevor du eine Freigabe änderst.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

@@ -647,6 +647,14 @@
   }
  ],
  "solution": "Ticket 1: `POST /api/mo/uni/fabric/outofsvc.json` mit `{\"fabricOOServicePol\":{\"attributes\":{},\"children\":[{\"fabricRsOosPath\":{\"attributes\":{\"tDn\":\"topology/pod-1/paths-102/pathep-[eth1/2]\",\"status\":\"deleted\"}}}]}}`.\n\nTicket 2: `{\"fvTenant\": {\"attributes\": {\"name\": \"Shop\"}, \"children\": [{\"vzFilter\": {\"attributes\": {\"name\": \"ssh\"}, \"children\": [{\"vzEntry\": {\"attributes\": {\"name\": \"ssh\", \"etherT\": \"ip\", \"prot\": \"tcp\", \"dFromPort\": \"22\", \"dToPort\": \"22\"}}}]}}, {\"vzBrCP\": {\"attributes\": {\"name\": \"mgmt-ssh-web\", \"scope\": \"context\"}, \"children\": [{\"vzSubj\": {\"attributes\": {\"name\": \"subj\", \"revFltPorts\": \"yes\"}, \"children\": [{\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"ssh\"}}}]}}]}}, {\"fvAp\": {\"attributes\": {\"name\": \"Webshop\"}, \"children\": [{\"fvAEPg\": {\"attributes\": {\"name\": \"Web\"}, \"children\": [{\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"mgmt-ssh-web\"}}}]}}, {\"fvAEPg\": {\"attributes\": {\"name\": \"Mgmt\"}, \"children\": [{\"fvRsCons\": {\"attributes\": {\"tnVzBrCPName\": \"mgmt-ssh-web\"}}}]}}]}}]}}`",
+ "firstStep": {
+  "text": "Vergleiche web1 → app1 auf TCP 8080 und jump1 → web1 auf TCP 22. Ordne den ersten Fehler jedes Traces einem Anschluss oder einer Policy zu.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

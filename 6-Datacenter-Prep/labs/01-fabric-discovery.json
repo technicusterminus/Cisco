@@ -576,6 +576,15 @@
   }
  ],
  "solution": "Fabric Membership: die sechs Seriennummern in der Reihenfolge leaf101/leaf102 → spine201/spine202 → leaf103/leaf104 registrieren. Per REST geht das mit `POST /api/mo/uni/controller/nodeidentpol.json` und `{\"fabricNodeIdentP\":{\"attributes\":{\"serial\":\"SAL1931LA01\",\"nodeId\":\"101\",\"name\":\"leaf101\"}}}`.\n\nBGP Route Reflector: `uni/fabric/bgpInstP-default/as` mit `asn=65001`, darunter `rr/node-201` und `rr/node-202`.",
+ "firstStep": {
+  "text": "Öffne den Reiter Nodes Pending Registration. Vergleiche die sichtbaren Seriennummern mit dem Auftrag. Welche Nodes warten auf Registrierung?",
+  "label": "Fabric Membership",
+  "view": [
+   "fabric",
+   "inventory",
+   "membership"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

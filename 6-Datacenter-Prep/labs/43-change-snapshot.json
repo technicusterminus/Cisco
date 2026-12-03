@@ -540,6 +540,14 @@
   }
  ],
  "solution": "1. *Admin > Config Rollbacks* → Snapshot **vor-CHG4711**.\n2. Change per `POST /api/mo/uni/tn-Shop.json`.\n3. Test web1 → app1 TCP 443 scheitert (Filter auf 8443).\n4. Rollback auf vor-CHG4711.",
+ "firstStep": {
+  "text": "Teste web1 → app1 mit TCP 443 und TCP 22. Halte diese Referenzwerte fest, bevor du den ersten Snapshot erstellst.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

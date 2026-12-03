@@ -544,6 +544,14 @@
   }
  ],
  "solution": "Static Leaf: `fvRsNodeAtt tDn=topology/pod-1/node-102 encap=vlan-120` an der EPG App. Taboo: `vzTaboo no-ping` mit `vzTSubj` und `vzRsDenyRule tnVzFilterName=icmp`, an der EPG `fvRsProtBy tnVzTabooName=no-ping`.",
+ "firstStep": {
+  "text": "Teste web1 → app1 und web1 → app2 mit TCP 8080. Vergleiche die erste Stelle, an der sich die Traces unterscheiden.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

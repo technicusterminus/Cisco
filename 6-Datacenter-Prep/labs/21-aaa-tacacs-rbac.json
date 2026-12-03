@@ -570,6 +570,14 @@
   }
  ],
  "solution": "Provider `aaaTacacsPlusProvider name=192.168.10.40` mit `key` und `aaaRsSecProvToEpg` auf oob-default, Provider Group `aaaTacacsPlusProviderGroup ISE-TACACS` mit `aaaProviderRef`, Login Domain `aaaLoginDomain ISE` mit `aaaDomainAuth realm=tacacs providerGroup=ISE-TACACS`. Security Domain `aaaDomain Shop-Dom`, am Tenant `aaaDomainRef name=Shop-Dom`. Lokaler Benutzer mit `aaaUserDomain Shop-Dom` und `aaaUserRole tenant-admin privType=readPriv`.",
+ "firstStep": {
+  "text": "Suche den ISE-Server. Vergleiche die hinterlegten Benutzerrollen mit den im Auftrag geforderten Rechten.",
+  "label": "AAA-Server",
+  "view": [
+   "sim",
+   "aaasrv"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

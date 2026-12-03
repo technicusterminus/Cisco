@@ -384,22 +384,25 @@ const Views = {
       ...st.routers.map(x => [x, 'Router']),
     ];
     const peerOptions = () => peers.map(([x, kind]) => h('option', { value: x.name }, kind + ' ' + x.name + ' (' + x.ip + ')'));
-    const srcSel = h('select', null, peerOptions());
-    const dstSel = h('select', null, peerOptions(), h('option', { value: '__ip' }, 'Andere IP-Adresse …'));
-    const ip = h('input', { placeholder: 'z. B. 8.8.8.8 oder Gateway 10.1.1.1', style: { display: 'none' } });
+    const other = () => h('option', { value: '__ip' }, 'Anderer Name oder IP-Adresse …');
+    const srcSel = h('select', null, peerOptions(), other());
+    const dstSel = h('select', null, peerOptions(), other());
+    const source = h('input', { placeholder: 'Name oder IP der Quelle', style: { display: 'none' } });
+    srcSel.onchange = () => { source.style.display = srcSel.value === '__ip' ? '' : 'none'; };
+    const ip = h('input', { placeholder: 'Name oder IP des Ziels', style: { display: 'none' } });
     dstSel.onchange = () => { ip.style.display = dstSel.value === '__ip' ? '' : 'none'; };
     const proto = h('select', null, h('option', { value: 'icmp' }, 'ICMP (ping)'), h('option', { value: 'tcp' }, 'TCP'), h('option', { value: 'udp' }, 'UDP'));
     const port = h('input', { placeholder: 'Port', style: { width: '80px' } });
     const out = h('div');
     const run = async () => {
       try {
-        const r = await API.sim('traffic', { src: srcSel.value, dst: dstSel.value === '__ip' ? ip.value : dstSel.value, proto: proto.value, port: Number(port.value || 0) });
+        const r = await API.sim('traffic', { src: srcSel.value === '__ip' ? source.value.trim() : srcSel.value, dst: dstSel.value === '__ip' ? ip.value.trim() : dstSel.value, proto: proto.value, port: Number(port.value || 0) });
         clear(out).appendChild(traceCard(r));
       } catch (e) { errToast(e); }
     };
     w.appendChild(paneHead('Traffic Inspector', 'Verkehr zwischen Endpoints testen: Ergebnis, Ursache, angewandte Policy und alle Prüfschritte'));
     if (!peers.length) w.appendChild(h('div', { class: 'card note warn' }, 'Noch keine simulierten Hosts. Lege unter ', h('a', { class: 'lnk', onclick: () => App.go('sim', 'topo') }, 'Simulation > Topologie & Hosts'), ' Hosts an oder lade ein Lab.'));
-    w.appendChild(h('div', { class: 'card' }, h('div', { class: 'traffic' }, h('label', null, 'Quelle'), srcSel, h('label', null, 'Ziel'), dstSel, ip, h('label', null, 'Protokoll'), proto, port,
+    w.appendChild(h('div', { class: 'card' }, h('div', { class: 'traffic' }, h('label', null, 'Quelle'), srcSel, source, h('label', null, 'Ziel'), dstSel, ip, h('label', null, 'Protokoll'), proto, port,
       h('button', { class: 'btn primary', onclick: run }, 'Start'))));
     w.appendChild(out);
   },
@@ -897,6 +900,8 @@ const Views = {
     logDet.addEventListener('toggle', async () => { if (logDet.open) drawLog(await API.sim('labs/log')); });
     const sol = h('div', { style: { display: 'none' } }, md(cur.solution || ''));
     return h('div', { class: 'card lab' }, h('div', { class: 'card-h' }, 'Aktuelles Lab: ' + cur.title, ' ', h('span', { class: 'pill ' + (exam ? 'warn' : 'acc') }, exam ? 'Prüfungsmodus' : 'Geführter Modus')),
+      cur.firstStep ? h('div', { class: 'card note' }, h('b', null, 'Erster Schritt'), h('p', null, cur.firstStep.text),
+        h('button', { class: 'btn small', onclick: () => App.go(...cur.firstStep.view) }, cur.firstStep.label)) : null,
       md(cur.intro || ''),
       cur.prerequisites && cur.prerequisites.length ? h('div', { class: 'muted small' }, 'Voraussetzungen: ' + cur.prerequisites.join('; ')) : null,
       cur.goals && cur.goals.length ? h('div', null, h('h4', null, 'Lernziele'), h('ul', null, cur.goals.map(g => h('li', null, g)))) : null,
