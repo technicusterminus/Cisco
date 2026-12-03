@@ -160,7 +160,7 @@ const Views = {
   async 'tenants/all'(w) {
     const [tn, faults] = await Promise.all([API.cls('fvTenant', 'rsp-subtree-include=health'), API.cls('faultInst', '', true)]);
     const fl = faults.map(f => f.faultInst.attributes);
-    w.appendChild(paneHead('All Tenants', tn.length + ' Tenants', [h('button', { class: 'btn primary small', onclick: () => App.addTenant() }, '+ Add Tenant')]));
+    w.appendChild(paneHead('All Tenants', tn.length + ' Tenants', [h('button', { class: 'btn primary small', onclick: () => createDialog('uni', 'fvTenant') }, '+ Add Tenant')]));
     w.appendChild(table([
       { l: 'Name', f: r => h('a', { class: 'lnk', onclick: () => App.go('tenants', r.fvTenant.attributes.name) }, r.fvTenant.attributes.name) },
       { l: 'Description', f: r => r.fvTenant.attributes.descr },
@@ -911,6 +911,7 @@ const Views = {
       cur.tools && cur.tools.length ? h('details', null, h('summary', null, 'Werkzeuge'), h('ul', null, cur.tools.map(g => h('li', null, g)))) : null,
       cur.limits && cur.limits.length ? h('details', null, h('summary', null, 'Grenzen dieses Szenarios'), h('ul', null, cur.limits.map(g => h('li', null, g)))) : null,
       hintBox, quiz, logDet,
+      h('button', { class: 'btn', onclick: () => configureObjects().catch(errToast) }, 'Konfigurationsobjekte bearbeiten'),
       h('div', { class: 'formbtns' }, h('button', { class: 'btn', onclick: () => Saves.saveDialog() }, '💾 Stand speichern'),
         h('button', { class: 'btn', onclick: onReset }, '↺ Auf Default zurücksetzen'),
         h('button', { class: 'btn', onclick: () => App.go('ops', 'vis') }, 'Traffic Inspector'),

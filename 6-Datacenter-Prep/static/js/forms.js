@@ -164,7 +164,7 @@ function rowsWidget(f, rows, ctx, ro, onchange) {
 }
 
 /* fields: Feldliste; init: {key: value}; ctx: {tenant, dn, cls}; mode: 'create' | 'edit' */
-function buildForm(fields, init, ctx, mode) {
+function buildForm(fields, init, ctx, mode, otherValues) {
   const rows = [];
   const getters = {};
   const vals = Object.assign({}, init);
@@ -174,7 +174,7 @@ function buildForm(fields, init, ctx, mode) {
     for (const [k, g] of Object.entries(getters)) out[k] = g();
     return out;
   };
-  const update = () => { const v = collect(); rows.forEach(({ f, row }) => { row.style.display = f.show && !f.show(v) ? 'none' : ''; }); };
+  const update = () => { const v = Object.assign({}, otherValues ? otherValues() : {}, collect()); rows.forEach(({ f, row }) => { row.style.display = f.show && !f.show(v) ? 'none' : ''; }); };
   fields.forEach(f => {
     const key = f.rel ? f.rel + '.' + f.k : f.k;
     const metaDef = MIT.meta[ctx.cls] && MIT.meta[ctx.cls].attrs[f.k];
@@ -204,8 +204,10 @@ function checkRequired(fields, v) {
 
 /* Mehrstufiger Wizard wie beim APIC. steps: [{l, fields, show(v)}] */
 function wizard(title, steps, ctx, onFinish) {
-  const forms = steps.map(s => buildForm(s.fields, {}, ctx, 'create'));
+  const forms = [];
   const all = () => Object.assign({}, ...forms.map(f => f.get()));
+  // Beispielsweise wird der BGP-Peer auf der Protokollseite durch die Auswahl auf der ersten Seite sichtbar.
+  steps.forEach(step => forms.push(buildForm(step.fields, {}, ctx, 'create', all)));
   const active = () => steps.map((s, i) => i).filter(i => !steps[i].show || steps[i].show(all()));
   let cur = 0;
   const head = h('div', { class: 'wsteps' });

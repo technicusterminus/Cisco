@@ -733,7 +733,7 @@ mo('vnsAbsNode', 'AbsNode-{name}', ('vnsAbsGraph',), {'funcTemplateType': 'FW_RO
                                                      'managed': 'no', 'sequenceNumber': '0', 'isCopy': 'no', 'shareEncap': 'no'},
    enums={'routingMode': ('Redirect', 'unspecified'), 'funcType': ('GoTo', 'GoThrough', 'L1', 'L2', 'None')}, label='Function Node')
 mo('vnsRsNodeToLDev', 'rsNodeToLDev', ('vnsAbsNode',), {'tDn': ''}, rel=('dn', 'tDn', ('vnsLDevVip',)), label='L4-L7 Device')
-mo('vzRsSubjGraphAtt', 'rsSubjGraphAtt', ('vzSubj',), {'directives': ''},
+mo('vzRsSubjGraphAtt', 'rsSubjGraphAtt', ('vzSubj',), {'directives': '', 'tnVnsAbsGraphName': ''},
    rel=('name', 'tnVnsAbsGraphName', 'vnsAbsGraph', 'tenant'), label='L4-L7 Service Graph')
 mo('vnsLDevCtx', 'ldevCtx-c-{ctrctNameOrLbl}-g-{graphNameOrLbl}-n-{nodeNameOrLbl}', ('fvTenant',), {'context': ''},
    label='Device Selection Policy')

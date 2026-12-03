@@ -158,7 +158,7 @@ async function exercise(page, lab) {
   console.log(lab.id, 'OK', tests.length + ' Flüsse vorher/nachher', [...new Set(before)].join(', '));
 }
 
-async function main() {
+async function main(runLab = exercise, lastLab = 48) {
   const root = path.resolve(__dirname, '../..');
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'aci-curriculum-'));
   const port = await new Promise(resolve => { const server = net.createServer(); server.listen(0, '127.0.0.1', () => {
@@ -183,9 +183,9 @@ async function main() {
     const dir = path.join(root, 'labs');
     for (const file of fs.readdirSync(dir).sort()) {
       const n = Number(file.slice(0, 2));
-      if (n < Number(process.argv[2] || 0) || n > Number(process.argv[3] || 48)) continue;
+      if (n < Number(process.argv[2] || 0) || n > Number(process.argv[3] || lastLab)) continue;
       const lab = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-      try { await exercise(page, lab); } catch (e) { errors.push(lab.id + ': ' + e.message); console.error(errors.at(-1)); }
+      try { await runLab(page, lab); } catch (e) { errors.push(lab.id + ': ' + e.message); console.error(errors.at(-1)); await page.reload(); await page.locator('.tabs').waitFor(); }
     }
     assert.deepEqual(errors, []);
   } finally {
@@ -194,4 +194,5 @@ async function main() {
     fs.rmSync(data, { recursive: true, force: true });
   }
 }
-main().catch(e => { console.error(e); process.exitCode = 1; });
+module.exports = { main, setup, go, grade, flow };
+if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1; });
