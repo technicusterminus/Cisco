@@ -1,5 +1,7 @@
 # Lab 26 – iBGP mit Route Reflector, Local Preference und Communities
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip route 10.255.0.2` den OSPF-Weg zur R2-Loopback prüfen. Erst wenn der Transport steht, iBGP darüber aufbauen.
+
 **Dauer:** 100 min · **Niveau:** schwer · **Nodes:** 5× iosv
 
 Ein AS mit drei Routern und zwei Upstream-Providern: iBGP über Loopbacks mit Route Reflector, `next-hop-self`, Pfadsteuerung per Local Preference und Markierung per Community. Der OSPF-Underlay liefert die Loopback-Erreichbarkeit.
@@ -40,8 +42,8 @@ Loopback0 (/32): R1 10.255.0.1, R2 10.255.0.2, R3 10.255.0.3. OSPF 1 Area 0 trä
 ## Teil A – Bauen
 Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
 
-1. **Underlay mit OSPF.** Starte auf R1 bis R3 OSPF 1 in Area 0 für die internen Links und Loopbacks (`network 10.0.0.0 0.255.255.255 area 0`).
-   - **Prüfen:** R2 pingt die Loopback von R3 (10.255.0.3).
+1. **Underlay prüfen.** OSPF 1 in Area 0 ist auf R1 bis R3 für die internen Links und Loopbacks vorkonfiguriert. Prüfe die Routen zu den beiden Nachbar-Loopbacks jeweils vor dem Aufbau der iBGP-Sitzungen.
+   - **Prüfen:** Sende auf R2 `ping 10.255.0.1 source Loopback0` und auf R3 denselben Test zum Route Reflector. Prüfe anschließend von R2 `ping 10.255.0.3 source Loopback0`. Die feste Quelle testet auch die Rückroute zu der Adresse, von der später die iBGP-Sitzung aufgebaut wird.
 2. **iBGP mit Route Reflector.** Mache R1 zum Route Reflector: `neighbor 10.255.0.2 remote-as 65001` und `neighbor 10.255.0.3 remote-as 65001`, jeweils mit `update-source Loopback0` und `route-reflector-client`. R2 und R3 peeren nur mit R1, ebenfalls über ihre Loopback.
    - **Prüfen:** `show ip bgp summary` auf R1 zeigt zwei Nachbarn Established.
    - **Denkfrage:** Warum bräuchte iBGP ohne Route Reflector eine Vollvermaschung? Wie verhindern ORIGINATOR_ID und CLUSTER_LIST Schleifen?
@@ -52,7 +54,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Denkfrage:** Was passiert ohne `next-hop-self`?
 5. **Local Preference.** Lege auf R2 die Route-Map `ISP1-IN` mit `set local-preference 200` an und binde sie eingehend an ISP1.
    - **Prüfen:** `show ip bgp 203.0.113.0` auf R3 zeigt den Pfad über R2 als besten.
-   - **Denkfrage:** Warum gewinnt dieser Pfad, obwohl R3 einen direkten Weg zu ISP2 hat? Welchen Weg nimmt ein Ping von R3 an 203.0.113.1?
+   - **Denkfrage:** Warum gewinnt dieser Pfad, obwohl R3 einen direkten Weg zu ISP2 hat? Über welchen Ausgang leitet R3 ein Paket an 203.0.113.1? Prüfe den Hinweg mit `show ip cef 203.0.113.1` auf R3 und R1.
 6. **Communities.** Ergänze in `ISP1-IN` die Zeile `set community 65001:100 additive`. Setze global `ip bgp-community new-format` und auf R1, R2 und R3 `neighbor … send-community`.
    - **Prüfen:** `show ip bgp community 65001:100` auf R3 zeigt die Präfixe von ISP1.
    - **Denkfrage:** Wozu sind Communities gut?
@@ -62,18 +64,20 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 - **Zu 2:** Ein iBGP-Router gibt Routen, die er per iBGP gelernt hat, nicht an andere iBGP-Nachbarn weiter. So verhindert BGP Schleifen im eigenen AS. Ohne Hilfe muss deshalb jeder mit jedem peeren: n × (n − 1) ÷ 2 Sessions. Der Route Reflector darf Routen an seine Clients weiterreichen. ORIGINATOR_ID trägt die Router-ID des Ursprungs, ein Router verwirft Routen mit seiner eigenen ID. CLUSTER_LIST sammelt die Cluster-IDs der Reflectoren, ein Reflector verwirft Routen, in denen seine ID schon steht.
 - **Zu 4:** iBGP gibt den Next-Hop des Providers (192.0.2.2) unverändert weiter. R1 und R3 kennen dieses Netz nicht, die Route ist „inaccessible“ und wird nicht benutzt.
-- **Zu 5:** Local Preference steht in der Best-Path-Reihenfolge weit vorne, noch vor der Länge des AS-Pfads. 200 schlägt 100. Ein Ping von R3 geht deshalb über R1 zu R2 und dann zu ISP1, nicht direkt zu ISP2.
+- **Zu 5:** Local Preference steht in der Best-Path-Reihenfolge weit vorne, noch vor der Länge des AS-Pfads. 200 schlägt 100. R3 löst den BGP-Next-Hop 10.255.0.2 über R1 auf; R1 leitet zum Ausgang R2 weiter. Eine Echo-Antwort hängt zusätzlich vom Rückweg zur gewählten Quelladresse ab.
 - **Zu 6:** Mit einer Community markierst du Routen. Andere Router können dann nach dieser Markierung handeln, etwa Local Preference setzen oder filtern, ohne Prefix-Listen zu pflegen.
 
 </details>
 
 ## Teil B – Reparieren
 
+Arbeitsfolge für den gemeinsamen Startstand: 6 → 1 → 5 → 2 → 3 → 4. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
+
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** Die iBGP-Session R1–R3 bleibt `Active`/`Idle`, auf R1 steht R3 nicht im Zustand `Established`. R1–R2 läuft.
 
-**Ticket 2:** R1 und R3 listen die Prefixe von ISP1 mit Next-Hop 192.0.2.2 ohne `>` (nicht Best), `show ip bgp` zeigt `inaccessible`.
+**Ticket 2:** Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive 198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom RR.
 
 **Ticket 3:** Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2, obwohl ISP1 bevorzugt sein soll.
 
@@ -102,10 +106,10 @@ show ip route bgp
 
 Beantworte zuerst selbst, dann klappe die Antwort auf.
 
-1. R3 sieht Routen von ISP1, markiert als `inaccessible`. Ursache und Fix?
+1. R1 sieht das ISP1-exklusive Präfix als `inaccessible`. Warum fehlt es auf R3, und wo korrigierst du den Next Hop?
 <details><summary>Antwort</summary>
 
-**Der Next-Hop 192.0.2.2 ist im IGP unbekannt.** iBGP gibt den eBGP-Next-Hop unverändert weiter, und R3 kann ihn nicht auflösen. Lösung: `next-hop-self` auf R2 zum RR, oder die Provider-Links ins IGP aufnehmen, z. B. als passives OSPF-Interface.
+**Der Next-Hop 192.0.2.2 ist im IGP unbekannt.** iBGP gibt den eBGP-Next-Hop unverändert weiter, und R1 kann ihn nicht auflösen. Der RR reflektiert diesen unbrauchbaren Pfad nicht an R3. Lösung: `next-hop-self` auf R2 zum RR, oder die Provider-Links ins IGP aufnehmen, z. B. als passives OSPF-Interface.
 
 </details>
 

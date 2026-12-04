@@ -1,0 +1,219 @@
+lab:
+  title: Lab 02 · OSPFv3 am Area Border Router
+  description: IPv6-Präfixe am Übergang von Area 1 nach Area 0 zusammenfassen und filtern.
+  notes: |-
+    Starte die drei Router. Prüfe auf R2 mit show ospfv3 neighbor, ob R1 und R3 FULL erreichen. Fehlt ein Nachbar,
+    kontrolliere mit show ipv6 interface brief beide Enden des Links. Die Transitports sind R1 Gi0/0, R2 Gi0/0 und
+    Gi0/1 sowie R3 Gi0/0. Aktiviere administrativ abgeschaltete Transitports. Warte auf beide FULL-Nachbarn.
+
+    Auf R1 müssen drei Dienstadressen aus Area 1 als /128 erscheinen. Fasse ::10 und ::11 am ABR zusammen und
+    behalte ::12 als Kontrolle. Filtere danach nur die Zusammenfassung. Vergleiche vor und nach jeder Änderung
+    auf R1 und R2 die exakten Routen und drei gezielte Pings. Prüfe auf R1 auch Alter und Status der Inter-Area-LSA.
+    Nimm Filter und Zusammenfassung einzeln zurück. Adressplan und Arbeitsblatt stehen in OSPFv3-ABR.md.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: R1
+  node_definition: iosv
+  x: 0
+  y: 60
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    ipv6 unicast-routing
+    router ospfv3 1
+     router-id 1.1.1.1
+     address-family ipv6 unicast
+     exit-address-family
+    !
+    interface GigabitEthernet0/0
+     ipv6 address 2001:db8:12::1/64
+     ospfv3 1 ipv6 area 0
+     no shutdown
+    !
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n1
+  label: R2
+  node_definition: iosv
+  x: 260
+  y: 60
+  configuration: |
+    hostname R2
+    no ip domain-lookup
+    ipv6 unicast-routing
+    router ospfv3 1
+     router-id 2.2.2.2
+     address-family ipv6 unicast
+     exit-address-family
+    !
+    interface GigabitEthernet0/0
+     ipv6 address 2001:db8:12::2/64
+     ospfv3 1 ipv6 area 0
+     no shutdown
+    !
+    interface GigabitEthernet0/1
+     ipv6 address 2001:db8:23::1/64
+     ospfv3 1 ipv6 area 1
+     no shutdown
+    !
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: R3
+  node_definition: iosv
+  x: 520
+  y: 60
+  configuration: |
+    hostname R3
+    no ip domain-lookup
+    ipv6 unicast-routing
+    router ospfv3 1
+     router-id 3.3.3.3
+     address-family ipv6 unicast
+     exit-address-family
+    !
+    interface GigabitEthernet0/0
+     ipv6 address 2001:db8:23::2/64
+     ospfv3 1 ipv6 area 1
+     no shutdown
+    !
+    interface Loopback10
+     ipv6 address 2001:db8:31::10/128
+     ospfv3 1 ipv6 area 1
+    !
+    interface Loopback11
+     ipv6 address 2001:db8:31::11/128
+     ospfv3 1 ipv6 area 1
+    !
+    interface Loopback12
+     ipv6 address 2001:db8:31::12/128
+     ospfv3 1 ipv6 area 1
+    !
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n0
+  n2: n1
+  i1: i1
+  i2: i1
+  label: R1-GigabitEthernet0/0<->R2-GigabitEthernet0/0
+- id: l1
+  n1: n1
+  n2: n2
+  i1: i2
+  i2: i1
+  label: R2-GigabitEthernet0/1<->R3-GigabitEthernet0/0
+annotations:
+- type: rectangle
+  x1: 63
+  y1: -22
+  x2: 160
+  y2: 42
+  color: '#DCEEFEFF'
+  border_color: '#375878FF'
+  border_style: ''
+  border_radius: 6
+  thickness: 1
+  rotation: 0
+  z_index: 0
+- type: text
+  x1: 71
+  y1: -14
+  text_content: Area 0 · Backbone
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  text_bold: true
+  text_italic: false
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 1
+- type: rectangle
+  x1: 319
+  y1: -22
+  x2: 160
+  y2: 42
+  color: '#DCEEFEFF'
+  border_color: '#375878FF'
+  border_style: ''
+  border_radius: 6
+  thickness: 1
+  rotation: 0
+  z_index: 0
+- type: text
+  x1: 327
+  y1: -14
+  text_content: Area 1 · Testnetze
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  text_bold: true
+  text_italic: false
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 1

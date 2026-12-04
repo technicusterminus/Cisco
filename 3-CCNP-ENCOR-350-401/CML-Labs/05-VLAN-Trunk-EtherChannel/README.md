@@ -1,5 +1,7 @@
 # Lab 05 – VLANs, Trunks und EtherChannel
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf SW1 mit `show interfaces status` Gi0/0 zum SW2 suchen. Der Port muss nach dem Boot connected melden. Trunk und Bündel richtest du anschließend ein.
+
 **Dauer:** 90 min · **Niveau:** leicht bis mittel · **Nodes:** 3× iosvl2, 4× iosv
 
 Drei Switches, Router-on-a-Stick und drei Hosts: 802.1Q-Trunks (Native VLAN, Allowed VLANs, DTP, VTP) und EtherChannel mit LACP, PAgP und statischem Modus.
@@ -74,6 +76,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** Po1 kommt nicht hoch: Auf SW1 sind die Ports `s` (suspended), H1 hat keine Verbindung.
+
+Vergleiche auf beiden Switches die Protokollspalte, die Flags von Po1 und die Flags jedes Mitgliedsports. Lies mit `show lacp neighbor` ab, ob beide Partnerports tatsächlich miteinander sprechen. Schalte nach der Reparatur in der Testkopie ein einzelnes Mitglied kurz ab, prüfe den Zustand des Bündels und stelle das Mitglied wieder her. Belege zum Schluss, dass beide Ports wieder ein `P` tragen.
 
 **Ticket 2:** H2 (VLAN 20) hat weder Gateway noch Verbindung, H3 (VLAN 10) funktioniert.
 

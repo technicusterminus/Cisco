@@ -1,5 +1,7 @@
 # Lab 23 – Capstone: Campus und Edge, Fehlersuche im Gesamtnetz
 
+**Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne SW1 und führe `show etherchannel summary` aus. Notiere, welche Ports tatsächlich gebündelt sind. Beginne dann mit der Arbeitsfolge im Reparatur-Guide.
+
 **Dauer:** 150 min · **Niveau:** schwer · **Nodes:** 2× iosvl2, 6× iosv
 
 Ein komplettes kleines Campus-Netz mit Internet-Edge: Access-Switch mit EtherChannel, Distribution-Router mit HSRP, OSPF, NAT, ACL, NTP und SSH. Der Schwerpunkt liegt auf der Reparatur: Zehn Fehler aus allen Schichten, teils voneinander verdeckt, wie in einem echten Troubleshooting-Ticket der Prüfung.
@@ -83,9 +85,11 @@ Dieses Lab ist vor allem zum Reparieren gedacht (Teil B). Wenn du es selbst baue
 
 ## Teil B – Reparieren
 
+Arbeitsfolge für den gemeinsamen Startstand: 7 → 1 → 2 → 6 → 10 → 4 → 3 → 5 → 8 → 9. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
+
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **10 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** H20 erreicht seinen Gateway nicht, H10 schon. Von R1 aus ist 10.10.20.12 nicht erreichbar.
+**Ticket 1:** Nach Wiederherstellung von Po1 erreicht H20 die physische VLAN-20-Adresse von R1 (10.10.20.2) nicht. Prüfe die Trunk-Zulassung zu R1. Das virtuelle Gateway kann über R2 erreichbar bleiben.
 
 **Ticket 2:** Nach dem Reparieren des Trunks melden in VLAN 10 beide Router `Active`. `show standby brief` auf R1 und R2 zeigt jeweils `Active` und keinen Standby-Partner; Hosts erhalten ARP-Antworten verschiedener Router.
 
@@ -97,7 +101,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 6:** `show spanning-tree root` zeigt für VLAN 10 und 20 SW2 als Root, Design verlangt SW1. Der Verkehr der Hosts nimmt einen Umweg, SW1 hat `Root port Po1`.
 
-**Ticket 7:** Po1 bündelt nicht: `show etherchannel summary` zeigt auf SW1 `(s)`/`(I)`-Ports, die Verbindung zu H10 und H20 ist unzuverlässig oder fällt ganz aus.
+**Ticket 7:** Prüfe auf beiden Switches mit `show etherchannel summary`, ob Gi0/2 und Gi0/3 als Mitglieder (P) in Po1 arbeiten. Vergleiche das Verfahren und die Aushandlung mit `show etherchannel 1 detail` und `show lacp neighbor`. Halte die tatsächlichen Flags jeder Seite fest. Nach der Reparatur sollen auf beiden Switches Po1(SU), beide Ports (P) und die Partnerports sichtbar sein. Wenn IOSvL2 den Gruppenwechsel als unvollständig zurückweist, lies den bisherigen Modus am Mitgliedsport und verwende ihn auch beim Entfernen der Gruppenzugehörigkeit. Vergleiche danach auf beiden Switches `show vlan brief` und unter `show interfaces trunk` die beiden Listen „allowed“ und „allowed and active“. VLAN 10 und 20 müssen im lokalen VLAN-Bestand aktiv sein, damit Po1 sie weiterleitet.
 
 **Ticket 8:** `show ntp status` auf R2: `Clock is unsynchronized`, R1 ist synchron. `show ntp associations` zeigt Reach 0.
 

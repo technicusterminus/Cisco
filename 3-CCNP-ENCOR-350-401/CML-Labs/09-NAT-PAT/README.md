@@ -1,5 +1,7 @@
 # Lab 09 – NAT und PAT
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf PC1 mit `ping 192.168.10.1` den Innenpfad bis R1 prüfen. Markiere auf der Skizze, an welchem Router später die Quelladresse wechseln soll.
+
 **Dauer:** 75 min · **Niveau:** mittel · **Nodes:** 1× unmanaged_switch, 5× iosv
 
 Edge-Router mit LAN, DMZ und ISP: PAT (Overload), dynamisches NAT mit Pool, statisches NAT und Port-Forwarding. Du lernst die vier NAT-Adressbegriffe, die Reihenfolge der Operationen und die typischen Fehler.
@@ -43,11 +45,12 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Der ISP sieht die Anfrage von 192.168.10.11.
    - **Denkfrage:** Warum kommt trotzdem keine Antwort zurück?
 2. **PAT einrichten.** Setze `ip nat inside` an Gi0/0 und `ip nat outside` an Gi0/1. Lege eine Standard-ACL 1 für 192.168.10.0/24 an und aktiviere `ip nat inside source list 1 interface Gi0/1 overload`.
-   - **Prüfen:** PC1 und PC2 erreichen 8.8.8.8. `show ip nat translations` zeigt beide als 203.0.113.1 mit verschiedenen Ports.
+   - **Prüfen:** Pinge 8.8.8.8 von beiden PCs kurz nacheinander und lies auf R1 sofort `show ip nat translations`. Vergleiche bei den ICMP-Zeilen die privaten Adressen unter Inside local und die gemeinsame Adresse 203.0.113.1 unter Inside global. Die Zahl nach dem Doppelpunkt bezeichnet bei diesen Pings die ICMP-Echo-ID. Bei TCP und UDP steht an dieser Stelle ein Port.
    - **Denkfrage:** Wozu braucht PAT die Ports?
 3. **Die vier Adressbegriffe.** Nimm eine Zeile aus `show ip nat translations` für PC1 → 8.8.8.8.
    - **Denkfrage:** Welche Adresse ist Inside Local, Inside Global, Outside Local und Outside Global? Welche davon ändert NAT hier?
 4. **Dynamisches NAT mit Pool.** Lege einen Pool `POOL` mit 203.0.113.16 bis 203.0.113.19 an und binde PC2 per ACL 2 daran, diesmal ohne `overload`.
+   - **Übergang von PAT zum Pool:** Grenze ACL 1 auf PC1 und ACL 2 auf PC2 ein. Lasse die alte dynamische Übersetzung von PC2 ablaufen oder lösche sie im Übungslab. Prüfe auf dem ISP mit `show ip route 203.0.113.16`, ob der Rückweg zu den Pool-Adressen über R1 führt.
    - **Prüfen:** PC2 erscheint mit einer Adresse aus dem Pool. Gibt es mehr Hosts als Pool-Adressen, steigen in `show ip nat statistics` die Misses.
 5. **Statisches NAT.** SRV soll aus dem Internet erreichbar sein: `ip nat inside source static 172.16.0.10 203.0.113.10`. Setze an Gi0/2 `ip nat inside`.
    - **Prüfen:** `telnet 203.0.113.10 80` vom ISP baut eine Verbindung auf.
@@ -80,7 +83,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 3:** PC1 kommt raus, PC2 danach nicht mehr; `show ip nat statistics` zeigt Misses.
 
-**Ticket 4:** Der ISP erreicht 203.0.113.10 (Server) nicht, `show ip nat translations` zeigt die Zuordnung zu .11.
+**Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. Vergleiche in `show ip nat translations` bei der statischen Zuordnung Inside global mit dem Ziel des ISP und Inside local mit der tatsächlichen Serveradresse. Wiederhole denselben Ping nach der Korrektur.
 
 ## Verifikation
 ```

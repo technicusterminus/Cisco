@@ -1,5 +1,7 @@
 # Lab 36 – EEM-Applets: Ereignisse, Aktionen und die typischen Fallen
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip ospf neighbor` zwei FULL-Nachbarschaften zu R2 prüfen. Markiere Gi0/0 als Kontrollpfad und Gi0/1 als Testpfad, bevor du ein Ereignis auslöst.
+
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 2× iosv
 
 Ziel 6.6 verlangt, ein EEM-Applet zu konstruieren, das konfiguriert, Fehler eingrenzt oder Daten sammelt. Lab 19 zeigt zwei Applets am Rand. Hier baust du sechs kleine Applets, eines je Ereignistyp, und lernst dabei die Stellen kennen, an denen Applets in der Praxis und in Prüfungs-Exhibits scheitern: fehlendes `enable`, die Sortierung der Aktionsnummern, Muster, die nie treffen, und die Bedeutung von `sync` und `skip`.
@@ -97,6 +99,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** Nach `write memory` meldet das Log „Sicherung … angestossen“, aber `dir flash:` zeigt keine `backup.cfg`.
+
+Prüfe nach demselben Speichervorgang die BACKUP-Zeile in `show event manager history events`, den Speicherdialog und den Verzeichniseintrag mit `dir flash: | include backup.cfg`. Welcher Beleg zeigt, dass die Datei tatsächlich geschrieben wurde?
 
 **Ticket 2:** Gi0/1 flattert im Test dreimal in fünf Minuten. FLAPGUARD schreibt seine kritische Meldung, das Interface bleibt aber in Betrieb.
 

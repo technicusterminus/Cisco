@@ -1,5 +1,7 @@
 # Lab 06 – Spanning Tree, MST und Schutzfunktionen
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte SW1 bis SW4 und die Hosts; SW5 bleibt bis zum Schutztest aus. Prüfe auf SW3 mit `show vlan brief`, dass Gi1/0 in VLAN 10 liegt. Sende dann von H1 einen Ping zu H2 gemäß Adresstabelle.
+
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 2× iosv, 5× iosvl2
 
 Vier Switches im Dreiecksverbund plus „Rogue“-Switch: Rapid-PVST, Root-Platzierung und Lastverteilung, Umstieg auf MST, PortFast, BPDU Guard, Root Guard, Loop Guard und typische STP-Fehler.
@@ -40,21 +42,21 @@ Vier Switches im Dreiecksverbund plus „Rogue“-Switch: Rapid-PVST, Root-Platz
 | H1 / H2 | SW3 Gi1/0 / SW4 Gi1/0 (VLAN 10) |
 | SW5 | SW3 Gi1/1 ↔ SW5 Gi0/0 (SW5 ist ab Werk `shutdown`) |
 
-VLANs 10 und 20 sind angelegt, die Inter-Switch-Links sind noch **nicht** als Trunks konfiguriert (Aufgabe 1). Hosts: H1 10.10.10.11, H2 10.10.10.12 (/24).
+VLANs 10 und 20 sind angelegt, die sechs Verbindungen zwischen SW1 bis SW4 sind als Trunks vorkonfiguriert. Hosts: H1 10.10.10.11, H2 10.10.10.12 (/24).
 
 ## Teil A – Bauen
 Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
 
-1. **Trunks.** Lege VLAN 99 an. Mache alle sechs Links zwischen den Switches zu festen Trunks (`switchport trunk encapsulation dot1q`, dann `mode trunk` und `nonegotiate`) mit den erlaubten VLANs 10 und 20 und Native VLAN 99.
-   - **Prüfen:** H1 pingt H2.
+1. **Ausgangslage prüfen.** Kontrolliere auf SW1 bis SW4 mit `show interfaces trunk` die erlaubten VLANs 10 und 20 sowie das Native VLAN 99. Halte fest, welcher der redundanten Ports bereits blockiert.
+   - **Prüfen:** H1 pingt H2. Prüfe auf SW3 und SW4 Gi1/0 in VLAN 10 und die gelernten Host-MACs mit `show mac address-table dynamic vlan 10`.
 2. **Rapid-PVST lesen.** Führe auf SW3 `show spanning-tree vlan 10` aus.
    - **Prüfen:** Finde die Root (niedrigste Bridge-ID) und die Rolle jedes Ports: Root, Designated oder Alternate.
    - **Denkfrage:** Warum kann ein Alternate-Port in RSTP sofort übernehmen?
 3. **Root festlegen.** Mache SW1 zur Root für VLAN 10 und SW2 zur Root für VLAN 20, jeweils mit dem anderen als Ersatz: `spanning-tree vlan X root primary` bzw. `secondary`.
    - **Prüfen:** `show spanning-tree root` zeigt für VLAN 10 SW1, für VLAN 20 SW2.
    - **Denkfrage:** Welche Priorität setzen `primary` und `secondary`? Wie kannst du mit `spanning-tree cost` die Pfadwahl beeinflussen?
-4. **Auf MST umstellen.** Setze auf allen Switches `spanning-tree mode mst` mit Region `ENCOR`, Revision 1, Instanz 1 = VLAN 10, Instanz 2 = VLAN 20. Prioritäten: Instanz 0 und 1 SW1 4096, Instanz 2 SW2 4096, der jeweils andere 8192.
-   - **Prüfen:** `show spanning-tree mst configuration` ist auf allen Switches gleich. `show spanning-tree mst` zeigt keine Boundary-Ports.
+4. **Auf MST umstellen.** Setze auf SW1 bis SW4 `spanning-tree mode mst` mit Region `ENCOR`, Revision 1, Instanz 1 = VLAN 10, Instanz 2 = VLAN 20. Prioritäten: Instanz 0 und 1 SW1 4096, Instanz 2 SW2 4096, der jeweils andere 8192.
+   - **Prüfen:** `show spanning-tree mst configuration` ist auf SW1 bis SW4 gleich. Auf diesen sechs Links zeigt `show spanning-tree mst` keine Boundary-Ports.
    - **Denkfrage:** Warum müssen Name, Revision und VLAN-Zuordnung überall gleich sein, und was passiert sonst?
 5. **Edge-Ports schützen.** Setze an den Ports von H1, H2 und an Gi1/1 (SW5) `spanning-tree portfast` und `spanning-tree bpduguard enable`. Schalte SW5 mit `no shutdown` ein.
    - **Prüfen:** Der Port zu SW5 geht in den Zustand err-disabled, die Root bleibt SW1. Danach `errdisable recovery cause bpduguard` mit `errdisable recovery interval 60` setzen.
@@ -71,7 +73,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 - **Zu 2:** RSTP hält den Alternate-Port als fertigen Ersatz für den Root-Port bereit. Fällt der Root-Port aus, wechselt der Alternate-Port direkt auf Forwarding, ohne Listening und Learning.
 - **Zu 3:** `primary` setzt 24576 oder, falls nötig, einen Wert 4096 unter der aktuellen Root. `secondary` setzt 28672. Mit `spanning-tree cost` machst du einen Port teurer oder günstiger. Der Switch nimmt den Weg mit den geringsten Gesamtkosten zur Root (Standard kurz: 1 Gbit/s = 4, 100 Mbit/s = 19, lang: 1 Gbit/s = 20 000).
-- **Zu 4:** Aus Name, Revision und VLAN-Zuordnung berechnet MST einen Digest, an dem sich Switches derselben Region erkennen. Weicht ein Wert ab, bildet der Switch eine eigene Region. Die Ports dazwischen werden Boundary-Ports, und dort laufen alle VLANs über die IST. Die Lastverteilung nach Instanz geht verloren.
+- **Zu 4:** Name, Revision und Digest müssen übereinstimmen. Der Digest bildet die VLAN-Instanz-Zuordnung ab. Weicht ein Wert ab, bildet der Switch eine eigene Region. Die Ports dazwischen werden Boundary-Ports, und dort laufen alle VLANs über die IST. Die Lastverteilung nach Instanz geht verloren.
 - **Zu 5:** BPDU Guard schaltet den Port ab, sobald eine BPDU ankommt. Das ist laut und sicher. BPDU Filter am Interface unterdrückt BPDUs einfach. Hängt dort ein Switch, merkt STP nichts, und es kann eine Schleife entstehen.
 - **Zu 6:** Kommt eine bessere BPDU, setzt Root Guard den Port auf root-inconsistent und blockiert ihn. Hören die besseren BPDUs auf, gibt er den Port von selbst wieder frei. Normale Nachbarn senden schlechtere BPDUs, die lässt Root Guard durch.
 - **Zu 7:** Kommen auf einem Port keine BPDUs mehr an, hält STP den Weg für frei und schaltet einen blockierten Port auf Forwarding. Die Folge ist eine Schleife. Loop Guard setzt den Port in diesem Fall auf loop-inconsistent. UDLD erkennt die einseitige Verbindung und schaltet den Port ab.
@@ -85,6 +87,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 **Ticket 1:** Alle Hosts erreichen sich, aber `show spanning-tree mst` auf SW4 meldet Boundary-Ports zur eigenen MST-Region; die Lastverteilung nach Instanz funktioniert nicht.
 
 **Ticket 2:** Instanz 2 hat dieselbe Root wie Instanz 1 (SW1), die VLAN-Lastverteilung fehlt.
+
+Falls `show spanning-tree mst 1` oder `2` keine Instanzinformationen liefert, prüfe auf SW1 und SW2 zuerst `show vlan brief` und die Zeile „Vlans allowed and active in management domain“ in `show interfaces trunk`. Die aktuellen Importdateien legen die VLANs lokal im VTP-Transparentmodus an. Bei einer älteren Instanz können VLAN 10 und 20 trotz korrektem Mapping fehlen. Lege in diesem Fall die VLANs gemäß Plan an und vergleiche dann die Root- und Bridge-Prioritäten beider Instanzen. Belege nach der Korrektur die geänderte Root von MST2 und die bestehende Root von MST1 auf beiden Switches.
 
 **Ticket 3:** Nachdem jemand an Gi1/1 einen kleinen Switch angeschlossen hat, wechselt die Root und das Netz flattert. SW3 zeigt eine neue Root über Gi1/1.
 

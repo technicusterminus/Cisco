@@ -1,5 +1,7 @@
 # Lab 02 – EIGRP (Named Mode) und OSPFv3
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping ipv6 2001:db8:12::2` den direkten Nachbarn R2 prüfen. Für den ersten IPv6-Durchgang zu Teil A, Schritt 7 gehen. Der separate ABR-Versuch folgt danach.
+
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 3× iosv
 
 Dual-Stack-Dreieck: IPv4 mit EIGRP im Named Mode (inkl. Unequal-Cost-Load-Balancing, Summarization, Authentifizierung), IPv6 mit OSPFv3 Address-Families. So vergleichst du beide IGPs am selben Netz.
@@ -30,7 +32,7 @@ Dual-Stack-Dreieck: IPv4 mit EIGRP im Named Mode (inkl. Unequal-Cost-Load-Balanc
 |---|---|---|---|
 | R1 | 1.1.1.1/32, 2001:db8:ff::1/128 | Gi0/0 → R2 (.1), Gi0/1 → R3 (.1) | – |
 | R2 | 2.2.2.2/32, 2001:db8:ff::2/128 | Gi0/0 → R1 (.2), Gi0/1 → R3 (.1) | – |
-| R3 | 3.3.3.3/32, 2001:db8:ff::3/128 | Gi0/0 → R2 (.2), Gi0/1 → R1 (.3) | Lo10–13 = 10.3.0.0–3.0/24 |
+| R3 | 3.3.3.3/32, 2001:db8:ff::3/128 | Gi0/0 → R2 (.2), Gi0/1 → R1 (.2) | Lo10–13 = 10.3.0.0–3.0/24 |
 IPv6-Hosts-Teil jeweils `::1`, `::2` bzw. `::3` im jeweiligen /64.
 
 ## Teil A – Bauen
@@ -38,7 +40,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Teil 1: EIGRP für IPv4**
 
-1. **Named Mode einrichten.** Konfiguriere `router eigrp LAB` mit `address-family ipv4 unicast autonomous-system 100` und der Loopback0 als Router-ID. Setze unter `af-interface default` alle Interfaces passiv und nimm nur die Transit-Links mit `no passive-interface` wieder heraus.
+1. **Named Mode einrichten.** Konfiguriere `router eigrp LAB` mit `address-family ipv4 unicast autonomous-system 100` und der Loopback0 als Router-ID. Aktiviere die beiden Transitnetze und die lokalen IPv4-Loopbacks mit `network` und passenden Wildcards. Setze unter `af-interface default` alle Interfaces passiv und nimm nur die Transit-Links mit `no passive-interface` wieder heraus.
    - **Prüfen:** `show ip eigrp neighbors` zeigt auf jedem Router zwei Nachbarn.
    - **Denkfrage:** Was ist der Unterschied zum klassischen `router eigrp 100`, und was ändern die Wide Metrics?
 2. **Topologie lesen.** Sieh dir auf R1 `show ip eigrp topology 10.3.0.0/24` an.
@@ -59,11 +61,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Teil 2: OSPFv3 für IPv6**
 
-7. **OSPFv3 starten.** `ipv6 unicast-routing` ist gesetzt, die Interfaces haben schon IPv6-Adressen. Starte `router ospfv3 1` mit `address-family ipv6 unicast`. Setze die Router-ID von Hand auf die IPv4-Adresse der Loopback0. Aktiviere OSPFv3 an jedem Interface mit `ospfv3 1 ipv6 area 0`.
+7. **OSPFv3 starten.** `ipv6 unicast-routing` ist gesetzt, die Interfaces haben schon IPv6-Adressen. Starte `router ospfv3 1`, setze dort die Router-ID auf die IPv4-Adresse der Loopback0 und wechsle dann in `address-family ipv6 unicast`. Aktiviere OSPFv3 an den beiden Transit-Interfaces und Loopback0 mit `ospfv3 1 ipv6 area 0`.
    - **Prüfen:** `show ospfv3 neighbor` zeigt alle Nachbarn im Zustand FULL. Ein Ping von Lo0 zu Lo0 per IPv6 klappt.
 8. **Link-Local verstehen.** Sieh dir `show ipv6 route ospf` an.
    - **Denkfrage:** Warum sind die Next-Hops fe80::-Adressen? Welche zwei LSA-Typen sind in OSPFv3 neu?
-9. **Vergleichen.** Fülle diese Tabelle selbst aus, bevor du die Antwort aufklappst: Metrik, Algorithmus, IP-Protokoll, Administrative Distanz, ungleiche Lastverteilung bei EIGRP und OSPF.
+9. **Vergleichen nach dem optionalen EIGRP-Durchgang.** Fülle diese Tabelle selbst aus, bevor du die Antwort aufklappst: Metrik, Algorithmus, IP-Protokoll, Administrative Distanz, ungleiche Lastverteilung bei EIGRP und OSPF.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 
@@ -86,6 +88,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 </details>
 
+**Nächster Import nach den IPv6-Schritten 7 und 8.** Wechsle nach dem Single-Area-Versuch in die [ABR-Übung](OSPFv3-ABR.md). Ihr eigener vorbereiteter Startstand hat genau einen Übergang zwischen zwei Areas. Dort leitest du ein Aggregat her und prüfst, welche Präfixe nach einer Filteränderung noch angekündigt und erreicht werden.
+
 ## Teil B – Reparieren
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
@@ -96,7 +100,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 3:** R2–R3 bildet keine EIGRP-Nachbarschaft, R3 ist nur über den Direktlink R1–R3 erreichbar (Pfadwahl bei R1 ungewöhnlich).
 
-**Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3 (EIGRP IPv4 läuft), `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1.
+**Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. Pinge von R2 mit Quelle Loopback0 die R3-Loopback 2001:db8:ff::3. Halte auch bei erfolgreichem Ping das Ausgangsinterface und die OSPF-Metrik der /128-Route vor und nach der Reparatur fest. Prüfe den IPv4-EIGRP-Zustand separat, da weitere Tickets gleichzeitig aktiv sind.
 
 ## Verifikation
 ```

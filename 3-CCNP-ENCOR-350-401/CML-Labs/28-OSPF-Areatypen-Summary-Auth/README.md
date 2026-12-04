@@ -1,5 +1,7 @@
 # Lab 28 – OSPF vertieft: Area-Typen, Summarisierung und Authentifizierung
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den benachbarten R2 prüfen. Zeichne die vorgesehenen Area-Grenzen in den Plan ein, bevor du sie konfigurierst.
+
 **Dauer:** 100 min · **Niveau:** schwer · **Nodes:** 4× iosv
 
 Ein ABR verbindet Area 0 mit einer Totally-Stubby-Area und einer NSSA. Dazu Zusammenfassung am ABR, Redistribution im NSSA und MD5-Authentifizierung. Du liest LSA-Typen und verstehst, warum Area-Typen auf beiden Seiten übereinstimmen müssen.
@@ -68,7 +70,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R2 und R3 bilden keine Nachbarschaft; `debug ip ospf adj` zeigt `Hello from … with mismatched Stub/Transit area option bit`.
+**Ticket 1:** R2 und R3 bilden keine Nachbarschaft. Lies auf beiden Routern mit `show ip ospf interface brief` die Area des Transitlinks und mit `show ip ospf` ihren Typ ab. Belege nach der Korrektur auf R2 die Nachbarschaft und die gelernte Route 192.168.1.0/24. Ordne die Router-ID aus der Nachbartabelle und die Transitadresse aus der Routingtabelle demselben Gerät zu.
 
 **Ticket 2:** R1 sieht drei einzelne Routen 192.168.1.0/24, 192.168.2.0/24, 192.168.3.0/24 und nur 192.168.0.0/24 als Summary.
 

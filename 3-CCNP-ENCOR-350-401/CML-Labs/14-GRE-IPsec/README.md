@@ -1,5 +1,7 @@
 # Lab 14 – GRE, IPsec und VTI
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf CE1 mit `ping 198.51.100.2` den ISP auf dem Transportweg erreichen. Zeichne diesen physischen Weg ein, bevor du den Tunnel ergänzt.
+
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 3× iosv
 
 Standortvernetzung über ein unsicheres Transportnetz: GRE-Tunnel, OSPF darüber, IPsec Tunnel Protection (IKEv1), anschließend IKEv2 und VTI. Dazu MTU/MSS und das typische Rekursiv-Routing-Problem.
@@ -78,7 +80,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 2:** `show crypto isakmp sa` zeigt `QM_IDLE`, aber über den Tunnel geht nichts: Der OSPF-Nachbar bleibt aus, `encaps` und `decaps` stehen auf 0.
 
-**Ticket 3:** Tunnel0 zeigt up/up (Keepalive nicht aktiv), aber nichts kommt an; `show crypto isakmp sa` bleibt leer.
+**Ticket 3:** Beginne am gemeinsamen Reparaturstand mit den Tunnelendpunkten. Lies auf CE1 und CE2 aus `show interfaces Tunnel0` jeweils Quelle, Ziel und Status ab. Vergleiche das Ziel mit der physischen Gi0/0-Adresse der Gegenseite und pinge diese Adresse über den ISP. Prüfe nach der Korrektur dieselben drei Werte erneut, bevor du die übrigen Tickets mit Tunnelverkehr untersuchst. Vergleiche auch einen erfolgreichen Tunnel-Ping mit den aktiven IKE/IPsec-SAs und den encaps/decaps-Differenzen. Ein Ping bestätigt die Erreichbarkeit. Für den Verschlüsselungsnachweis brauchst du die IPsec-Zähler oder einen Mitschnitt des Transportlinks.
 
 **Ticket 4:** Tunnel und IPsec stehen, aber OSPF-Nachbarschaft fehlt, LANs sind nicht erreichbar.
 

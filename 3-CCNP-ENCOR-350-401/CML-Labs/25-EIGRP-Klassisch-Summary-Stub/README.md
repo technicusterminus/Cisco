@@ -1,5 +1,7 @@
 # Lab 25 – EIGRP klassisch: Nachbarschaft, Authentifizierung, Summary und Stub
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkten Nachbarn R2 prüfen. Halte den unkonfigurierten EIGRP-Nachbarzustand getrennt vom erfolgreichen Linktest fest.
+
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 4× iosv
 
 EIGRP im klassischen Modus über vier Router: Nachbarschaftsbedingungen (AS, K-Werte, Authentifizierung), Summarisierung, Stub-Router und das Lesen der Topology Table (Feasible Successor, FD/RD). Dazu die Abgrenzung zu OSPF.
@@ -44,7 +46,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 1. **Grundkonfiguration.** Starte auf allen Routern `router eigrp 100` mit `eigrp router-id` (= Loopback0), je einem `network` pro Link mit Wildcard-Maske und `no auto-summary`. Setze `passive-interface default` und nimm die Router-Links mit `no passive-interface` heraus.
    - **Prüfen:** `show ip eigrp neighbors` zeigt Hold Time, SRTT und Q Cnt pro Nachbar. `show ip protocols` zeigt AS, K-Werte und passive Interfaces.
 2. **Topologie-Tabelle lesen.** Sieh dir auf R3 `show ip eigrp topology 172.16.0.0/24` an. Schalte danach den Link zum Successor ab.
-   - **Prüfen:** Benenne FD, RD, Successor und Feasible Successor. Nach dem Abschalten übernimmt der Feasible Successor sofort, ohne Query.
+   - **Prüfen:** Notiere vor dem Ausfall die Feasible Distance (FD) und die vom zweiten Nachbarn gemeldete Distanz (RD). Für einen Feasible Successor muss dessen RD kleiner als die FD sein. Prüfe nach dem Abschalten den neuen Next Hop mit `show ip route 172.16.0.1`. Ohne vorab zulässigen Ersatzpfad muss EIGRP den Weg neu ermitteln. Aktiviere den abgeschalteten Link wieder und warte auf die Nachbarschaft, bevor du die Metriken für Schritt 3 vergleichst.
    - **Denkfrage:** Warum darf der Feasible Successor ohne Rückfrage übernehmen?
 3. **Metrik berechnen.** Berechne die klassische Metrik mit K1 und K3: 256 × (10⁷ ÷ kleinste Bandbreite in kbit/s + Summe der Delays in µs ÷ 10). Ändere an einem Link `bandwidth` oder `delay` und vergleiche mit `show interfaces`.
    - **Prüfen:** `show ip eigrp topology` zeigt nach der Änderung die neue Metrik.

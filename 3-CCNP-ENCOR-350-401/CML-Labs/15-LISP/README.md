@@ -1,5 +1,7 @@
 # Lab 15 – LISP: Map-Server, Map-Resolver, xTR
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf xTR1 mit `ping 10.0.1.2` CORE im Transportnetz prüfen. Ordne anschließend im Plan Endgeräteadresse und Transportadresse verschiedenen Interfaces zu.
+
 **Dauer:** 90 min · **Niveau:** schwer · **Nodes:** 6× iosv
 
 Trennung von Identität (EID) und Ort (RLOC): zwei xTR-Standorte, ein kombinierter Map-Server/Map-Resolver und ein „Internet“-Core, der nur RLOCs kennt. Hinweis: Setzt voraus, dass dein IOSv-Image LISP unterstützt (klassisches IOS 15.x, `router lisp`).
@@ -72,11 +74,11 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 1:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht (Map-Reply negativ).
 
-**Ticket 2:** xTR1 registriert sein EID-Netz nicht beim MSMR (SITE1 `no`), Rückverkehr von H2 funktioniert nicht.
+**Ticket 2:** Prüfe SITE1 mit `show lisp site` auf dem MSMR. Warte an xTR1, CORE und MSMR auf den IOS-Prompt. Prüfe anschließend die RLOC-Verbindung xTR1 → MSMR und zurück per Ping mit expliziter Quelle. Vergleiche auf xTR1 in `show ip lisp` die getrennten Rollen ITR und ETR und lies die SITE1-Zeile nach der Korrektur erneut. Notiere EID-Präfix und registrierenden RLOC. SITE2 bleibt eine getrennte Kontrolle.
 
 **Ticket 3:** Der MSMR zeigt SITE2 nicht registriert, im Log `EID-prefix not configured`.
 
-**Ticket 4:** H1 erreicht H2 nie, `show ip lisp map-cache` ist leer (keine Map-Requests).
+**Ticket 4:** Prüfe von H1 zuerst das lokale Gateway 192.168.1.1 und von xTR1 den MSMR 10.0.99.1 über das Transportnetz. Falls der MSMR-Ping ausfällt, prüfe auf xTR1 den Weg zu 10.0.99.1 und auf dem MSMR den Rückweg zu 10.0.1.1. Beide Wege müssen über CORE führen. Dokumentiere zuerst diesen Transportbefund, dann den LISP-Zustand. Notiere `show ip lisp map-cache` auf xTR1, löse von H1 einen Ping auf 192.168.2.10 aus und lies denselben Cache erneut. Unterscheide das vollständige Mapping für 192.168.2.0/24 mit Locator, einen vorläufigen Hosteintrag für 192.168.2.10/32 mit `incomplete` und eine negative Antwort. Beim Hosteintrag ist die Auflösung noch offen. Ein statischer Standardeintrag für 0.0.0.0/0 zählt nicht als Mapping für SITE2. Vergleiche mit der SITE2-Registrierung auf dem MSMR.
 
 ## Verifikation
 ```

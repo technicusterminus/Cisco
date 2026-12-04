@@ -1,7 +1,52 @@
 lab:
-  title: 'Lab 24 – Capstone: WAN, eBGP und IPsec-Overlay, Fehlersuche (Repair)'
+  title: Lab 24 – WAN, eBGP und IPsec · Fehlersuche (Repair)
   description: Zwei Standorte sind per eBGP an einen ISP angebunden und über einen GRE-Tunnel mit IPsec-Schutz verbunden. Darüber läuft OSPF mit Authentifizierung. Dazu ein VRF-Lite für Gäste am Standort 1. Neun Feh
-  notes: 'Aufgaben: siehe README.md'
+  notes: |-
+    ## Lab 24 — WAN- und Overlay-Transfer
+
+    **Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und prüfe mit `show ip interface brief` die ISP-seitige Adresse 198.51.100.1. Protokolliere als Ausgangsbefund, ob der direkte Nachbar auf dem Transportlink antwortet.
+
+    **Stufe:** Transfer · **Zeitbox:** 100 Minuten
+
+    **Blueprint:** 2.2.a–b, 3.2.b (IPv4), 3.2.c.
+
+    **Voraussetzung:** 03, 13, 14 und 01
+
+    **Start:** Reparaturvariante mit Provider, Transport, Overlay und Kundenendpunkten.
+
+    **Auftrag:** Stelle die Startsymptome nach, sortiere Transport und Overlay und stelle die Site-Pfade wieder her. Begründe, warum jede Bedienhandlung den kleinstmöglichen Bereich betrifft.
+
+    **Grenzen:** Behalte Adressplan und bereitgestellte Infrastruktur bei. Nimm für Gegenproben vorübergehend erzeugte Fehler zurück.
+
+    **Erfolgskriterium:** Belege den vorgesehenen eBGP-Transport, die geschützten Overlay-Pfade und getrennte Kundenerreichbarkeit.
+
+    **Gegenprobe:** Ein Underlay-Ping darf keinen IPsec-Erfolg vortäuschen; Nachweis per SA-Zähler.
+
+    **Wiederholung oder Transfer:** 30 für Routing unter geänderten Randbedingungen
+
+    ## Reparieren
+
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4 → 5 → 7 → 6 → 8 → 9. Behalte Reparaturen bei. Belege den Rückweg separat, bevor du den Tunnel beurteilst.
+
+    **Ticket 1:** Pinge auf R1 den physischen ISP-Nachbarn 198.51.100.2 und vergleiche die lokalen und erwarteten Peer-AS auf beiden Routern mit `show ip bgp summary` und `show ip bgp neighbors`. Halte den BGP-Zustand getrennt vom Ping fest. Eine vorhandene Notification 2/2 kann die Diagnose stützen. Prüfe nach der Korrektur den Zustand Established. Eine Zahl in der Spalte State/PfxRcd zählt empfangene Präfixe; auch die Zahl 0 kennzeichnet in dieser Ausgabe eine aufgebaute Sitzung.
+
+    **Ticket 2:** R1 lernt das Transportnetz von R2 nicht (`show ip bgp` ohne 203.0.113.0/30), R1 erreicht 203.0.113.1 nicht, der Tunnel kommt von R1 aus nicht hoch.
+
+    **Ticket 3:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es ankündigt. Auf R1 steht der Präfix in den advertised-routes zum ISP. Vergleiche ihn mit der Eingangsfilterung und dem BGP-Eintrag auf ISP.
+
+    **Ticket 4:** Nach der Underlay-Korrektur ist Tunnel0 auf R1 `up/up`, aber R2 sieht keinen Tunnel-Verkehr und `show crypto isakmp sa` ist leer.
+
+    **Ticket 5:** `show crypto isakmp sa` bleibt in `MM_KEY_EXCH`/`MM_NO_STATE`, der OSPF-Nachbar fehlt, Pings durch den Tunnel scheitern.
+
+    **Ticket 6:** Nach der Authentisierungskorrektur bleibt der OSPF-Nachbar in `EXSTART`/`EXCHANGE` hängen (`%OSPF-5-ADJCHG` wechselt, `Neighbor ... stuck`).
+
+    **Ticket 7:** Nach der IPsec-Korrektur kommt kein OSPF-Nachbar hoch; das Log meldet `%OSPF-4-ERRRCV: Received invalid packet: Mismatch Authentication Key`.
+
+    **Ticket 8:** OSPF-Nachbar `FULL`, aber H1 erreicht H2 nicht; R1 hat keine Route nach 192.168.2.0/24.
+
+    **Ticket 9:** H3 (Gast) kann H1 erreichen. Nach der Reparatur soll H3 sein eigenes Gateway erreichen, der Ping zu H1 muss scheitern. `show ip route vrf GUEST` ist leer, die Gast-LAN liegt in der globalen Routing-Tabelle.
+
+    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
   version: 0.2.0
 nodes:
 - id: n0
@@ -330,3 +375,157 @@ links:
   i1: i2
   i2: i1
   label: R2-GigabitEthernet0/1<->H2-GigabitEthernet0/0
+annotations:
+- type: rectangle
+  x1: -4
+  y1: -270
+  x2: 800
+  y2: 120
+  color: '#FFF4DEFA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Teil B · Reparieren
+  x1: 12
+  y1: -261
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: 'Lab 24 – Capstone: WAN, eBGP und IPsec-Overlay, Fehlersuche'
+  x1: 12
+  y1: -240
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 14
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Transport, verschlüsseltes Overlay und die Standortpfade schichtweise prüfen.
+  x1: 12
+  y1: -208
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  x1: 12
+  y1: -181
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 304
+  y1: -136
+  x2: 92
+  y2: 98
+  color: '#60A5FA28'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Transport
+  x1: 313
+  y1: -129
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 4
+  y1: 44
+  x2: 292
+  y2: 298
+  color: '#2DD4BF28'
+  border_color: '#0F766EFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Site 1
+  x1: 13
+  y1: 51
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 504
+  y1: 44
+  x2: 92
+  y2: 298
+  color: '#FBBF2428'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Site 2
+  x1: 513
+  y1: 51
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1

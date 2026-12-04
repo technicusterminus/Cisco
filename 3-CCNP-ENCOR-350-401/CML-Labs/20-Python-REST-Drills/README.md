@@ -1,5 +1,7 @@
 # Lab 20 – Python- und API-Drills (ohne CML)
 
+**Erster Durchgang:** Ohne CML. Öffne ex01_predict/p1.py. Notiere zuerst die erwartete Ausgabe und führe die Datei mit Python 3 aus. Vergleiche den tatsächlichen Wert mit deiner Vorhersage.
+
 **Blueprint-Bezug:** 6.1 Python lesen · 6.2 JSON erstellen · 6.3 YANG · 6.4 Controller-APIs · 6.5 HTTP-Codes und API-Payloads · 6.7 agentenbasierte/agentenlose Automation · Teile von 5.3 (REST-API-Sicherheit)
 **Dauer:** ca. 3 h (in Häppchen) · **Niveau:** leicht bis mittel · **Voraussetzung:** Python 3.9+, `pip install requests pyyaml jinja2 pyang`
 

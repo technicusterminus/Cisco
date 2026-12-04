@@ -1,0 +1,974 @@
+{
+  "vorher": [
+    {
+      "file": "01-OSPFv2-Multiarea/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "01-OSPFv2-Multiarea/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "02-EIGRP-OSPFv3/ospfv3-abr.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "02-EIGRP-OSPFv3/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "02-EIGRP-OSPFv3/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "03-eBGP-Policy/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "03-eBGP-Policy/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "04-PBR-IPSLA/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "04-PBR-IPSLA/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "05-VLAN-Trunk-EtherChannel/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "05-VLAN-Trunk-EtherChannel/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "06-STP-MST-Schutz/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "06-STP-MST-Schutz/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "07-FHRP-HSRP-VRRP-GLBP/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "07-FHRP-HSRP-VRRP-GLBP/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "08-NTP-Syslog-SNMP/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "08-NTP-Syslog-SNMP/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "09-NAT-PAT/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "09-NAT-PAT/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "10-ACL-CoPP/ACL-Werkstatt/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "10-ACL-CoPP/ACL-Werkstatt/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "10-ACL-CoPP/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "10-ACL-CoPP/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "11-Zugriff-AAA/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "11-Zugriff-AAA/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "12-Multicast-PIM/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "12-Multicast-PIM/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "13-VRF-Lite/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "13-VRF-Lite/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "14-GRE-IPsec/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "14-GRE-IPsec/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "15-LISP/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "15-LISP/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "16-VXLAN/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "16-VXLAN/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "17-QoS-MQC/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "17-QoS-MQC/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "18-NetFlow-SPAN/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "18-NetFlow-SPAN/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "19-Programmierbarkeit-EEM/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [
+        "CSR1"
+      ],
+      "import": "ok",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "19-Programmierbarkeit-EEM/topology.yaml",
+      "warnings": [],
+      "abweichungen": [
+        "CSR1"
+      ],
+      "import": "ok",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "23-Capstone-Campus-Edge-Troubleshooting/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "23-Capstone-Campus-Edge-Troubleshooting/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "24-Capstone-WAN-Overlay-Troubleshooting/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "24-Capstone-WAN-Overlay-Troubleshooting/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "25-EIGRP-Klassisch-Summary-Stub/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "25-EIGRP-Klassisch-Summary-Stub/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "26-iBGP-RouteReflector-Communities/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "26-iBGP-RouteReflector-Communities/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "27-Redistribution-Routenfilter/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "27-Redistribution-Routenfilter/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "28-OSPF-Areatypen-Summary-Auth/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "28-OSPF-Areatypen-Summary-Auth/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "29-PBR-Quelle-Anwendung/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "29-PBR-Quelle-Anwendung/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "30-Capstone-Routing-Troubleshooting/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "30-Capstone-Routing-Troubleshooting/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "31-MST-Regionen-PVST-Interop/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "31-MST-Regionen-PVST-Interop/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "32-Multicast-SSM-Bidir-MSDP/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "32-Multicast-SSM-Bidir-MSDP/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "33-Diagnose-Ping-Traceroute-Debug/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "33-Diagnose-Ping-Traceroute-Debug/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "34-OSPF-Filter-Netztyp-MTU/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "34-OSPF-Filter-Netztyp-MTU/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "35-IPSLA-Tracking-Jitter/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "35-IPSLA-Tracking-Jitter/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "36-EEM-Applets/topology-repair.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "36-EEM-Applets/topology.yaml",
+      "import": "HTTP 400 · lab.title länger als 64 Zeichen",
+      "kurztitel_import": "ok",
+      "korrektur_warnungen": [],
+      "verkabelung_identisch": true,
+      "abweichungen": []
+    },
+    {
+      "file": "Routing-Assurance/topology-repair.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "Routing-Assurance/topology-transfer.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    },
+    {
+      "file": "Routing-Assurance/topology.yaml",
+      "warnings": [],
+      "abweichungen": [],
+      "import": "ok",
+      "verkabelung_identisch": true
+    }
+  ],
+  "nachher": [
+    {
+      "datei": "01-OSPFv2-Multiarea/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "01-OSPFv2-Multiarea/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "02-EIGRP-OSPFv3/ospfv3-abr.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "02-EIGRP-OSPFv3/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "02-EIGRP-OSPFv3/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "03-eBGP-Policy/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "03-eBGP-Policy/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "04-PBR-IPSLA/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "04-PBR-IPSLA/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "05-VLAN-Trunk-EtherChannel/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "05-VLAN-Trunk-EtherChannel/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "06-STP-MST-Schutz/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "06-STP-MST-Schutz/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "07-FHRP-HSRP-VRRP-GLBP/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "07-FHRP-HSRP-VRRP-GLBP/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "08-NTP-Syslog-SNMP/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "08-NTP-Syslog-SNMP/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "09-NAT-PAT/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "09-NAT-PAT/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "10-ACL-CoPP/ACL-Werkstatt/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "10-ACL-CoPP/ACL-Werkstatt/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "10-ACL-CoPP/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "10-ACL-CoPP/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "11-Zugriff-AAA/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "11-Zugriff-AAA/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "12-Multicast-PIM/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "12-Multicast-PIM/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "13-VRF-Lite/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "13-VRF-Lite/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "14-GRE-IPsec/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "14-GRE-IPsec/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "15-LISP/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "15-LISP/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "16-VXLAN/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "16-VXLAN/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "17-QoS-MQC/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "17-QoS-MQC/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "18-NetFlow-SPAN/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "18-NetFlow-SPAN/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "19-Programmierbarkeit-EEM/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "19-Programmierbarkeit-EEM/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "23-Capstone-Campus-Edge-Troubleshooting/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "23-Capstone-Campus-Edge-Troubleshooting/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "24-Capstone-WAN-Overlay-Troubleshooting/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "24-Capstone-WAN-Overlay-Troubleshooting/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "25-EIGRP-Klassisch-Summary-Stub/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "25-EIGRP-Klassisch-Summary-Stub/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "26-iBGP-RouteReflector-Communities/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "26-iBGP-RouteReflector-Communities/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "27-Redistribution-Routenfilter/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "27-Redistribution-Routenfilter/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "28-OSPF-Areatypen-Summary-Auth/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "28-OSPF-Areatypen-Summary-Auth/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "29-PBR-Quelle-Anwendung/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "29-PBR-Quelle-Anwendung/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "30-Capstone-Routing-Troubleshooting/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "30-Capstone-Routing-Troubleshooting/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "31-MST-Regionen-PVST-Interop/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "31-MST-Regionen-PVST-Interop/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "32-Multicast-SSM-Bidir-MSDP/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "32-Multicast-SSM-Bidir-MSDP/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "33-Diagnose-Ping-Traceroute-Debug/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "33-Diagnose-Ping-Traceroute-Debug/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "34-OSPF-Filter-Netztyp-MTU/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "34-OSPF-Filter-Netztyp-MTU/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "35-IPSLA-Tracking-Jitter/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "35-IPSLA-Tracking-Jitter/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "36-EEM-Applets/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "36-EEM-Applets/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "Routing-Assurance/topology-repair.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "Routing-Assurance/topology-transfer.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    },
+    {
+      "datei": "Routing-Assurance/topology.yaml",
+      "importiert": true,
+      "konfigurationsabweichungen": [],
+      "warnungen": []
+    }
+  ]
+}

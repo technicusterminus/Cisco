@@ -1,5 +1,7 @@
 # Lab 08 – NTP, Syslog und SNMPv3
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` die Verbindung zu R2 prüfen. Lies anschließend mit `show clock` die Ausgangszeit ab und notiere sie für den späteren NTP-Vergleich.
+
 **Dauer:** 75 min · **Niveau:** leicht bis mittel · **Nodes:** 3× iosv
 
 Management-Plane-Grundlagen: authentifizierte NTP-Hierarchie (Stratum, Server/Peer), Syslog mit Severity und Quell-Interface, SNMPv3 mit authPriv. PTP wird konzeptionell behandelt (Hardwareunterstützung nötig).
@@ -40,11 +42,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Denkfrage:** Warum ist eine korrekte Uhrzeit für Syslog, Zertifikate und Forensik so wichtig?
 2. **NTP-Master.** Mache R1 mit `ntp master 3` zur Zeitquelle mit Stratum 3.
    - **Denkfrage:** Wann ist `ntp master` sinnvoll, wann gefährlich? Was ist der Unterschied zwischen `ntp server` und `ntp peer`?
-3. **Hierarchie aufbauen.** R2 bekommt `ntp server 10.0.12.1`, R3 bekommt `ntp server 10.0.23.1`. Warte ein paar Minuten.
+3. **Hierarchie aufbauen.** Warte auf R1 in `show ntp status` auf `Clock is synchronized` mit Stratum 3. Richte auf R2 `ntp server 10.0.12.1` ein. Sobald R2 selbst synchronisiert ist, richte auf R3 `ntp server 10.0.23.1` ein. In CML dauerte die Driftmessung aufeinanderfolgender Router deutlich länger als ein einzelnes Abfrageintervall. Notiere je Router Referenz, lokales Stratum und Status. Ein Stern neben der Quelle kann bereits während der Driftmessung erscheinen.
    - **Prüfen:** `show ntp associations detail` zeigt Stratum, Reach, Delay, Offset und Jitter. In der Liste trägt die gewählte Quelle ein `*`.
    - **Denkfrage:** Welches Stratum erwartest du auf R2 und R3?
 4. **Authentisierung.** Setze auf allen Routern `ntp authenticate`, `ntp authentication-key 1 md5 NtpKey123` und `ntp trusted-key 1`. Die Clients bekommen `ntp server … key 1`. Teste danach einen falschen Schlüssel.
-   - **Prüfen:** Mit falschem Schlüssel zeigt `show ntp associations detail` „authenticated: no“ bzw. keine Synchronisation mehr.
+   - **Prüfen:** Halte zuerst R2s und R3s gewählte Quelle (`*` in `show ntp associations`) und den lokalen Status aus `show ntp status` fest. Ändere dann nur auf R3 den Schlüssel der Verbindung zu R2. Pinge R2 erneut und beobachte mehrere Abfragen mit `show ntp associations detail`. Auf IOSv kann auch eine abgelehnte Verbindung als `authenticated` erscheinen. Vergleiche deshalb Reach, Fehlerzähler und die NTP-Meldungen in `show logging`. Stelle denselben Schlüssel wieder her und prüfe erneut Quelle und lokalen Status.
    - **Denkfrage:** Wogegen schützt die Authentisierung?
 5. **Quell-Interface.** Setze auf R2 und R3 `ntp source Loopback0`.
    - **Denkfrage:** Warum ist eine Loopback als Absender stabiler?
@@ -58,7 +60,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Neue Log-Meldungen tragen Datum, Millisekunden und Zeitzone.
    - **Denkfrage:** Warum gibt es für Debug-Meldungen eine eigene Einstellung?
 9. **PTP verstehen.** Beschreibe ohne Konfiguration die Rollen Grandmaster, Boundary Clock und Transparent Clock sowie die Nachrichten Sync, Follow_Up und Delay_Req.
-   - **Denkfrage:** Warum erreicht PTP Nanosekunden, NTP nur Millisekunden?
+   - **Denkfrage:** Wovon hängt die Genauigkeit von PTP und NTP ab?
+   - **PTP-Konfiguration lesen (Papier):** Auf dem vorgelagerten Taktgeber steht `ptp domain 24`. Der benachbarte Switch nutzt bei gleichem PTP-Profil und Transport `ptp domain 25`. Sage voraus, ob der Switch über diese Verbindung synchronisiert. Welche Einstellung vergleichst du zuerst?
 
 <details><summary>Antworten zu den Denkfragen</summary>
 
@@ -70,7 +73,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 - **Zu 6:** Aufbau: `%FACILITY-SEVERITY-MNEMONIC`. Bei `%LINK-3-UPDOWN` ist LINK die Quelle, 3 das Level (Error) und UPDOWN die Art der Meldung. Die Level reichen von 0 (Emergency) bis 7 (Debug).
 - **Zu 7:** v1 und v2c senden die Community im Klartext. v3 hat Benutzer mit Anmeldung und Verschlüsselung (USM) und regelt per View, wer welche Daten sehen darf (VACM).
 - **Zu 8:** Debug- und Log-Meldungen haben getrennte Einstellungen für Zeitstempel. Bei Debugs will man oft die Uptime oder Millisekunden sehen, unabhängig vom Log-Format.
-- **Zu 9:** Die Grandmaster ist die beste Uhr im Netz, gewählt über den Best Master Clock Algorithm. Eine Boundary Clock synchronisiert sich auf einem Port und gibt die Zeit auf den anderen weiter. Eine Transparent Clock leitet nur weiter und trägt die Zeit ein, die das Paket bei ihr verbracht hat. Sync und Follow_Up liefern die Zeit der Master-Uhr, Delay_Req und Delay_Resp messen die Laufzeit. PTP stempelt die Pakete in der Hardware der Netzwerkkarte. NTP stempelt in Software, und die Verzögerung im Betriebssystem kostet Genauigkeit.
+- **Zu 9:** Die Grandmaster ist die beste Uhr im Netz, gewählt über den Best Master Clock Algorithm. Eine Boundary Clock synchronisiert sich auf einem Port und gibt die Zeit auf den anderen weiter. Eine Transparent Clock leitet nur weiter und trägt die Zeit ein, die das Paket bei ihr verbracht hat. Sync und Follow_Up liefern die Zeit der Master-Uhr, Delay_Req und Delay_Resp messen die Laufzeit. Hardware-Zeitstempel und kontrollierte Pfade können die PTP-Genauigkeit erhöhen. Profil, Implementierung und Pfadasymmetrie beeinflussen die erreichbare Genauigkeit. Im Beispiel trennen die Domain-IDs 24 und 25 die beiden Zeitsysteme, daher vergleichen wir zuerst die Domain-Konfiguration am Taktgeber und am Switch.
 
 </details>
 
@@ -80,7 +83,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 1:** Weder R2 noch R3 synchronisieren; `show ntp associations` zeigt auf R2 `~` und Stratum 16 (R1 selbst hat keine Quelle).
 
-**Ticket 2:** R2 hat eine Assoziation mit R1, aber sie wird nie als Sys.Peer gewählt; `authenticated` steht auf `no`.
+**Ticket 2:** R2 erreicht R1 per Ping. Eine Assoziation ist eingerichtet, aber R2 übernimmt die Zeit nicht. Prüfe zuerst den lokalen Status des Zeitservers und werte dann auf R2 mehrere NTP-Abfragen und die zugehörigen Meldungen aus.
 
 **Ticket 3:** R3 bleibt unsynchronisiert, `show ntp associations` zeigt Reach 0 zu 10.0.23.10.
 

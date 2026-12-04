@@ -1,5 +1,7 @@
 # Lab 35 – IP SLA vertieft: Tracking mit Floating Static, UDP-Jitter mit Responder, TCP-Connect
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 192.168.1.1` R1 erreichen. Ordne in der Topologie die beiden Providerpfade zu und notiere vor der ersten Messung deren Ziel.
+
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 5× iosv
 
 Lab 04 nutzt IP SLA nur als Zulieferer für PBR. Ziel 4.4 verlangt, IP SLA selbst zu konfigurieren und zu prüfen. Hier baust du einen Standort mit zwei Providern: Eine Messung überwacht den Weg über ISP1 und schaltet bei einem Ausfall *hinter* dem Provider-Router auf ISP2 um. Dabei läufst du absichtlich in die zwei klassischen Fehler (Messung nicht gestartet, Messung folgt der Umschaltung). Danach misst du Jitter und Paketverlust mit einem Responder und die Antwortzeit eines TCP-Dienstes.
@@ -103,6 +105,8 @@ Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist g
 **Ticket 2:** Sobald Ticket 1 gelöst ist: `show ip route 0.0.0.0` auf R1 zeigt zwei Next-Hops. Ein Teil der Verbindungen läuft weiter über ISP2.
 
 **Ticket 3:** Die Jitter-Messung (IP SLA 2) liefert seit dem letzten Wartungsfenster nur `No connection`.
+
+Pinge das Messziel zuerst mit Quelle 10.0.12.1. Vergleiche nach der Korrektur einen neuen Lauf auf R1 mit den Kontrollmeldungen im Responder auf R4. Notiere Anzahl der RTT-Werte, Paketverluste und Return Code getrennt. Das folgende Ticket kann den Return Code auch bei erfolgreich ausgetauschten Messpaketen beeinflussen.
 
 **Ticket 4:** Sobald Ticket 3 gelöst ist: `show track 2` bleibt `Down`, obwohl die Jitter-Messung Werte liefert.
 

@@ -1,5 +1,7 @@
 # Lab 01 – OSPFv2 Multi-Area
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkt angeschlossenen R2 prüfen. Erst wenn Antworten eintreffen, mit OSPF beginnen.
+
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 1× unmanaged_switch, 4× iosv
 
 OSPF-Areas, ABR/ASBR, DR/BDR, Summarization, Stub/NSSA, Authentifizierung und typische OSPF-Fehler.
@@ -36,8 +38,10 @@ OSPF-Areas, ABR/ASBR, DR/BDR, Summarization, Stub/NSSA, Authentifizierung und ty
 Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
 
 1. **OSPF aufbauen.** Starte auf allen Routern `router ospf 1` mit der Loopback0 als Router-ID. Aktiviere OSPF direkt am Interface mit `ip ospf 1 area X`, nicht per `network`. Area 0: Link R1–R2 und die Loopbacks von R1 und R2. Area 1: das LAN 10.1.234.0/24, die Loopback0 von R3 und R4 sowie Lo10 bis Lo13 auf R3.
+   - **Präfixlänge prüfen:** IOS kündigt die vier Loopbacks zunächst als /32 an. Damit Schritt 4 vier /24 zusammenfasst, setze auf R3 an Lo10 bis Lo13 jeweils `ip ospf network point-to-point`. Prüfe auf R2 nach der Konvergenz, ob die Netze 10.1.16.0/24 bis 10.1.19.0/24 einzeln erscheinen.
    - **Prüfen:** `show ip ospf neighbor` zeigt auf R2 drei Nachbarn. `show ip route ospf` auf R1 enthält die Netze aus Area 1 als `O IA`.
 2. **DR und BDR festlegen.** Im LAN soll R3 DR werden, R4 BDR, R2 nie. Ändere dafür nur die Priorität am LAN-Interface, nicht die Router-IDs: R3 z. B. 100, R4 50, R2 0.
+   - **Wahl wiederholen:** Eine höhere Priorität verdrängt den bereits gewählten DR nicht. Stimmen die Rollen nach der Änderung noch nicht, schalte im Übungslab die drei Interfaces zum LAN 10.1.234.0/24 ab. Aktiviere zuerst R3 und warte, bis `show ip ospf interface Gi0/0` dort den Zustand DR zeigt. Aktiviere dann R4 und zuletzt das LAN-Interface auf R2. Lasse den separaten Link R1–R2 dabei aktiv.
    - **Prüfen:** `show ip ospf neighbor` auf R2 zeigt R3 als DR und R4 als BDR.
    - **Denkfrage:** Warum ändert sich nach dem Setzen der Priorität zunächst nichts, und was musst du tun?
 3. **Passive Interfaces.** Setze auf R3 `passive-interface default` und nimm nur Gi0/0 mit `no passive-interface` wieder heraus.
@@ -74,7 +78,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 2:** R3 erscheint nirgends als Nachbar, R2 und R4 sehen nur sich gegenseitig.
 
-**Ticket 3:** R1 sieht vier einzelne /24 (10.1.16–19) statt der Zusammenfassung.
+**Ticket 3:** Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von 10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22. Vergleiche die Routen auf beiden Seiten des ABR.
 
 **Ticket 4:** R4 bleibt in `INIT`/taucht nicht als Nachbar auf, während R3 und R2 sich sehen.
 

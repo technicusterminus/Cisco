@@ -1,5 +1,7 @@
 # Lab 29 – Policy-Based Routing nach Quelle und Anwendung
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne H2 und mache eine Traceroute zum Ziel 192.0.2.44. Halte den Standardweg fest; denselben Fluss verwendest du nach der Policy erneut.
+
 **Dauer:** 75 min · **Niveau:** mittel · **Nodes:** 1× unmanaged_switch, 6× iosv
 
 Ein Branch-Router mit zwei Providern: Die Routing-Tabelle sendet alles über Provider A, per PBR wird ein bestimmter Host und Web-Verkehr über Provider B geleitet. Dazu die Wirkung von `deny` in einer PBR-Route-Map, die Reihenfolge der Auswertung und der Unterschied zwischen `ip policy` und `ip local policy`.
@@ -32,7 +34,7 @@ Ein Branch-Router mit zwei Providern: Die Routing-Tabelle sendet alles über Pro
 | R3 Gi0/1 – R4 Gi0/1 | 10.0.34.0/30 (.1/.2) |
 | R1 Gi0/2 – SW | 10.1.0.0/24 (R1 .1, H1 .11, H2 .12) |
 
-R4 hat Loopback0 192.0.2.44/32 als Server. R1 hat nur die Default-Route über R2. Soll: H1 normal über Provider A, H2 **immer** über Provider B, Web-Verkehr (TCP 80) aller Hosts über Provider B.
+R4 hat Loopback0 192.0.2.44/32 als Server. Das statische Routing ist vorkonfiguriert. R1 nutzt eine Default-Route über R2, R2 und R3 haben Routen zum Dienst und R4 kennt die Rückwege zum Clientnetz. Soll: H1 normal über Provider A, H2 **immer** über Provider B, Web-Verkehr (TCP 80) aller Hosts über Provider B.
 
 ## Teil A – Bauen
 Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
@@ -62,6 +64,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 ## Teil B – Reparieren
 
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 4 → 3 → 5. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
+
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** H2 und Web-Verkehr gehen über Provider A; `show ip policy` ist leer.
@@ -70,9 +74,11 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 3:** H2 geht über Provider A, obwohl Sequenz 10 auf `permit` steht und in `show route-map PBR` Treffer zählt.
 
-**Ticket 4:** H2 geht über Provider A, obwohl ACL und Next-Hop stimmen; nur Web-Verkehr (Sequenz 20) wird umgeleitet.
+**Ticket 4:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Prüfe zuerst die Aktion dieser Sequenz. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
 
 **Ticket 5:** H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei R3.
+
+Grenze den letzten Abschnitt ein. Pinge von R3 mit derselben Quelladresse zuerst den R4-Transitnachbarn und dann 192.0.2.44. Vergleiche den Zielpräfix auf R3 mit dem Serverinterface auf R4. Wiederhole nach der Reparatur beide Pings und anschließend die ursprüngliche Traceroute von H2.
 
 ## Verifikation
 ```

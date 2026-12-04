@@ -1,5 +1,7 @@
 # Lab 11 – Gerätezugriff und AAA
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne die Konsole von R1 und pinge 10.0.12.2. Halte diese Konsole während der späteren Anmeldung von R2 aus offen.
+
 **Dauer:** 75 min · **Niveau:** mittel · **Nodes:** 2× iosv
 
 Lines, lokale Benutzer, Privilege Levels, Login-Härtung und AAA mit TACACS+ (Server absichtlich nicht erreichbar, damit du das Fallback-Verhalten siehst). Der „Admin-PC“ R2 meldet sich per Telnet am Gerät R1 an.
@@ -49,7 +51,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `admin` landet nach der Anmeldung direkt in `R1#`, `helpdesk` in `R1>`.
    - **Denkfrage:** Was passiert ohne die Exec-Autorisierung? Wann lohnt sich Befehlsautorisierung per TACACS+ statt Privilege Levels?
 6. **Härten.** Setze `login block-for 60 attempts 3 within 30`, `login on-failure log`, einen `ip domain-name`, erzeuge einen RSA-Schlüssel mit 2048 Bit, setze `ip ssh version 2` und `transport input ssh`. Ergänze ein `banner login`.
-   - **Prüfen:** Nach drei falschen Anmeldungen zeigt `show login failures` die Versuche, und `show login` meldet die Sperre. SSH von R2 auf R1 klappt, Telnet nicht mehr.
+   - **Prüfen:** Teste zuerst eine gültige SSH-Anmeldung von R2 und den abgewiesenen Telnet-Verbindungsaufbau. Erzeuge danach drei fehlgeschlagene Anmeldungen innerhalb von 30 Sekunden. Beobachte die Sperre von der offenen R1-Konsole mit `show login` und `show login failures`. Warte das Ende der 60 Sekunden ab und prüfe den gültigen SSH-Zugang erneut.
 7. **TACACS+ und RADIUS vergleichen.** Fülle für beide aus: Transport, was verschlüsselt wird, ob die drei A getrennt sind, typischer Einsatz.
 8. **Privilege Levels.** Gib Level 5 zusätzlich `show ip interface brief` und `ping`: `privilege exec level 5 show ip interface brief` und `privilege exec level 5 ping`.
    - **Prüfen:** Als `helpdesk` funktionieren diese beiden Befehle, `configure terminal` nicht.
@@ -62,12 +64,14 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 - **Zu 3:** Mit `aaa new-model` gelten sofort neue Regeln für alle Lines. Ist die Methodenliste falsch, kommst du nicht mehr hinein. Die offene Sitzung ist deine Rettung.
 - **Zu 4:** Der Server antwortet nicht, also nimmt der Router nach dem Timeout die nächste Methode, `local`. Würde der Server antworten und ablehnen, gäbe es kein Fallback. `none` am Ende lässt jeden ohne Prüfung hinein, sobald die anderen Methoden nicht antworten.
 - **Zu 5:** Ohne Exec-Autorisierung übernimmt der Router das Privileg des Benutzers nicht. Alle landen in `R1>` mit Level 1. Befehlsautorisierung per TACACS+ lohnt sich, wenn viele Admins mit unterschiedlichen Rechten arbeiten. Jeder Befehl wird zentral geprüft und protokolliert.
-- **Zu 7:** TACACS+: TCP 49, verschlüsselt das ganze Paket, trennt Authentisierung, Autorisierung und Accounting, typisch für die Verwaltung von Geräten. RADIUS: UDP 1812/1813, verschlüsselt nur das Passwort, fasst Authentisierung und Autorisierung zusammen, typisch für den Netzzugang (802.1X, VPN, WLAN).
+- **Zu 7:** Klassisches TACACS+: TCP 49, Header im Klartext, Paketinhalt obfuskiert, trennt Authentisierung, Autorisierung und Accounting, typisch für die Verwaltung von Geräten. RADIUS: UDP 1812/1813, verschlüsselt nur das Passwort, fasst Authentisierung und Autorisierung zusammen, typisch für den Netzzugang (802.1X, VPN, WLAN).
 - **Zu 8:** Rollenbasierte CLI-Views (`parser view`) oder Befehlsautorisierung über TACACS+. Beide sind feiner und übersichtlicher als nummerierte Level.
 
 </details>
 
 ## Teil B – Reparieren
+
+**Laborkonten im Reparaturimport:** Melde dich an der R1-Konsole mit `admin` und `Adm1nSecret` an. Am Prompt `R1>` gib `enable` ein und verwende `EnableSecret1`. `show privilege` muss Level 15 melden. Für die spätere VTY-Gegenprobe lautet das Kennwort von `helpdesk` hier `Help1Secret`. Diese Zugangsdaten gelten ausschließlich für dieses Übungslab.
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 

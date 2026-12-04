@@ -19,8 +19,8 @@
 
 ## Ticket 2 (R2)
 
-- **Symptom:** R1 und R3 listen die Prefixe von ISP1 mit Next-Hop 192.0.2.2 ohne `>` (nicht Best), `show ip bgp` zeigt `inaccessible`.
-- **So findest du es:** `show ip bgp` auf R1 und R3 zeigt die ISP1-Präfixe ohne `>`. `show ip bgp <Präfix>` meldet den Next-Hop 192.0.2.2 als „inaccessible“.
+- **Symptom:** Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive 198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom RR.
+- **So findest du es:** Vergleiche `show ip bgp 198.51.100.0` auf R1 und R3. Auf R1 ist 192.0.2.2 unerreichbar; R1 kann diesen ungültigen Pfad nicht als Best Path reflektieren. Nach der Korrektur ist das Präfix auf beiden sichtbar.
 - **Ursache:** Der Next-Hop der eBGP-Routen (192.0.2.2) liegt nicht im IGP; ohne `next-hop-self` kann der RR/R3 ihn nicht auflösen.
 - **Fix:** `next-hop-self` auf R2 Richtung R1.
 - **Eingebaut:**
@@ -32,9 +32,9 @@
 ## Ticket 3 (R2)
 
 - **Symptom:** Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2, obwohl ISP1 bevorzugt sein soll.
-- **So findest du es:** `show ip bgp 203.0.113.0` auf R1 zeigt beim ISP1-Pfad Local Preference 50, beim ISP2-Pfad 100.
+- **So findest du es:** `show ip bgp 203.0.113.0` auf R2 zeigt beim direkt gelernten ISP1-Pfad Local Preference 50, beim ISP2-Pfad 100.
 - **Ursache:** Local-Pref 50 auf den ISP1-Routen: Die ISP2-Route (Standard 100) gewinnt.
-- **Fix:** `set local-preference 200` in `ISP1-IN`.
+- **Fix:** `set local-preference 200` in `ISP1-IN` setzen. Auf R2 im EXEC-Modus `clear ip bgp 192.0.2.2 soft in` ausführen. Nach Konvergenz auf R1 den von R2 erhaltenen Best Path und auf R3 die Auswahl über den RR prüfen.
 - **Eingebaut:**
 
 ```diff

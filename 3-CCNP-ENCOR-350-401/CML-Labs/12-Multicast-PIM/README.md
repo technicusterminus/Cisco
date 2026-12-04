@@ -1,5 +1,7 @@
 # Lab 12 – Multicast mit IGMP und PIM Sparse Mode
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` drei FULL-Nachbarn suchen. Prüfe dann von SRC per Unicast die beiden Empfänger. Erst anschließend Gruppenbeitritte untersuchen.
+
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 7× iosv
 
 Multicast-Verteilung über ein Routernetz: IGMP, PIM-SM mit statischem RP, Auto-RP/BSR im Vergleich, SSM, RPF-Check und typische Fehler. Quelle und Empfänger sind IOS-Hosts.
@@ -33,7 +35,7 @@ Multicast-Verteilung über ein Routernetz: IGMP, PIM-SM mit statischem RP, Auto-
 | R3 Gi0/1 – REC1 | 192.168.3.0/24 (R3 .1, REC1 .10) |
 | R4 Gi0/1 – REC2 | 192.168.4.0/24 (R4 .1, REC2 .10) |
 
-Loopbacks: R1 10.255.0.1, R2 10.255.0.2 (RP), R3 10.255.0.3, R4 10.255.0.4 (jeweils /32). OSPF 1 (Area 0) als Unicast-Underlay ist vorhanden. Multicast-Gruppe für Tests: **239.1.1.1**.
+Loopbacks: R1 10.255.0.1, R2 10.255.0.2 (RP), R3 10.255.0.3, R4 10.255.0.4 (jeweils /32). OSPF 1 (Area 0) als Unicast-Underlay ist vorhanden. Multicast-Gruppe für Tests: **239.1.1.1**. Pinge vor Schritt 1 von SRC aus 192.168.3.10 und 192.168.4.10. Auf R2 zeigt `show ip ospf neighbor` drei Nachbarn. Erst danach kommt PIM dazu.
 
 ## Teil A – Bauen
 Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
@@ -49,8 +51,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 4. **Quelle starten.** Sende auf SRC `ping 239.1.1.1 repeat 100`.
    - **Prüfen:** REC1 und REC2 antworten (die Antwort kommt per Unicast zurück). `show ip mroute` auf R3 zeigt nach kurzer Zeit einen Eintrag `(192.168.1.10, 239.1.1.1)` mit dem Flag `T`.
    - **Denkfrage:** Was passiert der Reihe nach zwischen R1, dem RP und R3, bis das Flag `T` erscheint?
-5. **RPF-Check stören.** Setze auf R3 eine statische Route zu 192.168.1.0/24 über ein falsches Interface. Lies `show ip rpf 192.168.1.10` und kurz `debug ip mpacket`. Entferne die Route danach wieder.
-   - **Prüfen:** Die Multicast-Pakete kommen bei REC1 nicht mehr an, und das Debug meldet „RPF failed“.
+5. **RPF isoliert stören.** Prüfe nach Aufbau des Quellbaums auf R3 den RPF-Weg zur Quelle und von REC1 den Unicast-Ping zu 192.168.1.10. Erfasse Echo Requests auf R3–REC1. Setze nur auf R3 `ip mroute 192.168.1.10 255.255.255.255 192.168.3.10`. Der falsche RPF-Nachbar liegt auf dem Empfänger-LAN. Wiederhole Multicast- und Unicast-Test; REC2 dient als unabhängige Kontrolle.
+   - **Prüfen:** Vergleiche `show ip rpf 192.168.1.10` und `show ip route 192.168.1.10`. RPF zeigt jetzt Richtung Gi0/1, Unicast weiter Richtung Gi0/0. Prüfe am Mitschnitt, ob die Requests auf dem REC1-LAN ausbleiben, während der Unicast-Rückweg funktioniert. Entferne die mroute mit demselben Befehl und vorangestelltem `no`. Warte auf den Quellbaum und belege den wiederhergestellten Empfang.
    - **Denkfrage:** Was prüft der RPF-Check genau?
 6. **Auf dem Shared Tree bleiben.** Setze auf R3 `ip pim spt-threshold infinity`.
    - **Prüfen:** `show ip mroute` auf R3 zeigt keinen `(S,G)`-Eintrag mit `T` mehr, die Daten kommen über den RP.
@@ -76,15 +78,17 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 ## Teil B – Reparieren
 
+Arbeitsfolge für den gemeinsamen Startstand: 4 → 3 → 2 → 1. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
+
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** R3 hat keinen PIM-Nachbarn zu R2; REC1 bekommt keine Pakete, REC2 funktioniert.
 
 **Ticket 2:** REC2 empfängt keine Pakete, `show ip pim rp mapping` auf R4 zeigt einen anderen RP als auf den übrigen Routern.
 
-**Ticket 3:** Weder REC1 noch REC2 empfangen etwas, obwohl alle Join-Zustände stehen. Auf R1 gibt es keine `(S,G)`-Einträge.
+**Ticket 3:** Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine `(S,G)`-Einträge.
 
-**Ticket 4:** Der RP zeigt `(*,G)`-Einträge nicht und Multicast wird auf R2 nicht weitergeleitet.
+**Ticket 4:** Auf R2 fehlt der Eintrag für 239.1.1.1. Vergleiche die Unicast-Nachbarn, die PIM-Nachbarn und den globalen Multicast-Routing-Status. Auf IOSv können PIM-Nachbarn auch bei ausgeschaltetem Multicast-Routing sichtbar sein. Isoliere nach der Korrektur die RP-Funktion von den offenen Empfänger-Tickets: Melde Loopback0 auf R2 vorübergehend mit `ip igmp join-group 239.1.1.1` an. Prüfe `show ip igmp groups 239.1.1.1` und `show ip mroute 239.1.1.1` auf dieselbe Gruppe und denselben Ausgang. Entferne danach den Testbeitritt mit `no ip igmp join-group 239.1.1.1`. Die Zustellung an REC1 und REC2 prüfst du nach den weiteren Reparaturen.
 
 ## Verifikation
 ```

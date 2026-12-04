@@ -1,0 +1,436 @@
+{
+  "01-OSPFv2-Multiarea/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 5,
+      "geraet": "R1",
+      "befehl": "show ip route ospf",
+      "modus": "Basis plus Musterlösung",
+      "muster": "O IA\\s+10\\.1\\.16\\.0/22",
+      "ausgabe": "show ip route ospf\nCodes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP\n       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area \n       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2\n       E1 - OSPF external type 1, E2 - OSPF external type 2\n       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2\n       ia - IS-IS inter area, * - candidate default, U - per-user static route\n       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP\n       a - application route\n       + - replicated route, % - next hop override, p - overrides from PfR\n\nGateway of last resort is not set\n\n      2.0.0.0/32 is subnetted, 1 subnets\nO        2.2.2.2 [110/2] via 10.0.12.2, 00:00:25, GigabitEthernet0/0\n      3.0.0.0/32 is subnetted, 1 subnets\nO IA     3.3.3.3 [110/3] via 10.0.12.2, 00:00:02, GigabitEthernet0/0\n      10.0.0.0/8 is variably subnetted, 4 subnets, 4 masks\nO IA     10.1.16.0/22 [110/3] via 10.0.12.2, 00:00:02, GigabitEthernet0/0\nO IA     10.1.234.0/24 [110/2] via 10.0.12.2, 00:00:25, GigabitEthernet0/0\nR1#\nR1#"
+    }
+  },
+  "02-EIGRP-OSPFv3/ospfv3-abr.yaml": {
+    "erstlauf": {
+      "status": "Sollbefund ausgeblieben",
+      "boot": 3,
+      "geraet": "R1",
+      "befehl": "show ospfv3 neighbor",
+      "modus": "Ausgangszustand",
+      "muster": "FULL/",
+      "ausgabe": "show ospfv3 neighbor\nR1#\nR1#"
+    }
+  },
+  "02-EIGRP-OSPFv3/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 3,
+      "geraet": "R1",
+      "befehl": "show ip route eigrp",
+      "modus": "Basis plus Musterlösung",
+      "muster": "D\\s+10\\.3\\.0\\.0/22",
+      "ausgabe": "show ip route eigrp\nCodes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP\n       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area \n       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2\n       E1 - OSPF external type 1, E2 - OSPF external type 2\n       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2\n       ia - IS-IS inter area, * - candidate default, U - per-user static route\n       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP\n       a - application route\n       + - replicated route, % - next hop override, p - overrides from PfR\n\nGateway of last resort is not set\n\n      2.0.0.0/32 is subnetted, 1 subnets\nD        2.2.2.2 [90/517760] via 10.0.12.2, 00:00:37, GigabitEthernet0/0\n      3.0.0.0/32 is subnetted, 1 subnets\nD        3.3.3.3 [90/2565760] via 10.0.13.2, 00:00:34, GigabitEthernet0/1\n                 [90/522880] via 10.0.12.2, 00:00:34, GigabitEthernet0/0\n      10.0.0.0/8 is variably subnetted, 6 subnets, 3 masks\nD        10.0.23.0/30 [90/2570240] via 10.0.13.2, 00:00:37, GigabitEthernet0/1\n                      [90/522240] via 10.0.12.2, 00:00:37, GigabitEthernet0/0\nD        10.3.0.0/22 [90/2565760] via 10.0.13.2, 00:00:34, GigabitEthernet0/1\n                     [90/522880] via 10.0.12.2, 00:00:34, GigabitEthernet0/0\nR1#\nR1#"
+    }
+  },
+  "03-eBGP-Policy/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 4,
+      "geraet": "R1",
+      "befehl": "show ip bgp summary",
+      "modus": "Basis plus Musterlösung",
+      "muster": "10\\.12\\.0\\.2\\s+4\\s+65010\\s+.*\\s+\\d+\\s*$",
+      "ausgabe": "show ip bgp summary\nBGP router identifier 1.1.1.1, local AS number 65001\nBGP table version is 1, main routing table version 1\n1 network entries using 144 bytes of memory\n1 path entries using 84 bytes of memory\n1/0 BGP path/bestpath attribute entries using 160 bytes of memory\n0 BGP route-map cache entries using 0 bytes of memory\n0 BGP filter-list cache entries using 0 bytes of memory\nBGP using 388 total bytes of memory\nBGP activity 1/0 prefixes, 1/0 paths, scan interval 60 secs\n\nNeighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd\n10.12.0.2       4        65010       2       2        1    0    0 00:00:50        0\n10.13.0.2       4        65020       2       2        1    0    0 00:00:20        0\nR1#\nR1#"
+    }
+  },
+  "04-PBR-IPSLA/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 7,
+      "geraet": "R1",
+      "befehl": "show track 1",
+      "modus": "Basis plus Musterlösung",
+      "muster": "(?i:reachability is up|state is up)",
+      "ausgabe": "show track 1\nTrack 1\n  IP SLA 1 reachability\n  Reachability is Up\n    2 changes, last change 00:00:35\n  Latest operation return code: OK\n  Latest RTT (millisecs) 158\n  Tracked by:\n    Route Map 0\nR1#\nR1#"
+    }
+  },
+  "05-VLAN-Trunk-EtherChannel/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 7,
+      "geraet": "SW1",
+      "befehl": "show etherchannel summary",
+      "modus": "Basis plus Musterlösung",
+      "muster": "Po1\\(SU\\)",
+      "ausgabe": "show etherchannel summary\nFlags:  D - down        P - bundled in port-channel\n        I - stand-alone s - suspended\n        H - Hot-standby (LACP only)\n        R - Layer3      S - Layer2\n        U - in use      N - not in use, no aggregation\n        f - failed to allocate aggregator\n\n        M - not in use, minimum links not met\n        m - not in use, port not aggregated due to minimum links not met\n        u - unsuitable for bundling\n        w - waiting to be aggregated\n        d - default port\n\n        A - formed by Auto LAG\n\n\nNumber of channel-groups in use: 2\nNumber of aggregators:           2\n\nGroup  Port-channel  Protocol    Ports\n------+-------------+-----------+-----------------------------------------------\n1      Po1(SU)         LACP      Gi0/0(P)    Gi0/1(P)    \n2      Po2(SU)         PAgP      Gi0/2(P)    Gi0/3(P)    \n\nSW1#\nSW1#"
+    }
+  },
+  "06-STP-MST-Schutz/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 7,
+      "geraet": "SW1",
+      "befehl": "show spanning-tree mst",
+      "modus": "Basis plus Musterlösung",
+      "muster": "MST0",
+      "ausgabe": "show spanning-tree mst\n\n##### MST0    vlans mapped:   1-9,11-19,21-4094\nBridge        address 5254.0097.30b5  priority      4096  (4096 sysid 0)\nRoot          this switch for the CIST\nOperational   hello time 2 , forward delay 15, max age 20, txholdcount 6 \nConfigured    hello time 2 , forward delay 15, max age 20, max hops    20\n\nInterface        Role Sts Cost      Prio.Nbr Type\n---------------- ---- --- --------- -------- --------------------------------\nGi0/3            Desg FWD 20000     128.4    P2p \nGi1/0            Desg FWD 20000     128.5    P2p \nGi1/1            Desg FWD 20000     128.6    P2p \nGi1/2            Desg FWD 20000     128.7    P2p \nGi1/3            Desg FWD 20000     128.8    P2p \nGi2/0            Desg FWD 20000     128.9    P2p \nGi2/1            Desg FWD 20000     128.10   P2p \nGi2/2            Desg FWD 20000     128.11   P2p \nGi2/3            Desg FWD 20000     128.12   P2p \nGi3/0            Desg FWD 20000     128.13   P2p \nGi3/1            Desg FWD 20000     128.14   P2p \nGi3/2            Desg FWD 20000     128.15   P2p \nGi3/3            Desg FWD 20000     128.16   P2p \n\nSW1#\nSW1#"
+    }
+  },
+  "07-FHRP-HSRP-VRRP-GLBP/topology.yaml": {
+    "erstlauf": {
+      "status": "Sollbefund ausgeblieben",
+      "boot": 8,
+      "geraet": "R1",
+      "befehl": "show standby brief",
+      "modus": "Basis plus Musterlösung",
+      "muster": "Active\\s+local",
+      "ausgabe": "show standby brief\n                     P indicates configured to preempt.\n                     |\nInterface   Grp  Pri P State   Active          Standby         Virtual IP\nGi0/0.10    10   110 P Init    unknown         unknown         10.10.10.1\nR1#"
+    }
+  },
+  "08-NTP-Syslog-SNMP/topology.yaml": {
+    "erstlauf": {
+      "status": "Sollbefund ausgeblieben",
+      "boot": 3,
+      "geraet": "R2",
+      "befehl": "show ntp status",
+      "modus": "Basis plus Musterlösung",
+      "muster": "Clock is synchronized",
+      "ausgabe": "show ntp status\nClock is unsynchronized, stratum 16, no reference clock\nnominal freq is 1000.0003 Hz, actual freq is 1000.0003 Hz, precision is 2**16\nntp uptime is 33800 (1/100 of seconds), resolution is 1000\nreference time is 00000000.00000000 (01:00:00.000 CET Mon Jan 1 1900)\nclock offset is 0.0000 msec, root delay is 0.00 msec\nroot dispersion is 2.09 msec, peer dispersion is 0.00 msec\nloopfilter state is 'NSET' (Never set), drift is 0.000000000 s/s\nsystem poll interval is 64, never updated.\nR2#"
+    }
+  },
+  "09-NAT-PAT/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 6,
+      "geraet": "R1",
+      "befehl": "show ip nat translations",
+      "modus": "Basis plus Musterlösung",
+      "muster": "203\\.0\\.113\\.10\\s+172\\.16\\.0\\.10",
+      "ausgabe": "show ip nat translations\nPro Inside global      Inside local       Outside local      Outside global\ntcp 203.0.113.1:8080   172.16.0.10:80     ---                ---\n--- 203.0.113.10       172.16.0.10        ---                ---\nR1#\nR1#"
+    }
+  },
+  "10-ACL-CoPP/ACL-Werkstatt/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 6,
+      "geraet": "PC1",
+      "befehl": "ping 172.16.0.10 repeat 5",
+      "modus": "Ausgangszustand",
+      "muster": "Success rate is (?:80|100) percent",
+      "ausgabe": "ping 172.16.0.10 repeat 5\nType escape sequence to abort.\nSending 5, 100-byte ICMP Echos to 172.16.0.10, timeout is 2 seconds:\n.!!!!\nSuccess rate is 80 percent (4/5), round-trip min/avg/max = 9/111/204 ms\nPC1#"
+    }
+  },
+  "10-ACL-CoPP/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 6,
+      "geraet": "R1",
+      "befehl": "show ip interface GigabitEthernet0/1",
+      "modus": "Basis plus Musterlösung",
+      "muster": "Inbound +access list is OUTSIDE-IN",
+      "ausgabe": "show ip interface GigabitEthernet0/1\nGigabitEthernet0/1 is up, line protocol is up\n  Internet address is 203.0.113.1/30\n  Broadcast address is 255.255.255.255\n  Address determined by configuration file\n  MTU is 1500 bytes\n  Helper address is not set\n  Directed broadcast forwarding is disabled\n  Outgoing access list is not set\n  Inbound  access list is OUTSIDE-IN\n  Proxy ARP is enabled\n  Local Proxy ARP is disabled\n  Security level is default\n  Split horizon is enabled\n  ICMP redirects are always sent\n  ICMP unreachables are always sent\n  ICMP mask replies are never sent\n  IP fast switching is enabled\n  IP fast switching on the same interface is disabled\n  IP Flow switching is disabled\n  IP CEF switching is enabled\n  IP CEF switching turbo vector\n  IP multicast fast switching is enabled\n  IP multicast distributed fast switching is disabled\n  IP route-cache flags are Fast, CEF\n  Router Discovery is disabled\n  IP output packet accounting is disabled\n  IP access violation accounting is disabled\n  TCP/IP header compression is disabled\n  RTP/IP header compression is disabled\n  Policy routing is disabled\n  Network address translation is disabled\n  BGP Policy Mapping is disabled\n  Input features: Access List, MCI Check\n  IPv4 WCCP Redirect outbound is disabled\n  IPv4 WCCP Redirect inbound is disabled\n  IPv4 WCCP Redirect exclude is disabled\nR1#\nR1#"
+    }
+  },
+  "11-Zugriff-AAA/topology.yaml": {
+    "erstlauf": {
+      "status": "offen",
+      "boot": 2,
+      "detail": "Kein nutzbarer authentifizierter EXEC-Prompt im Messfenster."
+    }
+  },
+  "12-Multicast-PIM/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 7,
+      "geraet": "R2",
+      "befehl": "show ip pim neighbor",
+      "modus": "Basis plus Musterlösung",
+      "muster": "\\d+\\.\\d+\\.\\d+\\.\\d+\\s+GigabitEthernet",
+      "ausgabe": "show ip pim neighbor\nPIM Neighbor Table\nMode: B - Bidir Capable, DR - Designated Router, N - Default DR Priority,\n      P - Proxy Capable, S - State Refresh Capable, G - GenID Capable,\n      L - DR Load-balancing Capable\nNeighbor          Interface                Uptime/Expires    Ver   DR\nAddress                                                            Prio/Mode\n10.0.12.1         GigabitEthernet0/0       00:01:16/00:01:33 v2    1 / S P G\n10.0.23.2         GigabitEthernet0/1       00:01:16/00:01:40 v2    1 / DR S P G\nR2#\nR2#"
+    }
+  },
+  "13-VRF-Lite/topology.yaml": {
+    "erstlauf": {
+      "status": "Sollbefund ausgeblieben",
+      "boot": 6,
+      "geraet": "R1",
+      "befehl": "show ip route vrf RED",
+      "modus": "Basis plus Musterlösung",
+      "muster": "O\\s+192\\.168\\.2\\.0/24",
+      "ausgabe": "show ip route vrf RED\n\nRouting Table: RED\nCodes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP\n       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area \n       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2\n       E1 - OSPF external type 1, E2 - OSPF external type 2\n       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2\n       ia - IS-IS inter area, * - candidate default, U - per-user static route\n       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP\n       a - application route\n       + - replicated route, % - next hop override, p - overrides from PfR\n\nGateway of last resort is not set\n\n      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks\nC        10.1.1.0/30 is directly connected, GigabitEthernet0/0\nL        10.1.1.1/32 is directly connected, GigabitEthernet0/0\n      192.168.1.0/32 is subnetted, 1 subnets\nO        192.168.1.1 [110/2] via 10.1.1.2, 00:01:21, GigabitEthernet0/0\nR1#\nR1#"
+    }
+  },
+  "14-GRE-IPsec/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 3,
+      "geraet": "CE1",
+      "befehl": "show ip ospf neighbor",
+      "modus": "Basis plus Musterlösung",
+      "muster": "FULL/.*Tunnel0",
+      "ausgabe": "show ip ospf neighbor\n\nNeighbor ID     Pri   State           Dead Time   Address         Interface\n2.2.2.2           0   FULL/  -        00:00:39    172.16.0.2      Tunnel0\nCE1#\nCE1#"
+    }
+  },
+  "15-LISP/topology.yaml": {
+    "erstlauf": {
+      "status": "Teilbefund",
+      "boot": 6,
+      "geraet": "MSMR",
+      "befehl": "show lisp site",
+      "modus": "Basis plus Musterlösung",
+      "muster": "(?i:\\byes\\b)",
+      "ausgabe": "show lisp site\nLISP Site Registration Information\n* = Some locators are down or unreachable\n# = Some registrations are sourced by reliable transport\n\nSite Name      Last      Up     Who Last             Inst     EID Prefix\n               Register         Registered           ID       \nSITE1          never     no     --                            192.168.1.0/24\nSITE2          00:00:37  yes#   10.0.2.1                      192.168.2.0/24\nMSMR#\nMSMR#",
+      "einordnung": "SITE2 registriert, SITE1 zum Beobachtungszeitpunkt nie registriert."
+    }
+  },
+  "16-VXLAN/topology.yaml": {
+    "erstlauf": {
+      "status": "offen",
+      "detail": "Zwei NX-OSv benötigen zusammen 24 GiB RAM"
+    }
+  },
+  "17-QoS-MQC/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 7,
+      "geraet": "R1",
+      "befehl": "show policy-map interface GigabitEthernet0/1",
+      "modus": "Basis plus Musterlösung",
+      "muster": "Service-policy output: WAN",
+      "ausgabe": "show policy-map interface GigabitEthernet0/1\n GigabitEthernet0/1 \n\n  Service-policy output: WAN\n\n    Class-map: class-default (match-any)  \n      79 packets, 17927 bytes\n      5 minute offered rate 0000 bps, drop rate 0000 bps\n      Match: any \n      Queueing\n      queue limit 64 packets\n      (queue depth/total drops/no-buffer drops) 0/0/0\n      (pkts output/bytes output) 79/17927\n      shape (average) cir 2000000, bc 8000, be 8000\n      target shape rate 2000000\n\n      Service-policy : QUEUE\n\n        queue stats for all priority classes:\n          Queueing\n          queue limit 64 packets\n          (queue depth/total drops/no-buffer drops) 0/0/0\n          (pkts output/bytes output) 0/0\n\n        Class-map: VOICE (match-any)  \n          0 packets, 0 bytes\n          5 minute offered rate 0000 bps, drop rate 0000 bps\n          Match:  dscp ef (46)\n            0 packets, 0 bytes\n            5 minute rate 0 bps\n          Priority: 20% (400 kbps), burst bytes 10000, b/w exceed drops: 0\n          \n\n        Class-map: VIDEO (match-any)  \n          0 packets, 0 bytes\n          5 minute offered rate 0000 bps, drop rate 0000 bps\n          Match:  dscp af41 (34)\n            0 packets, 0 bytes\n            5 minute rate 0 bps\n          Queueing\n          queue limit 64 packets\n          (queue depth/total drops/no-buffer drops) 0/0/0\n          (pkts output/bytes output) 0/0\n          bandwidth 30% (600 kbps)\n\n        Class-map: CRIT (match-any)  \n          0 packets, 0 bytes\n          5 minute offered rate 0000 bps, drop rate 0000 bps\n          Match:  dscp af31 (26)\n            0 packets, 0 bytes\n            5 minute rate 0 bps\n          Queueing\n          queue limit 64 packets\n          (queue depth/total drops/no-buffer drops) 0/0/0\n          (pkts output/bytes output) 0/0\n          bandwidth 25% (500 kbps)\n\n        Class-map: class-default (match-any)  \n          79 packets, 17927 bytes\n          5 minute offered rate 0000 bps, drop rate 0000 bps\n          Match: any \n          Queueing\n          queue limit 64 packets\n          (queue depth/total drops/no-buffer drops/flowdrops) 0/0/0/0\n          (pkts output/bytes output) 79/17927\n          Fair-queue: per-flow queue limit 16 packets\n            Exp-weight-constant: 9 (1/512)\n            Mean queue depth: 0 packets\n            dscp       Transmitted      Random drop      Tail/Flow drop Minimum Maximum Mark\n                        pkts/bytes       pkts/bytes      pkts/bytes   thresh  thresh  prob\n            \n            default       79/17927           0/0              0/0                 20            40  1/10\nR1#\nR1#"
+    }
+  },
+  "18-NetFlow-SPAN/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 6,
+      "geraet": "SW1",
+      "befehl": "show monitor session all",
+      "modus": "Basis plus Musterlösung",
+      "muster": "Source Ports",
+      "ausgabe": "show monitor session all\nSession 1\n---------\nType                     : Local Session\nSource Ports             : \n    Both                 : Gi1/0\nDestination Ports      : Gi1/2\n    Encapsulation      : Native\n\n\nSession 2\n---------\nType                     : Remote Source Session\nSource Ports             : \n    Both                 : Gi1/1\nDest RSPAN VLAN        : 999\n\n\nSW1#\nSW1#"
+    }
+  },
+  "19-Programmierbarkeit-EEM/topology.yaml": {
+    "erstlauf": {
+      "status": "offen",
+      "detail": "CSR-Startkonfiguration beim Import verworfen"
+    },
+    "kontrolllauf": {
+      "status": "offen",
+      "boot": 3,
+      "detail": "CML BOOTED, IOS-Prompt fehlt. Konsolenende: |0000366559| |0000366559| |0000366559|"
+    }
+  },
+  "23-Capstone-Campus-Edge-Troubleshooting/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 8,
+      "geraet": "SW1",
+      "befehl": "show etherchannel summary",
+      "modus": "Basis plus Musterlösung",
+      "muster": "Po1\\(SU\\)",
+      "ausgabe": "show etherchannel summary\nFlags:  D - down        P - bundled in port-channel\n        I - stand-alone s - suspended\n        H - Hot-standby (LACP only)\n        R - Layer3      S - Layer2\n        U - in use      N - not in use, no aggregation\n        f - failed to allocate aggregator\n\n        M - not in use, minimum links not met\n        m - not in use, port not aggregated due to minimum links not met\n        u - unsuitable for bundling\n        w - waiting to be aggregated\n        d - default port\n\n        A - formed by Auto LAG\n\n\nNumber of channel-groups in use: 1\nNumber of aggregators:           1\n\nGroup  Port-channel  Protocol    Ports\n------+-------------+-----------+-----------------------------------------------\n1      Po1(SU)         LACP      Gi0/2(P)    Gi0/3(P)    \n\nSW1#\nSW1#"
+    }
+  },
+  "24-Capstone-WAN-Overlay-Troubleshooting/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 6,
+      "geraet": "R1",
+      "befehl": "show ip bgp",
+      "modus": "Basis plus Musterlösung",
+      "muster": "203\\.0\\.113\\.0/30",
+      "ausgabe": "show ip bgp\nBGP table version is 4, local router ID is 198.51.100.1\nStatus codes: s suppressed, d damped, h history, * valid, > best, i - internal, \n              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter, \n              x best-external, a additional-path, c RIB-compressed, \n              t secondary path, \nOrigin codes: i - IGP, e - EGP, ? - incomplete\nRPKI validation codes: V valid, I invalid, N Not found\n\n     Network          Next Hop            Metric LocPrf Weight Path\n *>   192.0.2.1/32     198.51.100.2             0             0 65000 i\n *>   198.51.100.0/30  0.0.0.0                  0         32768 i\n *>   203.0.113.0/30   198.51.100.2                           0 65000 65002 i\nR1#\nR1#"
+    }
+  },
+  "25-EIGRP-Klassisch-Summary-Stub/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "bestätigt",
+      "boot": 4,
+      "geraet": "R1",
+      "befehl": "show ip eigrp neighbors",
+      "modus": "Basis plus Musterlösung",
+      "muster": "\\b10\\.\\d+\\.\\d+\\.\\d+\\s+Gi.*\\n\\s*\\d+\\s+10\\.",
+      "ausgabe": "show ip eigrp neighbors\nEIGRP-IPv4 Neighbors for AS(100)\nH   Address                 Interface              Hold Uptime   SRTT   RTO  Q  Seq\n                                                   (sec)         (ms)       Cnt Num\n1   10.0.13.2               Gi0/1                    14 00:00:36  209  1254  0  5\n0   10.0.12.2               Gi0/0                    14 00:00:55 1351  5000  0  8\nR1#\nR1#"
+    }
+  },
+  "26-iBGP-RouteReflector-Communities/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "Teilbefund",
+      "boot": 5,
+      "geraet": "R1",
+      "befehl": "show ip bgp summary",
+      "modus": "Basis plus Musterlösung",
+      "muster": "^\\d+\\.\\d+\\.\\d+\\.\\d+\\s+4\\s+\\d+.*\\s+\\d+\\s*$",
+      "ausgabe": "show ip bgp summary\nBGP router identifier 10.255.0.1, local AS number 65001\nBGP table version is 1, main routing table version 1\n\nNeighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd\n10.255.0.2      4        65001       2       2        1    0    0 00:00:08        0\n10.255.0.3      4        65001       0       0        1    0    0 never    Idle\nR1#\nR1#",
+      "einordnung": "10.255.0.2 Established ohne empfangene Präfixe, 10.255.0.3 Idle."
+    }
+  },
+  "27-Redistribution-Routenfilter/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "bestätigt",
+      "boot": 4,
+      "geraet": "R1",
+      "befehl": "show ip route 10.4.0.0",
+      "modus": "Basis plus Musterlösung",
+      "muster": "(?i:type extern 2|type external 2)",
+      "ausgabe": "show ip route 10.4.0.0\nRouting entry for 10.4.0.0/24\n  Known via \"ospf 1\", distance 110, metric 20\n  Tag 2, type extern 2, forward metric 1\n  Last update from 10.0.12.2 on GigabitEthernet0/0, 00:00:05 ago\n  Routing Descriptor Blocks:\n  * 10.0.12.2, from 10.255.0.2, 00:00:05 ago, via GigabitEthernet0/0\n      Route metric is 20, traffic share count is 1\n      Route tag 2\nR1#"
+    }
+  },
+  "28-OSPF-Areatypen-Summary-Auth/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "bestätigt",
+      "boot": 4,
+      "geraet": "R3",
+      "befehl": "show ip route ospf",
+      "modus": "Basis plus Musterlösung",
+      "muster": "O\\*IA\\s+0\\.0\\.0\\.0/0",
+      "ausgabe": "show ip route ospf\nCodes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP\n       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area \n       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2\n       E1 - OSPF external type 1, E2 - OSPF external type 2\n       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2\n       ia - IS-IS inter area, * - candidate default, U - per-user static route\n       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP\n       a - application route\n       + - replicated route, % - next hop override, p - overrides from PfR\n\nGateway of last resort is 10.0.23.1 to network 0.0.0.0\n\nO*IA  0.0.0.0/0 [110/2] via 10.0.23.1, 00:00:29, GigabitEthernet0/0\nR3#\nR3#"
+    }
+  },
+  "29-PBR-Quelle-Anwendung/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 7,
+      "geraet": "R1",
+      "befehl": "show route-map PBR",
+      "modus": "Basis plus Musterlösung",
+      "muster": "route-map PBR, permit, sequence 10",
+      "ausgabe": "show route-map PBR\nroute-map PBR, permit, sequence 10\n  Match clauses:\n    ip address (access-lists): H2-ONLY \n  Set clauses:\n    ip next-hop 10.0.13.2\n  Policy routing matches: 58 packets, 13091 bytes\nroute-map PBR, permit, sequence 20\n  Match clauses:\n    ip address (access-lists): WEB \n  Set clauses:\n    ip next-hop 10.0.13.2\n  Policy routing matches: 0 packets, 0 bytes\nR1#\nR1#"
+    }
+  },
+  "30-Capstone-Routing-Troubleshooting/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "bestätigt",
+      "boot": 5,
+      "geraet": "R1",
+      "befehl": "show ip bgp summary",
+      "modus": "Basis plus Musterlösung",
+      "muster": "^\\d+\\.\\d+\\.\\d+\\.\\d+\\s+4\\s+\\d+.*\\s+\\d+\\s*$",
+      "ausgabe": "show ip bgp summary\nBGP router identifier 10.255.0.1, local AS number 65001\nBGP table version is 1, main routing table version 1\n\nNeighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd\n198.51.100.2    4        65000       2       2        1    0    0 00:00:37        0\nR1#\nR1#",
+      "testlab_behalten": true
+    }
+  },
+  "31-MST-Regionen-PVST-Interop/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "bestätigt",
+      "boot": 8,
+      "geraet": "DS1",
+      "befehl": "show spanning-tree mst configuration digest",
+      "modus": "Basis plus Musterlösung",
+      "muster": "(?i:digest)\\s*[: ]+\\s*0x",
+      "ausgabe": "show spanning-tree mst configuration digest\nName      [CAMPUS]\nRevision  1     Instances configured 3\nDigest          0xC5B37690DAECBAE8088A4457ABC8C3D7\nPre-std Digest  0x92016895510013DBA6FF74708F7964B0\nDS1#\nDS1#"
+    }
+  },
+  "32-Multicast-SSM-Bidir-MSDP/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "bestätigt",
+      "boot": 6,
+      "geraet": "R2",
+      "befehl": "show ip msdp peer",
+      "modus": "Basis plus Musterlösung",
+      "muster": "(?i:state.*(?:established|\\bup\\b))",
+      "ausgabe": "show ip msdp peer\nMSDP Peer 10.255.0.3 (?), AS ?\n  Connection status:\n    State: Up, Resets: 0, Connection source: Loopback0 (10.255.0.2)\n    Uptime(Downtime): 00:00:02, Messages sent/received: 1/1\n    Output messages discarded: 0\n    Connection and counters cleared 00:04:21 ago\n  SA Filtering:\n    Input (S,G) filter: none, route-map: none\n    Input RP filter: none, route-map: none\n    Output (S,G) filter: none, route-map: none\n    Output RP filter: none, route-map: none\n  SA-Requests: \n    Input filter: none\n  Peer ttl threshold: 0\n  SAs learned from this peer: 0\n  Number of connection transitions to Established state: 1\n    Input queue size: 0, Output queue size: 0\n  MD5 signature protection on MSDP TCP connection: not enabled\n  Message counters:\n    RPF Failure count: 0\n    SA Messages in/out: 0/0\n    SA Requests in: 0\n    SA Responses out: 0\n    Data Packets in/out: 0/0\nR2#\nR2#"
+    }
+  },
+  "33-Diagnose-Ping-Traceroute-Debug/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "bestätigt",
+      "boot": 5,
+      "geraet": "R1",
+      "befehl": "show logging",
+      "modus": "Basis plus Musterlösung",
+      "muster": "Buffer logging: level debugging",
+      "ausgabe": ", device is disabled, not supported\n*Mar  1 00:00:00.625: %ATA-6-DEV_FOUND: device 0x1F0\n*Mar  1 00:00:01.943: %ATA-6-DEV_FOUND: device 0x1F1\n*Mar  1 00:00:05.453: %NVRAM-5-CONFIG_NVRAM_NOT_FOUND: NVRAM configuration 'flash:/nvram' could not be found on disk.\n*Dec  2 21:19:50.304: %C3600-3-NOMAC: Can't allocate MAC address for interface 0/0\n*Dec  2 21:19:50.367: %C3600-3-NOMAC: Can't allocate MAC address for interface 0/0\n*Dec  2 21:19:51.065: %C3600-3-NOMAC: Can't allocate MAC address for interface 0/0\n*Dec  2 21:19:53.817: %PA-3-PA_INIT_FAILED: Performance Agent failed to initialize (Missing Data License)\n*Dec  2 21:19:56.176: %PNP-6-PNP_DISCOVERY_STARTED: PnP Discovery started\n*Dec  2 21:24:36.340: %PLATFORM-5-SIGNATURE_VERIFIED: Image 'flash0:/vios-adventerprisek9-m' passed code signing verificationVIAL18JJNPFC9W] identified for CDP\n*Dec  2 21:19:56.243: %LINK-3-UPDOWN: Interface GigabitEthernet0/0, changed state to up\n*Dec  2 21:19:56.244: %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up\n*Dec  2 21:19:56.245: %LINK-3-UPDOWN: Interface GigabitEthernet0/2, changed state to down\n*Dec  2 21:19:56.246: %LINK-3-UPDOWN: Interface GigabitEthernet0/3, changed state to down\n*Dec  2 21:19:57.247: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/0, changed state to up\n*Dec  2 21:19:57.248: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/1, changed state to up\n*Dec  2 21:19:57.248: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/2, changed state to down\n*Dec  2 21:19:57.249: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/3, changed state to down\n*Dec  2 21:19:57.360: %SYS-5-LOG_CONFIG_CHANGE: Buffer logging: level debugging, xml disabled, filtering disabled, size (16384)\n*Dec  2 21:19:57.362: %SYS-5-LOG_CONFIG_CHANGE: Console logging: level informational, xml disabled, filtering disabled\n*Dec  2 21:19:57.364: %SYS-5-CONFIG_I: Configured from flash2:ios_config.txt by console\n*Dec  2 21:19:58.306: %LINEPROTO-5-UPDOWN: Line protocol on Interface Loopback0, changed state to up\n*Dec  2 21:21:19.385: %SYS-4-CONFIG_RESOLVE_FAILURE: System config parse from (tftp://255.255.255.255/network-confg) failed\n*Dec  2 21:21:57.404: %SYS-4-CONFIG_RESOLVE_FAILURE: System config parse from (tftp://255.255.255.255/cisconet.cfg) failed\n*Dec  2 21:22:35.421: %SYS-4-CONFIG_RESOLVE_FAILURE: System config parse from (tftp://255.255.255.255/r1-confg) failed\n*Dec  2 21:23:13.439: %SYS-4-CONFIG_RESOLVE_FAILURE: System config parse from (tftp://255.255.255.255/r1.cfg) failed\n*Dec  2 21:23:13.453: %CVAC-7-CONFIG_FOUND: Configuration file flash2:/ios_config.txt was found and will be applied to NVRAM.\n*Dec  2 21:23:15.661: %LINK-5-CHANGED: Interface GigabitEthernet0/2, changed state to administratively down\n*Dec  2 21:23:15.662: %LINK-5-CHANGED: Interface GigabitEthernet0/3, changed state to administratively down\n*Dec  2 21:23:16.045: %SYS-5-RESTART: System restarted --\nCisco IOS Software, IOSv Software (VIOS-ADVENTERPRISEK9-M), Version 15.9(3)M10, RELEASE SOFTWARE (fc1)\nTechnical Support: http://www.cisco.com/techsupport\nCopyright (c) 1986-2024 by Cisco Systems, Inc.\nCompiled Thu 01-Aug-24 12:32 by mcpre\n*Dec  2 21:23:16.132: %CVAC-7-CONFIG_FOUND: Configuration file flash2:/ios_config.txt was found and will be applied to NVRAM.\n*Dec  2 21:23:16.145: %CRYPTO-6-ISAKMP_ON_OFF: ISAKMP is OFF\n*Dec  2 21:23:16.145: %CRYPTO-6-GDOI_ON_OFF: GDOI is OFF\n*Dec  2 21:23:17.519: %IP-5-WEBINST_KILL: Terminating DNS process\n*Dec  2 21:23:21.368: %GRUB-5-CONFIG_WRITING: GRUB configuration is being updated on disk. Please wait...\n*Dec  2 21:23:21.619: %GRUB-5-CONFIG_WRITTEN: GRUB configuration was written to disk successfully.\n*Dec  2 21:23:21.619: %CVAC-4-CONFIG_DONE: Configuration generated from file flash2:/ios_config.txt was applied and saved to NVRAM. See 'show running-config' or 'show startup-config' for more details.\n*Dec  2 21:23:27.432: %PNP-6-PNP_DISCOVERY_STOPPED: PnP Discovery stopped (Startup Config Present)\n*Dec  2 21:23:59.765: %OSPF-5-ADJCHG: Process 1, Nbr 10.255.0.2 on GigabitEthernet0/1 from LOADING to FULL, Loading Done\nR1#\nR1#"
+    }
+  },
+  "34-OSPF-Filter-Netztyp-MTU/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "bestätigt",
+      "boot": 4,
+      "geraet": "R1",
+      "befehl": "show ip route ospf",
+      "modus": "Basis plus Musterlösung",
+      "muster": "O IA\\s+10\\.1\\.16\\.0/23",
+      "ausgabe": "show ip route ospf\nCodes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP\n       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area \n       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2\n       E1 - OSPF external type 1, E2 - OSPF external type 2\n       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2\n       ia - IS-IS inter area, * - candidate default, U - per-user static route\n       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP\n       a - application route\n       + - replicated route, % - next hop override, p - overrides from PfR\n\nGateway of last resort is not set\n\n      10.0.0.0/8 is variably subnetted, 13 subnets, 4 masks\nO IA     10.0.23.0/30 [110/2] via 10.0.12.2, 00:01:05, GigabitEthernet0/0\nO IA     10.1.16.0/23 [110/3] via 10.0.12.2, 00:00:53, GigabitEthernet0/0\nO IA     10.1.18.0/24 [110/3] via 10.0.12.2, 00:00:53, GigabitEthernet0/0\nO        10.2.20.0/24 [110/2] via 10.0.14.2, 00:00:53, GigabitEthernet0/1\nO        10.2.21.0/24 [110/2] via 10.0.14.2, 00:00:53, GigabitEthernet0/1\nO        10.255.0.2/32 [110/2] via 10.0.12.2, 00:01:05, GigabitEthernet0/0\nO IA     10.255.0.3/32 [110/3] via 10.0.12.2, 00:00:53, GigabitEthernet0/0\nO        10.255.0.4/32 [110/2] via 10.0.14.2, 00:00:53, GigabitEthernet0/1\nO E2  198.51.100.0/24 [110/20] via 10.0.14.2, 00:00:53, GigabitEthernet0/1\nR1#\nR1#\n*Dec  2 21:25:06.757: %PLATFORM-5-SIGNATURE_VERIFIED: Image 'f"
+    }
+  },
+  "35-IPSLA-Tracking-Jitter/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "bestätigt",
+      "boot": 5,
+      "geraet": "R1",
+      "befehl": "show ip sla statistics",
+      "modus": "Basis plus Musterlösung",
+      "muster": "Latest operation return code: OK",
+      "ausgabe": "show ip sla statistics\nIPSLAs Latest Operation Statistics\n\nIPSLA operation id: 1\n\tLatest RTT: 3 milliseconds\nLatest operation start time: 21:28:53 UTC Wed Dec 2 2026\nLatest operation return code: OK\nNumber of successes: 2\nNumber of failures: 59\nOperation time to live: Forever\n\n\n\nIPSLA operation id: 2\nType of operation: udp-jitter\n\tLatest RTT: 2 milliseconds\nLatest operation start time: 21:28:53 UTC Wed Dec 2 2026\nLatest operation return code: OK\nRTT Values:\n\tNumber Of RTT: 20\t\tRTT Min/Avg/Max: 1/2/4 milliseconds\nLatency one-way time:\n\tNumber of Latency one-way Samples: 0\n\tSource to Destination Latency one way Min/Avg/Max: 0/0/0 milliseconds\n\tDestination to Source Latency one way Min/Avg/Max: 0/0/0 milliseconds\nJitter Time:\n\tNumber of SD Jitter Samples: 19\n\tNumber of DS Jitter Samples: 19\n\tSource to Destination Jitter Min/Avg/Max: 0/1/2 milliseconds\n\tDestination to Source Jitter Min/Avg/Max: 0/1/2 milliseconds\nOver Threshold:\n\tNumber Of RTT Over Threshold: 0 (0%)\nPacket Loss Values:\n\tLoss Source to Destination: 0\n\tSource to Destination Loss Periods Number: 0\n\tSource to Destination Loss Period Length Min/Max: 0/0\n\tSource to Destination Inter Loss Period Length Min/Max: 0/0\n\tLoss Destination to Source: 0\n\tDestination to Source Loss Periods Number: 0\n\tDestination to Source Loss Period Length Min/Max: 0/0\n\tDestination to Source Inter Loss Period Length Min/Max: 0/0\n\tOut Of Sequence: 0\tTail Drop: 0\n\tPacket Late Arrival: 0\tPacket Skipped: 0\nVoice Score Values:\n\tCalculated Planning Impairment Factor (ICPIF): 0\n\tMean Opinion Score (MOS): 0\nNumber of successes: 1\nNumber of failures: 10\nOperation time to live: Forever\n\n\n\nIPSLA operation id: 3\n\tLatest RTT: 9 milliseconds\nLatest operation start time: 21:28:53 UTC Wed Dec 2 2026\nLatest operation return code: OK\nNumber of successes: 1\nNumber of failures: 5\nOperation time to live: Forever\n\n\nR1#"
+    }
+  },
+  "36-EEM-Applets/topology.yaml": {
+    "erstlauf": {
+      "status": "Originalimport gesperrt",
+      "detail": "Titel länger als 64 Zeichen"
+    },
+    "kontrolllauf": {
+      "status": "bestätigt",
+      "boot": 2,
+      "geraet": "R1",
+      "befehl": "show event manager policy registered",
+      "modus": "Basis plus Musterlösung",
+      "muster": "(?i:applet)",
+      "ausgabe": "show event manager policy registered\nNo.  Class     Type    Event Type          Trap  Time Registered           Name\n1    applet    user    none                Off   Wed Dec 2 21:25:38 2026   REPORT\n policyname {REPORT} sync {yes}\n maxrun 20.000\n action 1.0 cli command \"enable\"\n action 2.0 cli command \"show ip ospf neighbor\"\n action 3.0 puts \"$_cli_result\"\n\n2    applet    user    syslog              Off   Wed Dec 2 21:25:38 2026   OSPF-DOWN\n pattern {OSPF-5-ADJCHG.*from FULL to}\n maxrun 20.000\n action 1.0 cli command \"enable\"\n action 2.0 cli command \"show ip ospf neighbor | append flash:ospf-down.txt\"\n action 3.0 cli command \"show ip interface brief | append flash:ospf-down.txt\"\n action 4.0 syslog priority warnings msg \"EEM: OSPF-Nachbar verloren, Daten in flash:ospf-down.txt\"\n\n3    applet    user    syslog              Off   Wed Dec 2 21:25:38 2026   FLAPGUARD\n occurs 3 period 300.000 pattern {OSPF-5-ADJCHG.*GigabitEthernet0/1 from FULL to}\n maxrun 20.000\n action 1.0 cli command \"enable\"\n action 2.0 cli command \"configure terminal\"\n action 3.0 cli command \"interface GigabitEthernet0/1\"\n action 4.0 cli command \"shutdown\"\n action 5.0 cli command \"end\"\n action 6.0 syslog priority critical msg \"EEM: Gi0/1 flattert, Interface abgeschaltet\"\n\n4    applet    user    cli                 Off   Wed Dec 2 21:25:38 2026   NO-DEBUG-ALL\n pattern {^debug all} sync no skip yes\n maxrun 20.000\n action 1.0 syslog priority warnings msg \"EEM: debug all ist auf diesem Geraet gesperrt\"\n\n5    applet    user    cli                 Off   Wed Dec 2 21:25:38 2026   BACKUP\n pattern {^write memory} sync yes\n maxrun 20.000\n action 1.0 cli command \"enable\"\n action 2.0 cli command \"copy running-config flash:backup.cfg\"\n action 3.0 syslog msg \"EEM: Sicherung nach flash:backup.cfg angestossen\"\n action 4.0 set _exit_status \"1\"\n\n6    applet    user    timer watchdog      Off   Wed Dec 2 21:25:38 2026   HEARTBEAT\n time 300.000\n maxrun 20.000\n action 1.0 syslog msg \"EEM: Heartbeat\"\n\nR1#\nR1#"
+    }
+  },
+  "Routing-Assurance/topology.yaml": {
+    "erstlauf": {
+      "status": "bestätigt",
+      "boot": 3,
+      "geraet": "PROBE",
+      "befehl": "show ip ospf neighbor",
+      "modus": "Ausgangszustand",
+      "muster": "FULL/[^\\n]+\\n[^\\n]+FULL/",
+      "ausgabe": "show ip ospf neighbor\n\nNeighbor ID     Pri   State           Dead Time   Address         Interface\n10.255.0.2        0   FULL/  -        00:00:31    10.0.0.6        GigabitEthernet0/1\n10.255.0.2        0   FULL/  -        00:00:32    10.0.0.2        GigabitEthernet0/0\nPROBE#\nPROBE#"
+    }
+  }
+}

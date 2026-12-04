@@ -9,6 +9,9 @@ fertigen Konfiguration beschrieben (ersetzen, entfernen, einfügen). So stimmen 
 Fehlerliste und Diff immer überein.
 """
 import ipaddress, os, re
+from pathlib import Path
+
+from annotate_cml import CURRICULUM, annotate
 import yaml
 
 HEADER = ["no ip domain-lookup", "service timestamps log datetime msec",
@@ -89,7 +92,10 @@ def cml_yaml(lab, repair):
         d = {"id": f"n{k}", "label": n["name"], "node_definition": NODE_DEF[n["type"]],
              "x": n["x"], "y": n["y"]}
         if n["type"] != "switch":
-            cfg = "\n".join(full_config(n, repair, lab["faults"] if repair else ())) + "\n"
+            cml_node = n
+            if n.get("cml_base"):
+                cml_node = {**n, "base": n["cml_base"] + "\n" + n.get("base", "")}
+            cfg = "\n".join(full_config(cml_node, repair, lab["faults"] if repair else ())) + "\n"
             d["configuration"] = Lit(cfg)
         d["tags"] = []
         d["interfaces"] = interfaces(n["type"])
@@ -98,7 +104,8 @@ def cml_yaml(lab, repair):
     for k, (a, ia, b, ib) in enumerate(lab["links"]):
         links.append({"id": f"l{k}", "n1": nid[a], "n2": nid[b], "i1": ifid(ia), "i2": ifid(ib),
                       "label": f"{a}-{long_if(ia)}<->{b}-{long_if(ib)}"})
-    title = f"Lab {lab['num']} – {lab['title']}" + (" (Repair)" if repair else "")
+    display_title = lab.get("cml_title", lab["title"])
+    title = f"Lab {lab['num']} – {display_title}" + (" (Repair)" if repair else "")
     doc = {"lab": {"title": title, "description": lab["summary"], "notes": "Aufgaben: siehe README.md",
                    "version": "0.2.0"}, "nodes": nodes, "links": links}
     return yaml.dump(doc, sort_keys=False, allow_unicode=True, width=10000)
@@ -388,7 +395,15 @@ def readme(lab, plat):
     if plat == "eve":
         sol = sol.replace("<Gerät>", "<Node>") + (f"\n\nDie gleiche Topologie gibt es als CML-Import: "
                                                   f"[`../../CML-Labs/{lab['slug']}/`](../../CML-Labs/{lab['slug']}/).")
-    parts = [head(lab, plat)]
+    intro = head(lab, plat)
+    if plat == "cml":
+        number = lab["slug"][:2]
+        entry = re.search(rf"^## Lab {number} — [^\n]+\n\n(\*\*Erster Durchgang:\*\* [^\n]+)", CURRICULUM.read_text(encoding="utf-8"), re.M)
+        if not entry:
+            raise ValueError(f"Einstieg fehlt für Lab {number}")
+        title, rest = intro.split("\n", 1)
+        intro = title + "\n\n" + entry[1] + "\n" + rest
+    parts = [intro]
     if plat == "eve":
         parts.append(eve_build(lab))
     parts += [topology_section(lab), part_a(lab), part_b(lab, plat), verification(lab), part_c(lab), exam(lab), sol]
@@ -412,6 +427,8 @@ def render(lab, root):
     write(os.path.join(cml, "topology.yaml"), cml_yaml(lab, False))
     write(os.path.join(cml, "topology-repair.yaml"), cml_yaml(lab, True))
     write(os.path.join(cml, "README.md"), readme(lab, "cml"))
+    for name in ("topology.yaml", "topology-repair.yaml"):
+        annotate(Path(cml) / name)
     write(os.path.join(cml, "solutions", "FAULTS.md"), faults_md(lab))
     write(os.path.join(eve, "README.md"), readme(lab, "eve"))
     write(os.path.join(eve, "solutions", "FAULTS.md"), faults_md(lab))

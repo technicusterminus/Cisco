@@ -1,5 +1,7 @@
 # Lab 31 – MST vertieft: Regionen, Instanzen, Pfadkosten und PVST-Interop
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf DS1 mit `show spanning-tree summary` den aktiven STP-Modus ablesen. Vergleiche ihn mit LEG1 und markiere die spätere Regionsgrenze im Plan.
+
 **Dauer:** 100 min · **Niveau:** schwer · **Nodes:** 3× iosv, 5× iosvl2
 
 Vier Switches bilden eine MST-Region, ein Legacy-Switch bleibt bei Rapid-PVST. Du planst die Region, legst die Root je Instanz fest, steuerst Pfade pro Instanz und siehst, wie MST an der Regionsgrenze mit PVST+ zusammenarbeitet – und wann nicht.
@@ -104,6 +106,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen, dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** Auf AS2 zeigt `show spanning-tree mst` Boundary-Ports zu DS1 und DS2, und AS2 hält sich für Instanz 2 selbst für die Root.
+
+Vergleiche Regionsname, Revision und VLAN-Zuordnung auf beiden Seiten eines betroffenen Trunks. Mit `show spanning-tree mst configuration digest` kannst du das Mapping vergleichen. Sichere in MST0 vor und nach der Korrektur die Portzeile sowie die regionale Root. Wiederhole den Vergleich auf dem zweiten Uplink.
 
 **Ticket 2:** Die Lastverteilung fehlt: Auch VLAN 20 läuft über DS1, `show spanning-tree mst 2` zeigt DS1 als Root.
 

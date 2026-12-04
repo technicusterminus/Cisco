@@ -1,0 +1,75 @@
+# ENCOR · Prüfungen auf CML
+
+## Durchläufe aus CCNA-Sicht am 3. Dezember 2026
+
+Die Durchläufe beginnen mit der Aufgabenstellung und einem frischen Import. Die Befunde enthalten die beobachteten Ursachen und eignen sich zum Vergleich nach dem eigenen Versuch.
+
+Der Controller importierte alle 74 Topologien einschließlich der beiden IOL-Varianten von Lab 03. Bei jeder Datei wurden die vollständigen Lab-Notizen sowie die Anzahl der Knoten und Links mit der importierten Topologie verglichen. Die folgenden Berichte nennen die zusätzlich auf laufenden Geräten geprüften Fälle.
+
+In 32 der 33 nummerierten CML-Labs wurde mindestens ein Diagnoseweg auf laufenden Geräten geprüft. Die einzelnen Berichte geben an, welche Tickets und Geräte beteiligt waren. Bei Lab 16 blieb bereits der Einzelstart eines NX-OS-Leafs in der Warteschlange. Die Pakete 20–22 enthalten lokale Programmierübungen und Fallstudien.
+
+- [OSPFv3 am Area Border Router – Routen, LSDB und Erreichbarkeit in fünf Zuständen](OSPFv3-CCNA-Durchlauf.md)
+- [NTP, Syslog und SNMPv3 – Zeitquelle, Schlüsselgegenprobe und lokale Geräteanzeigen](08-Management.md)
+- [Labs 01, 03, 04, 07, 09–11, 25 und 26 – Routing, Gateway-Redundanz, ACL und Gerätezugang](CCNA-Praxis-BGP-und-Routing.md)
+- [Diagnosewege in den Vertiefungslabs 27 bis 36](CCNA-Diagnose-27-36.md)
+- [Labs 02, 05 und 06 sowie Routing Assurance und ACL-Werkstatt](CCNA-Zusatzfaelle.md)
+- [Labs 12–19, 23 und 24 – QoS, Overlays, Management und Capstones](CCNA-Praxis-12-bis-24.md)
+
+## Live-Prüfung am 2. Dezember 2026
+
+CML 2.9.1+build.7. Die Import- und Geräteprüfungen begannen auf Stand `d6e7e6a`. Nach den Exportkorrekturen in `3d17364` nahm der Controller alle **72 von 72 YAML-Dateien** an und übernahm alle vorgegebenen Startkonfigurationen.
+
+## Import
+
+Im ersten Durchlauf akzeptierte CML 48 Dateien. Bei 24 Dateien überschritt der Lab-Titel die Grenze von 64 Zeichen. Nach Kürzung allein des Titels ließen sich die 24 importieren. Bei allen 72 Dateien stimmten die importierten Kabelenden bis auf die Geräteschnittstelle mit dem YAML überein. In beiden Varianten von Lab 19 ersetzte CML die CSR-Konfiguration zunächst durch seine Standarddatei. Mit dem Dateinamen `iosxe_config.txt` übernahm es den vollständigen Inhalt. [Vergleich vor und nach der Korrektur](Importvergleich.json)
+
+## Paket- und Routingnachweise
+
+- **QoS, Lab 17.** H1 und H3 sendeten je fünf ICMP Echo Requests mit DSCP 46. Vor R1 zeigten die Mitschnitte zehn Pakete mit DSCP 46. Nach R1 trugen die fünf H1-Pakete weiterhin DSCP 46, die fünf H3-Pakete DSCP 0. [Paketbefunde](QoS-Paketprobe.json)
+- **OSPFv3, Zusatzlab 02.** Die IPv6-Adressen waren nach dem Boot vorhanden, die Transitports administrativ down. Nach `no shutdown` auf beiden Seiten lernte R1 drei /128. Die Range ersetzte ::10 und ::11 durch ein /127. Der Area-Filter entfernte nur dieses /127. Beide Ziele beantworteten dann 0/2 Pings, das Kontrollziel ::12 beantwortete 2/2. Nach Rücknahme erschienen erst das Aggregat, dann die Einzelrouten wieder. [Startbefund](OSPFv3-Start.json) · [RIB, LSDB, Nachbarn und Pings](OSPFv3-Gegenproben.json)
+- **Lab 20, lokale Übungen.** Mit den Musterlösungen bestanden 19 Unit-Tests für JSON/XML, REST gegen die lokale Mock-API und die Python-Fehleraufgaben. Jinja2 erzeugte den erwarteten Text. Der Playbook-Prüfer akzeptierte die korrigierte YAML-Datei.
+
+## Geräteproben je Starttopologie
+
+Die Tabelle umfasst 36 Startstände einschließlich ACL-Werkstatt und OSPFv3-Zusatzlab. Bei Übungen mit Musterlösung wurde sie für die jeweilige Probe zur Basiskonfiguration hinzugefügt. Bei ursprünglich überlangen Titeln stammen die CLI-Befunde aus Kopien mit gekürztem Titel. „Bestätigt“ bezieht sich auf das jeweils abgefragte Merkmal. Reparatur- und Transferdateien wurden auf Import geprüft; die einzelnen Störungstickets benötigen eigene Durchläufe. [Befehle, Prüfmuster und Geräteausgaben](Funktionsproben.json)
+
+| Lab | Ergebnis der Geräteprobe | Beobachtung |
+|---|---|---|
+| 01-OSPFv2-Multiarea/topology.yaml | bestätigt | R1 lernte 10.1.16.0/22 als O IA. |
+| 02-EIGRP-OSPFv3/ospfv3-abr.yaml | Nach Portaktivierung bestätigt | Im Ausgangszustand kein Nachbar. Nach Aktivierung der Transitports bestanden alle fünf Zustandsproben. |
+| 02-EIGRP-OSPFv3/topology.yaml | bestätigt | R1 lernte 10.3.0.0/22 per EIGRP. |
+| 03-eBGP-Policy/topology.yaml | bestätigt | Beide eBGP-Sitzungen waren Established. Bei der Abfrage meldeten beide null empfangene Präfixe. |
+| 04-PBR-IPSLA/topology.yaml | bestätigt | R1 meldete für Track 1 Reachability Up. |
+| 05-VLAN-Trunk-EtherChannel/topology.yaml | bestätigt | Auf SW1 liefen Po1 mit LACP und Po2 mit PAgP, beide mit je zwei gebündelten Ports. |
+| 06-STP-MST-Schutz/topology.yaml | bestätigt | MST-Instanz 0 war auf SW1 sichtbar. |
+| 07-FHRP-HSRP-VRRP-GLBP/topology.yaml | Sollbefund ausgeblieben | HSRP-Gruppe 10 auf R1 blieb in Init. Active und Standby waren unknown. |
+| 08-NTP-Syslog-SNMP/topology.yaml | Sollbefund ausgeblieben | R2 meldete im Prüfzeitfenster unsynchronized, Stratum 16. |
+| 09-NAT-PAT/topology.yaml | bestätigt | Die statische NAT-Abbildung war in der Übersetzungstabelle sichtbar. |
+| 10-ACL-CoPP/ACL-Werkstatt/topology.yaml | bestätigt | PC1 erreichte 172.16.0.10 im Ausgangszustand. |
+| 10-ACL-CoPP/topology.yaml | bestätigt | Auf R1 war OUTSIDE-IN als Eingangs-ACL an Gi0/1 gebunden. |
+| 11-Zugriff-AAA/topology.yaml | offen | CML meldete die Geräte als gebootet. Die authentifizierte CLI-Abnahme konnte nicht abgeschlossen werden. |
+| 12-Multicast-PIM/topology.yaml | bestätigt | R2 sah PIM-Nachbarn auf Gi0/0 und Gi0/1. |
+| 13-VRF-Lite/topology.yaml | Sollbefund ausgeblieben | Auf R1 fehlte in VRF RED die erwartete OSPF-Route 192.168.2.0/24. |
+| 14-GRE-IPsec/topology.yaml | bestätigt | Auf CE1 war der OSPF-Nachbar über Tunnel0 FULL. |
+| 15-LISP/topology.yaml | Teilbefund | MSMR meldete SITE2 registriert, SITE1 stand zum Zeitpunkt der Abfrage auf never. |
+| 16-VXLAN/topology.yaml | offen | Die zwei NX-OSv-Nodes verlangen mit den Controller-Standardwerten zusammen 24 GiB RAM. Der Host hatte insgesamt rund 16,7 GiB. Keine Laufzeitprobe. |
+| 17-QoS-MQC/topology.yaml | bestätigt | WAN-Policy an Gi0/1 aktiv. Die separate Paketprobe belegte die selektive Neumarkierung. |
+| 18-NetFlow-SPAN/topology.yaml | bestätigt | Auf SW1 waren SPAN-Quellports sichtbar. |
+| 19-Programmierbarkeit-EEM/topology.yaml | offen | Übernahme der korrigierten CSR-Konfiguration verifiziert. Keine abgeschlossene EEM-/RESTCONF-Abnahme. |
+| 23-Capstone-Campus-Edge-Troubleshooting/topology.yaml | bestätigt | SW1 zeigte einen aktiven Layer-2-Port-Channel Po1. |
+| 24-Capstone-WAN-Overlay-Troubleshooting/topology.yaml | bestätigt | R1 hatte das BGP-Präfix 203.0.113.0/30. |
+| 25-EIGRP-Klassisch-Summary-Stub/topology.yaml | bestätigt | EIGRP-Nachbarn waren auf R1 sichtbar. |
+| 26-iBGP-RouteReflector-Communities/topology.yaml | Teilbefund | Ein iBGP-Client Established, der zweite Idle. Die Community-Weitergabe ist damit offen. |
+| 27-Redistribution-Routenfilter/topology.yaml | bestätigt | R1 meldete für 10.4.0.0 den externen OSPF-Routentyp 2. |
+| 28-OSPF-Areatypen-Summary-Auth/topology.yaml | bestätigt | R3 hatte die OSPF-Inter-Area-Default-Route. |
+| 29-PBR-Quelle-Anwendung/topology.yaml | bestätigt | R1 zeigte Sequenz 10 der Route-Map PBR. |
+| 30-Capstone-Routing-Troubleshooting/topology.yaml | bestätigt | eBGP-Sitzung zum ISP Established, beim Auslesen null empfangene Präfixe. |
+| 31-MST-Regionen-PVST-Interop/topology.yaml | bestätigt | DS1 lieferte einen MST-Digest für CAMPUS, Revision 1. Vergleich zwischen allen Switches offen. |
+| 32-Multicast-SSM-Bidir-MSDP/topology.yaml | bestätigt | MSDP-Peerstatus auf R2 abgefragt. |
+| 33-Diagnose-Ping-Traceroute-Debug/topology.yaml | bestätigt | Das Prüfmuster für Debugging im Logging-Puffer wurde auf R1 erreicht. |
+| 34-OSPF-Filter-Netztyp-MTU/topology.yaml | bestätigt | R1 lernte das Aggregat 10.1.16.0/23 als O IA. |
+| 35-IPSLA-Tracking-Jitter/topology.yaml | bestätigt | Rückgabecode der IP-SLA-Operation auf R1 geprüft. |
+| 36-EEM-Applets/topology.yaml | bestätigt | Registrierte EEM-Applets auf R1 geprüft. |
+| Routing-Assurance/topology.yaml | bestätigt | PROBE hatte zwei FULL-Nachbarschaften zur EDGE-Router-ID. |
+
+Die offenen oder teilweise bestätigten Zustände sind Beobachtungen aus dem jeweiligen Prüfzeitfenster. Ein einzelner `show`-Befehl weist nur die darin sichtbaren Nachbarn, Routen, Policies oder Zähler nach.

@@ -1,5 +1,7 @@
 # Lab 34 – OSPF: Routen filtern (ABR, ASBR, lokal) und Nachbarschaften mit Netztyp- und MTU-Fehlern
 
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den ersten Transitlink prüfen. Markiere dann in der Präfixtabelle, welche Einträge in der Nachbar-Area sichtbar werden sollen.
+
 **Dauer:** 110 min · **Niveau:** schwer · **Nodes:** 4× iosv
 
 Das Blueprint nennt bei OSPF ausdrücklich Filterung, Nachbarschaft und die Netztypen Point-to-Point und Broadcast. Lab 01 und 28 decken Areas, Summaries und Authentisierung ab, gefiltert wird dort nicht. Hier lernst du die vier Stellen kennen, an denen OSPF Routen zurückhalten kann, und warum es innerhalb einer Area keine fünfte gibt. Dazu kommen zwei Nachbarschaftsfehler, die in `show ip ospf neighbor` harmlos aussehen.
@@ -109,6 +111,8 @@ Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist g
 **Ticket 1:** R1 und R2 zeigen einander als `FULL`, aber R1 lernt keine einzige Route über R2 und umgekehrt.
 
 **Ticket 2:** R3 kommt mit R2 nicht über `EXSTART` hinaus.
+
+Notiere den Zustand auf beiden Seiten. Vergleiche die MTU aus `show interfaces` mit der IPv4-MTU aus `show ip interface` für R2 Gi0/1 und R3 Gi0/0. Belege die Reparatur mit dem Nachbarzustand und einem 1500-Byte-Ping mit DF-Bit zur Transitadresse des Partners.
 
 **Ticket 3:** Aus Area 1 ist außerhalb gar kein Netz mehr sichtbar, auch die Summary 10.1.16.0/23 nicht. Innerhalb von Area 1 ist alles in Ordnung.
 

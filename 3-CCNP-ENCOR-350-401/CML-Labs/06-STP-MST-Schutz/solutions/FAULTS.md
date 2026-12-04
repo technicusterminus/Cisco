@@ -5,9 +5,9 @@
 ## Ticket 1 (SW4)
 
 - **Symptom:** Alle Hosts erreichen sich, aber `show spanning-tree mst` auf SW4 meldet Boundary-Ports zur eigenen MST-Region; die Lastverteilung nach Instanz funktioniert nicht.
-- **So findest du es:** `show spanning-tree mst configuration` auf SW4 und SW1 vergleichen: Der Name unterscheidet sich (Groß- und Kleinschreibung zählt). `show spanning-tree mst configuration digest` zeigt verschiedene Digests.
-- **Ursache:** Der Region-Name auf SW4 weicht ab (case-sensitive), dadurch ein anderer Digest: SW4 bildet eine eigene Region und alle VLANs hängen am IST.
-- **Fix:** Name auf `ENCOR` korrigieren, Digest mit `show spanning-tree mst configuration digest` vergleichen.
+- **So findest du es:** `show spanning-tree mst configuration` auf SW4 und SW1 vergleichen: Der Name unterscheidet sich (Groß- und Kleinschreibung zählt). `show spanning-tree mst configuration digest` zeigt bei unverändertem Mapping denselben Digest.
+- **Ursache:** Der Region-Name auf SW4 weicht ab (case-sensitive), bei gleichem Digest: SW4 bildet eine eigene Region und alle VLANs hängen am IST.
+- **Fix:** Name auf `ENCOR` korrigieren, Namen und Revision vergleichen, Mapping mit `show spanning-tree mst configuration digest` vergleichen.
 - **Eingebaut:**
 
 ```diff
