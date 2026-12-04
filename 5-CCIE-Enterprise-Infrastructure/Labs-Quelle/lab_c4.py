@@ -238,13 +238,12 @@ router bgp 65200
              "Kunde B erreicht den Shared-Server nicht: `ping vrf B 10.200.0.1 source Loopback10` auf PE1 scheitert, obwohl PE1 "
              "in VRF B eine Route zu 10.200.0.0/24 hat."],
     faults=[
-        dict(node="CEA1", old=" network 10.100.1.0 mask 255.255.255.0", new=" network 10.100.1.0 mask 255.255.0.0",
+        dict(node="CEA1", old=" network 10.100.1.0 mask 255.255.255.0", new=" network 10.100.0.0 mask 255.255.0.0",
              find="`show bgp vpnv4 unicast vrf A summary` auf PE1: Nachbar 192.168.11.2 mit 0 empfangenen Präfixen. Auf CEA1 steht "
-                  "`network 10.100.1.0 mask 255.255.0.0`, in der Routing-Tabelle gibt es aber nur 10.100.1.0/24. `show ip bgp` auf CEA1 "
-                  "ist leer.",
+                  "`network 10.100.0.0 mask 255.255.0.0`, in der Routing-Tabelle gibt es aber nur 10.100.1.0/24. CEA1 hat keinen lokal erzeugten BGP-Eintrag für 10.100.1.0/24.",
              cause="Falsche Maske im `network`-Befehl. BGP kündigt ein `network` nur an, wenn genau dieses Präfix mit dieser Maske in "
                    "der Routing-Tabelle steht.",
-             fix="`no network 10.100.1.0 mask 255.255.0.0` und `network 10.100.1.0 mask 255.255.255.0` auf CEA1."),
+             fix="`no network 10.100.0.0 mask 255.255.0.0` und `network 10.100.1.0 mask 255.255.255.0` auf CEA1."),
         dict(node="PE2", old="  neighbor 192.168.12.2 as-override", new=None,
              find="`show ip bgp` auf CEA2 enthält 10.100.1.0/24 nicht. PE2 sendet es mit dem Pfad `64500 65100` "
                   "(`show bgp vpnv4 unicast vrf A neighbors 192.168.12.2 advertised-routes`), CEA2 sieht den eigenen AS und verwirft es. "

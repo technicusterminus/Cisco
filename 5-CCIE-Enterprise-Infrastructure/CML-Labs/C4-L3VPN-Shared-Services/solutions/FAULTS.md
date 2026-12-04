@@ -5,14 +5,14 @@
 ## Ticket 1 (CEA1)
 
 - **Symptom:** PE1 lernt von CEA1 kein einziges Präfix, obwohl die BGP-Sitzung steht.
-- **So findest du es:** `show bgp vpnv4 unicast vrf A summary` auf PE1: Nachbar 192.168.11.2 mit 0 empfangenen Präfixen. Auf CEA1 steht `network 10.100.1.0 mask 255.255.0.0`, in der Routing-Tabelle gibt es aber nur 10.100.1.0/24. `show ip bgp` auf CEA1 ist leer.
+- **So findest du es:** `show bgp vpnv4 unicast vrf A summary` auf PE1: Nachbar 192.168.11.2 mit 0 empfangenen Präfixen. Auf CEA1 steht `network 10.100.0.0 mask 255.255.0.0`, in der Routing-Tabelle gibt es aber nur 10.100.1.0/24. CEA1 hat keinen lokal erzeugten BGP-Eintrag für 10.100.1.0/24.
 - **Ursache:** Falsche Maske im `network`-Befehl. BGP kündigt ein `network` nur an, wenn genau dieses Präfix mit dieser Maske in der Routing-Tabelle steht.
-- **Fix:** `no network 10.100.1.0 mask 255.255.0.0` und `network 10.100.1.0 mask 255.255.255.0` auf CEA1.
+- **Fix:** `no network 10.100.0.0 mask 255.255.0.0` und `network 10.100.1.0 mask 255.255.255.0` auf CEA1.
 - **Eingebaut:**
 
 ```diff
 - network 10.100.1.0 mask 255.255.255.0
-+ network 10.100.1.0 mask 255.255.0.0
++ network 10.100.0.0 mask 255.255.0.0
 ```
 
 ## Ticket 2 (PE2)
