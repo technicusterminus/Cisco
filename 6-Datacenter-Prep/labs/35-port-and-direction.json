@@ -538,6 +538,14 @@
   }
  ],
  "solution": "Filter-Entry: `POST /api/mo/uni/tn-Shop/flt-https/e-https.json` mit `{\"vzEntry\":{\"attributes\":{\"dFromPort\":\"443\",\"dToPort\":\"443\"}}}`. Rollen: an der EPG Web `fvRsProv` löschen und `fvRsCons` anlegen, an der EPG App umgekehrt.",
+ "firstStep": {
+  "text": "Vergleiche in der Matrix die Freigaben Web → App und App → Web. Notiere Richtung und Dienst, bevor du den ersten Filter bearbeitest.",
+  "label": "Policy-Matrix",
+  "view": [
+   "ops",
+   "policy"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

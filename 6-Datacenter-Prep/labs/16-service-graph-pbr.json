@@ -14,7 +14,7 @@
   "Labs 32 und 35"
  ],
  "tools": [
-  "Services > L4-L7",
+  "Tenants > Shop > Services > L4-L7",
   "Simulation > L4-L7 Geräte",
   "Traffic Inspector",
   "CLI: show zoning-rule, show service redir info"
@@ -594,6 +594,14 @@
   }
  ],
  "solution": "Wichtig sind die drei Teile: **L4-L7 Device** (Concrete Device mit Paths, Cluster Interfaces mit Encap), **Service Graph Template** (Node N1, Redirect) und die **Device Selection Policy** (Contract/Graph/Node, je Connector BD, Cluster Interface und PBR Policy). Am Subject des Contracts hängt `vzRsSubjGraphAtt tnVnsAbsGraphName=FW-Graph`. Die PBR-Ziele brauchen die richtige MAC der Firewall-Interfaces.",
+ "firstStep": {
+  "text": "Teste web1 → app1 mit TCP 8080. Durchläuft der erfolgreiche oder fehlgeschlagene Pfad bereits ein Servicegerät?",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "aaa": [],

@@ -15,7 +15,11 @@ class EndpointMixin:
         self.vmm = {}
         self.vm_hosts = []
         vcs = self.sim.get('vcenters', [])
-        for dom in self.store.by_class('vmmDomP'):
+        domains = self.store.by_class('vmmDomP')
+        leases = self.sim.setdefault('vmmVlanLeases', {})
+        for removed in set(leases).difference(domains):
+            del leases[removed]
+        for dom in domains:
             name = self.A(dom)['name']
             info = {'dn': dom, 'name': name, 'state': 'offline', 'reasons': [], 'vc': None, 'pgs': {},
                     'discovery': 'lldp', 'hosts': []}
@@ -69,10 +73,23 @@ class EndpointMixin:
                            'allocation)' % name, 'encap-pool-empty', domain='infra')
             epgs = sorted(d for d, c in self.cls.items() if c['kind'] == 'epg' and
                           any(self.A(r)['tDn'] == dom and self.A(r)['state'] == 'formed' for r in self.kids(d, 'fvRsDomAtt')))
+            available = set(vlans)
+            previous = leases.get(dom, {})
+            assigned = {}
             for epg in epgs:
-                if not vlans:
-                    break
-                v = vlans.pop(0)
+                old = previous.get(epg)
+                if old in available:
+                    assigned[epg] = old
+                    available.remove(old)
+            free = iter(sorted(available))
+            for epg in epgs:
+                if epg not in assigned:
+                    v = next(free, None)
+                    if v is None:
+                        continue
+                    assigned[epg] = v
+            leases[dom] = assigned
+            for epg, v in assigned.items():
                 p = split_dn(epg)
                 pg = '%s|%s|%s' % (p[1][3:], p[2][3:], p[3][4:])
                 imm = next(self.A(r)['resImedcy'] for r in self.kids(epg, 'fvRsDomAtt') if self.A(r)['tDn'] == dom)
@@ -296,6 +313,10 @@ class EndpointMixin:
                                      for d in cands)
                     hs['reasons'].append('Auf %s ist %s deployed, der Host sendet %s'
                                          % (self.path_label(path), have, 'vlan-%d' % vlan if vlan else 'untagged'))
+                elif h.get('devif'):
+                    hs['reasons'].append('Auf %s fehlt die Service-EPG für %s (vlan-%d). Prüfe beim Service Graph '
+                                         'den Betriebszustand und die Zuordnung von Connector, Geräteinterface und VLAN.'
+                                         % (self.path_label(path), h['devif'], vlan))
                 else:
                     hs['reasons'].append('Auf %s ist keine EPG deployed (Static Port fehlt oder ist fehlerhaft - '
                                          'Faults pruefen)' % self.path_label(path))

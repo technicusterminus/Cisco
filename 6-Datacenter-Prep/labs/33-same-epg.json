@@ -442,6 +442,14 @@
   }
  ],
  "solution": "`POST /api/mo/uni/tn-Shop/ap-Webshop/epg-Web.json` mit `{\"fvAEPg\": {\"attributes\": {}, \"children\": [{\"fvRsPathAtt\": {\"attributes\": {\"tDn\": \"topology/pod-1/paths-102/pathep-[eth1/3]\", \"encap\": \"vlan-110\"}}}]}}`",
+ "firstStep": {
+  "text": "Teste web1 → web2 mit TCP 22. Prüfe zuerst, in welchen EPGs die beiden Endpoints gelernt sind.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

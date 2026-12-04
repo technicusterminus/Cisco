@@ -6,14 +6,26 @@ function md(text) {
   const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>');
   const out = [];
   let list = null;
-  String(text || '').split('\n').forEach(line => {
+  const lines = String(text || '').split('\n');
+  const cells = row => row.trim().slice(1, -1).split('|').map(cell => inline(cell.trim()));
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
     const m = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(line);
-    if (m) { if (!list) { list = []; } list.push('<li>' + inline(m[1]) + '</li>'); return; }
+    if (m) { if (!list) { list = []; } list.push('<li>' + inline(m[1]) + '</li>'); continue; }
     if (list) { out.push('<ul>' + list.join('') + '</ul>'); list = null; }
-    if (/^### /.test(line)) out.push('<h4>' + inline(line.slice(4)) + '</h4>');
+    if (/^\|.*\|$/.test(line.trim()) && /^\|(?:\s*:?-{3,}:?\s*\|)+$/.test((lines[i + 1] || '').trim())) {
+      const header = cells(line).map(c => '<th scope="col">' + c + '</th>').join('');
+      const rows = [];
+      i++;
+      while (i + 1 < lines.length && /^\|.*\|$/.test(lines[i + 1].trim())) {
+        rows.push('<tr>' + cells(lines[++i]).map(c => '<td>' + c + '</td>').join('') + '</tr>');
+      }
+      out.push('<table class="grid"><thead><tr>' + header + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>');
+    } else if (/^### /.test(line)) out.push('<h4>' + inline(line.slice(4)) + '</h4>');
     else if (/^## /.test(line)) out.push('<h3>' + inline(line.slice(3)) + '</h3>');
     else if (line.trim()) out.push('<p>' + inline(line) + '</p>');
-  });
+  }
   if (list) out.push('<ul>' + list.join('') + '</ul>');
   return h('div', { class: 'md', html: out.join('') });
 }
@@ -160,7 +172,7 @@ const Views = {
   async 'tenants/all'(w) {
     const [tn, faults] = await Promise.all([API.cls('fvTenant', 'rsp-subtree-include=health'), API.cls('faultInst', '', true)]);
     const fl = faults.map(f => f.faultInst.attributes);
-    w.appendChild(paneHead('All Tenants', tn.length + ' Tenants', [h('button', { class: 'btn primary small', onclick: () => App.addTenant() }, '+ Add Tenant')]));
+    w.appendChild(paneHead('All Tenants', tn.length + ' Tenants', [h('button', { class: 'btn primary small', onclick: () => createDialog('uni', 'fvTenant') }, '+ Add Tenant')]));
     w.appendChild(table([
       { l: 'Name', f: r => h('a', { class: 'lnk', onclick: () => App.go('tenants', r.fvTenant.attributes.name) }, r.fvTenant.attributes.name) },
       { l: 'Description', f: r => r.fvTenant.attributes.descr },
@@ -378,22 +390,31 @@ const Views = {
   /* ================================================================ Operations */
   async 'ops/vis'(w) {
     const st = App.state;
-    const srcSel = h('select', null, st.hosts.map(x => h('option', { value: x.name }, 'Host ' + x.name + ' (' + x.ip + ')')), st.routers.map(x => h('option', { value: x.name }, 'Router ' + x.name + ' (' + x.ip + ')')));
-    const dstSel = h('select', null, st.hosts.map(x => h('option', { value: x.name }, 'Host ' + x.name + ' (' + x.ip + ')')), st.routers.map(x => h('option', { value: x.name }, 'Router ' + x.name + ' (' + x.ip + ')')), h('option', { value: '__ip' }, 'Andere IP-Adresse …'));
-    const ip = h('input', { placeholder: 'z. B. 8.8.8.8 oder Gateway 10.1.1.1', style: { display: 'none' } });
+    const peers = [
+      ...st.hosts.map(x => [x, 'Host']),
+      ...(st.vcenters || []).flatMap(vc => vc.hosts.flatMap(esxi => esxi.vms.map(vm => [vm, 'VM']))),
+      ...st.routers.map(x => [x, 'Router']),
+    ];
+    const peerOptions = () => peers.map(([x, kind]) => h('option', { value: x.name }, kind + ' ' + x.name + ' (' + x.ip + ')'));
+    const other = () => h('option', { value: '__ip' }, 'Anderer Name oder IP-Adresse …');
+    const srcSel = h('select', null, peerOptions(), other());
+    const dstSel = h('select', null, peerOptions(), other());
+    const source = h('input', { placeholder: 'Name oder IP der Quelle', style: { display: 'none' } });
+    srcSel.onchange = () => { source.style.display = srcSel.value === '__ip' ? '' : 'none'; };
+    const ip = h('input', { placeholder: 'Name oder IP des Ziels', style: { display: 'none' } });
     dstSel.onchange = () => { ip.style.display = dstSel.value === '__ip' ? '' : 'none'; };
     const proto = h('select', null, h('option', { value: 'icmp' }, 'ICMP (ping)'), h('option', { value: 'tcp' }, 'TCP'), h('option', { value: 'udp' }, 'UDP'));
     const port = h('input', { placeholder: 'Port', style: { width: '80px' } });
     const out = h('div');
     const run = async () => {
       try {
-        const r = await API.sim('traffic', { src: srcSel.value, dst: dstSel.value === '__ip' ? ip.value : dstSel.value, proto: proto.value, port: Number(port.value || 0) });
+        const r = await API.sim('traffic', { src: srcSel.value === '__ip' ? source.value.trim() : srcSel.value, dst: dstSel.value === '__ip' ? ip.value.trim() : dstSel.value, proto: proto.value, port: Number(port.value || 0) });
         clear(out).appendChild(traceCard(r));
       } catch (e) { errToast(e); }
     };
     w.appendChild(paneHead('Traffic Inspector', 'Verkehr zwischen Endpoints testen: Ergebnis, Ursache, angewandte Policy und alle Prüfschritte'));
-    if (!st.hosts.length) w.appendChild(h('div', { class: 'card note warn' }, 'Noch keine simulierten Hosts. Lege unter ', h('a', { class: 'lnk', onclick: () => App.go('sim', 'topo') }, 'Simulation > Topologie & Hosts'), ' Hosts an oder lade ein Lab.'));
-    w.appendChild(h('div', { class: 'card' }, h('div', { class: 'traffic' }, h('label', null, 'Quelle'), srcSel, h('label', null, 'Ziel'), dstSel, ip, h('label', null, 'Protokoll'), proto, port,
+    if (!peers.length) w.appendChild(h('div', { class: 'card note warn' }, 'Noch keine simulierten Hosts. Lege unter ', h('a', { class: 'lnk', onclick: () => App.go('sim', 'topo') }, 'Simulation > Topologie & Hosts'), ' Hosts an oder lade ein Lab.'));
+    w.appendChild(h('div', { class: 'card' }, h('div', { class: 'traffic' }, h('label', null, 'Quelle'), srcSel, source, h('label', null, 'Ziel'), dstSel, ip, h('label', null, 'Protokoll'), proto, port,
       h('button', { class: 'btn primary', onclick: run }, 'Start'))));
     w.appendChild(out);
   },
@@ -739,7 +760,8 @@ const Views = {
       { k: 'bhold', l: 'BGP Hold / Keepalive', ph: '180', show: v => v.protocol === 'bgp' }, { k: 'bka', l: 'BGP Keepalive', ph: '60', show: v => v.protocol === 'bgp' },
       { k: 'bsrc', l: 'Update-Source (Loopback des Routers)', ph: 'leer = Interface-IP', show: v => v.protocol === 'bgp', help: 'Für eBGP über Loopbacks: Router-Loopback, die in der ACI als BGP Peer im Node Profile steht' },
       { k: 'bpeer', l: 'Neighbor (ACI-Adresse)', ph: 'leer = Interface-IP der ACI', show: v => v.protocol === 'bgp' },
-      { k: 'down', l: 'Router ausgeschaltet', t: 'yesno', help: 'Simuliert einen Ausfall (z. B. für IP SLA / Track)' },
+      { k: 'down', l: 'Router ausgeschaltet', t: 'yesno' },
+      { k: 'slaSilent', l: 'IP-SLA-Antwort der Anschlussadresse aussetzen', t: 'yesno', help: 'Der Link bleibt aktiv. Prüfe auf dem Leaf den Track-Zustand und die Routingtabelle.' },
       { k: 'networks', l: 'Netze hinter dem Router', ph: '8.8.8.0/24, 1.1.1.0/24', help: 'Ziele, die der Router erreicht (für den Traffic-Test)' },
       { k: 'advertise', l: 'Kündigt der ACI an (OSPF/BGP)', ph: '0.0.0.0/0' },
       { k: 'staticBack', l: 'Statische Routen zurück in die ACI', ph: '10.1.0.0/16', help: 'nur nötig bei Static-L3Out ohne Routing-Protokoll' },
@@ -749,7 +771,7 @@ const Views = {
       mtuIgnore: (o.ospf || {}).mtuIgnore ? 'yes' : 'no', asn: (o.bgp || {}).asn || '65100', peerAs: (o.bgp || {}).peerAs || '65001',
       att2: (o.links && o.links[1]) ? o.links[1][0] + '|' + o.links[1][1] : '', bond: o.bond || 'none', easn: (o.eigrp || {}).asn || '100', bfd: o.bfd ? 'yes' : 'no',
       bpwd: (o.bgp || {}).password || '', bhold: String((o.bgp || {}).hold || 180), bka: String((o.bgp || {}).keepalive || 60), bsrc: (o.bgp || {}).updateSource || '',
-      bpeer: (o.bgp || {}).peerAddr || '', down: o.down ? 'yes' : 'no',
+      bpeer: (o.bgp || {}).peerAddr || '', down: o.down ? 'yes' : 'no', slaSilent: o.slaSilent ? 'yes' : 'no',
       networks: (o.networks || ['8.8.8.0/24']).join(', '), advertise: (o.advertise || ['0.0.0.0/0']).join(', '), staticBack: (o.staticBack || []).join(', '),
     }, {}, 'create');
     const list = s => String(s || '').split(',').map(z => z.trim()).filter(Boolean);
@@ -760,7 +782,7 @@ const Views = {
         const links = [[serial, port]].concat(v.att2 ? [v.att2.split('|')] : []);
         const r = { name: v.name, serial, port, links, bond: v.att2 ? v.bond : 'none', vlan: Number(v.vlan || 0), ip: v.ip, mtu: Number(v.mtu || 1500), routerId: v.routerId, protocol: v.protocol,
           ospf: { area: v.area, areaType: v.areaType, nwT: v.nwT, hello: Number(v.hello || 10), dead: Number(v.dead || 40), mtuIgnore: v.mtuIgnore === 'yes' },
-          eigrp: { asn: v.easn || '100' }, bfd: v.bfd === 'yes', down: v.down === 'yes',
+          eigrp: { asn: v.easn || '100' }, bfd: v.bfd === 'yes', down: v.down === 'yes', slaSilent: v.slaSilent === 'yes',
           bgp: { asn: v.asn, peerAs: v.peerAs, password: v.bpwd, hold: Number(v.bhold || 180), keepalive: Number(v.bka || 60), updateSource: v.bsrc, peerAddr: v.bpeer },
           networks: list(v.networks), advertise: list(v.advertise), staticBack: list(v.staticBack) };
         await API.sim('routers', { router: r, old: x ? x.name : null });
@@ -786,7 +808,7 @@ const Views = {
       clear(w);
       const file = h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' }, onchange: () => Saves.upload(file, draw) });
       const done = d.labs.filter(l => l.progress && l.progress.done).length, started = d.labs.filter(l => l.progress || l.saves.length).length;
-      w.appendChild(paneHead('Labs & Speicherstände', 'Geführte Übungen mit Prüfung – jedes Lab mit eigenen Speicherständen',
+      w.appendChild(paneHead('Labs & Speicherstände', 'Lernpfad · Beginne mit Lab 00 und folge den Abschnitten. Jedes Lab hat einen eigenen Ausgangszustand.',
         [h('button', { class: 'btn primary small', onclick: () => Saves.saveDialog(draw) }, '💾 Stand speichern'),
           h('a', { class: 'btn small', href: '/sim/saves/download?name=_current' }, '⬇ Aktuellen Stand herunterladen'),
           h('button', { class: 'btn small', onclick: () => file.click() }, '⬆ Datei hochladen'), file]));
@@ -817,7 +839,27 @@ const Views = {
           sub));
       };
       row(null, 'Freies Üben', 'Eigene Konfiguration ohne Lab – wird beim Wechsel in ein Lab automatisch gesichert', null, d.free, 'discovered');
-      d.labs.forEach(l => row(l.id, l.title, [l.topic, l.level, l.duration, l.modes && l.modes.includes('exam') ? 'auch als Prüfung' : null].filter(Boolean).join(' · '), l.progress, l.saves, l.fabric, l));
+      const stages = [
+        ['Fabric in Betrieb nehmen', 'Starte an der APIC-Konsole. Woran erkennst du danach, dass die richtigen Leaves zur Fabric gehören?', [0, 1, 10]],
+        ['Vom Switchport zum Endpoint', 'Starte am Anschluss des Servers. Der Leaf ist sein Zugangsswitch. Verfolge die Portkonfiguration bis zur Endpoint Group (EPG), für die später die Verkehrsregeln gelten. Prüfe am Leaf, wo die MAC-Adresse gelernt wird.', [2, 3, 33, 34, 45, 36, 44, 47, 5]],
+        ['Dienste gezielt freigeben', 'Sage für Quelle, Ziel, Protokoll und Port das Ergebnis voraus. Vergleiche Hinrichtung, Rückrichtung und einen unzulässigen Dienst.', [32, 35, 4, 37, 7, 38, 39, 46, 40, 11, 13, 23]],
+        ['Virtuelle und externe Systeme anbinden', 'Vergleiche virtuelle und physische Endpoints. Trenne bei externen Zielen Nachbarschaft, Route, Rückweg und Contract.', [12, 49, 14, 6, 41, 42, 9, 15, 16]],
+        ['Änderungen kontrolliert betreiben', 'Sichere den Ausgangszustand, ändere ein Objekt und prüfe die Wirkung. In Lab 50 führst du REST-Abfrage, Endpoint-Diagnose und Diensttest zusammen.', [25, 43, 21, 22, 26, 8, 50]],
+        ['Vertiefung nach Einsatzgebiet', 'Wähle nach Bedarf: Routing und Redundanz, Fabric-Betrieb oder standortübergreifende Topologien.', [17, 18, 19, 20, 24, 27, 28, 48, 29, 30, 31]],
+      ];
+      const remaining = new Map(d.labs.map(l => [Number(l.id.split('-')[0]), l]));
+      const appendLab = l => row(l.id, l.title, [l.topic, l.level, l.duration,
+        l.modes && l.modes.includes('exam') ? 'auch als Prüfung' : null].filter(Boolean).join(' · '), l.progress, l.saves, l.fabric, l);
+      stages.forEach(([title, objective, numbers], index) => {
+        const labs = numbers.map(n => remaining.get(n)).filter(Boolean);
+        if (!labs.length) return;
+        const passed = labs.filter(l => l.progress && l.progress.done).length;
+        list.appendChild(h('header', { class: 'card' }, h('h3', null, (index + 1) + '. ' + title),
+          h('p', null, objective), h('span', { class: 'muted small' }, passed + ' / ' + labs.length + ' bestanden')));
+        labs.forEach(appendLab);
+        numbers.forEach(n => remaining.delete(n));
+      });
+      remaining.forEach(appendLab);
       w.appendChild(list);
     };
     await draw();
@@ -849,7 +891,7 @@ const Views = {
         hs.length ? 'Nächster Hinweis (Stufe ' + (hs.length + 1) + ')' : 'Hinweis anzeigen (Stufe 1 von ' + cur.hintCount + ')'));
     };
     if (cur.hintCount) drawHints(cur.hints || []);
-    const quiz = (cur.questions || []).length ? h('div', null, h('h4', null, 'Verständnisfragen (zählen nicht zum Bestehen)'), cur.questions.map(q => {
+    const quiz = (cur.questions || []).length ? h('details', null, h('summary', null, 'Verständnisfragen zur Nachbereitung (freiwillig)'), cur.questions.map(q => {
       const fb = h('div', { class: 'small' });
       const show = a => { clear(fb).appendChild(h('div', { class: a.ok ? 'okc' : 'badc' }, a.ok ? '✔ richtig' : '✖ nicht richtig', a.explain ? ' – ' + a.explain : '')); };
       if (cur.answers && cur.answers[q.id]) show(cur.answers[q.id]);
@@ -870,16 +912,26 @@ const Views = {
       h('p', { class: 'muted small' }, 'Deine Traffic-Tests, CLI-Befehle, Hinweise und Prüfläufe in dieser Lab-Sitzung – zum Nachvollziehen des eigenen Vorgehens.'), logBox);
     logDet.addEventListener('toggle', async () => { if (logDet.open) drawLog(await API.sim('labs/log')); });
     const sol = h('div', { style: { display: 'none' } }, md(cur.solution || ''));
+    const toolViews = {
+      'Fabric > Access Policies': ['fabric', 'access'],
+      'Fabric > Inventory > Quick Start': ['fabric', 'inventory', 'inv-qs'],
+      'Simulation > L4-L7 Geräte': ['sim', 'devices'],
+      'Simulation > IPN & WAN': ['sim', 'ipn'],
+      'Simulation > Multi-Site (NDO)': ['sim', 'ndo'],
+    };
     return h('div', { class: 'card lab' }, h('div', { class: 'card-h' }, 'Aktuelles Lab: ' + cur.title, ' ', h('span', { class: 'pill ' + (exam ? 'warn' : 'acc') }, exam ? 'Prüfungsmodus' : 'Geführter Modus')),
+      cur.firstStep ? h('div', { class: 'card note' }, h('b', null, 'Erster Schritt'), h('p', null, cur.firstStep.text),
+        h('button', { class: 'btn small', onclick: () => cur.firstStep.view[0] === 'cli' ? Term.open() : App.go(...cur.firstStep.view) }, cur.firstStep.label)) : null,
       md(cur.intro || ''),
       cur.prerequisites && cur.prerequisites.length ? h('div', { class: 'muted small' }, 'Voraussetzungen: ' + cur.prerequisites.join('; ')) : null,
       cur.goals && cur.goals.length ? h('div', null, h('h4', null, 'Lernziele'), h('ul', null, cur.goals.map(g => h('li', null, g)))) : null,
       cur.requirements && cur.requirements.length ? h('div', null, h('h4', null, 'Anforderungen'), h('ul', null, cur.requirements.map(g => h('li', null, md(g))))) : null,
       (cur.tasks || []).length ? h('div', null, h('h4', null, 'Aufgaben'),
         h('ol', { class: 'tasks' }, cur.tasks.map(t => h('li', null, h('b', null, t.title), md(t.text), t.hint ? h('details', null, h('summary', null, 'Tipp'), md(t.hint)) : null)))) : null,
-      cur.tools && cur.tools.length ? h('details', null, h('summary', null, 'Werkzeuge'), h('ul', null, cur.tools.map(g => h('li', null, g)))) : null,
+      cur.tools && cur.tools.length ? h('details', null, h('summary', null, 'Werkzeuge'), h('ul', null, cur.tools.map(g => h('li', null, toolViews[g] ? h('button', { class: 'btn small', onclick: () => App.go(...toolViews[g]) }, g) : g)))) : null,
       cur.limits && cur.limits.length ? h('details', null, h('summary', null, 'Grenzen dieses Szenarios'), h('ul', null, cur.limits.map(g => h('li', null, g)))) : null,
       hintBox, quiz, logDet,
+      h('button', { class: 'btn', onclick: () => configureObjects().catch(errToast) }, 'Konfigurationsobjekte bearbeiten'),
       h('div', { class: 'formbtns' }, h('button', { class: 'btn', onclick: () => Saves.saveDialog() }, '💾 Stand speichern'),
         h('button', { class: 'btn', onclick: onReset }, '↺ Auf Default zurücksetzen'),
         h('button', { class: 'btn', onclick: () => App.go('ops', 'vis') }, 'Traffic Inspector'),

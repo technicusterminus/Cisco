@@ -581,6 +581,14 @@
   }
  ],
  "solution": "`POST /api/mo/uni.json` mit `{\"fvTenant\": {\"attributes\": {\"name\": \"Shop\"}, \"children\": [{\"vzFilter\": {\"attributes\": {\"name\": \"cluster-sync\"}, \"children\": [{\"vzEntry\": {\"attributes\": {\"name\": \"sync\", \"etherT\": \"ip\", \"prot\": \"tcp\", \"dFromPort\": \"9100\", \"dToPort\": \"9100\"}}}]}}, {\"vzBrCP\": {\"attributes\": {\"name\": \"web-intra\", \"scope\": \"context\"}, \"children\": [{\"vzSubj\": {\"attributes\": {\"name\": \"subj\", \"revFltPorts\": \"yes\"}, \"children\": [{\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"cluster-sync\"}}}]}}]}}, {\"fvAp\": {\"attributes\": {\"name\": \"Webshop\"}, \"children\": [{\"fvAEPg\": {\"attributes\": {\"name\": \"Web\"}, \"children\": [{\"fvRsIntraEpg\": {\"attributes\": {\"tnVzBrCPName\": \"web-intra\"}}}]}}]}}]}}`",
+ "firstStep": {
+  "text": "Teste web1 → web2 mit TCP 9100, dann die Rückrichtung. Welche Kommunikation innerhalb der EPG erlaubt der Ausgangszustand?",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

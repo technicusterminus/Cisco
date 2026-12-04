@@ -640,6 +640,14 @@
   }
  ],
  "solution": "`POST /api/mo/uni/tn-Shop/ap-Webshop/epg-Batch.json` mit `{\"fvAEPg\": {\"attributes\": {}, \"children\": [{\"fvRsPathAtt\": {\"attributes\": {\"tDn\": \"topology/pod-1/paths-102/pathep-[eth1/4]\", \"encap\": \"vlan-130\"}}}]}}`",
+ "firstStep": {
+  "text": "Lies beim neuen Fault den Objektpfad, den Leaf-Port und das VLAN. Vergleiche den Port mit dem bereits funktionierenden App-Pfad.",
+  "label": "Faults",
+  "view": [
+   "system",
+   "faults"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

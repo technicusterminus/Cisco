@@ -38,6 +38,11 @@ Jede Prüfung hat `desc`, `type` und `category`. Die Kategorie ist `function` (S
 | `exposure` | `src`, `dst`, `allow` (z. B. `['tcp/443']`), optional `probes` | Least Privilege: Die Policy darf für keinen anderen typischen Dienst eine neue Verbindung erlauben. Gewertet wird die Policy-Entscheidung, unabhängig vom Dienstmodell |
 | `endpoint` | `host`, optional `epg`, `pathType` (`port`, `pc`, `vpc`), `expect` | Endpoint gelernt, optional über einen bestimmten Pfadtyp (z. B. vPC statt Einzelport). `expect=False`: darf nicht gelernt sein (Fremdgerät) |
 | `exists` / `class` | `dn` bzw. `cls`, `attrs`, `under`; bei `class` zusätzlich `expect` (False = darf es nicht geben), `max` (höchstens so viele) oder `min` (mindestens so viele) | Objekt mit Attributen vorhanden. Nur verwenden, wenn die Aufgabe das Objekt wirklich verlangt, sonst lieber Verhalten prüfen |
+| `radiusInband` | `ip` | Der RADIUS-Provider verwendet ein erreichbares In-Band-EPG mit aktiver APIC-Adresse. |
+| `blockedAccessVlan` | `vlan`, `nodes`, `ports` | Keine der angegebenen Portzuordnungen erlaubt dieses statische VLAN. |
+| `slaWithdrawal` | `node`, `vrf`, `prefix`, `router` | Die Route steht im laufenden Netz und verschwindet in einer Kopie, sobald die IP-SLA-Antwort der Router-Anschlussadresse bei aktivem Link ausbleibt. |
+| `accessports` | `domain`, `nodes`, `first`, `last` | Die tatsächlich zugeordneten eth1-Ports der Domain entsprechen genau dem angegebenen Bereich auf den gewählten Leafs. |
+| `staticvlans` | `domain`, `first`, `last` | Die statisch nutzbaren VLANs der Domain entsprechen genau dem angegebenen Bereich. |
 | `nofaults` | `under`, optional `code` | keine Faults |
 | `router`, `learned`, `route`, `bfd`, `bgptimer` | siehe vorhandene Labs | externe Nachbarschaften und Routen |
 | `snapshot` | `prefix` | Ein Config-Snapshot mit diesem Namensanfang wurde nach dem Lab-Start angelegt |

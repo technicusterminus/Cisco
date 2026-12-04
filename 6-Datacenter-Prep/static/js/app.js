@@ -68,7 +68,7 @@ const App = {
         h('div', { class: 'login-who' }, 'Übungswelt von ', h('b', null, (Launcher.me || {}).user || '—'), ' · ', h('a', { href: '#', onclick: ev => { ev.preventDefault(); Launcher.logout(); } }, 'Benutzer wechseln')),
         h('label', null, 'User ID'), user, h('label', null, 'Password'), pwd, h('label', null, 'Domain'), dom, err,
         h('button', { class: 'btn primary block', onclick: go }, 'Login'),
-        h('p', { class: 'muted small' }, 'Standard-Login: admin / admin. Simulierte Umgebung zum Üben, kein Cisco-Produkt.'))));
+        h('p', { class: 'muted small' }, 'Melde dich mit dem bei der APIC-Ersteinrichtung gesetzten Passwort an. In einer neuen vorkonfigurierten Übungswelt gilt standardmäßig admin / admin.'))));
     pwd.focus();
   },
 
@@ -204,7 +204,7 @@ const App = {
     if (k === 'admin/impexp') { await MIT.load('uni/fabric'); await MIT.load('uni/exportcryptkey'); return IMPEXP_TREE.map(s => folderNode('', s)); }
     if (k === 'admin/collectors') { await MIT.load('uni/fabric'); return COLLECTORS_TREE.map(s => folderNode('', s)); }
     if (k === 'fabric/inventory') return Views.inventoryRoots();
-    if (k === 'system/settings') { for (const d of ['uni/fabric/bgpInstP-default', 'uni/infra/epLoopProtectP-default', 'uni/exportcryptkey', 'uni/infra/qosinst-default']) await MIT.load(d); return Views.settingsRoots(); }
+    if (k === 'system/settings') { for (const d of ['uni/fabric/bgpInstP-default', 'uni/infra/epLoopProtectP-default', 'uni/infra/epCtrlP-default', 'uni/exportcryptkey', 'uni/infra/qosinst-default']) await MIT.load(d); return Views.settingsRoots(); }
     return [];
   },
 

@@ -29,7 +29,7 @@
   "h1 und h2 werden in der EPG Server gelernt und erreichen sich per Ping.",
   "Die EPG Server meldet keinen F0467 mehr.",
   "Die Physical Domain heißt **PhysDom-Server** (darauf verweist die EPG). Alle anderen Namen sind frei wählbar.",
-  "Freigeschaltet werden die Server-Ports 1-10 auf leaf101 und leaf102 und die VLANs 100-199.",
+  "Die Freigabe für PhysDom-Server umfasst genau eth1/1 bis eth1/10 auf leaf101 und leaf102 sowie die statischen VLANs 100 bis 199.",
   "An einem freien Server-Port (h9 an leaf101 eth1/5) darf niemand in die EPG Server kommen."
  ],
  "limits": [
@@ -216,6 +216,24 @@
    "dn": "uni/phys-PhysDom-Server"
   },
   {
+   "desc": "PhysDom-Server auf allen vorgesehenen Serverports",
+   "type": "accessports",
+   "domain": "uni/phys-PhysDom-Server",
+   "nodes": [
+    101,
+    102
+   ],
+   "first": 1,
+   "last": 10
+  },
+  {
+   "desc": "Statischer VLAN-Bereich der Physical Domain",
+   "type": "staticvlans",
+   "domain": "uni/phys-PhysDom-Server",
+   "first": 100,
+   "last": 199
+  },
+  {
    "desc": "Fremdgerät h9 an leaf101 eth1/5 (ohne EPG-Bindung) bekommt keinen Zugang",
    "type": "traffic",
    "src": "h9",
@@ -265,6 +283,14 @@
   }
  ],
  "solution": "Die komplette Kette als JSON (POST an /api/mo/uni.json):\n\n`{\"polUni\": {\"attributes\": {}, \"children\": [{\"infraInfra\": {\"attributes\": {}, \"children\": [{\"fvnsVlanInstP\": {\"attributes\": {\"name\": \"VLAN-Pool-Server\", \"allocMode\": \"static\"}, \"children\": [{\"fvnsEncapBlk\": {\"attributes\": {\"from\": \"vlan-100\", \"to\": \"vlan-199\"}}}]}}, {\"infraAttEntityP\": {\"attributes\": {\"name\": \"AAEP-Server\"}, \"children\": [{\"infraRsDomP\": {\"attributes\": {\"tDn\": \"uni/phys-PhysDom-Server\"}}}]}}, {\"infraFuncP\": {\"attributes\": {}, \"children\": [{\"infraAccPortGrp\": {\"attributes\": {\"name\": \"IPG-Server-Access\"}, \"children\": [{\"infraRsAttEntP\": {\"attributes\": {\"tDn\": \"uni/infra/attentp-AAEP-Server\"}}}]}}]}}, {\"infraAccPortP\": {\"attributes\": {\"name\": \"IntProf-Leaf101-102\"}, \"children\": [{\"infraHPortS\": {\"attributes\": {\"name\": \"Server-Ports\", \"type\": \"range\"}, \"children\": [{\"infraPortBlk\": {\"attributes\": {\"name\": \"block2\", \"fromPort\": \"1\", \"toPort\": \"10\"}}}, {\"infraRsAccBaseGrp\": {\"attributes\": {\"tDn\": \"uni/infra/funcprof/accportgrp-IPG-Server-Access\"}}}]}}]}}, {\"infraNodeP\": {\"attributes\": {\"name\": \"SwProf-Leaf101-102\"}, \"children\": [{\"infraLeafS\": {\"attributes\": {\"name\": \"101-102\", \"type\": \"range\"}, \"children\": [{\"infraNodeBlk\": {\"attributes\": {\"name\": \"blk\", \"from_\": \"101\", \"to_\": \"102\"}}}]}}, {\"infraRsAccPortP\": {\"attributes\": {\"tDn\": \"uni/infra/accportprof-IntProf-Leaf101-102\"}}}]}}]}}, {\"physDomP\": {\"attributes\": {\"name\": \"PhysDom-Server\"}, \"children\": [{\"infraRsVlanNs\": {\"attributes\": {\"tDn\": \"uni/infra/vlanns-[VLAN-Pool-Server]-static\"}}}]}}]}}`",
+ "firstStep": {
+  "text": "Sende einen Ping von h1 nach h2. Erreicht der Trace bereits die Policy-Prüfung? Notiere den ersten fehlgeschlagenen Schritt.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

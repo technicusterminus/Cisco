@@ -28,7 +28,7 @@
  "requirements": [
   "Ticket 1: „web1 erreicht app1 nicht auf TCP 8080.“ – beheben.",
   "Ticket 2: „jump1 kommt per SSH nicht auf web1.“ – beheben, jump1 darf nur SSH zu Web.",
-  "Ticket 3: „web3 ist nicht erreichbar.“ – Ursache klären. Liegt sie nicht in der ACI, nichts an der Konfiguration ändern und die Frage unten beantworten."
+  "Ticket 3: „web3 ist nicht erreichbar.“ – Ursache klären. Liegt sie nicht in der ACI, nichts an der Konfiguration ändern und den Befund für das Vor-Ort-Team notieren. Die automatische Abnahme prüft den Zustand des Anschlusses. Mit der ersten Verständnisfrage kannst du deine Diagnose selbst prüfen."
  ],
  "limits": [
   "Physische Ausfälle (Kabel, NIC) sind in der Simulation Ereignisse am Host (simulator-spezifisch).",
@@ -612,6 +612,15 @@
    "category": "security"
   },
   {
+   "desc": "Ticket 3: Fehlerort am Anschluss von web3 bleibt nachvollziehbar",
+   "type": "traffic",
+   "src": "web1",
+   "dst": "web3",
+   "proto": "icmp",
+   "expect": false,
+   "reason": "LINK_DOWN"
+  },
+  {
    "desc": "Web baut keine Verbindungen zu jump1 auf",
    "type": "exposure",
    "src": "web1",
@@ -647,6 +656,14 @@
   }
  ],
  "solution": "Ticket 1: `POST /api/mo/uni/fabric/outofsvc.json` mit `{\"fabricOOServicePol\":{\"attributes\":{},\"children\":[{\"fabricRsOosPath\":{\"attributes\":{\"tDn\":\"topology/pod-1/paths-102/pathep-[eth1/2]\",\"status\":\"deleted\"}}}]}}`.\n\nTicket 2: `{\"fvTenant\": {\"attributes\": {\"name\": \"Shop\"}, \"children\": [{\"vzFilter\": {\"attributes\": {\"name\": \"ssh\"}, \"children\": [{\"vzEntry\": {\"attributes\": {\"name\": \"ssh\", \"etherT\": \"ip\", \"prot\": \"tcp\", \"dFromPort\": \"22\", \"dToPort\": \"22\"}}}]}}, {\"vzBrCP\": {\"attributes\": {\"name\": \"mgmt-ssh-web\", \"scope\": \"context\"}, \"children\": [{\"vzSubj\": {\"attributes\": {\"name\": \"subj\", \"revFltPorts\": \"yes\"}, \"children\": [{\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"ssh\"}}}]}}]}}, {\"fvAp\": {\"attributes\": {\"name\": \"Webshop\"}, \"children\": [{\"fvAEPg\": {\"attributes\": {\"name\": \"Web\"}, \"children\": [{\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"mgmt-ssh-web\"}}}]}}, {\"fvAEPg\": {\"attributes\": {\"name\": \"Mgmt\"}, \"children\": [{\"fvRsCons\": {\"attributes\": {\"tnVzBrCPName\": \"mgmt-ssh-web\"}}}]}}]}}]}}`",
+ "firstStep": {
+  "text": "Vergleiche web1 → app1 auf TCP 8080 und jump1 → web1 auf TCP 22. Ordne den ersten Fehler jedes Traces einem Anschluss oder einer Policy zu.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

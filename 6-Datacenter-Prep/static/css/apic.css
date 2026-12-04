@@ -331,3 +331,8 @@ svg.topo .nd.ov rect { stroke: var(--acct); stroke-width: 3; } svg.topo .nd.dim 
 /* Tastaturbedienung (B-09): sichtbarer Fokus fuer alle bedienbaren Elemente */
 :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .kbdhelp kbd { display: inline-block; min-width: 18px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--nav); font: 12px monospace; }
+
+.config-node { min-width: 0; margin: .7rem 0; padding: .65rem; border: 1px solid var(--border, #78838b); }
+.config-node legend { padding: 0 .4rem; font-weight: 600; }
+.config-node .formbtns { flex-wrap: wrap; }
+.config-node select, .config-node input, .modal-body select[aria-label="Vorhandenes Objekt"] { max-width: 100%; min-width: 0; }

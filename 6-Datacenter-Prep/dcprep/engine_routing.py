@@ -378,7 +378,7 @@ class RoutingMixin:
         ip = ip_of(ip) if '/' in str(ip) else ipaddress.ip_address(ip)
         for r in self.sim.get('routers', []):
             rs = self.routers.get(r['name'], {})
-            if not rs.get('link'):
+            if not rs.get('link') or (r.get('slaSilent') and ip_of(r['ip']) == ip):
                 continue
             if ip_of(r['ip']) == ip or any(ip in ipaddress.ip_network(n, strict=False) for n in r.get('networks', [])):
                 return True

@@ -635,6 +635,14 @@
   }
  ],
  "solution": "`POST /api/mo/uni.json` mit `{\"fvTenant\": {\"attributes\": {\"name\": \"Shop\"}, \"children\": [{\"vzBrCP\": {\"attributes\": {\"name\": \"web-to-db-deny\", \"scope\": \"context\"}, \"children\": [{\"vzSubj\": {\"attributes\": {\"name\": \"subj\", \"revFltPorts\": \"yes\"}, \"children\": [{\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"any-ip\", \"action\": \"deny\", \"directives\": \"log\"}}}]}}]}}, {\"fvAp\": {\"attributes\": {\"name\": \"Webshop\"}, \"children\": [{\"fvAEPg\": {\"attributes\": {\"name\": \"Web\"}, \"children\": [{\"fvRsCons\": {\"attributes\": {\"tnVzBrCPName\": \"web-to-db-deny\"}}}]}}, {\"fvAEPg\": {\"attributes\": {\"name\": \"DB\"}, \"children\": [{\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"web-to-db-deny\"}}}]}}]}}]}}`\n\nGleichwertig: Rollen vertauscht (DB konsumiert, Web stellt bereit), ein eigener Filter mit EtherType unspecified (Priorität 9, schlägt vrf-open ebenfalls), ohne Directive log.",
+ "firstStep": {
+  "text": "Vergleiche web1 → db1 und app1 → db1 auf TCP 1433. Welche Regel entscheidet heute über die beiden Anfragen?",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

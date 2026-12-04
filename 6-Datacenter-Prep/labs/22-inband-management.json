@@ -241,7 +241,12 @@
     1,
     101,
     102
-   ]
+   ],
+   "addresses": {
+    "1": "10.90.0.10/24",
+    "101": "10.90.0.101/24",
+    "102": "10.90.0.102/24"
+   }
   },
   {
    "desc": "Keine In-Band-Faults im Tenant mgmt",
@@ -258,12 +263,8 @@
   },
   {
    "desc": "RADIUS wird über In-Band erreicht",
-   "type": "class",
-   "cls": "aaaRsSecProvToEpg",
-   "under": "uni/userext/radiusext/",
-   "attrs": {
-    "tDn": "uni/tn-mgmt/mgmtp-default/inb-default"
-   }
+   "type": "radiusInband",
+   "ip": "192.168.20.41"
   },
   {
    "desc": "opsuser darf nichts ändern",
@@ -276,13 +277,24 @@
   },
   {
    "desc": "vlan-90 kommt nicht auf die Server-Ports",
-   "type": "class",
-   "cls": "infraRsDomP",
-   "under": "uni/infra/attentp-AAEP-Server/",
-   "attrs": {
-    "tDn": "uni/phys-PhysDom-INB"
-   },
-   "expect": false,
+   "type": "blockedAccessVlan",
+   "vlan": 90,
+   "nodes": [
+    101,
+    102
+   ],
+   "ports": [
+    "eth1/1",
+    "eth1/2",
+    "eth1/3",
+    "eth1/4",
+    "eth1/5",
+    "eth1/6",
+    "eth1/7",
+    "eth1/8",
+    "eth1/9",
+    "eth1/10"
+   ],
    "category": "security"
   }
  ],
@@ -313,6 +325,14 @@
   }
  ],
  "solution": "Access: `{\"polUni\": {\"attributes\": {}, \"children\": [{\"infraInfra\": {\"attributes\": {}, \"children\": [{\"fvnsVlanInstP\": {\"attributes\": {\"name\": \"VLAN-Pool-INB\", \"allocMode\": \"static\"}, \"children\": [{\"fvnsEncapBlk\": {\"attributes\": {\"from\": \"vlan-90\", \"to\": \"vlan-90\"}}}]}}, {\"infraAttEntityP\": {\"attributes\": {\"name\": \"AAEP-APIC\"}, \"children\": [{\"infraRsDomP\": {\"attributes\": {\"tDn\": \"uni/phys-PhysDom-INB\"}}}]}}, {\"infraFuncP\": {\"attributes\": {}, \"children\": [{\"infraAccPortGrp\": {\"attributes\": {\"name\": \"IPG-APIC\"}, \"children\": [{\"infraRsAttEntP\": {\"attributes\": {\"tDn\": \"uni/infra/attentp-AAEP-APIC\"}}}]}}]}}, {\"infraAccPortP\": {\"attributes\": {\"name\": \"IntProf-Leaf101-102\"}, \"children\": [{\"infraHPortS\": {\"attributes\": {\"name\": \"APIC-Ports\", \"type\": \"range\"}, \"children\": [{\"infraPortBlk\": {\"attributes\": {\"name\": \"block2\", \"fromPort\": \"48\", \"toPort\": \"48\"}}}, {\"infraRsAccBaseGrp\": {\"attributes\": {\"tDn\": \"uni/infra/funcprof/accportgrp-IPG-APIC\"}}}]}}]}}]}}, {\"physDomP\": {\"attributes\": {\"name\": \"PhysDom-INB\"}, \"children\": [{\"infraRsVlanNs\": {\"attributes\": {\"tDn\": \"uni/infra/vlanns-[VLAN-Pool-INB]-static\"}}}]}}]}}`\\n\\nIn-Band: `{\"fvTenant\": {\"attributes\": {\"name\": \"mgmt\"}, \"children\": [{\"fvBD\": {\"attributes\": {\"name\": \"inb\"}, \"children\": [{\"fvSubnet\": {\"attributes\": {\"ip\": \"10.90.0.1/24\"}}}]}}, {\"mgmtMgmtP\": {\"attributes\": {\"name\": \"default\"}, \"children\": [{\"mgmtInB\": {\"attributes\": {\"name\": \"default\", \"encap\": \"vlan-90\"}, \"children\": [{\"mgmtRsMgmtBD\": {\"attributes\": {\"tnFvBDName\": \"inb\"}}}, {\"mgmtRsInBStNode\": {\"attributes\": {\"tDn\": \"topology/pod-1/node-1\", \"addr\": \"10.90.0.10/24\", \"gw\": \"10.90.0.1\"}}}, {\"mgmtRsInBStNode\": {\"attributes\": {\"tDn\": \"topology/pod-1/node-101\", \"addr\": \"10.90.0.101/24\", \"gw\": \"10.90.0.1\"}}}, {\"mgmtRsInBStNode\": {\"attributes\": {\"tDn\": \"topology/pod-1/node-102\", \"addr\": \"10.90.0.102/24\", \"gw\": \"10.90.0.1\"}}}]}}]}}]}}`\\n\\nRADIUS-Provider mit `aaaRsSecProvToEpg tDn=uni/tn-mgmt/mgmtp-default/inb-default`.",
+ "firstStep": {
+  "text": "Suche den RADIUS-Server und seine Adresse. Über welches Netz muss die Fabric ihn laut Auftrag erreichen?",
+  "label": "AAA-Server",
+  "view": [
+   "sim",
+   "aaasrv"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

@@ -716,6 +716,8 @@ class TestRequirementLabs(unittest.TestCase):
         '45-two-bds-one-vrf': ['10.10.21', 'VRF Test liegt', 'fvRsCtx', 'Subnetz ersetzen'],
         '46-contract-priorities': ['web-to-db-deny', 'fully_qual', 'Priorität 7', 'Aktion deny', 'Web konsumiert'],
         '47-encap-in-use': ['vlan-130 ändern', 'Static Port der EPG Batch steht'],
+        '49-vmm-portgroup': ['fvRsDomAtt', 'sofortiger Auflösung'],
+        '50-service-drift': ['dFromPort', 'dToPort'],
         '48-vip-dataplane-learning': ['disabled', 'Data-plane Learning', 'Data Plane', 'ipDataPlaneLearning'],
     }
 
@@ -752,6 +754,29 @@ class TestRequirementLabs(unittest.TestCase):
                 text = lab['intro'] + ' ' + ' '.join(lab['requirements']) + ' ' + ' '.join(c['desc'] for c in lab['checks'])
                 for word in self.LEAKS[lab['id']]:
                     self.assertNotIn(word, text, '%s verraet die Loesung' % word)
+
+    def test_vmm_and_service_cases_have_different_diagnostic_evidence(self):
+        for lid, app_learned in [('49-vmm-portgroup', False), ('50-service-drift', True)]:
+            with self.subTest(lab=lid):
+                lab = self.load(lid)
+                _, by = self.result()
+                self.assertTrue(by['VDS-Prod mit vcsa01 verbunden'])
+                self.assertTrue(by['web-vm1 in Web gelernt'])
+                self.assertEqual(by['app-vm1 in App gelernt'], app_learned)
+                self.assertEqual(by['Bare Metal: web1 → app1 TCP 8080'], not app_learned)
+                self.assertFalse(by['Virtuell: web-vm1 → app-vm1 TCP 8080'])
+                if app_learned:
+                    for src, dst in [('web1', 'app1'), ('web-vm1', 'app-vm1')]:
+                        self.assertEqual(trace.run(self.S.engine, self.S.sim, src, dst, 'icmp')['verdict'], 'ALLOW')
+                    dn, _ = lab['solutionConfig'][0]
+                    self.apply((dn, mo('vzEntry', {'dFromPort': '8080', 'dToPort': '8081'})))
+                    _, broad = self.result()
+                    self.assertTrue(broad['Virtuell: web-vm1 → app-vm1 TCP 8080'])
+                    self.assertFalse(broad['Der zuvor irrtümlich offene Dienst wird durch Policy verworfen'])
+                for _ in range(2):
+                    self.apply(*lab['solutionConfig'])
+                    result, _checks = self.result()
+                    self.assertEqual(result['passed'], result['total'])
 
     def test_lab33_new_epg_plus_contract_is_not_the_solution(self):
         self.load('33-same-epg')
@@ -838,6 +863,69 @@ class TestRequirementLabs(unittest.TestCase):
             mo('fvAEPg', {'name': 'Mgmt'}, mo('fvRsCons', {'tnVzBrCPName': 'mgmt-ssh'})))))
         r, by = self.result()
         self.assertEqual([k for k, v in by.items() if not v], [])
+
+    def test_lab22_radius_uses_the_selected_operational_epg(self):
+        lab = self.load('22-inband-management')
+        self.apply(*lab['solutionConfig'])
+        base = 'uni/tn-mgmt/mgmtp-default'
+        name = 'Campus'
+        provider = 'uni/userext/radiusext/radiusprovider-192.168.20.41'
+        self.apply((base, mo('mgmtInB', {'name': name, 'encap': 'vlan-90'},
+                             mo('mgmtRsMgmtBD', {'tnFvBDName': 'inb'}))),
+                   (provider, mo('aaaRsSecProvToEpg', {'tDn': base + '/inb-' + name})))
+        check = 'RADIUS wird über In-Band erreicht'
+        self.assertFalse(self.result()[1][check])
+        self.apply((base + '/inb-' + name, mo('mgmtRsInBStNode', {
+            'tDn': 'topology/pod-1/node-1', 'addr': '10.90.0.10/24', 'gw': '10.90.0.1'})))
+        self.assertTrue(self.result()[1][check])
+
+    def test_lab19_only_sla_probe_fails_and_either_track_binding_works(self):
+        lab = self.load('19-eigrp-static-track')
+        self.apply(*lab['solutionConfig'])
+        check = next(c['desc'] for c in lab['checks'] if c['type'] == 'slaWithdrawal')
+        self.assertTrue(self.result()[1][check])
+        route = next(d for d in self.S.store.by_class('ipRouteP') if '/out-Internet/' in d)
+        relation = self.S.store.attrs(route + '/rsRouteTrack')['tDn']
+        self.apply((route, mo('ipRsRouteTrack', {'status': 'deleted'})))
+        self.assertFalse(self.result()[1][check])
+        self.apply((route, mo('ipNexthopP', {'nhAddr': '172.16.1.2'},
+                              mo('ipRsNexthopRouteTrack', {'tDn': relation}))))
+        self.assertTrue(self.result()[1][check])
+        self.assertTrue(self.S.engine.routers['inet1']['link'])
+        self.assertFalse(next(r for r in self.S.sim['routers'] if r['name'] == 'inet1').get('slaSilent'))
+
+    def test_lab18_peer_hold_time_does_not_prove_local_timers(self):
+        lab = self.load('18-ebgp-loopback-md5-summary')
+        self.apply(*lab['solutionConfig'])
+        timer_check = next(c['desc'] for c in lab['checks'] if c['type'] == 'bgptimer')
+        self.assertTrue(self.result()[1][timer_check])
+        self.apply(('uni/tn-Shop', mo('fvCtx', {'name': 'Prod'},
+                                      mo('fvRsBgpCtxPol', {'status': 'deleted'}))))
+        _, checks = self.result()
+        self.assertTrue(checks['BGP partner1 Established'])
+        self.assertFalse(checks[timer_check])
+
+    def test_lab02_traffic_does_not_prove_the_access_range(self):
+        for port_end, vlan_end in [(1, 100), (11, 200)]:
+            with self.subTest(port_end=port_end, vlan_end=vlan_end):
+                lab = self.load('02-access-policies')
+                dn, body = copy.deepcopy(lab['solutionConfig'][0])
+
+                def adjust(tree):
+                    cls, obj = next(iter(tree.items()))
+                    if cls == 'infraPortBlk':
+                        obj['attributes']['toPort'] = str(port_end)
+                    if cls == 'fvnsEncapBlk':
+                        obj['attributes']['to'] = 'vlan-%d' % vlan_end
+                    for child in obj.get('children', []):
+                        adjust(child)
+
+                adjust(body)
+                self.apply((dn, body))
+                _, checks = self.result()
+                self.assertTrue(checks['Ping h1 → h2'])
+                self.assertFalse(checks['PhysDom-Server auf allen vorgesehenen Serverports'])
+                self.assertFalse(checks['Statischer VLAN-Bereich der Physical Domain'])
 
     def test_lab02_binding_a_free_port_fails_security(self):
         lab = self.load('02-access-policies')

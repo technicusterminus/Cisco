@@ -170,6 +170,7 @@ Object.assign(Views, {
       { key: 'ph:apicconn', label: 'APIC Connectivity Preferences', kind: 'folder', ph: 'Die Verbindung des APIC (inband/ooband) ist in Datacenter Prep fest auf Out-of-Band eingestellt.' },
       { key: 'ph:coop', label: 'COOP Group', kind: 'folder', ph: 'Die COOP-Datenbank (Endpoint-Mapping auf den Spines) wird automatisch simuliert.' },
       { key: 'ph:mtu', label: 'Control Plane MTU', kind: 'folder', ph: 'Control Plane MTU: 9000 (fest).' },
+      folderNode('', { l: 'Endpoint Controls – Rogue EP Control', mo: 'uni/infra/epCtrlP-default' }),
       folderNode('', { l: 'Endpoint Controls – Ep Loop Protection', mo: 'uni/infra/epLoopProtectP-default' }),
       folderNode('', { l: 'Global AES Passphrase Encryption Settings', mo: 'uni/exportcryptkey' }),
       { key: 'ph:fws', label: 'Fabric-Wide Settings', kind: 'folder', ph: 'Enforce Subnet Check, Domain Validation usw. sind nicht nachgebildet.' },
@@ -340,7 +341,7 @@ Object.assign(Views, {
       { k: 'lldp', l: 'LLDP', t: 'radio', o: [['', 'default'], ['on', 'enabled'], ['off', 'disabled']], def: '' },
       { k: 'aaep', l: 'Attached Entity Profile', t: 'tdn', target: ['infraAttEntityP'], empty: '— neu anlegen —' },
       { k: 'aaepname', l: 'Neues AAEP', ph: 'AAEP-Server', show: v => !v.aaep },
-      { k: 'dom', l: 'Domain', t: 'tdn', target: ['physDomP', 'l3extDomP'], empty: '— neue Physical Domain —', show: v => !v.aaep },
+      { k: 'dom', l: 'Domain', t: 'tdn', target: ['physDomP', 'l2extDomP', 'l3extDomP'], empty: '— neue Physical Domain —', show: v => !v.aaep },
       { k: 'domname', l: 'Neue Physical Domain', ph: 'PhysDom-Server', show: v => !v.aaep && !v.dom },
       { k: 'vfrom', l: 'VLAN Range von', ph: '100', show: v => !v.aaep && !v.dom }, { k: 'vto', l: 'VLAN Range bis', ph: '199', show: v => !v.aaep && !v.dom },
     ];

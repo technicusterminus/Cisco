@@ -187,6 +187,11 @@ Unter *Simulation > Labs & Stände* laden. Jedes Lab setzt die Konfiguration auf
 | 43 | Change mit Snapshot absichern und zurückrollen | 20 min |
 | 44 | Access-Diagnose: drei Server, drei Ursachen (Domain, VLAN Pool, Static Port) | 30 min |
 | 45 | Zwei Bridge Domains, eine VRF: Routing ohne L3Out | 20 min |
+| 46 | Contract-Prioritäten: alles offen, ein Paar gesperrt | 25 min |
+| 47 | Ein VLAN, zwei EPGs: encap-already-in-use | 15 min |
+| 48 | VIP nach Failover: Traffic landet beim Standby | 20 min |
+| 49 | Nur die App-VM fehlt | 25 min |
+| 50 | Abschlussfall: Ping grün, Dienst gestört | 35 min |
 
 **Lab-Format** (alle Labs): Statt einer Klickanleitung gibt es Anforderungen. Der Rest im Überblick:
 
@@ -195,6 +200,24 @@ Unter *Simulation > Labs & Stände* laden. Jedes Lab setzt die Konfiguration auf
 - **Verständnisfragen** werden getrennt gezählt.
 - **Geführter Modus** oder **Prüfungsmodus** (ohne Hinweise, Lösung und Diagnosetexte), wählbar beim Start.
 - **Diagnoseprotokoll** auf der Lab-Karte: alle Traffic-Tests, CLI-Befehle, Hinweise und Prüfläufe der Sitzung mit Ergebnis. Es dient dem Nachvollziehen und wird nicht bewertet.
+
+### Einstieg in den Lernpfad
+
+In den geführten Labs 01–48 öffnet der Button unter **Erster Schritt** die Ansicht zur Beobachtungsfrage. Lab 00 beginnt an der seriellen Konsole. Für externe Verkehrsflüsse kannst du im Traffic Inspector auf beiden Seiten einen Namen oder eine IP-Adresse eingeben.
+
+Öffne **Labs & Speicherstände** und starte mit **00 APIC-Ersteinrichtung**. Die Oberfläche führt durch sechs Abschnitte und zeigt pro Abschnitt die bestandenen Labs. Jedes Lab bringt seine Ausgangskonfiguration mit. Wer Access Policies und Tenant-Objekte bereits kennt, kann mit 33, 34 und 45 prüfen, wie sich EPG, BD und VRF auf denselben Verkehrsfluss auswirken.
+
+Für den **Dialogdurchlauf** steht auf der Lab-Karte **Konfigurationsobjekte bearbeiten**. Suche den Namen aus dem Auftrag. **Anlegen …** öffnet den zum übergeordneten Objekt passenden Assistenten. **Eigenschaften bearbeiten** öffnet den Fachdialog eines vorhandenen Objekts. Mit **Objektbaum bearbeiten** kannst du mehrere zusammengehörige Änderungen vorbereiten und gemeinsam speichern.
+
+Beispiel für Lab 03: Unter **Tenants → All Tenants → + Add Tenant** legst du den Tenant und seine VRF an. Öffne den Tenant, lege die Bridge Domains samt Gateway an und erstelle das Application Profile. Lege darin die EPGs an. Bei der Portzuordnung brauchst du den Leaf, den Serverport und das VLAN aus dem Auftrag. Prüfe danach im EP Tracker die gelernte MAC und im Traffic Inspector den Ping zum jeweiligen Gateway.
+
+In Lab 08 und 50 kannst du den Objektzustand grafisch erarbeiten. Einen eigenen REST-Client zu bedienen und die Wiederholung eines Requests zu prüfen gehört zum separaten Automatisierungsdurchlauf. Der Browsertest `node tests/gui/dialogs.js` prüft den grafischen Weg für Labs 00–50. Zwei Nummern als Argumente begrenzen den Lauf, etwa `node tests/gui/dialogs.js 49 50`.
+
+Im Troubleshooting zuerst eine Hypothese und eine erwartete Beobachtung notieren. Dann einen Vergleichsfluss testen, die kleinste passende Änderung durchführen und den zuvor funktionierenden Pfad erneut prüfen. In **49** und **50** trifft derselbe Dienstausfall auf zwei verschiedene Ausgangslagen. Die Musterlösung ist jeweils erst nach der eigenen Gegenprobe sinnvoll.
+
+Der [Abgleich mit dem fünftägigen Lab Guide](docs/KURSABGLEICH.md) ordnet Kursziele, Übungen und Grenzen der Simulation ein.
+
+**Wenn dein Ziel CCNP ENCOR ist**, nutze die ACI-Labs zum Üben der Fehlereingrenzung. Kannst du etwa zeigen, dass zwei Endpunkte erreichbar sind und nur ein bestimmter Dienst scheitert? Übertrage diese Gegenprobe anschließend auf eine IOS-XE-ACL. Bei Multi-Pod kannst du an der OSPF-Nachbarschaft prüfen, ob der Transport steht. Übe danach im Routing-Lab, denselben Befund auf einem Router zu erheben und die gelernte Route zu prüfen. Für die übrigen Prüfungsziele ordnet der [ENCOR-Lernplan](../3-CCNP-ENCOR-350-401/LERNPLAN.md) die Themen, der [Zielkatalog](../3-CCNP-ENCOR-350-401/CML-Labs/ZIELE.md) führt zu den jeweiligen Aufgaben.
 
 Den Stand gegenüber dem geplanten Lernpfad zeigt [docs/LAB-KATALOG.md](docs/LAB-KATALOG.md), wie man Labs schreibt [docs/LAB-AUTHORING.md](docs/LAB-AUTHORING.md).
 

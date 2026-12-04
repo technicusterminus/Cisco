@@ -560,6 +560,14 @@
   }
  ],
  "solution": "1. Download Tasks: `{\"firmwareRepoP\": {\"attributes\": {}, \"children\": [{\"firmwareOSource\": {\"attributes\": {\"name\": \"apic-6.0.6c\", \"proto\": \"scp\", \"url\": \"192.168.10.50:/images/aci-apic-dk9.6.0.6c.iso\", \"user\": \"backup\", \"password\": \"Backup123!\"}}}, {\"firmwareOSource\": {\"attributes\": {\"name\": \"n9000-16.0.6c\", \"proto\": \"http\", \"url\": \"http://192.168.10.50/images/aci-n9000-dk9.16.0.6c.bin\"}}}]}}`\n2. `uni/controller/ctrlrfwpol` version=apic-6.0(6c), dann `uni/controller/ctrlrmaintpol` adminSt=triggered\n3. Upgrade Groups: `{\"fabricInst\": {\"attributes\": {}, \"children\": [{\"maintMaintP\": {\"attributes\": {\"name\": \"Odd\", \"version\": \"n9000-16.0(6c)\", \"adminSt\": \"triggered\"}}}, {\"maintMaintGrp\": {\"attributes\": {\"name\": \"Odd\"}, \"children\": [{\"maintRsMgrpp\": {\"attributes\": {\"tnMaintMaintPName\": \"Odd\"}}}, {\"fabricNodeBlk\": {\"attributes\": {\"name\": \"blk101\", \"from_\": \"101\", \"to_\": \"101\"}}}, {\"fabricNodeBlk\": {\"attributes\": {\"name\": \"blk103\", \"from_\": \"103\", \"to_\": \"103\"}}}, {\"fabricNodeBlk\": {\"attributes\": {\"name\": \"blk201\", \"from_\": \"201\", \"to_\": \"201\"}}}]}}]}}` und danach die Gruppe Even mit 102, 104, 202.",
+ "firstStep": {
+  "text": "Notiere die laufenden Versionen und die vPC-Paare aus dem Auftrag. Welcher Partner muss während eines Reloads weiterleiten?",
+  "label": "Firmware",
+  "view": [
+   "admin",
+   "firmware"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

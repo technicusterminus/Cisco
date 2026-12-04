@@ -26,7 +26,7 @@
  "intro": "Der Partner-Router **partner1** (AS 65100) hängt an **leaf104 eth1/47** (Sub-Interface vlan-301, 172.16.1.1/30 ↔ 172.16.1.2/30). Laut Partner-Vertrag läuft BGP **zwischen den Loopbacks**: partner1 nutzt **192.168.255.1** und spricht die ACI an **1.1.1.104** (Router ID von leaf104) an. Weitere Vorgaben: MD5-Passwort **Partner#2026**, Keepalive **10 s**, Hold **30 s**.\n\nL3Out **Partner**, External EPG und Contract (Partner ↔ Web/App, nur Ping) sind vorbereitet. partner1 wird nicht verändert.",
  "requirements": [
   "Die BGP-Session zu partner1 ist aufgebaut, zwischen den Loopbacks und mit dem vereinbarten Passwort.",
-  "Die Session nutzt Keepalive 10 s und Hold 30 s.",
+  "Auf der Fabric-Seite im Routingkontext Prod sind Keepalive 10 s und Hold 30 s vorgegeben. Prüfe die lokal wirksamen Werte und die ausgehandelte Hold Time der Session.",
   "Der Partner sieht für den Webshop genau eine Route 10.10.0.0/16, keine einzelnen BD-Subnetze.",
   "Das Partnernetz 192.168.50.0/24 erreicht web1 per Ping, sonst nichts."
  ],
@@ -849,10 +849,12 @@
    "adj": "Established"
   },
   {
-   "desc": "Ausgehandelte Hold Time 30 s",
+   "desc": "Lokale Timer 10/30 s und ausgehandelte Hold Time 30 s",
    "type": "bgptimer",
    "router": "partner1",
-   "hold": 30
+   "hold": 30,
+   "aciKa": 10,
+   "aciHold": 30
   },
   {
    "desc": "partner1 lernt die Summary 10.10.0.0/16",
@@ -922,6 +924,14 @@
   }
  ],
  "solution": "`{\"fvTenant\": {\"attributes\": {\"name\": \"Shop\"}, \"children\": [{\"bgpCtxPol\": {\"attributes\": {\"name\": \"Partner-Timers\", \"kaIntvl\": \"10\", \"holdIntvl\": \"30\"}}}, {\"fvCtx\": {\"attributes\": {\"name\": \"Prod\"}, \"children\": [{\"fvRsBgpCtxPol\": {\"attributes\": {\"tnBgpCtxPolName\": \"Partner-Timers\"}}}]}}, {\"bgpRtSummPol\": {\"attributes\": {\"name\": \"Summary-Only\", \"ctrl\": \"summary-only\"}}}, {\"l3extOut\": {\"attributes\": {\"name\": \"Partner\"}, \"children\": [{\"l3extLNodeP\": {\"attributes\": {\"name\": \"border\"}, \"children\": [{\"l3extRsNodeL3OutAtt\": {\"attributes\": {\"tDn\": \"topology/pod-1/node-104\", \"rtrId\": \"1.1.1.104\"}, \"children\": [{\"ipRouteP\": {\"attributes\": {\"ip\": \"192.168.255.1/32\"}, \"children\": [{\"ipNexthopP\": {\"attributes\": {\"nhAddr\": \"172.16.1.2\"}}}]}}]}}, {\"bgpPeerP\": {\"attributes\": {\"addr\": \"192.168.255.1\", \"ttl\": \"2\", \"password\": \"Partner#2026\"}, \"children\": [{\"bgpAsP\": {\"attributes\": {\"asn\": \"65100\"}}}]}}]}}, {\"l3extInstP\": {\"attributes\": {\"name\": \"PartnerNet\"}, \"children\": [{\"l3extSubnet\": {\"attributes\": {\"ip\": \"10.10.0.0/16\", \"scope\": \"export-rtctrl\"}, \"children\": [{\"l3extRsSubnetToRtSumm\": {\"attributes\": {\"tDn\": \"uni/tn-Shop/bgprtsum-Summary-Only\"}}}]}}]}}]}}]}}`\\n\\nTypische Fehler: TTL 1 (Session bleibt Idle), fehlende Static Route zur Partner-Loopback (Active), falsches Passwort (Active, TCP-MD5 schlägt fehl).",
+ "firstStep": {
+  "text": "Teste die freie Quelladresse 192.168.50.10 gegen web1 per ICMP. Prüfe danach am Partner-Router, ob eine BGP-Sitzung besteht.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "vcenters": [],
  "devices": [],
  "aaa": [],

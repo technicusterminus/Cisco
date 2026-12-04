@@ -29,6 +29,7 @@
  "requirements": [
   "web1 erreicht die VIP auf app1 über TCP 8080.",
   "Die Fabric führt die VIP dauerhaft am Active, auch wenn der Standby noch Pakete von der VIP sendet.",
+  "Dieselbe Lernregel soll für alle heutigen und künftigen Bridge Domains im Routingkontext Prod gelten. Die lokalen Learning-Einstellungen an BD-Web und BD-App bleiben auf ihrem Ausgangswert.",
   "Server, Contract und Static Ports bleiben unverändert.",
   "Im Tenant Shop bleibt kein Warn-Fault zur VIP offen."
  ],
@@ -477,13 +478,33 @@
    "expect": true
   },
   {
-   "desc": "Lösung nach Cisco-Empfehlung für geteilte IPs",
+   "desc": "Gemeinsame IP-Lernregel im Routingkontext Prod",
    "type": "class",
    "cls": "fvCtx",
    "under": "uni/tn-Shop/",
    "attrs": {
     "name": "Prod",
     "ipDataPlaneLearning": "disabled"
+   }
+  },
+  {
+   "desc": "Lokale Learning-Einstellung an BD-Web unverändert",
+   "type": "class",
+   "cls": "fvBD",
+   "under": "uni/tn-Shop/",
+   "attrs": {
+    "name": "BD-Web",
+    "ipLearning": "yes"
+   }
+  },
+  {
+   "desc": "Lokale Learning-Einstellung an BD-App unverändert",
+   "type": "class",
+   "cls": "fvBD",
+   "under": "uni/tn-Shop/",
+   "attrs": {
+    "name": "BD-App",
+    "ipLearning": "yes"
    }
   },
   {
@@ -541,6 +562,14 @@
   }
  ],
  "solution": "`POST /api/mo/uni/tn-Shop/ctx-Prod.json` mit `{\"fvCtx\": {\"attributes\": {\"ipDataPlaneLearning\": \"disabled\"}}}`",
+ "firstStep": {
+  "text": "Teste web1 → app1 auf TCP 8080. Vergleiche den im Trace erreichten Server mit dem vorgesehenen Besitzer der virtuellen IP.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

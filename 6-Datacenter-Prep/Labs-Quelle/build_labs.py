@@ -158,7 +158,10 @@ lab(id='00-day0-apic-setup', title='00 Day 0: APIC-Ersteinrichtung', topic='Fabr
           '- Fabric Name **DC-FRA**, Fabric ID 1, **ein** Controller, Pod 1, Controller-Name apic1\n'
           '- TEP-Pool **10.0.0.0/16**, Infra-VLAN **3967**, GIPo 225.0.0.0/15\n'
           '- OOB **192.168.10.1/24**, Gateway **192.168.10.254**\n'
-          '- Admin-Passwort **Fabric!2026** (Strong Passwords an)',
+          '- Admin-Passwort **Fabric!2026** (Strong Passwords an)\n\n'
+          'Ordne vor der Eingabe die Netze zu: Über OOB (Out-of-Band) erreichst du die Verwaltung. Aus dem TEP-Pool '
+          'erhalten die Tunnelendpunkte der Fabric ihre IP-Adressen. Das Infra-VLAN verbindet unter anderem den APIC mit den Leaves. '
+          'Der GIPo-Bereich enthält Multicast-Gruppen für die Verteilung von Verkehr innerhalb der Fabric.',
     requirements=['Der APIC ist nach den Vorgaben des Designs eingerichtet; der Cluster ist mit einem Controller vollständig (Fully Fit).', 'Der Admin-Zugang ist mit dem neuen Passwort gesichert, das Standardpasswort funktioniert nicht mehr.', 'leaf101 (SAL1931LA01) und leaf102 (SAL1931LA02) sind als Node 101 und 102 registriert und aktiv.'],
     limits=['Der Setup-Dialog ist nachgebaut; Hardware-Checks, CIMC und Cluster-Synchronisation mit mehreren APICs fehlen.'],
     hints=['**Konzept:** Einige Werte aus dem Setup-Dialog sind später nicht mehr änderbar (Fabric-Name, TEP-Pool, Infra-VLAN, Pod-ID). Die Vorschläge in eckigen Klammern passen nicht immer zum Design.', '**Wo:** Konsole des APIC (Setup-Dialog), danach GUI-Login und *Fabric > Inventory > Fabric Membership*.', '**Prüfschritte:** Die Zusammenfassung vor dem Anwenden genau lesen. Danach `cat /data/data_admin/sam_exported.config` und `acidiag avread`.', '**Lösung:** Fabric DC-FRA, ID 1, **1** aktiver Controller (Vorschlag ist 3), Pod 1, apic1, TEP 10.0.0.0/16, Infra-VLAN 3967, GIPo 225.0.0.0/15, OOB 192.168.10.1/24 GW .254, Strong Passwords Y, Passwort Fabric!2026. Danach die beiden Leafs registrieren.'],
@@ -262,7 +265,7 @@ lab(id='02-access-policies', title='02 Access Policies: vom VLAN zum Port', topi
     requirements=['h1 und h2 werden in der EPG Server gelernt und erreichen sich per Ping.',
                   'Die EPG Server meldet keinen F0467 mehr.',
                   'Die Physical Domain heißt **PhysDom-Server** (darauf verweist die EPG). Alle anderen Namen sind frei wählbar.',
-                  'Freigeschaltet werden die Server-Ports 1-10 auf leaf101 und leaf102 und die VLANs 100-199.',
+                  'Die Freigabe für PhysDom-Server umfasst genau eth1/1 bis eth1/10 auf leaf101 und leaf102 sowie die statischen VLANs 100 bis 199.',
                   'An einem freien Server-Port (h9 an leaf101 eth1/5) darf niemand in die EPG Server kommen.'],
     limits=['Die VLAN-Vergabe wird statisch modelliert; dynamische Pools gibt es nur für VMM.',
             'Interface-Policies wie CDP, LLDP oder Link Level werden gespeichert, beeinflussen das Lernen aber nicht.'],
@@ -291,6 +294,9 @@ lab(id='02-access-policies', title='02 Access Policies: vom VLAN zum Port', topi
             check('Ping h1 → h2', 'traffic', src='h1', dst='h2', proto='icmp', expect=True),
             check('Kein F0467 mehr im Tenant Lab02', 'nofaults', under='uni/tn-Lab02', code='F0467'),
             check('Physical Domain PhysDom-Server vorhanden', 'exists', dn='uni/phys-PhysDom-Server'),
+            check('PhysDom-Server auf allen vorgesehenen Serverports', 'accessports', domain='uni/phys-PhysDom-Server',
+                  nodes=[101, 102], first=1, last=10),
+            check('Statischer VLAN-Bereich der Physical Domain', 'staticvlans', domain='uni/phys-PhysDom-Server', first=100, last=199),
             check('Fremdgerät h9 an leaf101 eth1/5 (ohne EPG-Bindung) bekommt keinen Zugang', 'traffic', src='h9', dst='h1', proto='icmp', expect=False,
                   reason='EP_NOT_LEARNED', category='security')],
     questions=[{'id': 'q1', 'q': 'Warum hat der Static Port an der EPG allein nicht gereicht?',
@@ -628,7 +634,7 @@ lab(id='08-rest-api', title='08 Automatisierung über die REST-API', topic='Auto
     intro='Der Simulator spricht die APIC-REST-API. Beispiele liegen im Ordner `beispiele/` (curl, Python, Ansible, '
           'Terraform). Schalte vorher den **API Inspector** (oben rechts) ein: Jede Aktion in der GUI zeigt dort den '
           'REST-Aufruf, den du nachbauen kannst.',
-    requirements=['Per REST-API entsteht der Tenant **Automation** mit VRF **v1**, BD **bd1** (192.168.1.1/24, in v1), AP **app** und EPG **epg1** (BD bd1).', 'Die Automatisierung bekommt einen eigenen lokalen Benutzer **ansible** (Passwort Ansible#2026), der den Tenant Automation ändern darf – und sonst nichts.'],
+    requirements=['Baue im Dialogdurchlauf den Tenant mit den Assistenten auf und beobachte die Aufrufe im API Inspector. Im Automatisierungsdurchlauf erstellst du denselben Zustand mit einem REST-Client. Ziel ist der Tenant **Automation** mit VRF **v1**, BD **bd1** (192.168.1.1/24, in v1), AP **app** und EPG **epg1** (BD bd1).', 'Die Automatisierung bekommt einen eigenen lokalen Benutzer **ansible** (Passwort Ansible#2026), der den Tenant Automation ändern darf – und sonst nichts.'],
     limits=['Die REST-API ist ein Teilumfang der APIC-API (Klassen- und MO-Abfragen, Filter, rsp-subtree, POST mit children, Fehlercodes). WebSockets und Subscriptions fehlen.'],
     hints=['**Konzept:** Ein einziger POST kann einen ganzen Objektbaum anlegen (children). Für Skripte gilt Least Privilege wie für Menschen: ein eigener Benutzer, beschränkt auf den Tenant, den er pflegt.', '**Werkzeuge:** `aaaLogin` für das Token, `POST /api/mo/uni.json`, `GET /api/class/<Klasse>.json` mit `query-target-filter`, API Inspector als Vorlage. Für den Benutzer: Security Domain, Zuordnung zum Tenant, lokaler Benutzer mit Rolle.', '**Prüfschritte:** `GET /api/mo/uni/tn-Automation.json?rsp-subtree=full`. Als ansible anmelden und versuchen, etwas außerhalb zu ändern.', '**Lösung:** Ein POST mit fvTenant Automation und children (fvCtx, fvBD mit fvRsCtx und fvSubnet, fvAp mit fvAEPg und fvRsBd). Security Domain Auto-Dom, am Tenant aaaDomainRef, Benutzer ansible mit Domain Auto-Dom und Rolle tenant-admin (Write).'],
     cause='Es gibt den Tenant Automation und den Benutzer ansible noch nicht.',
@@ -968,7 +974,7 @@ lab(id='14-l2out-migration', title='14 L2Out und Migration: stille Hosts und ARP
     intro='Das Subnetz **10.10.50.0/24** zieht vom alten Netz in die ACI. Das Gateway **10.10.50.1** bleibt während der Migration noch '
           'auf dem Legacy-Router – die **BD-Migration** ist deshalb reines Layer 2 (Unicast Routing aus, kein Subnetz). Der neue Server '
           '**web2** (EPG **Neu**) ist schon in der ACI.\n\nDer Legacy-Switch hängt an **leaf103 eth1/20** und spricht **VLAN 300**. Dahinter '
-          'steht **old-srv** (10.10.50.20) – ein Altsystem, das nie von selbst sendet.\n\nFür die Migrationsphase ist zwischen dem alten '
+          'steht **old-srv** (10.10.50.20) – ein Altsystem, das nie von selbst sendet. Unter *Simulation > Topologie & Hosts* siehst du old-srv am Übergabeport zum Altnetz. Der Legacy-Switch ist in diesem Lab kein eigenes bedienbares Gerät.\n\nFür die Migrationsphase ist zwischen dem alten '
           'Netz und der EPG Neu freier Verkehr abgenommen (Filter *default* aus common).',
     requirements=['Das alte Netz ist als L2Out **Legacy** an BD-Migration angebunden, über leaf103 eth1/20 mit VLAN 300.',
                   'web2 erreicht old-srv, obwohl old-srv nie von selbst sendet.',
@@ -1128,7 +1134,7 @@ SOL16 = [
                mo('vzBrCP', {'name': 'web-to-app'}, mo('vzSubj', {'name': 'subj'}, mo('vzRsSubjGraphAtt', {'tnVnsAbsGraphName': 'FW-Graph'}))))]]
 lab(id='16-service-graph-pbr', title='16 Service Graph mit Policy-Based Redirect', topic='L4-L7 Services', level='Fortgeschritten',
     duration='45 min', fabric='discovered', kind='requirements', modes=['guided', 'exam'],
-    prerequisites=['Labs 32 und 35'], tools=['Services > L4-L7', 'Simulation > L4-L7 Geräte', 'Traffic Inspector',
+    prerequisites=['Labs 32 und 35'], tools=['Tenants > Shop > Services > L4-L7', 'Simulation > L4-L7 Geräte', 'Traffic Inspector',
                                             'CLI: show zoning-rule, show service redir info'],
     goals=['Eine Firewall per Service Graph in einen bestehenden Contract einhängen', 'Verkehr umleiten, ohne die Server umzukonfigurieren',
            'Shadow-EPGs, Redirect-Regeln und Faults verstehen'],
@@ -1295,7 +1301,7 @@ lab(id='18-ebgp-loopback-md5-summary', title='18 eBGP über Loopbacks: Multihop,
           '**1.1.1.104** (Router ID von leaf104) an. Weitere Vorgaben: MD5-Passwort **Partner#2026**, Keepalive **10 s**, Hold **30 s**.\n\n'
           'L3Out **Partner**, External EPG und Contract (Partner ↔ Web/App, nur Ping) sind vorbereitet. partner1 wird nicht verändert.',
     requirements=['Die BGP-Session zu partner1 ist aufgebaut, zwischen den Loopbacks und mit dem vereinbarten Passwort.',
-                  'Die Session nutzt Keepalive 10 s und Hold 30 s.',
+                  'Auf der Fabric-Seite im Routingkontext Prod sind Keepalive 10 s und Hold 30 s vorgegeben. Prüfe die lokal wirksamen Werte und die ausgehandelte Hold Time der Session.',
                   'Der Partner sieht für den Webshop genau eine Route 10.10.0.0/16, keine einzelnen BD-Subnetze.',
                   'Das Partnernetz 192.168.50.0/24 erreicht web1 per Ping, sonst nichts.'],
     limits=['BGP vereinfacht wie in Lab 09; Passwort, TTL/Multihop, Update Source und Timer werden geprüft.'],
@@ -1311,7 +1317,7 @@ lab(id='18-ebgp-loopback-md5-summary', title='18 eBGP über Loopbacks: Multihop,
     cause='Die Session ist auf der ACI-Seite nicht konfiguriert, die Loopback des Partners ist nicht erreichbar, es gibt keine Timer- und keine Summary-Policy.',
     config=[SERVER_ACCESS, ACC18, BGP_TREE, shop_tenant(), TEN18], hosts=[WEB1, APP1], routers=[PARTNER18], tasks=[],
     checks=[check('BGP partner1 Established', 'router', name='partner1', adj='Established'),
-            check('Ausgehandelte Hold Time 30 s', 'bgptimer', router='partner1', hold=30),
+            check('Lokale Timer 10/30 s und ausgehandelte Hold Time 30 s', 'bgptimer', router='partner1', hold=30, aciKa=10, aciHold=30),
             check('partner1 lernt die Summary 10.10.0.0/16', 'learned', router='partner1', prefix='10.10.0.0/16'),
             check('192.168.50.10 → web1 Ping', 'traffic', src='192.168.50.10', dst='web1', proto='icmp', expect=True),
             check('partner1 lernt 10.10.10.0/24 nicht einzeln', 'learned', router='partner1', prefix='10.10.10.0/24', expect=False,
@@ -1388,7 +1394,7 @@ lab(id='19-eigrp-static-track', title='19 EIGRP und Static Route mit IP SLA Trac
            '**Objekte:** EIGRP Interface Policy (Timer), L3Out mit EIGRP-AS, Node, Routed Interface, External EPG mit Contract. '
            'IP SLA Monitoring Policy, Track Member (Ziel, Scope), Track List und an der Static Route die Track Policy.',
            '**Prüfschritte:** leaf103 `show ip eigrp neighbors vrf Shop:Prod`: keine Nachbarschaft? AS, Timer und MTU vergleichen. '
-           'leaf104 `show track`, `show ip route vrf Shop:Prod`. Unter *Simulation > Externe Router* inet1 ausschalten und erneut schauen.',
+           'leaf104 `show track`, `show ip route vrf Shop:Prod`. Unter *Simulation > Externe Router* bei inet1 die IP-SLA-Antwort aussetzen, bei aktivem Link erneut prüfen und die Antwort wieder einschalten.',
            '**Lösung:** EIGRP Interface Policy (Hello 5, Hold 15). L3Out Branch (Prod, L3Dom-WAN, EIGRP AS 100), Node 103, eth1/48 '
            '172.16.0.1/30 MTU 1500, External EPG 10.50.0.0/16 mit web-to-branch (bereitstellen). IP SLA icmp alle 5 s, Track Member auf '
            '172.16.1.2 (Scope L3Out Internet), Track List, an der Route 0.0.0.0/0 die Track Policy.'],
@@ -1396,7 +1402,7 @@ lab(id='19-eigrp-static-track', title='19 EIGRP und Static Route mit IP SLA Trac
     config=[SERVER_ACCESS] + ACC19 + [BGP_TREE, shop_tenant(), TEN19], hosts=[WEB1, APP1], routers=[BRANCH19, INET19], tasks=[],
     checks=[check('EIGRP-Nachbarschaft zu branch1', 'router', name='branch1', adj='UP'),
             check('web1 → 10.50.1.10 Ping', 'traffic', src='web1', dst='10.50.1.10', proto='icmp', expect=True),
-            check('Default Route hängt an einer Erreichbarkeitsprüfung des Next Hops', 'class', cls='ipRsRouteTrack', under='uni/tn-Shop/out-Internet/'),
+            check('Default Route bei ausbleibender Antwort von inet1', 'slaWithdrawal', node=104, vrf='Shop:Prod', prefix='0.0.0.0/0', router='inet1'),
             check('Default Route auf leaf104 aktiv', 'route', node=104, vrf='Shop:Prod', prefix='0.0.0.0/0', proto='static'),
             check('web1 → 8.8.8.8 Ping', 'traffic', src='web1', dst='8.8.8.8', proto='icmp', expect=True),
             check('Least Privilege Web → Filiale: nur Ping', 'exposure', src='web1', dst='10.50.1.10', allow=['icmp'], category='security'),
@@ -1587,15 +1593,15 @@ lab(id='22-inband-management', title='22 In-Band-Management', topic='Fabric-Betr
     config=[SERVER_ACCESS], hosts=[WEB1],
     aaa=[{'name': 'radius1', 'ip': '192.168.20.41', 'type': 'radius', 'key': 'Rad#2026', 'down': False,
           'users': [{'name': 'opsuser', 'pwd': 'Ops#2026', 'avpair': 'shell:domains=all/read-all/'}]}], tasks=[],
-    checks=[check('In-Band aktiv auf apic1, leaf101 und leaf102', 'inb', nodes=[1, 101, 102]),
+    checks=[check('In-Band aktiv auf apic1, leaf101 und leaf102', 'inb', nodes=[1, 101, 102],
+                  addresses={'1': '10.90.0.10/24', '101': '10.90.0.101/24', '102': '10.90.0.102/24'}),
             check('Keine In-Band-Faults im Tenant mgmt', 'nofaults', under='uni/tn-mgmt', code='S0211'),
             check('opsuser meldet sich über RADIUS an', 'login', user='apic#RAD\\opsuser', pwd='Ops#2026', role='read-all'),
-            check('RADIUS wird über In-Band erreicht', 'class', cls='aaaRsSecProvToEpg', under='uni/userext/radiusext/',
-                  attrs={'tDn': 'uni/tn-mgmt/mgmtp-default/inb-default'}),
+            check('RADIUS wird über In-Band erreicht', 'radiusInband', ip='192.168.20.41'),
             check('opsuser darf nichts ändern', 'rbac', user='apic#RAD\\opsuser', pwd='Ops#2026', dn='uni/tn-common/BD-default', expect=False,
                   category='security'),
-            check('vlan-90 kommt nicht auf die Server-Ports', 'class', cls='infraRsDomP', under='uni/infra/attentp-AAEP-Server/',
-                  attrs={'tDn': 'uni/phys-PhysDom-INB'}, expect=False, category='security')],
+            check('vlan-90 kommt nicht auf die Server-Ports', 'blockedAccessVlan', vlan=90, nodes=[101, 102],
+                  ports=['eth1/%d' % i for i in range(1, 11)], category='security')],
     questions=[{'id': 'q1', 'q': 'Warum braucht der Port zum APIC eine Access Policy, obwohl der APIC kein Server ist?',
                 'options': ['Das In-Band-VLAN wird wie jedes andere VLAN auf einem Access-Port gegen Domain und Pool geprüft',
                             'Braucht er nicht', 'Wegen LLDP', 'Wegen der Discovery'],
@@ -1745,10 +1751,10 @@ lab(id='25-config-export-import', title='25 Config Export und Import', topic='Fa
            'Exporte mit AES-Verschlüsselung erstellen, damit Passwörter und Keys enthalten sind'],
     intro='Gestern Abend hat ein Kollege versehentlich den Tenant **Shop** gelöscht. Auf dem SCP-Server **192.168.10.50** (backup / Backup123!) '
           'liegt das nächtliche Backup **ce2_Shop-Nightly-2026-10-26T23-00-00.tar.gz** in `/backup`. Die Server web1 und app1 sind seitdem offline.\n\n'
-          'Danach soll ein nächtlicher **Export der ganzen Fabric** eingerichtet werden – diesmal mit Passwörtern und Keys.',
+          'Erstelle nach der Wiederherstellung einen **Export der ganzen Fabric** mit verschlüsselten Passwörtern und Keys. Prüfe das Ergebnis des Exportjobs.',
     config=[SERVER_ACCESS], hosts=[WEB1, APP1],
     fileserver={'files': {'/backup/ce2_Shop-Nightly-2026-10-26T23-00-00.tar.gz': _backup25()}},
-    requirements=['Der Tenant Shop ist aus dem Backup wiederhergestellt, web1 erreicht app1 wieder.', 'Die übrige Konfiguration (z. B. die Access Policies) bleibt beim Wiederherstellen unverändert.', 'Ein nächtlicher Export der ganzen Fabric läuft – mit Passwörtern und Keys, die dafür verschlüsselt sein müssen.'],
+    requirements=['Der Tenant Shop ist aus dem Backup wiederhergestellt, web1 erreicht app1 wieder.', 'Die übrige Konfiguration (z. B. die Access Policies) bleibt beim Wiederherstellen unverändert.', 'Ein vollständiger Fabric-Export wurde erfolgreich auf dem SCP-Server abgelegt und enthält die verschlüsselten Zugangsdaten.'],
     limits=['Export und Import arbeiten mit dem simulierten Fileserver; Dateiformat und Inhalt sind vereinfacht (JSON statt tar.gz mit XML).'],
     hints=['**Konzept:** Import und Export laufen über eine Remote Location. Ein Import kann zusammenführen (Merge) oder ersetzen (Replace). Passwörter und Keys landen nur in einem Export, wenn sie verschlüsselt werden.', '**Objekte:** *Admin > Import/Export*: Remote Location (SCP, OOB), Import Policy (Merge/Replace, Atomic/Best Effort), Export Policy, *System > Global AES Passphrase Encryption Settings*.', '**Prüfschritte:** Job-Status unter Import/Export: Fehlermeldung lesen. Danach Traffic Inspector web1 → app1. Steht im Export-Job „ohne Secure Properties“?', '**Lösung:** Remote Location SCP-Backup (192.168.10.50, /backup, backup/Backup123!, OOB). Import Restore-Shop mit der Backup-Datei, Merge, Atomic. AES-Verschlüsselung mit Passphrase (mind. 16 Zeichen) aktivieren, dann Export der Fabric mit Secure Fields.'],
     cause='Der Tenant Shop ist gelöscht; es gibt weder Remote Location noch Import- oder Export-Policy.',
@@ -1941,7 +1947,7 @@ EXT29 = mo('fvTenant', {'name': 'infra'}, mo('fabricExtConnP', {'id': '1', 'name
 SPINES29 = [(201, 1, '192.168.1.1/30'), (202, 1, '192.168.1.5/30'), (203, 2, '192.168.2.1/30'), (204, 2, '192.168.2.5/30')]
 lab(id='29-multipod', title='29 Multi-Pod mit Inter-Pod Network', topic='Fabric-Architektur', level='Experte', duration='50 min',
     fabric='discovered', topology='multipod', kind='requirements', modes=['guided', 'exam'],
-    prerequisites=['Lab 01'], tools=['Fabric > Inventory > Pod Fabric Setup Policy', 'Tenant infra > L3Outs', 'Simulation > IPN/ISN',
+    prerequisites=['Lab 01'], tools=['Fabric > Inventory > Quick Start', 'Fabric > Inventory > Pod Fabric Setup Policy', 'Tenant infra > L3Outs', 'Simulation > IPN & WAN',
                                     'CLI: show ip ospf neighbors vrf overlay-1, acidiag fnvread'],
    
     ipn={'routers': [ipn_router('ipn1', 1, 'ipn', IPN_IFS1), ipn_router('ipn2', 2, 'ipn', IPN_IFS2, mtu=1500),
@@ -1955,7 +1961,7 @@ lab(id='29-multipod', title='29 Multi-Pod mit Inter-Pod Network', topic='Fabric-
     config=[SERVER_ACCESS, POD2_ACC, SHOP29], hosts=[WEB1, APP2],
     requirements=['Pod 2 ist über das IPN angebunden; spine203/204 und leaf105/106 sind registriert und aktiv (IDs wie die Namen).', 'Alle vier Spines haben eine OSPF-Nachbarschaft zum IPN.', 'web1 (Pod 1) erreicht app1 (Pod 2) auf TCP 8080 über das IPN.', 'Zwischen Web und App gilt weiter nur, was web-to-app erlaubt.'],
     limits=['Das IPN wird als Router mit Interfaces, OSPF, MTU, PIM und DHCP Relay simuliert; Multicast-Verteilung und BUM-Verkehr werden nicht im Detail gezeigt.'],
-    hints=['**Konzept:** Pods sind über ein Layer-3-Netz (IPN) verbunden. Die Spines sprechen OSPF über Sub-Interfaces in vlan-4 mit dem IPN; neue Switches in Pod 2 finden den APIC per DHCP Relay im IPN. Das IPN braucht eine MTU, die VXLAN trägt.', '**Objekte:** *Fabric > Inventory > Pod Fabric Setup Policy* (TEP Pool Pod 2), Tenant infra: L3Out multipod mit Spines, Sub-Interfaces, OSPF Area 0; Fabric External Connection Policy (Data Plane TEPs). Danach Registrierung der Pod-2-Switches.', '**Prüfschritte:** *Simulation > IPN/ISN*: Nachbarschaften, MTU, PIM, Relay. `show ip ospf neighbors vrf overlay-1` auf den Spines. Traffic Inspector web1 → app1: Steht „Multi-Pod“ im Pfad?', '**Lösung:** TEP Pool 10.1.0.0/16 für Pod 2, Infra-L3Out mit den vier Spine-Sub-Interfaces (vlan-4), External Connection Policy mit Data Plane TEP 172.16.1.1 und 172.16.2.1. MTU von ipn2 auf mindestens 9150. Spines 203/204 und Leafs 105/106 registrieren.'],
+    hints=['**Konzept:** Pods sind über ein Layer-3-Netz (IPN) verbunden. Die Spines sprechen OSPF über Sub-Interfaces in vlan-4 mit dem IPN; neue Switches in Pod 2 finden den APIC per DHCP Relay im IPN. Das IPN braucht eine MTU, die VXLAN trägt.', '**Objekte:** *Fabric > Inventory > Pod Fabric Setup Policy* (TEP Pool Pod 2), Tenant infra: L3Out multipod mit Spines, Sub-Interfaces, OSPF Area 0; Fabric External Connection Policy (Data Plane TEPs). Danach Registrierung der Pod-2-Switches.', '**Prüfschritte:** *Simulation > IPN & WAN*: Nachbarschaften, MTU, PIM, Relay. `show ip ospf neighbors vrf overlay-1` auf den Spines. Traffic Inspector web1 → app1: Steht „Multi-Pod“ im Pfad?', '**Lösung:** TEP Pool 10.1.0.0/16 für Pod 2, Infra-L3Out mit den vier Spine-Sub-Interfaces (vlan-4), External Connection Policy mit Data Plane TEP 172.16.1.1 und 172.16.2.1. MTU von ipn2 auf mindestens 9150. Spines 203/204 und Leafs 105/106 registrieren.'],
     cause='Pod 2 ist nicht eingerichtet; ipn2 hat außerdem nur MTU 1500.',
     tasks=[],
     checks=[check('spine203 aktiv', 'node', serial='FDO2219SP03', id=203), check('spine204 aktiv', 'node', serial='FDO2219SP04', id=204),
@@ -1990,7 +1996,7 @@ RLSOL30 = [['uni/controller/setuppol/setupp-1', mo('fabricSetupP', {}, mo('fabri
                                                    mo('fvRsPathAtt', {'tDn': 'topology/pod-1/paths-301/pathep-[eth1/1]', 'encap': 'vlan-110'}))]]
 lab(id='30-remote-leaf', title='30 Remote Leaf in der Filiale', topic='Fabric-Architektur', level='Experte', duration='40 min',
     fabric='discovered', topology='multipod', kind='requirements', modes=['guided', 'exam'],
-    prerequisites=['Lab 29'], tools=['Fabric > Inventory > Pod Fabric Setup Policy', 'Fabric Membership', 'Simulation > IPN/ISN',
+    prerequisites=['Lab 29'], tools=['Fabric > Inventory > Quick Start', 'Fabric > Inventory > Pod Fabric Setup Policy', 'Fabric Membership', 'Simulation > IPN & WAN',
                                     'CLI: show ip ospf neighbors vrf overlay-1'],
    
     ipn={'routers': [ipn_router('ipn1', 1, 'ipn', IPN_IFS1, relay=['10.0.0.1']), ipn_router('ipn2', 2, 'ipn', IPN_IFS2, relay=['10.0.0.1']),
@@ -2004,7 +2010,7 @@ lab(id='30-remote-leaf', title='30 Remote Leaf in der Filiale', topic='Fabric-Ar
     config=[SERVER_ACCESS, shop_tenant(with_contracts=True), mp_l3out(SPINES30), EXT30], hosts=[WEB1, APP1, STORE1],
     requirements=['leaf301 ist als Remote Leaf (ID 301) registriert und aktiv, mit OSPF zum WAN-Router.', 'store1 landet in der EPG Web und erreicht app1 auf TCP 8080.', 'Das Kassensystem erreicht App nur über das, was web-to-app erlaubt.'],
     limits=['Remote Leaf ohne Direct Traffic Forwarding und ohne Remote-Leaf-vPC; das WAN wird als ein Router simuliert.'],
-    hints=['**Konzept:** Ein Remote Leaf hängt nicht an Spines, sondern über ein routbares WAN an einem Pod. Er braucht einen eigenen TEP Pool, erreichbare External TEPs im Pod, eine OSPF-Nachbarschaft zum WAN-Router und DHCP Relay im WAN zu den APICs.', '**Objekte:** Pod Fabric Setup Policy (Remote ID, Remote Pool), External TEP Pool (Routable Subnet), Infra-L3Out-Uplink für leaf301 (vlan-4, Adresse, Router ID), Registrierung als Remote Leaf. Im Tenant Shop ein Static Port für store1.', '**Prüfschritte:** *Simulation > IPN/ISN*: DHCP Relay und MTU von wan-rl. Fabric Membership: erscheint leaf301? Traffic Inspector store1 → app1.', '**Lösung:** Remote ID 11, Pool 10.11.0.0/20, External TEP 172.16.10.0/24, Uplink 192.168.3.1/30 vlan-4 Router ID 30.30.30.30, leaf301 als Remote Leaf registrieren, Access-Kette für leaf301 eth1/1 und Static Port vlan-110 an der EPG Web.'],
+    hints=['**Konzept:** Ein Remote Leaf hängt nicht an Spines, sondern über ein routbares WAN an einem Pod. Er braucht einen eigenen TEP Pool, erreichbare External TEPs im Pod, eine OSPF-Nachbarschaft zum WAN-Router und DHCP Relay im WAN zu den APICs.', '**Objekte:** Pod Fabric Setup Policy (Remote ID, Remote Pool), External TEP Pool (Routable Subnet), Infra-L3Out-Uplink für leaf301 (vlan-4, Adresse, Router ID), Registrierung als Remote Leaf. Im Tenant Shop ein Static Port für store1.', '**Prüfschritte:** *Simulation > IPN & WAN*: DHCP Relay und MTU von wan-rl. Fabric Membership: erscheint leaf301? Traffic Inspector store1 → app1.', '**Lösung:** Remote ID 11, Pool 10.11.0.0/20, External TEP 172.16.10.0/24, Uplink 192.168.3.1/30 vlan-4 Router ID 30.30.30.30, leaf301 als Remote Leaf registrieren, Access-Kette für leaf301 eth1/1 und Static Port vlan-110 an der EPG Web.'],
     cause='Es gibt weder Remote Pool noch External TEP noch Uplink für leaf301.',
     tasks=[],
     checks=[check('leaf301 als Remote Leaf aktiv', 'node', serial='SAL1931RL01', id=301),
@@ -2037,7 +2043,7 @@ ISN31 = {'routers': [{'name': 'isn1', 'pod': 1, 'kind': 'isn', 'mtu': 1500, 'are
                               {'serial': 'FDO2219SP02', 'port': 'eth1/31', 'vlan': 4, 'ip': '10.255.1.6/30'}]}]}
 lab(id='31-multisite-ndo', title='31 Multi-Site mit dem Nexus Dashboard Orchestrator', topic='Fabric-Architektur', level='Experte', duration='45 min',
     fabric='discovered', topology='multisite', kind='requirements', modes=['guided', 'exam'],
-    prerequisites=['Lab 29'], tools=['Simulation > Multi-Site (NDO)', 'Simulation > IPN/ISN', 'Traffic Inspector',
+    prerequisites=['Lab 29'], tools=['Simulation > Multi-Site (NDO)', 'Simulation > IPN & WAN', 'Traffic Inspector',
                                     'CLI: show bgp l2vpn evpn summary vrf overlay-1 (simuliert eingeschränkt)'],
     ipn=ISN31,
     goals=['Den lokalen APIC im NDO onboarden und eine Site ID vergeben', 'Die Infra zwischen den Sites einrichten: ISN, OSPF, BGP EVPN, Overlay Unicast TEP',
@@ -2050,7 +2056,7 @@ lab(id='31-multisite-ndo', title='31 Multi-Site mit dem Nexus Dashboard Orchestr
     config=[SERVER_ACCESS, shop_tenant(with_contracts=True)], hosts=[WEB1, APP1],
     requirements=['Die Fabric ist im NDO als Site 1 eingebunden; die Infra zwischen den Sites steht (ISN, OSPF, BGP EVPN, Overlay TEP).', 'web1 erreicht ham-web1 im selben, gestreckten Netz.', 'web1 erreicht ham-app1 auf TCP 8080, sonst nichts.', 'Objekte, die beide Sites brauchen, kommen aus dem NDO, nicht von Hand in den APIC.'],
     limits=['Der NDO und die Gegen-Site DC-HAM werden simuliert; Schema- und Template-Funktionen sind auf das Lab zugeschnitten.'],
-    hints=['**Konzept:** Bei Multi-Site ist jede Fabric eigenständig; der NDO verteilt gemeinsame Objekte per Template an die Sites. Zwischen den Sites laufen OSPF (Underlay) und BGP EVPN (Overlay) über das ISN.', '**Objekte:** NDO: Site onboarden (Site ID), Infra-Konfiguration je Spine (Interface, OSPF, BGP-EVPN-Router-ID, Overlay TEP), Schema mit Templates (gestreckt und site-lokal), Deploy.', '**Prüfschritte:** NDO-Infra-Status, *Simulation > IPN/ISN*: MTU von isn1. Traffic Inspector web1 → ham-web1: Steht „ISN“ im Pfad?', '**Lösung:** Site ID 1, Infra wie im Design, ISN-MTU auf 9150, Templates Shop-Stretched (beide Sites) und HAM-Local deployen.'],
+    hints=['**Konzept:** Bei Multi-Site ist jede Fabric eigenständig; der NDO verteilt gemeinsame Objekte per Template an die Sites. Zwischen den Sites laufen OSPF (Underlay) und BGP EVPN (Overlay) über das ISN.', '**Objekte:** NDO: Site onboarden (Site ID), Infra-Konfiguration je Spine (Interface, OSPF, BGP-EVPN-Router-ID, Overlay TEP), Schema mit Templates (gestreckt und site-lokal), Deploy.', '**Prüfschritte:** NDO-Infra-Status, *Simulation > IPN & WAN*: MTU von isn1. Traffic Inspector web1 → ham-web1: Steht „ISN“ im Pfad?', '**Lösung:** Site ID 1, Infra wie im Design, ISN-MTU auf 9150, Templates Shop-Stretched (beide Sites) und HAM-Local deployen.'],
     cause='Die Site ist nicht im NDO, die Infra zwischen den Sites fehlt, und isn1 hat nur MTU 1500.',
     tasks=[],
     checks=[check('Infra zwischen den Sites ok', 'msite'),
@@ -2360,7 +2366,7 @@ lab(id='37-link-or-policy', title='37 Interface-Ausfall oder Policy-Drop?', topi
     requirements=['Ticket 1: „web1 erreicht app1 nicht auf TCP 8080.“ – beheben.',
                   'Ticket 2: „jump1 kommt per SSH nicht auf web1.“ – beheben, jump1 darf nur SSH zu Web.',
                   'Ticket 3: „web3 ist nicht erreichbar.“ – Ursache klären. Liegt sie nicht in der ACI, nichts an der Konfiguration ändern '
-                  'und die Frage unten beantworten.'],
+                  'und den Befund für das Vor-Ort-Team notieren. Die automatische Abnahme prüft den Zustand des Anschlusses. Mit der ersten Verständnisfrage kannst du deine Diagnose selbst prüfen.'],
     limits=['Physische Ausfälle (Kabel, NIC) sind in der Simulation Ereignisse am Host (simulator-spezifisch).',
             'Disabled Interfaces werden wie beim APIC über die Out-of-Service-Policy (fabricRsOosPath) modelliert.'],
     hints=['**Konzept:** Bevor man an Contracts dreht: Ist der Host überhaupt gelernt, und hat sein Port Link? Ein Policy-Drop setzt '
@@ -2377,6 +2383,8 @@ lab(id='37-link-or-policy', title='37 Interface-Ausfall oder Policy-Drop?', topi
     checks=[check('Ticket 1: web1 → app1 TCP 8080', 'traffic', src='web1', dst='app1', proto='tcp', port=8080, expect=True),
             check('Ticket 2: jump1 → web1 SSH', 'traffic', src='jump1', dst='web1', proto='tcp', port=22, expect=True),
             check('Least Privilege jump1 → Web: nur SSH', 'exposure', src='jump1', dst='web1', allow=['tcp/22'], category='security'),
+            check('Ticket 3: Fehlerort am Anschluss von web3 bleibt nachvollziehbar', 'traffic', src='web1', dst='web3',
+                  proto='icmp', expect=False, reason='LINK_DOWN'),
             check('Web baut keine Verbindungen zu jump1 auf', 'exposure', src='web1', dst='jump1', allow=[], category='security')],
     questions=[{'id': 'q1', 'q': 'Ticket 3: Was ist die Ursache bei web3?',
                 'options': ['Fehlender Contract zwischen Web und Web', 'Kein Link am Leaf-Port (Kabel oder NIC) – außerhalb der ACI-Konfiguration',
@@ -2528,7 +2536,7 @@ lab(id='40-it-ot-segmentation', title='40 IT-/OT-Segmentierung einer Fertigungsl
           '- **MON**: mon1, Monitoring\n- **MGMT**: adm1, Admin-Jump-Host\n\nIm Moment darf keine Zone mit einer anderen sprechen.',
     requirements=['SCADA → PLC: **Modbus/TCP** (tcp/502).',
                   'ENG → PLC: **EtherNet/IP** (tcp/44818) für die Programmierung.',
-                  'MON → ENG, SCADA und PLC: **SNMP** (udp/161) und **Ping** – nur lesend, keine Administrationsprotokolle.',
+                  'MON → ENG, SCADA und PLC: **SNMP** (UDP/161) und **Ping**. Alle anderen Dienste bleiben gesperrt. Leserechte für SNMP setzt der Agent am Ziel durch. Der Fabric-Filter unterscheidet GET und SET auf UDP/161 nicht.',
                   'MGMT → ENG und SCADA: **SSH** (tcp/22). Kein direkter Zugriff von MGMT auf die Steuerungen.',
                   'Keine laterale Kommunikation: Die Steuerungen sprechen nicht miteinander, bauen keine Verbindungen auf, ENG und SCADA '
                   'sprechen nicht miteinander.',
@@ -2693,7 +2701,7 @@ lab(id='43-change-snapshot', title='43 Change mit Snapshot absichern und zurück
     goals=['Vor einer Änderung einen Sicherungspunkt anlegen', 'Nach der Änderung die wichtigsten Flüsse testen',
            'Eine fehlerhafte Änderung vollständig zurückrollen'],
     intro='Der Webshop aus Lab 32 läuft: web1 → app1 HTTPS ist erlaubt, alles andere zu. Ein Kollege hat den Change **CHG-4711** '
-          'vorbereitet (neue EPG Api). Du sollst ihn einspielen – als `POST` auf `uni/tn-Shop`:\n\n`' + json.dumps(CHG4711) + '`',
+          'vorbereitet. Im Dialogdurchlauf öffnest du Shop und bearbeitest zwei Objekte im selben Entwurf: Im Filter https bekommt der Eintrag https die Zielportgrenzen 8443 und 8443. Im Application Profile Webshop bekommt die neue EPG Api die BD-App und konsumiert web-to-app-https. Übernimm den Change wie geliefert und prüfe die Wirkung. Die REST-Variante lautet:\n\n`' + json.dumps(CHG4711) + '`',
     requirements=['Vor dem Change einen Sicherungspunkt der Konfiguration anlegen, Name beginnt mit **vor-CHG4711**.',
                   'Den Change genau wie vorbereitet einspielen.',
                   'Danach testen, ob web1 app1 weiterhin per HTTPS erreicht.',
@@ -3040,6 +3048,7 @@ lab(id='48-vip-dataplane-learning', title='48 VIP nach Failover: Traffic landet 
           'Das Team meldet: „web1 erreicht die Applikation nicht mehr, obwohl app1 läuft und der Contract stimmt.“',
     requirements=['web1 erreicht die VIP auf app1 über TCP 8080.',
                   'Die Fabric führt die VIP dauerhaft am Active, auch wenn der Standby noch Pakete von der VIP sendet.',
+                  'Dieselbe Lernregel soll für alle heutigen und künftigen Bridge Domains im Routingkontext Prod gelten. Die lokalen Learning-Einstellungen an BD-Web und BD-App bleiben auf ihrem Ausgangswert.',
                   'Server, Contract und Static Ports bleiben unverändert.',
                   'Im Tenant Shop bleibt kein Warn-Fault zur VIP offen.'],
     limits=['Der Simulator nimmt den ungünstigen Endzustand aus dem White Paper an: Das letzte Paket von der VIP kam vom Standby. '
@@ -3055,8 +3064,10 @@ lab(id='48-vip-dataplane-learning', title='48 VIP nach Failover: Traffic landet 
     cause='IP Data-plane Learning ist in der VRF aktiv. Der TCP RST des Standby app2 hat die VIP an leaf102 eth1/3 gelernt.',
     config=[SERVER_ACCESS, SHOP48], hosts=[WEB1, APP1_48, APP2_48], tasks=[],
     checks=[check('web1 → app1 (VIP) TCP 8080', 'traffic', src='web1', dst='app1', proto='tcp', port=8080, expect=True),
-            check('Lösung nach Cisco-Empfehlung für geteilte IPs', 'class', cls='fvCtx', under='uni/tn-Shop/',
+            check('Gemeinsame IP-Lernregel im Routingkontext Prod', 'class', cls='fvCtx', under='uni/tn-Shop/',
                   attrs={'name': 'Prod', 'ipDataPlaneLearning': 'disabled'}),
+            *[check('Lokale Learning-Einstellung an ' + name + ' unverändert', 'class', cls='fvBD', under='uni/tn-Shop/',
+                    attrs={'name': name, 'ipLearning': 'yes'}) for name in ('BD-Web', 'BD-App')],
             check('Kein VIP-Fault (S1692) im Tenant Shop', 'nofaults', under='uni/tn-Shop', code='S1692'),
             check('Static Port des Standby bleibt', 'class', cls='fvRsPathAtt', under='uni/tn-Shop/ap-Webshop/epg-App/',
                   attrs={'tDn': path(102, 'eth1/3'), 'encap': 'vlan-120'}),
@@ -3239,12 +3250,171 @@ SOLUTIONS = {
 }
 
 
+VMM_DOMAIN = 'uni/vmmp-VMware/dom-VDS-Prod'
+SHOP_AP = 'uni/tn-Shop/ap-Webshop'
+
+
+def vm_binding(name):
+    return mo('fvAEPg', {'name': name}, mo('fvRsDomAtt', {'tDn': VMM_DOMAIN, 'resImedcy': 'immediate'}))
+
+
+def vmm_shop(*bound_epgs):
+    bindings = mo('fvTenant', {'name': 'Shop'}, mo('fvAp', {'name': 'Webshop'}, *map(vm_binding, bound_epgs)))
+    return [SERVER_ACCESS, ESXI_ACCESS, shop_tenant(with_contracts=True), VMM12, bindings]
+
+
+def service_checks():
+    return [
+        check('VDS-Prod mit vcsa01 verbunden', 'vmm', dn=VMM_DOMAIN),
+        check('web-vm1 in Web gelernt', 'endpoint', host='web-vm1', epg=SHOP_AP + '/epg-Web'),
+        check('app-vm1 in App gelernt', 'endpoint', host='app-vm1', epg=SHOP_AP + '/epg-App'),
+        check('Bare Metal: web1 → app1 TCP 8080', 'traffic', src='web1', dst='app1', proto='tcp', port=8080, expect=True),
+        check('Virtuell: web-vm1 → app-vm1 TCP 8080', 'traffic', src='web-vm1', dst='app-vm1', proto='tcp', port=8080, expect=True),
+        check('Web → App: SSH scheitert an der Policy', 'traffic', src='web-vm1', dst='app-vm1', proto='tcp', port=22,
+              expect=False, reason='POLICY_', category='security'),
+        check('Erlaubte Dienste Web → App: ICMP und TCP 8080', 'exposure', src='web1', dst='app1',
+              allow=['icmp', 'tcp/8080'], category='security'),
+        check('Rückrichtung: App eröffnet nur ICMP', 'exposure', src='app1', dst='web1', allow=['icmp'], category='security')]
+
+
+lab(id='49-vmm-portgroup', title='49 Nur die App-VM fehlt', topic='VMM / Troubleshooting', level='Mittel',
+    duration='25 min', fabric='discovered', kind='troubleshooting', modes=['guided', 'exam'],
+    prerequisites=['Labs 12 und 36'], tools=['Simulation > vCenter', 'CLI: show endpoint', 'Traffic Inspector'],
+    goals=['Eine Störung auf eine EPG eingrenzen', 'Controllerverbindung, Port Group und Endpoint auseinanderhalten'],
+    intro='web-vm1 erreicht app-vm1 auf TCP 8080 nicht. Beide VMs sollen dieselben Dienste nutzen wie web1 und app1. '
+          'Beginne mit web1 → app1 auf TCP 8080. Notiere, welche gemeinsame Ursache dieser Vergleich weniger wahrscheinlich macht. '
+          'Öffne Simulation > vCenter. Vergleiche für jede VM den Network Adapter mit den tatsächlich vorhandenen Distributed Port Groups. Prüfe auf leaf101 und leaf102 mit `show endpoint` die MAC-Adressen aus der VM-Tabelle. Welche Beobachtung trennt ein gemeinsames Controllerproblem von einem Fehler nur auf der App-Seite?',
+    requirements=['Stelle den App-Dienst für die beiden VMs wieder her. Die funktionierende Bare-Metal-Verbindung muss erhalten bleiben.',
+                  'Belege die Reparatur mit beiden gelernten VMs, einem erfolgreichen Dienstaufruf und einem gezielt abgewiesenen SSH-Aufruf.'],
+    limits=['Port Groups und Endpoint Learning werden im Simulator berechnet. ESXi-Tasks und zeitversetzte vCenter-Ereignisse fehlen.'],
+    hints=['Vergleiche denselben Dienst über die physischen und virtuellen Server.',
+           'Prüfe, ob der Controller verbunden ist und welche der beiden erwarteten Port Groups fehlt.',
+           'Vergleiche im Tenant Shop die Domain-Beziehungen der EPGs Web und App.',
+           'Ordne der EPG App die bestehende VMM-Domain VDS-Prod mit sofortiger Auflösung zu.'],
+    cause='Der App-EPG fehlt die Beziehung zur VMM-Domain.', tasks=[], config=vmm_shop('Web'),
+    hosts=[WEB1, APP1], vcenters=[VC12], checks=service_checks(),
+    questions=[{'id': 'q1', 'q': 'Was zeigt der erfolgreiche Test von web1 nach app1?',
+                'options': ['Der gemeinsame Contract erlaubt den Dienst für dieses EPG-Paar.', 'Beide VMs sind gelernt.',
+                            'Der ESXi-Uplink funktioniert.'], 'answer': 0,
+                'explain': 'Der Bare-Metal-Pfad nutzt denselben Contract. VMM-Anbindung und VM-Learning prüfst du separat.'}],
+    solution='Unter Shop / Webshop / App die VMM-Domain VDS-Prod wie bei Web zuordnen. Die App-Port-Group und der Endpoint erscheinen.')
+SOLUTIONS['49-vmm-portgroup'] = [[SHOP_AP, mo('fvAp', {}, vm_binding('App'))]]
+
+SERVICE_ENTRY = 'uni/tn-Shop/flt-tcp-8080/e-tcp-8080'
+drift = mo('fvTenant', {'name': 'Shop'}, filt('tcp-8080',
+          {'name': 'tcp-8080', 'etherT': 'ip', 'prot': 'tcp', 'dFromPort': '8081', 'dToPort': '8081'}))
+lab(id='50-service-drift', title='50 Abschlussfall: Ping grün, Dienst gestört', topic='Day 2 / REST und Policy', level='Fortgeschritten',
+    duration='35 min', fabric='discovered', kind='troubleshooting', modes=['guided', 'exam'],
+    prerequisites=['Labs 08, 35 und 49'], tools=['Traffic Inspector', 'CLI: show zoning-rule', 'API Inspector', 'APIC-REST-API'],
+    goals=['Zwei mögliche Fehlerdomänen durch Vergleichstests trennen', 'Eine Policy-Änderung per REST reproduzierbar prüfen'],
+    intro='Nach einem Change ist der Webshop gestört. Starte mit einer kleinen Testmatrix: web1 → app1 und web-vm1 → app-vm1, '
+          'jeweils Ping und TCP 8080. Notiere vor der Änderung, welcher Befund für oder gegen ein VMM-Problem spricht. '
+          'Prüfe beide Endpoints und entscheide anhand deiner Messwerte, ob du als Nächstes die VM-Anbindung oder die Dienstfreigabe untersuchst. Begründe deine Wahl. Vergleiche bei der Policy den erwarteten Dienst mit den wirksamen Attributen des Filtereintrags.',
+    requirements=['Stelle TCP 8080 für beide Hostpaare wieder her. Ping bleibt erlaubt, SSH und andere TCP-Dienste bleiben gesperrt.',
+                  'Dialogdurchlauf: Öffne die Eigenschaften des ermittelten Filtereintrags. Lies beide Zielportgrenzen, korrigiere sie und öffne denselben Eintrag nach dem Speichern erneut. Prüfe den zuvor offenen Dienst und die Rückrichtung.',
+                  'REST-Vertiefung: Nutze den REST-Client aus Lab 08 oder die Entwicklerkonsole des angemeldeten Trainer-Tabs. Der DN ist der Objektpfad. Mit `await API.mo(dn)` liest du ihn, mit `await API.postMo(dn, body)` sendest du deinen APIC-JSON-Objektbaum. Setze dn auf den ermittelten Pfad und body auf deine Änderung. Im API Inspector siehst du Methode, URL und Antwort. Wiederhole den POST und lies denselben DN erneut. '
+                  'Vergleiche Attribute und Anzahl der Einträge. Protokolliere Vorher, Nachher und die Gegenprobe in Rückrichtung.'],
+    limits=['Automatisch bewertet werden Objektzustand und Verkehrsverhalten. Den REST-Ablauf und die beiden GET-Ergebnisse vergleichst du selbst.'],
+    hints=['Trenne Endpoint Learning von Dienstfreigabe. Sind beide VMs in der vorgesehenen EPG sichtbar?',
+           'Vergleiche den TCP-Zielport im Trace mit dem Bereich im Filtereintrag.',
+           'Lies GET /api/mo/uni/tn-Shop/flt-tcp-8080/e-tcp-8080.json und prüfe die beiden Portgrenzen.',
+           'Setze dFromPort und dToPort des vorhandenen vzEntry auf 8080 und sende denselben POST zweimal.'],
+    cause='Der vorhandene Filtereintrag erlaubt TCP 8081 anstelle des vorgesehenen Dienstes.',
+    tasks=[], config=vmm_shop('Web', 'App') + [drift], hosts=[WEB1, APP1], vcenters=[VC12],
+    checks=service_checks() + [check('Der bestehende Service-Eintrag entspricht der Freigabe', 'exists', dn=SERVICE_ENTRY,
+                                     attrs={'prot': 'tcp', 'dFromPort': '8080', 'dToPort': '8080'}),
+                               check('Der zuvor irrtümlich offene Dienst wird durch Policy verworfen', 'traffic', src='web1', dst='app1',
+                                     proto='tcp', port=8081, expect=False, reason='POLICY_', category='security')],
+    questions=[{'id': 'q1', 'q': 'Woran erkennst du nach dem zweiten POST die idempotente Änderung?',
+                'options': ['Beide POSTs liefern HTTP 200.', 'Der Objektbaum enthält denselben Eintrag mit denselben Portgrenzen.',
+                            'Ein Ping gelingt.'], 'answer': 1, 'explain': 'Entscheidend ist der erneut gelesene Zustand.'}],
+    solution='POST /api/mo/' + SERVICE_ENTRY + '.json mit einem vzEntry und den beiden Zielportgrenzen 8080. '
+             'Nach Wiederholung liefert der GET dasselbe Objekt. Den alten Port 8081 und SSH im Traffic Inspector prüfen.')
+SOLUTIONS['50-service-drift'] = [[SERVICE_ENTRY, mo('vzEntry', {'dFromPort': '8080', 'dToPort': '8080'})]]
+
+
+# Jeder Einstieg verknüpft eine Beobachtungsfrage mit der passenden Ansicht.
+ENTRY_VIEWS = {
+    'cli': ('Switch-CLI öffnen', ['cli']),
+    'flow': ('Traffic Inspector', ['ops', 'vis']),
+    'membership': ('Fabric Membership', ['fabric', 'inventory', 'membership']),
+    'tenant': ('Tenant-Übersicht', ['tenants', 'all']),
+    'routers': ('Externe Router', ['sim', 'routers']),
+    'aaa': ('AAA-Server', ['sim', 'aaasrv']),
+    'servers': ('Fileserver & Monitoring', ['sim', 'servers']),
+    'policy': ('Policy-Matrix', ['ops', 'policy']),
+    'faults': ('Faults', ['system', 'faults']),
+    'hosts': ('Topologie & Hosts', ['sim', 'topo']),
+    'firmware': ('Firmware', ['admin', 'firmware']),
+    'ep': ('EP Tracker', ['ops', 'ep']),
+    'vmm': ('vCenter', ['sim', 'vcenter']),
+    'legacy': ('Legacy-Switches', ['sim', 'legacy']),
+    'ipn': ('IPN & WAN', ['sim', 'ipn']),
+    'ndo': ('Multi-Site (NDO)', ['sim', 'ndo']),
+}
+ENTRY_STEPS = {
+    1: ('membership', 'Öffne den Reiter Nodes Pending Registration. Vergleiche die sichtbaren Seriennummern mit dem Auftrag. Welche Nodes warten auf Registrierung?'),
+    2: ('flow', 'Sende einen Ping von h1 nach h2. Erreicht der Trace bereits die Policy-Prüfung? Notiere den ersten fehlgeschlagenen Schritt.'),
+    3: ('hosts', 'Vergleiche bei web1 und app1 IP, Gateway und VLAN. Welche beiden Gateway-Adressen muss die Fabric später bereitstellen?'),
+    4: ('flow', 'Teste web1 → app1 mit TCP 8080 und anschließend ICMP. Prüfe, ob die Endpoints vor der Policy-Prüfung gefunden werden.'),
+    5: ('hosts', 'Suche db1 und verfolge seine beiden Links. Welche zwei Leaf-Ports gehören zu demselben Server?'),
+    6: ('routers', 'Lies bei wan1 die lokale Adresse, den Uplink und den Nachbarschaftsstatus. Welche Angaben braucht die Fabric als Gegenstelle?'),
+    7: ('flow', 'Beginne mit app1 → 10.20.20.1 per ICMP. Wähle das Gateway als freie Zieladresse. Notiere den ersten Fehlerort, bevor du das nächste Ticket untersuchst.'),
+    8: ('tenant', 'Öffne den API Inspector oben rechts und lade die Tenant-Übersicht erneut. Suche den GET für die Liste. Ist Automation schon vorhanden?'),
+    9: ('routers', 'Suche isp1. Notiere den Anschluss, das AS und den Zustand der BGP-Nachbarschaft. Vergleiche die Werte mit dem Design.'),
+    10: ('cli', 'Wähle oben in der CLI leaf101 aus und führe show ntp peer-status aus. Welcher Peer ist vor der Änderung synchronisiert?'),
+    11: ('flow', 'Teste web1 → app1 und web1 → app2 mit TCP 8080. Vergleiche die erste Stelle, an der sich die Traces unterscheiden.'),
+    12: ('vmm', 'Vergleiche die Network Adapter der VMs mit der Liste der Distributed Port Groups. Welche Netze sollen später am vCenter erscheinen?'),
+    13: ('flow', 'Teste web1 → dns1 mit UDP 53. Verfolge den Weg von der Quell-EPG bis zum ersten fehlgeschlagenen Schritt.'),
+    14: ('flow', 'Teste web2 → old-srv mit ICMP. Gib old-srv bei Bedarf als freien Zielnamen ein. Notiere, ob der Pfad ins alte Netz zustande kommt.'),
+    15: ('flow', 'Wähle für Quelle und Ziel die freie Eingabe. Teste 192.168.50.10 → 8.8.8.8 mit ICMP. Vergleiche den Pfad mit web1 → 8.8.8.8.'),
+    16: ('flow', 'Teste web1 → app1 mit TCP 8080. Durchläuft der erfolgreiche oder fehlgeschlagene Pfad bereits ein Servicegerät?'),
+    17: ('routers', 'Suche core1. Vergleiche die Links des Port-Channels und den Nachbarschaftsstatus mit der geforderten Redundanz.'),
+    18: ('flow', 'Teste die freie Quelladresse 192.168.50.10 gegen web1 per ICMP. Prüfe danach am Partner-Router, ob eine BGP-Sitzung besteht.'),
+    19: ('routers', 'Vergleiche die zwei externen Router. Notiere für jede Verbindung, welches Routingverfahren die Aufgabenstellung vorsieht.'),
+    20: ('routers', 'Suche vrtr1. Notiere seinen aktuellen Anschluss, bevor du die Erreichbarkeit nach einem Standortwechsel beurteilst.'),
+    21: ('aaa', 'Suche den ISE-Server. Vergleiche die hinterlegten Benutzerrollen mit den im Auftrag geforderten Rechten.'),
+    22: ('aaa', 'Suche den RADIUS-Server und seine Adresse. Über welches Netz muss die Fabric ihn laut Auftrag erreichen?'),
+    23: ('flow', 'Vergleiche web1 → app1 mit web-inf → app1, jeweils TCP 8080. Soll dieselbe Policy auch für das infizierte System gelten?'),
+    24: ('firmware', 'Notiere die laufenden Versionen und die vPC-Paare aus dem Auftrag. Welcher Partner muss während eines Reloads weiterleiten?'),
+    25: ('servers', 'Suche im Backup-Verzeichnis die Sicherung vor dem Ausfall. Vergleiche Dateinamen und Sicherungsumfang mit dem fehlenden Tenant.'),
+    26: ('servers', 'Ordne Syslog-, SNMP- und Mail-Empfänger ihren Adressen zu. Prüfe am Ende dort den tatsächlichen Eingang eines Testereignisses.'),
+    27: ('hosts', 'Suche pc1 und pc2. Welche IP-Adresse haben sie vor der Änderung, und wie sollen sie später eine Adresse erhalten?'),
+    28: ('legacy', 'Suche cat-lager und verfolge beide Uplinks. Was zeigt der Simulator über den Zustand der Schleife?'),
+    29: ('ipn', 'Vergleiche die Verbindungen zu den beiden Pods. Welche Komponenten liegen zwischen den Spines?'),
+    30: ('ipn', 'Verfolge den Anschluss der Filiale im WAN. Über welchen Zwischenrouter soll leaf301 die Fabric erreichen?'),
+    31: ('ndo', 'Vergleiche Frankfurt und DC-HAM im Site-Inventar. Welche Site ist bereits bekannt, und welche Schritte sind laut Status noch offen?'),
+    32: ('flow', 'Teste web1 → app1 mit TCP 443 und web1 → 10.10.10.1 per ICMP. Erkläre, warum ein erreichbares Gateway noch keinen erfolgreichen HTTPS-Test beweist.'),
+    33: ('flow', 'Teste web1 → web2 mit TCP 22. Prüfe zuerst, in welchen EPGs die beiden Endpoints gelernt sind.'),
+    34: ('flow', 'Teste adm1 → web1 mit TCP 22. Welche Schritte für die Weiterleitung gelingen vor der Policy-Entscheidung?'),
+    35: ('policy', 'Vergleiche in der Matrix die Freigaben Web → App und App → Web. Notiere Richtung und Dienst, bevor du den ersten Filter bearbeitest.'),
+    36: ('ep', 'Suche app2 im EP Tracker. Vergleiche den früheren Port im Verlauf mit dem aktuellen physischen Anschluss.'),
+    37: ('flow', 'Vergleiche web1 → app1 auf TCP 8080 und jump1 → web1 auf TCP 22. Ordne den ersten Fehler jedes Traces einem Anschluss oder einer Policy zu.'),
+    38: ('flow', 'Teste web1 → web2 mit TCP 9100, dann die Rückrichtung. Welche Kommunikation innerhalb der EPG erlaubt der Ausgangszustand?'),
+    39: ('flow', 'Teste web1 → app1 mit TCP 1433 und app1 → web1 mit TCP 22. Notiere, welche Flüsse die Migration zeitweise ermöglichen soll.'),
+    40: ('flow', 'Teste scada1 → plc1 und scada1 → plc2 mit TCP 502. Vergleiche das Ist-Ergebnis mit den erlaubten Beziehungen im Auftrag.'),
+    41: ('flow', 'Teste web1 → 8.8.8.8 mit ICMP. Lies den ersten Abbruchpunkt. Wiederhole exakt denselben Test nach jeder einzelnen Änderung.'),
+    42: ('flow', 'Teste web1 → 8.8.8.8 mit ICMP. Trenne die Schritte der Anfrage von denen der Antwort. Auf welcher Seite fehlt der nächste Hop?'),
+    43: ('flow', 'Teste web1 → app1 mit TCP 443 und TCP 22. Halte diese Referenzwerte fest, bevor du den ersten Snapshot erstellst.'),
+    44: ('faults', 'Lies bei den offenen Faults den betroffenen Objektpfad. Vergleiche ihn mit den drei gemeldeten Serveranschlüssen. Welches Ticket erklärt der erste Fault?'),
+    45: ('flow', 'Teste web1 → app1 auf TCP 8080. Prüfe den Routing-Schritt zwischen den beiden Bridge Domains, bevor du eine Freigabe änderst.'),
+    46: ('flow', 'Vergleiche web1 → db1 und app1 → db1 auf TCP 1433. Welche Regel entscheidet heute über die beiden Anfragen?'),
+    47: ('faults', 'Lies beim neuen Fault den Objektpfad, den Leaf-Port und das VLAN. Vergleiche den Port mit dem bereits funktionierenden App-Pfad.'),
+    48: ('flow', 'Teste web1 → app1 auf TCP 8080. Vergleiche den im Trace erreichten Server mit dem vorgesehenen Besitzer der virtuellen IP.'),
+}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         if f.endswith('.json'):
             os.remove(os.path.join(OUT, f))
     for l in LABS:
+        number = int(l['id'].split('-')[0])
+        if number in ENTRY_STEPS:
+            key, text = ENTRY_STEPS[number]
+            label, view = ENTRY_VIEWS[key]
+            l['firstStep'] = {'text': text, 'label': label, 'view': view}
         l.setdefault('config', [])
         l.setdefault('hosts', [])
         l.setdefault('routers', [])

@@ -47,6 +47,9 @@ function leafSelBody(name, from, to) {
   return mo('infraLeafS', { name, type: 'range' }, mo('infraNodeBlk', { name: 'blk' + from + '-' + (to || from), from_: String(from), to_: String(to || from) }));
 }
 
+const EPG_QOS = { k: 'prio', l: 'QoS Class', t: 'select', def: 'unspecified',
+  o: [['unspecified', 'Unspecified'], ...[1, 2, 3, 4, 5, 6].map(n => ['level' + n, 'Level ' + n])] };
+
 const SPEC = {
   /* ---------------- Tenant ---------------- */
   fvTenant: {
@@ -85,7 +88,7 @@ const SPEC = {
       },
     },
   },
-  vzAny: { label: 'EPG Collection for VRF', fields: [{ k: 'prefGrMemb', l: 'Preferred Group Member', t: 'radio', o: [['disabled', 'Disabled'], ['enabled', 'Enabled']] }, { k: 'matchT', l: 'Match Type', t: 'select', o: [['AtleastOne', 'AtleastOne'], ['All', 'All'], ['AtmostOne', 'AtmostOne'], ['None', 'None']] }], cols: [] },
+  vzAny: { label: 'EPG Collection for VRF', fields: [{ k: 'prefGrMemb', l: 'Preferred Group für diese VRF', t: 'radio', o: [['disabled', 'Disabled'], ['enabled', 'Enabled']] }, { k: 'matchT', l: 'Match Type', t: 'select', o: [['AtleastOne', 'AtleastOne'], ['All', 'All'], ['AtmostOne', 'AtmostOne'], ['None', 'None']] }], cols: [] },
   vzRsAnyToProv: { label: 'Provided Contract', fields: [relNameSelf('tnVzBrCPName', 'Contract', 'vzBrCP')], cols: [col('Contract', r => r.tnVzBrCPName), col('Typ', () => 'Provided'), col('State', relState)] },
   vzRsAnyToCons: { label: 'Consumed Contract', fields: [relNameSelf('tnVzBrCPName', 'Contract', 'vzBrCP')], cols: [col('Contract', r => r.tnVzBrCPName), col('Typ', () => 'Consumed'), col('State', relState)] },
   fvBD: {
@@ -147,7 +150,7 @@ const SPEC = {
   },
   fvAEPg: {
     groups: [['general', 'General']],
-    fields: [NAME, ALIAS,
+    fields: [NAME, ALIAS, EPG_QOS,
       relName('fvRsBd', 'tnFvBDName', 'Bridge Domain', 'fvBD', { req: true }),
       { k: 'pcEnfPref', l: 'Intra EPG Isolation', t: 'radio', o: [['unenforced', 'Unenforced'], ['enforced', 'Enforced']] },
       { k: 'prefGrMemb', l: 'Preferred Group Member', t: 'radio', o: [['exclude', 'Exclude'], ['include', 'Include']] },
@@ -159,10 +162,10 @@ const SPEC = {
     wizard: {
       title: 'Create Application EPG',
       steps: [
-        { l: 'Identity', fields: [NAME, ALIAS, relName('fvRsBd', 'tnFvBDName', 'Bridge Domain', 'fvBD', { req: true }),
+        { l: 'Identity', fields: [NAME, ALIAS, EPG_QOS, relName('fvRsBd', 'tnFvBDName', 'Bridge Domain', 'fvBD', { req: true }),
           { k: 'pcEnfPref', l: 'Intra EPG Isolation', t: 'radio', o: [['unenforced', 'Unenforced'], ['enforced', 'Enforced']], def: 'unenforced' },
           { k: 'prefGrMemb', l: 'Preferred Group Member', t: 'radio', o: [['exclude', 'Exclude'], ['include', 'Include']], def: 'exclude' }, DESCR,
-          { k: '_doms', l: 'Associate to Domain Profiles', t: 'rows', cols: [{ k: 'tDn', l: 'Domain Profile', t: 'tdn', target: ['physDomP', 'vmmDomP'] }, { k: 'imm', l: 'Resolution Immediacy', t: 'select', o: RES_IMM, def: 'immediate' }] },
+          { k: '_doms', l: 'Associate to Domain Profiles', t: 'rows', help: 'Bei einer uSeg-EPG prüft die Fabric IP- und MAC-Attribute für Endpoints, deren Basis-EPG dieselbe Bridge Domain und mindestens eine gemeinsame Domain nutzt.', cols: [{ k: 'tDn', l: 'Domain Profile', t: 'tdn', target: ['physDomP', 'vmmDomP'] }, { k: 'imm', l: 'Resolution Immediacy', t: 'select', o: RES_IMM, def: 'immediate' }] },
           { k: 'isAttrBasedEPg', l: 'uSeg EPG (attributbasiert)', t: 'yesno', def: 'no' },
           { k: '_uip', l: 'uSeg Attribut: IP oder Subnetz', ph: '10.10.10.50 oder 10.10.10.0/28', show: v => v.isAttrBasedEPg === 'yes' },
           { k: '_umac', l: 'uSeg Attribut: MAC', ph: '00:50:56:AA:BB:CC', show: v => v.isAttrBasedEPg === 'yes' },
@@ -173,7 +176,7 @@ const SPEC = {
       ],
       build: (v, parent) => ({
         dn: parent + '/epg-' + v.name,
-        body: mo('fvAEPg', { name: v.name, nameAlias: v.nameAlias, descr: v.descr, pcEnfPref: v.pcEnfPref, prefGrMemb: v.prefGrMemb, isAttrBasedEPg: v.isAttrBasedEPg || 'no' },
+        body: mo('fvAEPg', { name: v.name, nameAlias: v.nameAlias, descr: v.descr, prio: v.prio, pcEnfPref: v.pcEnfPref, prefGrMemb: v.prefGrMemb, isAttrBasedEPg: v.isAttrBasedEPg || 'no' },
           mo('fvRsBd', { tnFvBDName: v['fvRsBd.tnFvBDName'] }),
           v.isAttrBasedEPg === 'yes' ? mo('fvCrtrn', { match: 'any' }, v._uip ? mo('fvIpAttr', { name: 'ip1', ip: v._uip }) : null, v._umac ? mo('fvMacAttr', { name: 'mac1', mac: v._umac.toUpperCase() }) : null) : null,
           (v._doms || []).filter(d => d.tDn).map(d => mo('fvRsDomAtt', { tDn: d.tDn, resImedcy: d.imm || 'immediate' })),
@@ -206,7 +209,7 @@ const SPEC = {
       { k: 'mode', l: 'Mode', t: 'radio', o: MODES },
       { k: 'instrImedcy', l: 'Deployment Immediacy', t: 'radio', o: IMM }, DESCR],
     cols: [col('Path', r => pathLabel(r.tDn)), col('Port Encap', r => r.encap), col('Mode', r => Object.fromEntries(MODES)[r.mode]),
-      col('Deployment Immediacy', r => r.instrImedcy), col('State', relState)],
+      col('Deployment Immediacy', r => r.instrImedcy), col('Pfadreferenz', r => h('span', { title: 'formed bestätigt den Verweis auf den Pfad. Prüfe die Bereitstellung unter Operational und die Meldungen unter Faults.' }, relState(r)))],
     normalize: v => { v.encap = vlanify(v.encap); return v; },
   },
   fvRsNodeAtt: {
@@ -1008,10 +1011,14 @@ Object.assign(SPEC, {
           relDn('vnsRsALDevToPhysDomP', 'Physical Domain', 'physDomP', { req: true }),
           { k: 'funcType', l: 'Function Type', t: 'radio', o: [['GoThrough', 'GoThrough (transparent)'], ['GoTo', 'GoTo (routed)'], ['L1', 'L1'], ['L2', 'L2']], def: 'GoTo' }] },
         { l: 'Devices', fields: [{ k: '_cdev', l: 'Concrete Device Name', req: true, ph: 'fw1' },
-          { k: '_cifs', l: 'Concrete Interfaces', t: 'rows', start: true, cols: [{ k: 'name', l: 'Name', ph: 'outside', req: true }, { k: 'tDn', l: 'Path', t: 'path' }] }] },
-        { l: 'Cluster Interfaces', fields: [{ k: '_lifs', l: 'Cluster Interfaces', t: 'rows', start: true, cols: [{ k: 'name', l: 'Name', ph: 'consumer', req: true },
+          { k: '_cifs', l: 'Concrete Interfaces', t: 'rows', start: true, help: 'Ordne jedem Interface der Firewall seinen physischen Leaf-Port zu. Zwei VLAN-Interfaces können denselben Trunk verwenden.', cols: [{ k: 'name', l: 'Name', ph: 'outside', req: true }, { k: 'tDn', l: 'Path', t: 'path', req: true }] }] },
+        { l: 'Cluster Interfaces', fields: [{ k: '_lifs', l: 'Cluster Interfaces', t: 'rows', start: true, help: 'Ein Cluster Interface steht für eine logische Seite des Geräts. Ordne ihm VLAN und Interface-Namen aus dem vorherigen Schritt zu. Im Graph verbindest du es später mit der Consumer- oder Provider-Seite.', cols: [{ k: 'name', l: 'Name', ph: 'consumer', req: true },
           { k: 'encap', l: 'Encap', ph: 'vlan-401', req: true, w: '100px' }, { k: 'cif', l: 'Concrete Interface', ph: 'outside', req: true }] }] }],
       build: (v, parent) => {
+        const interfaces = new Set((v._cifs || []).map(c => c.name));
+        for (const link of v._lifs || []) {
+          if (!interfaces.has(link.cif)) throw new ApiError('Eingabe', 'Für ' + link.name + ' fehlt ein Concrete Interface mit dem Namen ' + link.cif);
+        }
         const dn = parent + '/lDevVip-' + v.name;
         return { dn, body: mo('vnsLDevVip', { name: v.name, svcType: v.svcType, devtype: v.devtype, funcType: v.funcType, managed: 'no' },
           mo('vnsRsALDevToPhysDomP', { tDn: v['vnsRsALDevToPhysDomP.tDn'] }),
@@ -1057,7 +1064,7 @@ Object.assign(SPEC, {
     wizard: {
       title: 'Create L4-L7 Service Graph Template',
       steps: [{ l: 'Graph', fields: [{ k: 'name', l: 'Graph Name', create: true, req: true, ph: 'FW-Graph' },
-        { k: '_dev', l: 'Device (Drag & Drop)', t: 'tdn', target: ['vnsLDevVip'], tenantScope: true, req: true },
+        { k: '_dev', l: 'L4-L7 Device', t: 'tdn', target: ['vnsLDevVip'], tenantScope: true, req: true },
         { k: '_node', l: 'Node Name', def: 'N1', req: true },
         { k: '_ftype', l: 'Firewall', t: 'radio', o: [['GoTo', 'Routed'], ['GoThrough', 'Transparent']], def: 'GoTo' },
         { k: '_redir', l: 'Route Redirect', t: 'yesno', def: 'yes', help: 'Policy-Based Redirect: die ACI leitet den Verkehr zur Firewall um, die Hosts behalten ihr Gateway' }] }],
@@ -1098,7 +1105,9 @@ function applyGraph(gdn) {
   const steps = [
     { l: 'Contract', fields: [Object.assign({ k: '_cons', l: 'Consumer EPG / External Network' }, epg), Object.assign({ k: '_prov', l: 'Provider EPG / Internal Network' }, epg),
       { k: '_mode', l: 'Contract', t: 'radio', o: [['new', 'Create A New Contract'], ['old', 'Choose An Existing Contract Subject']], def: 'old' },
-      { k: '_brc', l: 'Contract Name', t: 'tname', target: 'vzBrCP', show: v => v._mode === 'old' },
+      { k: '_subject', l: 'Contract / Subject', t: 'select', req: true, show: v => v._mode === 'old',
+        o: async () => [['', '— auswählen —']].concat((await classRows('vzSubj')).filter(a => tenantOf(a.dn) === tn)
+          .map(a => [a.dn, rnOf(parentDn(a.dn)).slice(4) + ' / ' + a.name])) },
       { k: '_newname', l: 'Contract Name', ph: 'web-to-app', show: v => v._mode === 'new' },
       { k: '_flt', l: 'Filter', t: 'tname', target: 'vzFilter', empty: 'default (permit all)', show: v => v._mode === 'new' }] },
     { l: 'Graph Template', fields: [{ k: '_info', l: 'Graph', ro: true, def: gname + ' · Node ' + nname + ' · Device ' + nameOfDn(ldev) },
@@ -1106,24 +1115,23 @@ function applyGraph(gdn) {
       [{ k: '_h2', l: 'Provider Connector', ro: true, def: 'Type General, L3 Destination (VIP) ja' }], conn('p')) },
   ];
   wizard('Apply L4-L7 Service Graph Template To EPGs', steps, { tenant: tn, cls: 'vnsAbsGraph', dn: gdn }, async v => {
-    const cname = v._mode === 'new' ? v._newname : v._brc;
+    const cname = v._mode === 'new' ? v._newname : rnOf(parentDn(v._subject)).slice(4);
     if (!cname) throw new ApiError('Eingabe', 'Contract angeben');
     const kids = [];
     if (v._mode === 'new') {
       kids.push(mo('vzBrCP', { name: cname }, mo('vzSubj', { name: 'Subject', revFltPorts: 'yes' }, mo('vzRsSubjFiltAtt', { tnVzFilterName: v._flt || 'default' }),
         mo('vzRsSubjGraphAtt', { tnVnsAbsGraphName: gname }))));
     } else {
-      const b = tn + '/brc-' + cname;
-      await MIT.load(b);
-      const subj = MIT.kids(b, ['vzSubj'])[0];
-      if (!subj) throw new ApiError('Eingabe', 'Der Contract ' + cname + ' hat kein Subject');
+      const subj = v._subject;
+      await MIT.load(subj);
       kids.push(mo('vzBrCP', { name: cname }, mo('vzSubj', { name: MIT.a(subj).name }, mo('vzRsSubjGraphAtt', { tnVnsAbsGraphName: gname }))));
     }
     const lic = c => mo('vnsLIfCtx', { connNameOrLbl: c === 'c' ? 'consumer' : 'provider' }, mo('vnsRsLIfCtxToBD', { tDn: v['_' + c + 'bd'] }),
       mo('vnsRsLIfCtxToLIf', { tDn: v['_' + c + 'lif'] }), v['_' + c + 'pbr'] ? mo('vnsRsLIfCtxToSvcRedirectPol', { tDn: v['_' + c + 'pbr'] }) : null);
     kids.push(mo('vnsLDevCtx', { ctrctNameOrLbl: cname, graphNameOrLbl: gname, nodeNameOrLbl: nname }, mo('vnsRsLDevCtxToLDev', { tDn: ldev }), lic('c'), lic('p')));
-    await API.postMo(tn, mo('fvTenant', {}, kids));
-    for (const [d, rel] of [[v._cons, 'fvRsCons'], [v._prov, 'fvRsProv']]) await API.postMo('uni', nestDn(d, mo(rel, { tnVzBrCPName: cname })));
+    await API.postMo('uni', mo('polUni', {}, mo('fvTenant', { name: rnOf(tn).slice(3) }, kids),
+      nestDn(v._cons, mo('fvRsCons', { tnVzBrCPName: cname })),
+      nestDn(v._prov, mo('fvRsProv', { tnVzBrCPName: cname }))));
     toast('Service Graph ' + gname + ' auf Contract ' + cname + ' angewendet');
     App.reload();
   });
@@ -1211,8 +1219,8 @@ const TREE = {
   ipRouteP: [{ l: 'Next Hop Addresses', cls: ['ipNexthopP'], flat: 1 }],
   l3extLIfP: [{ l: 'Routed Interfaces / Sub-Interfaces / SVIs', cls: ['l3extRsPathL3OutAtt'] }, { l: 'Floating SVI', cls: ['l3extVirtualLIfP'] },
     { l: 'OSPF Interface Profile', cls: ['ospfIfP'], flat: 1, max: 1 }, { l: 'EIGRP Interface Profile', cls: ['eigrpIfP'], flat: 1, max: 1 }, { l: 'BFD Interface Profile', cls: ['bfdIfP'], flat: 1, max: 1 }],
-  l3extRsPathL3OutAtt: [{ l: 'vPC Members (Side A / Side B)', cls: ['l3extMember'], flat: 1, max: 2 }, { l: 'IPv4 Secondary Addresses', cls: ['l3extIp'], flat: 1 }, { l: 'BGP Peer Connectivity Profiles', cls: ['bgpPeerP'], flat: 1 }],
-  l3extMember: [{ l: 'IPv4 Secondary Addresses', cls: ['l3extIp'], flat: 1 }],
+  l3extRsPathL3OutAtt: [{ l: 'vPC Members (Side A / Side B)', cls: ['l3extMember'], flat: 1, max: 2 }, { l: 'IPv4 Secondary Addresses am Einzelpfad', cls: ['l3extIp'], flat: 1 }, { l: 'BGP Peer Connectivity Profiles', cls: ['bgpPeerP'], flat: 1 }],
+  l3extMember: [{ l: 'IPv4 Secondary Addresses dieses vPC-Members', cls: ['l3extIp'], flat: 1 }],
   l3extVirtualLIfP: [{ l: 'Path Attributes', cls: ['l3extRsDynPathAtt'], flat: 1 }, { l: 'IPv4 Secondary Addresses', cls: ['l3extIp'], flat: 1 }],
   fvTrackList: [{ l: 'Track Members', cls: ['fvRsOtmListMember'], flat: 1 }],
   l3extInstP: [{ l: 'Subnets', cls: ['l3extSubnet'], flat: 1 }, { l: 'Contracts', cls: ['fvRsProv', 'fvRsCons', 'fvRsConsIf', 'fvRsProtBy'], flat: 1 }],

@@ -493,6 +493,14 @@
   }
  ],
  "solution": "`{\"fvTenant\": {\"attributes\": {\"name\": \"Office\"}, \"children\": [{\"dhcpRelayP\": {\"attributes\": {\"name\": \"DHCP-Corp\", \"owner\": \"tenant\"}, \"children\": [{\"dhcpRsProv\": {\"attributes\": {\"tDn\": \"uni/tn-Office/ap-Office/epg-Services\", \"addr\": \"10.60.0.10\"}}}]}}, {\"fvBD\": {\"attributes\": {\"name\": \"BD-Clients\"}, \"children\": [{\"dhcpLbl\": {\"attributes\": {\"name\": \"DHCP-Corp\", \"owner\": \"tenant\"}}}]}}]}}`",
+ "firstStep": {
+  "text": "Suche pc1 und pc2. Welche IP-Adresse haben sie vor der Änderung, und wie sollen sie später eine Adresse erhalten?",
+  "label": "Topologie & Hosts",
+  "view": [
+   "sim",
+   "topo"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

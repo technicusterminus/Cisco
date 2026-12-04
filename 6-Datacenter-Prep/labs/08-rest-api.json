@@ -25,7 +25,7 @@
  ],
  "intro": "Der Simulator spricht die APIC-REST-API. Beispiele liegen im Ordner `beispiele/` (curl, Python, Ansible, Terraform). Schalte vorher den **API Inspector** (oben rechts) ein: Jede Aktion in der GUI zeigt dort den REST-Aufruf, den du nachbauen kannst.",
  "requirements": [
-  "Per REST-API entsteht der Tenant **Automation** mit VRF **v1**, BD **bd1** (192.168.1.1/24, in v1), AP **app** und EPG **epg1** (BD bd1).",
+  "Baue im Dialogdurchlauf den Tenant mit den Assistenten auf und beobachte die Aufrufe im API Inspector. Im Automatisierungsdurchlauf erstellst du denselben Zustand mit einem REST-Client. Ziel ist der Tenant **Automation** mit VRF **v1**, BD **bd1** (192.168.1.1/24, in v1), AP **app** und EPG **epg1** (BD bd1).",
   "Die Automatisierung bekommt einen eigenen lokalen Benutzer **ansible** (Passwort Ansible#2026), der den Tenant Automation ändern darf – und sonst nichts."
  ],
  "limits": [
@@ -119,6 +119,14 @@
   }
  ],
  "solution": "`{\"fvTenant\": {\"attributes\": {\"name\": \"Automation\"}, \"children\": [{\"fvCtx\": {\"attributes\": {\"name\": \"v1\"}}}, {\"fvBD\": {\"attributes\": {\"name\": \"bd1\"}, \"children\": [{\"fvRsCtx\": {\"attributes\": {\"tnFvCtxName\": \"v1\"}}}, {\"fvSubnet\": {\"attributes\": {\"ip\": \"192.168.1.1/24\", \"scope\": \"private\"}}}]}}, {\"fvAp\": {\"attributes\": {\"name\": \"app\"}, \"children\": [{\"fvAEPg\": {\"attributes\": {\"name\": \"epg1\"}, \"children\": [{\"fvRsBd\": {\"attributes\": {\"tnFvBDName\": \"bd1\"}}}]}}]}}]}}`\n\nDer Fehler bei arpFlood ist Code **801** (property failed validation).",
+ "firstStep": {
+  "text": "Öffne den API Inspector oben rechts und lade die Tenant-Übersicht erneut. Suche den GET für die Liste. Ist Automation schon vorhanden?",
+  "label": "Tenant-Übersicht",
+  "view": [
+   "tenants",
+   "all"
+  ]
+ },
  "config": [],
  "hosts": [],
  "routers": [],

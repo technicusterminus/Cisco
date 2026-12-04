@@ -29,7 +29,7 @@
  "requirements": [
   "SCADA → PLC: **Modbus/TCP** (tcp/502).",
   "ENG → PLC: **EtherNet/IP** (tcp/44818) für die Programmierung.",
-  "MON → ENG, SCADA und PLC: **SNMP** (udp/161) und **Ping** – nur lesend, keine Administrationsprotokolle.",
+  "MON → ENG, SCADA und PLC: **SNMP** (UDP/161) und **Ping**. Alle anderen Dienste bleiben gesperrt. Leserechte für SNMP setzt der Agent am Ziel durch. Der Fabric-Filter unterscheidet GET und SET auf UDP/161 nicht.",
   "MGMT → ENG und SCADA: **SSH** (tcp/22). Kein direkter Zugriff von MGMT auf die Steuerungen.",
   "Keine laterale Kommunikation: Die Steuerungen sprechen nicht miteinander, bauen keine Verbindungen auf, ENG und SCADA sprechen nicht miteinander.",
   "Alles andere bleibt zu."
@@ -840,6 +840,14 @@
   }
  ],
  "solution": "`POST /api/mo/uni.json` mit `{\"fvTenant\": {\"attributes\": {\"name\": \"Werk\"}, \"children\": [{\"vzFilter\": {\"attributes\": {\"name\": \"modbus\"}, \"children\": [{\"vzEntry\": {\"attributes\": {\"name\": \"modbus\", \"etherT\": \"ip\", \"prot\": \"tcp\", \"dFromPort\": \"502\", \"dToPort\": \"502\"}}}]}}, {\"vzFilter\": {\"attributes\": {\"name\": \"enip\"}, \"children\": [{\"vzEntry\": {\"attributes\": {\"name\": \"enip\", \"etherT\": \"ip\", \"prot\": \"tcp\", \"dFromPort\": \"44818\", \"dToPort\": \"44818\"}}}]}}, {\"vzFilter\": {\"attributes\": {\"name\": \"snmp\"}, \"children\": [{\"vzEntry\": {\"attributes\": {\"name\": \"snmp\", \"etherT\": \"ip\", \"prot\": \"udp\", \"dFromPort\": \"161\", \"dToPort\": \"161\"}}}]}}, {\"vzFilter\": {\"attributes\": {\"name\": \"ssh\"}, \"children\": [{\"vzEntry\": {\"attributes\": {\"name\": \"ssh\", \"etherT\": \"ip\", \"prot\": \"tcp\", \"dFromPort\": \"22\", \"dToPort\": \"22\"}}}]}}, {\"vzBrCP\": {\"attributes\": {\"name\": \"scada-to-plc\", \"scope\": \"context\"}, \"children\": [{\"vzSubj\": {\"attributes\": {\"name\": \"subj\", \"revFltPorts\": \"yes\"}, \"children\": [{\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"modbus\"}}}]}}]}}, {\"vzBrCP\": {\"attributes\": {\"name\": \"eng-to-plc\", \"scope\": \"context\"}, \"children\": [{\"vzSubj\": {\"attributes\": {\"name\": \"subj\", \"revFltPorts\": \"yes\"}, \"children\": [{\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"enip\"}}}]}}]}}, {\"vzBrCP\": {\"attributes\": {\"name\": \"monitoring\", \"scope\": \"context\"}, \"children\": [{\"vzSubj\": {\"attributes\": {\"name\": \"subj\", \"revFltPorts\": \"yes\"}, \"children\": [{\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"snmp\"}}}, {\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"icmp\"}}}]}}]}}, {\"vzBrCP\": {\"attributes\": {\"name\": \"admin-ssh\", \"scope\": \"context\"}, \"children\": [{\"vzSubj\": {\"attributes\": {\"name\": \"subj\", \"revFltPorts\": \"yes\"}, \"children\": [{\"vzRsSubjFiltAtt\": {\"attributes\": {\"tnVzFilterName\": \"ssh\"}}}]}}]}}, {\"fvAp\": {\"attributes\": {\"name\": \"Linie1\"}, \"children\": [{\"fvAEPg\": {\"attributes\": {\"name\": \"SCADA\"}, \"children\": [{\"fvRsCons\": {\"attributes\": {\"tnVzBrCPName\": \"scada-to-plc\"}}}, {\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"monitoring\"}}}, {\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"admin-ssh\"}}}]}}, {\"fvAEPg\": {\"attributes\": {\"name\": \"ENG\"}, \"children\": [{\"fvRsCons\": {\"attributes\": {\"tnVzBrCPName\": \"eng-to-plc\"}}}, {\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"monitoring\"}}}, {\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"admin-ssh\"}}}]}}, {\"fvAEPg\": {\"attributes\": {\"name\": \"PLC\", \"pcEnfPref\": \"enforced\"}, \"children\": [{\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"scada-to-plc\"}}}, {\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"eng-to-plc\"}}}, {\"fvRsProv\": {\"attributes\": {\"tnVzBrCPName\": \"monitoring\"}}}]}}, {\"fvAEPg\": {\"attributes\": {\"name\": \"MON\"}, \"children\": [{\"fvRsCons\": {\"attributes\": {\"tnVzBrCPName\": \"monitoring\"}}}]}}, {\"fvAEPg\": {\"attributes\": {\"name\": \"MGMT\"}, \"children\": [{\"fvRsCons\": {\"attributes\": {\"tnVzBrCPName\": \"admin-ssh\"}}}]}}]}}]}}`",
+ "firstStep": {
+  "text": "Teste scada1 → plc1 und scada1 → plc2 mit TCP 502. Vergleiche das Ist-Ergebnis mit den erlaubten Beziehungen im Auftrag.",
+  "label": "Traffic Inspector",
+  "view": [
+   "ops",
+   "vis"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],

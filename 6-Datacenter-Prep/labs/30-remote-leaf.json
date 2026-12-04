@@ -15,9 +15,10 @@
   "Lab 29"
  ],
  "tools": [
+  "Fabric > Inventory > Quick Start",
   "Fabric > Inventory > Pod Fabric Setup Policy",
   "Fabric Membership",
-  "Simulation > IPN/ISN",
+  "Simulation > IPN & WAN",
   "CLI: show ip ospf neighbors vrf overlay-1"
  ],
  "ipn": {
@@ -670,7 +671,7 @@
  "hints": [
   "**Konzept:** Ein Remote Leaf hängt nicht an Spines, sondern über ein routbares WAN an einem Pod. Er braucht einen eigenen TEP Pool, erreichbare External TEPs im Pod, eine OSPF-Nachbarschaft zum WAN-Router und DHCP Relay im WAN zu den APICs.",
   "**Objekte:** Pod Fabric Setup Policy (Remote ID, Remote Pool), External TEP Pool (Routable Subnet), Infra-L3Out-Uplink für leaf301 (vlan-4, Adresse, Router ID), Registrierung als Remote Leaf. Im Tenant Shop ein Static Port für store1.",
-  "**Prüfschritte:** *Simulation > IPN/ISN*: DHCP Relay und MTU von wan-rl. Fabric Membership: erscheint leaf301? Traffic Inspector store1 → app1.",
+  "**Prüfschritte:** *Simulation > IPN & WAN*: DHCP Relay und MTU von wan-rl. Fabric Membership: erscheint leaf301? Traffic Inspector store1 → app1.",
   "**Lösung:** Remote ID 11, Pool 10.11.0.0/20, External TEP 172.16.10.0/24, Uplink 192.168.3.1/30 vlan-4 Router ID 30.30.30.30, leaf301 als Remote Leaf registrieren, Access-Kette für leaf301 eth1/1 und Static Port vlan-110 an der EPG Web."
  ],
  "cause": "Es gibt weder Remote Pool noch External TEP noch Uplink für leaf301.",
@@ -731,6 +732,14 @@
   }
  ],
  "solution": "Siehe Add-Remote-Leaf-Wizard; Objekte: fabricExtSetupP remoteId=11 tepPool=10.11.0.0/20, fabricExtRoutablePodSubnet 172.16.10.0/24, fabricNodeIdentP nodeType=remote-leaf-wan extPoolId=11, Node Profile mit `{\"l3extLIfP\": {\"attributes\": {\"name\": \"ipn-301\"}, \"children\": [{\"ospfIfP\": {\"attributes\": {}}}, {\"l3extRsPathL3OutAtt\": {\"attributes\": {\"tDn\": \"topology/pod-1/paths-301/pathep-[eth1/54]\", \"ifInstT\": \"sub-interface\", \"encap\": \"vlan-4\", \"addr\": \"192.168.3.1/30\"}}}]}}`. Auf wan-rl: Relay 10.0.0.1 und MTU 9150.",
+ "firstStep": {
+  "text": "Verfolge den Anschluss der Filiale im WAN. Über welchen Zwischenrouter soll leaf301 die Fabric erreichen?",
+  "label": "IPN & WAN",
+  "view": [
+   "sim",
+   "ipn"
+  ]
+ },
  "routers": [],
  "vcenters": [],
  "devices": [],
