@@ -14,7 +14,7 @@ import yaml
 HEADER = ["no ip domain-lookup", "service timestamps log datetime msec",
           "line con 0", " exec-timeout 0 0", " logging synchronous"]
 
-NODE_DEF = {"router": "iosv", "host": "iosv", "l2": "iosvl2", "switch": "unmanaged_switch"}
+NODE_DEF = {"csr": "csr1000v", "router": "iosv", "host": "iosv", "l2": "iosvl2", "switch": "unmanaged_switch"}
 EVE_TPL = {"router": ("Cisco vIOS Router", 512, ""),
            "host": ("Cisco vIOS Router", 512, "Host (vIOS, wie in CML; alternativ VPCS)"),
            "l2": ("Cisco vIOS Switch (vIOS-L2)", 768, "Der erste Start dauert einige Minuten."),
@@ -90,7 +90,8 @@ def cml_yaml(lab, repair):
              "x": n["x"], "y": n["y"]}
         if n["type"] != "switch":
             cfg = "\n".join(full_config(n, repair, lab["faults"] if repair else ())) + "\n"
-            d["configuration"] = Lit(cfg)
+            d["configuration"] = ([{"name": "iosxe_config.txt", "content": Lit(cfg)}]
+                                  if n["type"] == "csr" else Lit(cfg))
         d["tags"] = []
         d["interfaces"] = interfaces(n["type"])
         nodes.append(d)
@@ -100,11 +101,13 @@ def cml_yaml(lab, repair):
                       "label": f"{a}-{long_if(ia)}<->{b}-{long_if(ib)}"})
     title = f"Lab {lab['num']} – {lab['title']}" + (" (Repair)" if repair else "")
     doc = {"lab": {"title": title, "description": lab["summary"], "notes": "Aufgaben: siehe README.md",
-                   "version": "0.2.0"}, "nodes": nodes, "links": links}
+                   "version": lab.get("cml_version", "0.2.0")}, "nodes": nodes, "links": links}
     return yaml.dump(doc, sort_keys=False, allow_unicode=True, width=10000)
 
 
 def interfaces(t):
+    if t == "csr":
+        return [{"id": f"i{k}", "label": f"GigabitEthernet{k+1}", "slot": k, "type": "physical"} for k in range(4)]
     if t == "switch":
         return [{"id": f"i{k}", "label": f"port{k}", "slot": k, "type": "physical"} for k in range(8)]
     out = [{"id": "i0", "label": "Loopback0", "type": "loopback"}]
@@ -119,6 +122,8 @@ def ifid(name):
     """Interface-Id wie in der Topologie: Loopback0 = i0, Gi0/0 = i1, ..."""
     if name.startswith("port"):
         return "i" + name[4:]
+    if re.fullmatch(r"Gi[1-4]", name):
+        return f"i{int(name[2:]) - 1}"
     m = re.match(r"Gi(\d)/(\d)$", name)
     a, b = int(m.group(1)), int(m.group(2))
     return f"i{a * 4 + b + 1}"
@@ -138,6 +143,8 @@ def validate(lab):
             used.add((n, i))
             if types[n] == "switch":
                 assert i.startswith("port") and int(i[4:]) < 8
+            elif types[n] == "csr":
+                assert re.fullmatch(r"Gi[1-4]", i), (n, i)
             elif types[n] == "l2":
                 assert re.match(r"Gi[0-3]/[0-3]$", i), (n, i)
             else:
@@ -303,7 +310,7 @@ def head(lab, plat):
     nodes = {}
     for n in lab["nodes"]:
         nodes[n["type"]] = nodes.get(n["type"], 0) + 1
-    names = {"router": "iosv", "host": "iosv", "l2": "iosvl2", "switch": "unmanaged_switch"}
+    names = NODE_DEF
     cnt = {}
     for n in lab["nodes"]:
         cnt[names[n["type"]]] = cnt.get(names[n["type"]], 0) + 1
@@ -395,6 +402,8 @@ def write(path, text):
 
 
 def render(lab, root):
+    eve_lab = lab
+    lab = lab.get("cml_variant", lab)
     validate(lab)
     cml = os.path.join(root, "CML-Labs", lab["slug"])
     eve = os.path.join(root, "EVE-NG-Labs", lab["slug"])
@@ -402,6 +411,11 @@ def render(lab, root):
     write(os.path.join(cml, "topology-repair.yaml"), cml_yaml(lab, True))
     write(os.path.join(cml, "README.md"), readme(lab, "cml"))
     write(os.path.join(cml, "solutions", "FAULTS.md"), faults_md(lab))
+    for n in lab["nodes"]:
+        if n.get("sol", "").strip() and n["type"] != "host":
+            write(os.path.join(cml, "solutions", n["name"] + ".cfg"), "\n".join(lines(n["sol"])) + "\n")
+    lab = eve_lab
+    validate(lab)
     write(os.path.join(eve, "README.md"), readme(lab, "eve"))
     write(os.path.join(eve, "solutions", "FAULTS.md"), faults_md(lab))
     for n in lab["nodes"]:
@@ -413,7 +427,6 @@ def render(lab, root):
         write(os.path.join(eve, "repair", n["name"] + ".cfg"), rep)
         if n["type"] != "host" and n.get("sol", "").strip():
             sol = "\n".join(lines(n["sol"])) + "\n"
-            write(os.path.join(cml, "solutions", n["name"] + ".cfg"), sol)
             write(os.path.join(eve, "solutions", n["name"] + ".cfg"), sol)
         if n["type"] == "host" and n.get("vpcs"):
             write(os.path.join(eve, "vpcs", n["name"] + ".vpc"), n["vpcs"].strip() + "\nsave\n")

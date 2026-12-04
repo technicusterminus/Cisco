@@ -80,10 +80,10 @@ Diese Labs ergänzen das [Anki-Deck](../Anki/) zum Thema **VPN, Security und Ser
 
 ## Voraussetzungen und Stand
 
-- **Images:** IOSv (15.x) für alle Labs, zusätzlich IOSvL2 für Lab E6. Die Images sind lizenzpflichtig und kommen nicht mit.
+- **Images:** CSR1000v (IOS XE) für E3, IOSv (15.x) für die übrigen Labs, zusätzlich IOSvL2 für Lab E6. Die Images sind lizenzpflichtig und kommen nicht mit.
 - **Geprüft per Skript:** Das YAML lädt, alle Links zeigen auf vorhandene und freie Interfaces, jeder eingebaute Fehler trifft genau eine Konfigurationszeile, die Tickets passen zur Fehlerliste, und die Adressen an jedem Link liegen im selben Subnetz. **In einer laufenden CML-Instanz sind die Labs noch nicht durchgespielt.** Die Befehle folgen der IOS-15-Dokumentation; die Ausgaben in „Prüfen“ und „So findest du es“ sind aus der Funktionsweise abgeleitet und können in Details abweichen.
 - **Wenn ein Befehl nicht durchgeht:** Image-Versionen unterscheiden sich. Prüfe die Syntax in der Cisco-Dokumentation. Das ist gleich eine gute Übung. Eine Korrektur per Issue hilft allen.
-- **Sonderfälle:** E3 (BFD) bleibt bei 300 ms, weil virtuelle Router keine kürzeren Timer stabil schaffen. E6 (IPv6 FHS) hängt am Switch-Image: Kennt dein IOSvL2 RA Guard oder DHCPv6 Guard nicht, lies das Lab als Konfigurations- und Denkaufgabe.
+- **Sonderfälle:** E3 (BFD) bleibt bei 300 ms, als Ausgangswert für den Vergleich. E6 (IPv6 FHS) hängt am Switch-Image: Kennt dein IOSvL2 RA Guard oder DHCPv6 Guard nicht, lies das Lab als Konfigurations- und Denkaufgabe.
 
 ## Selbst ändern oder neu erzeugen
 
