@@ -133,6 +133,15 @@ class CmlZugang(unittest.TestCase):
             pruefe_lab.cml_lab_finden(get, lab)
         self.assertIn("--lab-id a", str(e.exception))
         self.assertEqual(pruefe_lab.cml_lab_finden(get, lab, "b")[0], "b")
+        labs["a"]["state"] = labs["b"]["state"] = "STOPPED"
+        with self.assertRaises(SystemExit) as e:
+            pruefe_lab.cml_lab_finden(get, lab)
+        self.assertIn("läuft aber nicht", str(e.exception))
+        self.assertIn("(Zustand: STOPPED)", str(e.exception))
+        del labs["a"], labs["b"]
+        with self.assertRaises(SystemExit) as e:
+            pruefe_lab.cml_lab_finden(get, lab)
+        self.assertIn("gibt es kein Lab 35", str(e.exception))
 
     def test_konsolenserver(self):
         """`ssh` zum Konsolenserver, `open /<lab>/<node>/0`, dann wie an der Gerätekonsole."""
