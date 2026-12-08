@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Prüft pruefe_lab.py ohne Geräte: Bewertung, Tipps, Punkte und die Prüfdefinitionen aller Labs."""
+import io, json, os, re, tempfile, unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+import pruefe_lab
+from live_test import load_labs
+
+
+class Geraet:
+    """Antwortet je (Node, Befehl) mit einer festen Ausgabe und merkt sich, was ausgeführt wurde."""
+
+    def __init__(self, antworten=None):
+        self.antworten, self.befehle = antworten or {}, []
+
+    def run(self, node, cmd):
+        self.befehle.append((node, cmd))
+        return self.antworten.get((node, cmd), "")
+
+    def close(self):
+        pass
+
+
+GESUND_35 = {("R1", "show track 1"): "Track 1\n  IP SLA 1 reachability\n  Reachability is Up",
+             ("R1", "show ip route 0.0.0.0"): "Routing entry for 0.0.0.0/0\n  * 10.0.12.2",
+             ("R1", "show ip sla statistics 2"): "Latest operation return code: OK",
+             ("R1", "show track 2"): "Track 2\n  Interface GigabitEthernet0/1 ip routing\n  State is Up"}
+
+
+class Bewertung(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = mock.patch.dict(os.environ, {"ENCOR_FORTSCHRITT": os.path.join(self.tmp.name, "f.json")})
+        self.env.start()
+        self.lab = pruefe_lab.lab_holen("35")
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def bewerte(self, antworten, stand):
+        erg = pruefe_lab.pruefe_teil_b(self.lab, Geraet(antworten))
+        pruefe_lab.bericht_b(self.lab, erg, stand, log=lambda *_: None)
+        return [s for _, s, _ in erg]
+
+    def test_alle_tickets_geloest(self):
+        stand = {}
+        self.assertEqual(self.bewerte(GESUND_35, stand), ["gelöst"] * 4)
+        self.assertEqual(pruefe_lab.punkte(stand["35"], 4), 40)
+        self.assertIn("fertig", stand["35"])
+
+    def test_negatives_muster(self):
+        kaputt = {**GESUND_35, ("R1", "show ip route 0.0.0.0"): "Routing entry for 0.0.0.0/0\n  * 10.0.13.2"}
+        stand = {}
+        self.assertEqual(self.bewerte(kaputt, stand), ["gelöst", "offen", "gelöst", "gelöst"])
+        self.assertNotIn("fertig", stand["35"])
+
+    def test_tipps_kosten_punkte(self):
+        stand = {}
+        with redirect_stdout(io.StringIO()) as aus:
+            pruefe_lab.tipp(self.lab, 2, stand)
+            pruefe_lab.tipp(self.lab, 2, stand)
+        self.assertIn("Tipp 2 · Ursache", aus.getvalue())
+        self.assertNotIn("Tipp 3", aus.getvalue())
+        self.bewerte(GESUND_35, stand)
+        self.assertEqual(pruefe_lab.punkte(stand["35"], 4), 30 + 4)
+        with redirect_stdout(io.StringIO()):
+            for _ in range(5):
+                pruefe_lab.tipp(self.lab, 3, stand)
+        self.assertEqual(stand["35"]["tickets"]["3"]["tipps"], 0, "gelöstes Ticket: Tipps sind frei")
+
+    def test_hoechstens_drei_stufen_mindestens_ein_punkt(self):
+        stand = {}
+        with redirect_stdout(io.StringIO()):
+            for _ in range(5):
+                pruefe_lab.tipp(self.lab, 1, stand)
+        self.assertEqual(stand["35"]["tickets"]["1"]["tipps"], 3)
+        self.bewerte(GESUND_35, stand)
+        self.assertEqual(pruefe_lab.punkte(stand["35"], 4), 1 + 30)
+
+    def test_rueckfall_wird_erkannt(self):
+        stand = {}
+        self.bewerte(GESUND_35, stand)
+        kaputt = {**GESUND_35, ("R1", "show track 2"): "State is Down"}
+        self.bewerte(kaputt, stand)
+        self.assertNotIn("gelöst", stand["35"]["tickets"]["4"])
+
+    def test_teil_a(self):
+        erg = pruefe_lab.pruefe_teil_a(self.lab, Geraet({**GESUND_35,
+                                                          ("R1", "show ip sla statistics 3"): "return code: OK",
+                                                          ("H1", "ping 10.255.0.4"): "Success rate is 100 percent"}))
+        stand = {}
+        pruefe_lab.bericht_a(self.lab, erg, stand, log=lambda *_: None)
+        self.assertTrue(all(ok for _, ok, _ in erg))
+        self.assertIn("bestanden", stand["35"]["teil_a"])
+
+    def test_ausloeser(self):
+        lab = pruefe_lab.lab_holen("36")
+        mit_kick = [k for k, f in enumerate(lab["faults"], 1) if f.get("kick")]
+        dev = Geraet()
+        erg = pruefe_lab.pruefe_teil_b(lab, dev, ausloesen=False)
+        self.assertTrue(all(s == "ungeprüft" for k, s, _ in erg if k in mit_kick))
+        self.assertFalse(any(c.startswith(("write", "delete")) for _, c in dev.befehle))
+        with mock.patch("pruefe_lab.time.sleep"):
+            pruefe_lab.pruefe_teil_b(lab, dev, ausloesen=True, log=lambda *_: None)
+        self.assertIn(("R1", "write memory"), dev.befehle)
+
+    def test_befehle_tipp_stand_neu(self):
+        with redirect_stdout(io.StringIO()) as aus:
+            pruefe_lab.main(["tipp", "35", "1"])
+            pruefe_lab.main(["stand"])
+            pruefe_lab.main(["neu", "35"])
+            pruefe_lab.main(["stand", "35"])
+        text = aus.getvalue()
+        self.assertIn("Tipp 1 · Weg", text)
+        self.assertIn("Teil B: 0/4 Tickets · 0/40 Punkte · 1 Tipp", text)
+        self.assertIn("Für Lab 35 ist noch nichts gespeichert.", text)
+        self.assertEqual(json.loads(Path(os.environ["ENCOR_FORTSCHRITT"]).read_text(encoding="utf-8")), {})
+
+
+class CmlZugang(unittest.TestCase):
+    def test_lab_am_titel_finden(self):
+        lab = pruefe_lab.lab_holen("35")
+        labs = {"a": {"lab_title": "Lab 35 – IP SLA (Repair)", "state": "STARTED"},
+                "b": {"lab_title": "Lab 35 – IP SLA", "state": "STOPPED"},
+                "c": {"lab_title": "Lab 3 – PBR", "state": "STARTED"}}
+        get = lambda p: list(labs) if p.startswith("/api/v0/labs?") else labs[p.rsplit("/", 1)[1]]
+        self.assertEqual(pruefe_lab.cml_lab_finden(get, lab), ("a", "Lab 35 – IP SLA (Repair)"))
+        labs["b"]["state"] = "STARTED"
+        with self.assertRaises(SystemExit) as e:
+            pruefe_lab.cml_lab_finden(get, lab)
+        self.assertIn("--lab-id a", str(e.exception))
+        self.assertEqual(pruefe_lab.cml_lab_finden(get, lab, "b")[0], "b")
+
+    def test_konsolenserver(self):
+        """`ssh` zum Konsolenserver, `open /<lab>/<node>/0`, dann wie an der Gerätekonsole."""
+        import socket, sys, threading, test_live
+        server, client = socket.socketpair()
+        self.addCleanup(server.close)
+        geoeffnet = []
+
+        def konsolenserver():
+            server.sendall(b"Welcome\r\nconsoles> ")
+            buf = b""
+            while b"\r" not in buf:
+                buf += server.recv(1024)
+            geoeffnet.append(buf.split(b"\r")[0].decode())
+            test_live.console(server)
+
+        threading.Thread(target=konsolenserver, daemon=True).start()
+        verbindungen = []
+
+        class SSHClient:
+            def load_system_host_keys(self): pass
+            def set_missing_host_key_policy(self, p): pass
+            def connect(self, *a, **k): verbindungen.append((a, k))
+            def invoke_shell(self, width): return client
+            def close(self): pass
+
+        fake = type(sys)("paramiko")
+        fake.SSHClient, fake.AutoAddPolicy = SSHClient, object
+        fake.AuthenticationException = fake.SSHException = type("SSHFehler", (Exception,), {})
+        with mock.patch.dict(sys.modules, {"paramiko": fake}), mock.patch("pruefe_lab.time.sleep"):
+            k = pruefe_lab.CmlKonsole("cml.example", "admin", "geheim", "LAB-ID", timeout=5)
+            out = k.run("R1", "show clock")
+            k.close()
+        self.assertEqual(geoeffnet, ["open /LAB-ID/R1/0"])
+        self.assertEqual(verbindungen[0][0][:4], ("cml.example", 22, "admin", "geheim"))
+        self.assertIn("UTC", out)
+
+
+class Texte(unittest.TestCase):
+    def test_erwartung(self):
+        self.assertEqual(pruefe_lab.erwartung(("R1", "x", "Reachability is Up")), "enthält `Reachability is Up`")
+        self.assertEqual(pruefe_lab.erwartung(("R1", "x", r"10\.0\.13\.2", False)), "enthält nicht `10.0.13.2`")
+        self.assertEqual(pruefe_lab.erwartung(("R2", "x", r"10\.255\.0\.3\s+\d+\s+FULL")),
+                         "enthält `10.255.0.3 <Zahl> FULL`")
+        self.assertEqual(pruefe_lab.erwartung(("R1", "x", r"(?s)REPORT.*OSPF-DOWN")), "enthält `REPORT … OSPF-DOWN`")
+
+    def test_alternativen(self):
+        self.assertEqual(pruefe_lab.erwartung(("H1", "x", "Success rate is (80|100) percent")),
+                         "enthält `Success rate is 80 oder 100 percent`")
+
+    def test_kurz(self):
+        self.assertEqual(pruefe_lab.kurz("Erster Satz. Zweiter Satz.\n\nAbsatz."), "Erster Satz.")
+
+
+class Definitionen(unittest.TestCase):
+    """Jede Prüfung muss auf einen vorhandenen Node zielen, ein gültiges Muster haben und Tipps liefern."""
+
+    def test_alle_labs(self):
+        for lab in load_labs([]):
+            with self.subTest(lab=lab["num"]):
+                nodes = {n["name"] for n in lab["nodes"]}
+                self.assertTrue(lab.get("checks"), "Teil A braucht Endkontrollen")
+                self.assertEqual(len(lab["tickets"]), len(lab["faults"]))
+                probes = list(lab["checks"]) + [f["probe"] for f in lab["faults"]]
+                probes += [(n, c, ".") for f in lab["faults"] for n, c in f.get("kick", [])]
+                for p in probes:
+                    self.assertIn(p[0], nodes, p)
+                    re.compile(p[2])
+                for f in lab["faults"]:
+                    for _, feld in pruefe_lab.TIPPSTUFEN:
+                        self.assertTrue(f.get(feld), (lab["num"], feld))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

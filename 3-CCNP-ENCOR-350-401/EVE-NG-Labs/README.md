@@ -29,6 +29,17 @@ Jedes Lab gibt es als fertiges EVE-NG-Lab in zwei Varianten: **Bauen** (Ausgangs
 
 Die ZIP-Dateien erzeugt [`tools/build_eve_import.py`](tools/build_eve_import.py) aus den CML-Topologien und den Konfigurationsdateien. Wer eine Konfiguration ändert, baut sie im Paketordner neu: `python3 EVE-NG-Labs/tools/build_eve_import.py --paket ENCOR`.
 
+## Prüfe dein Lab (Labs 32 bis 36)
+
+Lies die Telnet-Ports der Nodes in EVE-NG ab. Dann prüft das Skript Teil A (`--teil a`) oder die Tickets von Teil B (`--teil b`):
+
+```bash
+python Labs-Quelle/pruefe_lab.py eve 35 192.168.1.50 --teil b --ports R1=32769 R2=32770 R3=32771 R4=32772 H1=32773
+python Labs-Quelle/pruefe_lab.py tipp 35 2
+```
+
+Tipps, Punkte und Zeit stehen unter [Prüfe dein Lab](../Labs-Quelle/README.md#prüfe-dein-lab).
+
 ## Manuell aufbauen (ohne Import)
 
 Wenn du die Labs lieber selbst zusammenklickst oder das Image keine Startkonfiguration annimmt:

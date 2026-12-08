@@ -12,6 +12,8 @@ Die Labs 01 bis 31 liegen nur als fertige Dateien vor. Ab Lab 32 entsteht jedes 
 | `update_ticket_trainer.py` | trägt die Tickets der Labs 32 bis 36 in `../Trainer/ticket-trainer.html` ein |
 | `update_simulation.py` | trägt die 26 Fragen zu den Themen der Labs 32 bis 36 in die Prüfungssimulation ein |
 | `test_live.py` | prüft den Telnet-Zugang des Live-Tests gegen eine nachgebaute Konsole |
+| `pruefe_lab.py` | **Prüfe dein Lab:** bewertet ein laufendes Lab für Lernende, mit Tipps und Punkten |
+| `test_pruefe_lab.py` | prüft Bewertung, Tipps, Punkte, CML-Konsolenzugang und die Prüfdefinitionen aller Labs ohne Geräte |
 
 ## Labs neu erzeugen
 
@@ -24,6 +26,36 @@ python3 EVE-NG-Labs/tools/build_eve_import.py --paket ENCOR
 Beide Befehle aus dem Ordner `3-CCNP-ENCOR-350-401` starten. Die Übersichtstabellen in den READMEs und `ZIELE.md` sind von Hand gepflegt.
 
 Nach einer Änderung an einem älteren CML-Lab den Guide und den Canvas mit `python3 Labs-Quelle/annotate_cml.py <Labnummer>` aktualisieren, zum Beispiel `python3 Labs-Quelle/annotate_cml.py 18`. Ohne Nummern aktualisiert der Aufruf beide Varianten aller Labs. `build_labs.py` übernimmt diesen Schritt für 32 bis 36.
+
+## Prüfe dein Lab
+
+`pruefe_lab.py` ist für dich als Lernenden gedacht, `live_test.py` für die Pflege der Labs. Das Prüfskript ändert nichts an deiner Konfiguration. Es führt nur `show`-, `ping`- und `traceroute`-Befehle aus. Diese Befehle erscheinen auch in einer offenen Konsole, die du parallel nutzt.
+
+| Teil | Was geprüft wird |
+|---|---|
+| A · Bauen | Die Endkontrollen des Labs (`checks` in `lab_NN.py`), jede mit Gerät, Befehl und erwartetem Ergebnis |
+| B · Reparieren | Ob das Symptom jedes Tickets verschwunden ist (`probe` des Fehlers). Ein Ticket, das schon gelöst war und wieder auftritt, gilt erneut als offen. |
+
+```bash
+# CML: Das Lab läuft bereits. Teil A oder B erkennt das Skript am Titel („(Repair)“).
+pip install paramiko
+python Labs-Quelle/pruefe_lab.py cml 35 https://cml.example.net --user admin [--insecure]
+
+# EVE-NG: Telnet-Ports der Nodes angeben, Teil wählen
+python Labs-Quelle/pruefe_lab.py eve 35 192.168.1.50 --teil b --ports R1=32769 R2=32770 R3=32771 R4=32772 H1=32773
+
+python Labs-Quelle/pruefe_lab.py tipp 35 2   # nächste Tippstufe zu Ticket 2
+python Labs-Quelle/pruefe_lab.py stand       # Punkte, Tipps und Zeit aller Labs
+python Labs-Quelle/pruefe_lab.py neu 35      # Stand löschen, für einen zweiten Durchgang
+```
+
+- **CML-Zugang:** Das Skript sucht über die REST-API ein gestartetes Lab mit dem Titel `Lab NN – …`. Danach öffnet es per SSH auf Port 22 die Konsolen über den Konsolenserver (`open /<Lab-Id>/<Node>/0`). Das Kennwort kommt aus `CML_PASSWORD` oder wird abgefragt. Laufen mehrere passende Labs, nennt das Skript ihre Ids für `--lab-id`.
+- **Tipps:** Für jedes Ticket gibt es drei Stufen. Sie stammen aus der Fehlerliste: zuerst der Weg („So findest du es“), dann die Ursache, zuletzt der Fix.
+- **Punkte:** Jedes Ticket zählt 10 Punkte, jede genutzte Tippstufe kostet 3. Ein gelöstes Ticket bringt mindestens 1 Punkt. Die Zeit läuft ab der ersten Prüfung von Teil B. Der Stand liegt in `~/.encor-labs/fortschritt.json`, ein anderer Ort lässt sich mit `ENCOR_FORTSCHRITT` festlegen.
+- **Auslöser:** Lab 36, Ticket 1, prüft ein Applet, das beim Speichern eine Sicherung schreibt. Dafür führt das Skript `delete /force flash:backup.cfg` und `write memory` aus und zeigt das vorher an. Mit `--nur-lesen` unterbleibt das, und das Ticket gilt als ungeprüft.
+- `--ausgabe` zeigt zusätzlich die Geräteausgaben, mit denen bewertet wurde.
+
+Die Tests laufen ohne Geräte: `python Labs-Quelle/test_pruefe_lab.py`.
 
 ## Live-Test: Labs in einer laufenden Instanz sicherstellen
 

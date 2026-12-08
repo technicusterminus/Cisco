@@ -63,14 +63,20 @@ class Telnet:
     def __init__(self, host, ports, timeout=120):
         self.host, self.ports, self.timeout, self.socks = host, ports, timeout, {}
 
+    def _connect(self, node):
+        if node not in self.ports:
+            raise SystemExit(f"Kein Telnet-Port für {node} angegeben (--ports {node}=<Port>)")
+        return socket.create_connection((self.host, self.ports[node]), timeout=10)
+
     def _sock(self, node):
         if node not in self.socks:
-            if node not in self.ports:
-                raise SystemExit(f"Kein Telnet-Port für {node} angegeben (--ports {node}=<Port>)")
-            s = socket.create_connection((self.host, self.ports[node]), timeout=10)
-            self.socks[node] = s
+            self.socks[node] = self._connect(node)
             self._send(node, "")
-            if self._read(node, 15).rstrip().endswith(">"):
+            seen = self._read(node, 15).rstrip()
+            if re.search(r"\(config[^)]*\)#$", seen):  # jemand hat die Konsole im Konfigurationsmodus verlassen
+                self._send(node, "end")
+                seen = self._read(node, 10).rstrip()
+            if seen.endswith(">"):
                 self._send(node, "enable")
                 self._read(node, 10)
             for c in ("terminal length 0", "terminal width 200"):

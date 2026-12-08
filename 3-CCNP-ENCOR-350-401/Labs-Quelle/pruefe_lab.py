@@ -1,0 +1,387 @@
+#!/usr/bin/env python3
+"""Prüfe dein Lab: bewertet ein laufendes ENCOR-Lab (ab Nummer 32) in CML oder EVE-NG.
+
+Teil A (Bauen):      die Endkontrollen des Labs, jede mit Befehl und erwartetem Ergebnis.
+Teil B (Reparieren): je Ticket, ob das Symptom verschwunden ist. Offene Tickets bekommen gestufte Tipps.
+Das Skript liest nur (`show`, `ping`, `traceroute`). Ausnahme: Ein Ticket braucht einen Auslöser
+(Lab 36, Ticket 1 speichert die Konfiguration). Der Auslöser wird vor dem Ausführen angezeigt; mit
+--nur-lesen bleibt er aus, das Ticket gilt dann als nicht geprüft.
+
+CML (das Lab läuft schon; Teil A oder B erkennt das Skript am Lab-Titel):
+  python pruefe_lab.py cml 35 https://cml.example.net --user admin [--insecure]
+  Kennwort aus CML_PASSWORD oder per Abfrage. Zugang über den Konsolenserver von CML (SSH, Port 22),
+  dafür: pip install paramiko. Mehrere passende Labs: --lab-id angeben.
+
+EVE-NG (Telnet-Ports der Nodes aus EVE-NG ablesen):
+  python pruefe_lab.py eve 35 192.168.1.50 --teil b --ports R1=32769 R2=32770 R3=32771 R4=32772 H1=32773
+
+Tipps und Stand (ohne Geräte):
+  python pruefe_lab.py tipp 35 2     nächste Tippstufe zu Ticket 2: Weg, dann Ursache, dann Fix
+  python pruefe_lab.py stand [35]    Punkte, Tipps und Zeit je Lab
+  python pruefe_lab.py neu 35        Stand des Labs löschen, zum Beispiel für einen zweiten Durchgang
+
+Punkte: Jedes Ticket zählt 10, jede genutzte Tippstufe kostet 3 (mindestens 1 Punkt für ein gelöstes Ticket).
+Die Zeit läuft ab der ersten Prüfung von Teil B. Der Stand liegt in ~/.encor-labs/fortschritt.json
+(anderer Ort: Umgebungsvariable ENCOR_FORTSCHRITT).
+"""
+import argparse, datetime, getpass, json, os, re, ssl, sys, time, urllib.error, urllib.parse, urllib.request
+from pathlib import Path
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from live_test import Telnet, healthy, load_labs
+
+TIPPSTUFEN = (("Weg", "find"), ("Ursache", "cause"), ("Fix", "fix"))
+PUNKTE, ABZUG = 10, 3
+
+
+def fortschritt_datei():
+    return Path(os.environ.get("ENCOR_FORTSCHRITT") or Path.home() / ".encor-labs" / "fortschritt.json")
+
+
+def lade_stand():
+    p = fortschritt_datei()
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def speichere_stand(stand):
+    p = fortschritt_datei()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(stand, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def jetzt():
+    return datetime.datetime.now().isoformat(timespec="seconds")
+
+
+def lab_holen(num):
+    labs = load_labs([num.zfill(2)])
+    if not labs:
+        verfuegbar = ", ".join(l["num"] for l in load_labs([]))
+        sys.exit(f"Lab {num} hat keine Prüfdefinition. Prüfbar sind: {verfuegbar}")
+    return labs[0]
+
+
+# ---------------------------------------------------------------- Texte
+
+def erwartung(probe):
+    """Das Muster einer Prüfung so lesbar wie möglich, z. B. `Reachability is Up`."""
+    muster = probe[2]
+    soll = probe[3] if len(probe) > 3 else True
+    t = re.sub(r"^\(\?[imsx]+\)", "", muster)
+    for alt, neu in ((r"\s+", " "), (r"\s*", " "), (r"\s", " "), (r"\d+", "<Zahl>"), (r"[^\n]*", " … "),
+                     (".*", " … "), (r"\n", " ")):
+        t = t.replace(alt, neu)
+    t = re.sub(r"\\([.()\[\]|*+?$^/])", r"\1", t).strip()
+    t = re.sub(r"\(([^()|]+(?:\|[^()|]+)+)\)", lambda m: " oder ".join(m.group(1).split("|")), t)
+    t = re.sub(r"  +", " ", t)
+    return ("enthält " if soll else "enthält nicht ") + f"`{t}`"
+
+
+def kurz(text):
+    """Erster Satz eines Tickets."""
+    erster = text.strip().split("\n", 1)[0]
+    m = re.match(r"(.+?[.!?])(\s|$)", erster)
+    return m.group(1) if m else erster
+
+
+# ---------------------------------------------------------------- Zugänge
+
+class CmlKonsole(Telnet):
+    """Konsolen der Nodes über den Konsolenserver von CML: `ssh <user>@<cml>`, dann `open /<lab>/<node>/0`."""
+
+    def __init__(self, host, user, password, lab_id, port=22, timeout=120):
+        super().__init__(host, {}, timeout)
+        self.user, self.password, self.lab_id, self.port, self.clients = user, password, lab_id, port, []
+
+    def _connect(self, node):
+        try:
+            import paramiko
+        except ImportError:
+            sys.exit("Für CML wird paramiko gebraucht: pip install paramiko")
+        c = paramiko.SSHClient()
+        c.load_system_host_keys()
+        c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        try:
+            c.connect(self.host, self.port, self.user, self.password, look_for_keys=False, allow_agent=False,
+                      timeout=15)
+        except paramiko.AuthenticationException:
+            sys.exit(f"Der Konsolenserver von CML lehnt die Anmeldung von {self.user} ab.")
+        except paramiko.SSHException as e:
+            sys.exit(f"SSH zum Konsolenserver {self.host}:{self.port} fehlgeschlagen: {e}")
+        self.clients.append(c)
+        ch = c.invoke_shell(width=200)
+        self.socks[node] = ch
+        self._read(node, 15)  # Begrüßung bis zum Prompt `consoles>`
+        self._send(node, f"open /{self.lab_id}/{node}/0")
+        time.sleep(1)
+        return ch
+
+    def close(self):
+        super().close()
+        for c in self.clients:
+            c.close()
+
+
+def cml_api(url, user, password, insecure):
+    """Kleiner REST-Zugang zu CML (nur Standardbibliothek). Gibt eine Funktion get(pfad) zurück."""
+    ctx = ssl._create_unverified_context() if insecure else None
+    base = url.rstrip("/")
+
+    def call(pfad, daten=None, token=None):
+        req = urllib.request.Request(base + pfad, data=None if daten is None else json.dumps(daten).encode(),
+                                     headers={"Content-Type": "application/json",
+                                              **({"Authorization": f"Bearer {token}"} if token else {})})
+        with urllib.request.urlopen(req, context=ctx, timeout=30) as r:
+            return json.loads(r.read().decode())
+
+    token = call("/api/v0/authenticate", {"username": user, "password": password})
+    return lambda pfad: call(pfad, token=token)
+
+
+def cml_lab_finden(get, lab, lab_id=None):
+    """(id, titel) des laufenden Labs. Erkennt es am Titel `Lab NN – …`."""
+    kandidaten = []
+    for i in get("/api/v0/labs?show_all=true"):
+        info = get(f"/api/v0/labs/{i}")
+        titel = info.get("lab_title", "")
+        if lab_id and i == lab_id:
+            return i, titel
+        if titel.startswith(f"Lab {lab['num']} ") and info.get("state") == "STARTED":
+            kandidaten.append((i, titel))
+    if lab_id:
+        sys.exit(f"Kein Lab mit der Id {lab_id} gefunden")
+    if not kandidaten:
+        sys.exit(f"In CML läuft kein Lab {lab['num']}. Importiere topology.yaml oder topology-repair.yaml "
+                 f"aus CML-Labs/{lab['slug']}/ und starte es.")
+    if len(kandidaten) > 1:
+        zeilen = "\n".join(f"  --lab-id {i}   {t}" for i, t in kandidaten)
+        sys.exit(f"Mehrere laufende Labs {lab['num']}. Wähle eines:\n{zeilen}")
+    return kandidaten[0]
+
+
+# ---------------------------------------------------------------- Prüfen
+
+def pruefe_teil_a(lab, dev):
+    """[(probe, ok, ausgabe)] für die Endkontrollen."""
+    out = []
+    for probe in lab.get("checks", []):
+        text = dev.run(probe[0], probe[1])
+        out.append((probe, healthy(probe, text), text))
+    return out
+
+
+def pruefe_teil_b(lab, dev, ausloesen=True, log=print):
+    """[(ticket, status, ausgabe)] mit status 'gelöst', 'offen' oder 'ungeprüft'."""
+    out = []
+    for k, f in enumerate(lab["faults"], 1):
+        if f.get("kick"):
+            if not ausloesen:
+                out.append((k, "ungeprüft", ""))
+                continue
+            for node, cmd in f["kick"]:
+                log(f"   Auslöser für Ticket {k} auf {node}: {cmd}")
+                dev.run(node, cmd)
+            time.sleep(f.get("settle", 15))
+        text = dev.run(f["probe"][0], f["probe"][1])
+        out.append((k, "gelöst" if healthy(f["probe"], text) else "offen", text))
+    return out
+
+
+def punkte(lab_stand, n_tickets):
+    tickets = lab_stand.get("tickets", {})
+    summe = 0
+    for k in range(1, n_tickets + 1):
+        t = tickets.get(str(k), {})
+        if t.get("gelöst"):
+            summe += max(1, PUNKTE - ABZUG * t.get("tipps", 0))
+    return summe
+
+
+def dauer(lab_stand):
+    if not lab_stand.get("start"):
+        return ""
+    start = datetime.datetime.fromisoformat(lab_stand["start"])
+    ende = datetime.datetime.fromisoformat(lab_stand["fertig"]) if lab_stand.get("fertig") else datetime.datetime.now()
+    return f"{int((ende - start).total_seconds() // 60)} min"
+
+
+def bericht_a(lab, ergebnisse, stand, log=print):
+    ok = sum(1 for _, g, _ in ergebnisse if g)
+    log(f"\nLab {lab['num']} – {lab['title']} · Teil A (Bauen)\n")
+    for probe, gut, _ in ergebnisse:
+        log(f"  [{'✓' if gut else '✗'}] {probe[0]}: `{probe[1]}` {erwartung(probe)}")
+    log(f"\nTeil A: {ok} von {len(ergebnisse)} Endkontrollen erfüllt.")
+    ls = stand.setdefault(lab["num"], {})
+    ls["teil_a"] = {"erfüllt": ok, "von": len(ergebnisse), "zuletzt": jetzt(),
+                    **({"bestanden": ls.get("teil_a", {}).get("bestanden") or jetzt()} if ok == len(ergebnisse) else {})}
+    if ok == len(ergebnisse):
+        log("Teil A ist bestanden. Weiter mit Teil B: topology-repair.yaml importieren.")
+    else:
+        log("Vergleiche die offenen Punkte mit den Prüfschritten im README. Die Ausgabe zeigt --ausgabe.")
+
+
+def bericht_b(lab, ergebnisse, stand, log=print):
+    ls = stand.setdefault(lab["num"], {})
+    ls.setdefault("start", jetzt())
+    tickets = ls.setdefault("tickets", {})
+    log(f"\nLab {lab['num']} – {lab['title']} · Teil B (Reparieren)\n")
+    for k, status, _ in ergebnisse:
+        f = lab["faults"][k - 1]
+        t = tickets.setdefault(str(k), {"tipps": 0})
+        if status == "gelöst":
+            t.setdefault("gelöst", jetzt())
+            log(f"  [✓] Ticket {k} ({f['node']}) gelöst")
+        elif status == "ungeprüft":
+            log(f"  [?] Ticket {k} ({f['node']}) nicht geprüft (braucht einen Auslöser, ohne --nur-lesen prüfen)")
+        else:
+            t.pop("gelöst", None)
+            log(f"  [✗] Ticket {k} ({f['node']}) offen: {kurz(lab['tickets'][k - 1])}")
+            log(f"      Kontrolle: {f['probe'][0]}: `{f['probe'][1]}` {erwartung(f['probe'])}")
+    n = len(lab["faults"])
+    geloest = sum(1 for k in range(1, n + 1) if tickets.get(str(k), {}).get("gelöst"))
+    if geloest == n:
+        ls.setdefault("fertig", jetzt())
+    tipps = sum(t.get("tipps", 0) for t in tickets.values())
+    log(f"\nTeil B: {geloest} von {n} Tickets gelöst · {punkte(ls, n)} von {n * PUNKTE} Punkten · "
+        f"{tipps} {'Tipp' if tipps == 1 else 'Tipps'} · {dauer(ls)}")
+    offen = [k for k, s, _ in ergebnisse if s == "offen"]
+    if offen:
+        log(f"Hängst du fest? python pruefe_lab.py tipp {lab['num']} {offen[0]}")
+        log("Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist.")
+
+
+def zeige_ausgaben(ergebnisse, log=print):
+    for eintrag in ergebnisse:
+        text = eintrag[-1]
+        if text:
+            log("\n" + "-" * 60 + "\n" + text.replace("\r", "").strip())
+
+
+# ---------------------------------------------------------------- Befehle
+
+def tipp(lab, k, stand, log=print):
+    if not 1 <= k <= len(lab["faults"]):
+        sys.exit(f"Lab {lab['num']} hat die Tickets 1 bis {len(lab['faults'])}")
+    f = lab["faults"][k - 1]
+    t = stand.setdefault(lab["num"], {}).setdefault("tickets", {}).setdefault(str(k), {"tipps": 0})
+    if t.get("gelöst"):
+        stufe = len(TIPPSTUFEN)
+        log(f"Ticket {k} ist schon gelöst, die Tipps kosten nichts mehr.")
+    else:
+        t["tipps"] = stufe = min(len(TIPPSTUFEN), t.get("tipps", 0) + 1)
+    log(f"\nTicket {k} ({f['node']}): {lab['tickets'][k - 1]}\n")
+    for i, (name, feld) in enumerate(TIPPSTUFEN[:stufe], 1):
+        log(f"  Tipp {i} · {name}: {f[feld]}")
+    if stufe < len(TIPPSTUFEN) and not t.get("gelöst"):
+        log(f"\nNächste Stufe ({TIPPSTUFEN[stufe][0]}) mit demselben Befehl. Jede Stufe kostet {ABZUG} Punkte.")
+
+
+def zeige_stand(stand, nur=None, log=print):
+    labs = {l["num"]: l for l in load_labs([])}
+    zeilen = 0
+    for num in sorted(stand):
+        if nur and num != nur or num not in labs:
+            continue
+        ls, lab = stand[num], labs[num]
+        n = len(lab["faults"])
+        a = ls.get("teil_a")
+        geloest = sum(1 for t in ls.get("tickets", {}).values() if t.get("gelöst"))
+        tipps = sum(t.get("tipps", 0) for t in ls.get("tickets", {}).values())
+        log(f"Lab {num} – {lab['title']}")
+        log(f"  Teil A: " + (f"{a['erfüllt']}/{a['von']} Endkontrollen" + (" · bestanden" if a.get("bestanden") else "")
+                             if a else "noch nicht geprüft"))
+        log(f"  Teil B: {geloest}/{n} Tickets · {punkte(ls, n)}/{n * PUNKTE} Punkte · {tipps} {'Tipp' if tipps == 1 else 'Tipps'}"
+            + (f" · {dauer(ls)}" if ls.get("start") else ""))
+        zeilen += 1
+    if not zeilen:
+        log("Noch kein Stand gespeichert." if not nur else f"Für Lab {nur} ist noch nichts gespeichert.")
+
+
+def main(argv=None):
+    for s in (sys.stdout, sys.stderr):
+        try:
+            s.reconfigure(encoding="utf-8", errors="replace")
+        except AttributeError:
+            pass
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="aktion", required=True)
+    for name in ("cml", "eve"):
+        p = sub.add_parser(name, help=f"laufendes Lab in {name.upper()} prüfen")
+        p.add_argument("lab", help="Lab-Nummer, z. B. 35")
+        p.add_argument("ziel", help="CML-URL" if name == "cml" else "Adresse des EVE-NG-Servers")
+        p.add_argument("--teil", choices=["a", "b"], required=name == "eve",
+                       help="a = Bauen, b = Reparieren" + (" (CML: aus dem Lab-Titel)" if name == "cml" else ""))
+        p.add_argument("--nur-lesen", action="store_true", help="keine Auslöser ausführen")
+        p.add_argument("--ausgabe", action="store_true", help="Geräteausgaben mit anzeigen")
+        if name == "cml":
+            p.add_argument("--user", default="admin")
+            p.add_argument("--insecure", action="store_true", help="Zertifikat nicht prüfen")
+            p.add_argument("--lab-id", help="bei mehreren laufenden Labs mit derselben Nummer")
+            p.add_argument("--ssh-port", type=int, default=22, help="Port des Konsolenservers")
+        else:
+            p.add_argument("--ports", nargs="+", required=True, help="Node=Telnet-Port …")
+    p = sub.add_parser("tipp", help="nächste Tippstufe zu einem Ticket")
+    p.add_argument("lab")
+    p.add_argument("ticket", type=int)
+    p = sub.add_parser("stand", help="Punkte und Fortschritt anzeigen")
+    p.add_argument("lab", nargs="?")
+    p = sub.add_parser("neu", help="Stand eines Labs löschen")
+    p.add_argument("lab")
+    a = ap.parse_args(argv)
+
+    stand = lade_stand()
+    if a.aktion == "stand":
+        zeige_stand(stand, a.lab and a.lab.zfill(2))
+        return 0
+    lab = lab_holen(a.lab)
+    if a.aktion == "tipp":
+        tipp(lab, a.ticket, stand)
+        speichere_stand(stand)
+        return 0
+    if a.aktion == "neu":
+        stand.pop(lab["num"], None)
+        speichere_stand(stand)
+        print(f"Stand von Lab {lab['num']} gelöscht.")
+        return 0
+
+    if a.aktion == "cml":
+        pw = os.environ.get("CML_PASSWORD") or getpass.getpass(f"CML-Kennwort für {a.user}: ")
+        try:
+            get = cml_api(a.ziel, a.user, pw, a.insecure)
+            lab_id, titel = cml_lab_finden(get, lab, a.lab_id)
+        except urllib.error.HTTPError as e:
+            sys.exit(f"CML lehnt die Anfrage ab ({e.code}). Stimmen Benutzer und Kennwort?")
+        except urllib.error.URLError as e:
+            hinweis = " Selbstsigniertes Zertifikat? Dann mit --insecure." if "CERTIFICATE" in str(e.reason) else ""
+            sys.exit(f"CML unter {a.ziel} nicht erreichbar: {e.reason}.{hinweis}")
+        teil = a.teil or ("b" if "(Repair)" in titel else "a")
+        print(f"Prüfe „{titel}“ (Teil {teil.upper()}) …")
+        dev = CmlKonsole(urllib.parse.urlparse(a.ziel).hostname, a.user, pw, lab_id, a.ssh_port)
+    else:
+        teil = a.teil
+        dev = Telnet(a.ziel, {k: int(v) for k, v in (x.split("=", 1) for x in a.ports)})
+    try:
+        if teil == "a":
+            ergebnisse = pruefe_teil_a(lab, dev)
+            bericht_a(lab, ergebnisse, stand)
+            fertig = all(g for _, g, _ in ergebnisse)
+        else:
+            ergebnisse = pruefe_teil_b(lab, dev, ausloesen=not a.nur_lesen)
+            bericht_b(lab, ergebnisse, stand)
+            fertig = all(s == "gelöst" for _, s, _ in ergebnisse)
+    except OSError as e:  # Telnet-Port zu, SSH-Anmeldung abgelehnt, Zeitüberschreitung
+        sys.exit(f"Keine Verbindung zu den Geräten: {e}")
+    finally:
+        dev.close()
+    speichere_stand(stand)
+    if a.ausgabe:
+        zeige_ausgaben(ergebnisse)
+    return 0 if fertig else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
