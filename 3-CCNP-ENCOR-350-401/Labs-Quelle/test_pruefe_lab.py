@@ -141,7 +141,8 @@ class CmlZugang(unittest.TestCase):
         del labs["a"], labs["b"]
         with self.assertRaises(SystemExit) as e:
             pruefe_lab.cml_lab_finden(get, lab)
-        self.assertIn("gibt es kein Lab 35", str(e.exception))
+        self.assertIn("gibt es kein Lab, dessen Titel mit «Lab 35 » beginnt", str(e.exception))
+        self.assertIn("Lab 3 – PBR  (Zustand: STARTED)", str(e.exception))
 
     def test_konsolenserver(self):
         """`ssh` zum Konsolenserver, `open /<lab>/<node>/0`, dann wie an der Gerätekonsole."""

@@ -144,10 +144,11 @@ def cml_api(url, user, password, insecure):
 
 def cml_lab_finden(get, lab, lab_id=None):
     """(id, titel) des laufenden Labs. Erkennt es am Titel `Lab NN – …`."""
-    kandidaten, gestoppt = [], []
+    kandidaten, gestoppt, alle = [], [], []
     for i in get("/api/v0/labs?show_all=true"):
         info = get(f"/api/v0/labs/{i}")
         titel = info.get("lab_title", "")
+        alle.append(f"  {titel or '(ohne Titel)'}  (Zustand: {info.get('state', 'unbekannt')})")
         if lab_id and i == lab_id:
             return i, titel
         if titel.startswith(f"Lab {lab['num']} "):
@@ -161,8 +162,11 @@ def cml_lab_finden(get, lab, lab_id=None):
         sys.exit(f"Lab {lab['num']} ist in CML vorhanden, läuft aber nicht. Starte es und warte, bis alle "
                  f"Nodes hochgefahren sind:\n" + "\n".join(gestoppt))
     if not kandidaten:
-        sys.exit(f"In CML gibt es kein Lab {lab['num']}. Importiere topology.yaml (Teil A) oder "
-                 f"topology-repair.yaml (Teil B) aus CML-Labs/{lab['slug']}/ und starte es.")
+        sichtbar = ("Diese Labs sieht dein Benutzer in CML:\n" + "\n".join(alle)) if alle else \
+            "Dein Benutzer sieht in CML überhaupt keine Labs."
+        sys.exit(f"In CML gibt es kein Lab, dessen Titel mit «Lab {lab['num']} » beginnt. Importiere "
+                 f"topology.yaml (Teil A) oder topology-repair.yaml (Teil B) aus CML-Labs/{lab['slug']}/ "
+                 f"und starte es. Hast du das Lab umbenannt, gib es mit --lab-id an.\n{sichtbar}")
     if len(kandidaten) > 1:
         zeilen = "\n".join(f"  --lab-id {i}   {t}" for i, t in kandidaten)
         sys.exit(f"Mehrere laufende Labs {lab['num']}. Wähle eines:\n{zeilen}")
