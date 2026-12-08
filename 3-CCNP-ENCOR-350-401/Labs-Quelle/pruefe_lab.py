@@ -90,12 +90,26 @@ def kurz(text):
 
 # ---------------------------------------------------------------- Zugänge
 
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+KONSOLENSERVER = re.compile(r"consoles>\s*$", re.M)
+
+
+def antwort_gueltig(text):
+    """Kam die Ausgabe wirklich vom Gerät? Leer, Fehlermeldung oder fremder Prompt zählen nicht."""
+    return bool(text.strip()) and not re.search(r"consoles>|unknown command|% Invalid input|% Unknown command", text)
+
+
 class CmlKonsole(Telnet):
     """Konsolen der Nodes über den Konsolenserver von CML: `ssh <user>@<cml>`, dann `open /<lab>/<node>/0`."""
 
-    def __init__(self, host, user, password, lab_id, port=22, timeout=120):
+    def __init__(self, host, user, password, lab_id, port=22, timeout=120, node_ids=None):
         super().__init__(host, {}, timeout)
         self.user, self.password, self.lab_id, self.port, self.clients = user, password, lab_id, port, []
+        self.node_ids = node_ids or {}
+
+    def _read(self, node, timeout=None):
+        # Der Konsolenserver zeichnet seine Eingabezeile mit Steuerzeichen neu; die stören den Prompt-Vergleich.
+        return ANSI.sub("", super()._read(node, timeout))
 
     def _connect(self, node):
         try:
@@ -116,8 +130,17 @@ class CmlKonsole(Telnet):
         ch = c.invoke_shell(width=200)
         self.socks[node] = ch
         self._read(node, 15)  # Begrüßung bis zum Prompt `consoles>`
-        self._send(node, f"open /{self.lab_id}/{node}/0")
-        time.sleep(1)
+        ziel = f"/{self.lab_id}/{self.node_ids.get(node, node)}/0"
+        self._send(node, f"open {ziel}")
+        time.sleep(2)
+        self._send(node, "")
+        antwort = self._read(node, 15)
+        if KONSOLENSERVER.search(antwort):
+            zeilen = [z.strip() for z in antwort.replace("\r", "\n").split("\n")
+                      if z.strip() and not KONSOLENSERVER.match(z.strip())]
+            sys.exit(f"Die Konsole von {node} lässt sich nicht öffnen (`open {ziel}`). Antwort des "
+                     "Konsolenservers:\n  " + ("\n  ".join(zeilen[-5:]) or "(keine)") +
+                     f"\nLäuft {node} schon, und darf {self.user} dieses Lab öffnen?")
         return ch
 
     def close(self):
@@ -180,7 +203,7 @@ def pruefe_teil_a(lab, dev):
     out = []
     for probe in lab.get("checks", []):
         text = dev.run(probe[0], probe[1])
-        out.append((probe, healthy(probe, text), text))
+        out.append((probe, healthy(probe, text) if antwort_gueltig(text) else None, text))
     return out
 
 
@@ -197,6 +220,9 @@ def pruefe_teil_b(lab, dev, ausloesen=True, log=print):
                 dev.run(node, cmd)
             time.sleep(f.get("settle", 15))
         text = dev.run(f["probe"][0], f["probe"][1])
+        if not antwort_gueltig(text):
+            out.append((k, "keine Antwort", text))
+            continue
         out.append((k, "gelöst" if healthy(f["probe"], text) else "offen", text))
     return out
 
@@ -223,7 +249,9 @@ def bericht_a(lab, ergebnisse, stand, log=print):
     ok = sum(1 for _, g, _ in ergebnisse if g)
     log(f"\nLab {lab['num']} – {lab['title']} · Teil A (Bauen)\n")
     for probe, gut, _ in ergebnisse:
-        log(f"  [{'✓' if gut else '✗'}] {probe[0]}: `{probe[1]}` {erwartung(probe)}")
+        zeichen = "?" if gut is None else "✓" if gut else "✗"
+        nachsatz = "  (keine brauchbare Antwort, mit --ausgabe ansehen)" if gut is None else ""
+        log(f"  [{zeichen}] {probe[0]}: `{probe[1]}` {erwartung(probe)}{nachsatz}")
     log(f"\nTeil A: {ok} von {len(ergebnisse)} Endkontrollen erfüllt.")
     ls = stand.setdefault(lab["num"], {})
     ls["teil_a"] = {"erfüllt": ok, "von": len(ergebnisse), "zuletzt": jetzt(),
@@ -247,6 +275,9 @@ def bericht_b(lab, ergebnisse, stand, log=print):
             log(f"  [✓] Ticket {k} ({f['node']}) gelöst")
         elif status == "ungeprüft":
             log(f"  [?] Ticket {k} ({f['node']}) nicht geprüft (braucht einen Auslöser, ohne --nur-lesen prüfen)")
+        elif status == "keine Antwort":
+            log(f"  [?] Ticket {k} ({f['node']}) nicht geprüft: {f['probe'][0]} hat auf `{f['probe'][1]}` "
+                f"nicht brauchbar geantwortet (mit --ausgabe ansehen)")
         else:
             t.pop("gelöst", None)
             log(f"  [✗] Ticket {k} ({f['node']}) offen: {kurz(lab['tickets'][k - 1])}")
@@ -363,6 +394,8 @@ def main(argv=None):
         try:
             get = cml_api(a.ziel, a.user, pw, a.insecure)
             lab_id, titel = cml_lab_finden(get, lab, a.lab_id)
+            nodes = get(f"/api/v0/labs/{lab_id}/nodes?data=true")
+            node_ids = {n["label"]: n["id"] for n in nodes if isinstance(n, dict) and "label" in n}
         except urllib.error.HTTPError as e:
             sys.exit(f"CML lehnt die Anfrage ab ({e.code}). Stimmen Benutzer und Kennwort?")
         except urllib.error.URLError as e:
@@ -370,7 +403,8 @@ def main(argv=None):
             sys.exit(f"CML unter {a.ziel} nicht erreichbar: {e.reason}.{hinweis}")
         teil = a.teil or ("b" if "(Repair)" in titel else "a")
         print(f"Prüfe „{titel}“ (Teil {teil.upper()}) …")
-        dev = CmlKonsole(urllib.parse.urlparse(a.ziel).hostname, a.user, pw, lab_id, a.ssh_port)
+        dev = CmlKonsole(urllib.parse.urlparse(a.ziel).hostname, a.user, pw, lab_id, a.ssh_port,
+                         node_ids=node_ids)
     else:
         teil = a.teil
         dev = Telnet(a.ziel, {k: int(v) for k, v in (x.split("=", 1) for x in a.ports)})

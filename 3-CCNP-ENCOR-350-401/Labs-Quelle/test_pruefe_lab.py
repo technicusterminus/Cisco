@@ -173,12 +173,69 @@ class CmlZugang(unittest.TestCase):
         fake.SSHClient, fake.AutoAddPolicy = SSHClient, object
         fake.AuthenticationException = fake.SSHException = type("SSHFehler", (Exception,), {})
         with mock.patch.dict(sys.modules, {"paramiko": fake}), mock.patch("pruefe_lab.time.sleep"):
-            k = pruefe_lab.CmlKonsole("cml.example", "admin", "geheim", "LAB-ID", timeout=5)
+            k = pruefe_lab.CmlKonsole("cml.example", "admin", "geheim", "LAB-ID", timeout=5,
+                                      node_ids={"R1": "n0"})
             out = k.run("R1", "show clock")
             k.close()
-        self.assertEqual(geoeffnet, ["open /LAB-ID/R1/0"])
+        self.assertEqual(geoeffnet, ["open /LAB-ID/n0/0"])
         self.assertEqual(verbindungen[0][0][:4], ("cml.example", 22, "admin", "geheim"))
         self.assertIn("UTC", out)
+
+    def test_konsole_laesst_sich_nicht_oeffnen(self):
+        """Wie beim ersten Test in CML: `open` scheitert, jede Zeile landet beim Konsolenserver selbst."""
+        import socket, sys, threading
+        server, client = socket.socketpair()
+        self.addCleanup(server.close)
+
+        def konsolenserver():
+            # Der echte Server zeichnet seine Zeile mit Steuerzeichen neu.
+            server.sendall(b"\x1b[J\x1b[2Kconsoles> ")
+            buf = b""
+            while True:
+                data = server.recv(1024)
+                if not data:
+                    return
+                buf += data
+                while b"\r" in buf:
+                    zeile, buf = buf.split(b"\r", 1)
+                    antwort = b"Error: node not found" if zeile.startswith(b"open") else b""
+                    server.sendall(b"\r\n" + antwort + b"\r\n\x1b[J\x1b[2Kconsoles> ")
+
+        threading.Thread(target=konsolenserver, daemon=True).start()
+
+        class SSHClient:
+            def load_system_host_keys(self): pass
+            def set_missing_host_key_policy(self, p): pass
+            def connect(self, *a, **k): pass
+            def invoke_shell(self, width): return client
+            def close(self): pass
+
+        fake = type(sys)("paramiko")
+        fake.SSHClient, fake.AutoAddPolicy = SSHClient, object
+        fake.AuthenticationException = fake.SSHException = type("SSHFehler", (Exception,), {})
+        with mock.patch.dict(sys.modules, {"paramiko": fake}), mock.patch("pruefe_lab.time.sleep"):
+            k = pruefe_lab.CmlKonsole("cml.example", "tobi", "geheim", "LAB-ID", timeout=3)
+            with self.assertRaises(SystemExit) as e:
+                k.run("R1", "show track 1")
+            k.close()
+        self.assertIn("Die Konsole von R1 lässt sich nicht öffnen (`open /LAB-ID/R1/0`)", str(e.exception))
+        self.assertIn("Error: node not found", str(e.exception))
+        self.assertNotIn("\x1b", str(e.exception))
+
+    def test_fremde_antwort_zaehlt_nicht_als_geloest(self):
+        """Ticket 2 prüft auf *Fehlen* eines Musters; eine Fehlermeldung darf es nicht als gelöst werten."""
+        lab = pruefe_lab.lab_holen("35")
+        muell = "consoles> show ip route 0.0.0.0\nunknown command, type 'help' for help\nconsoles> "
+        dev = Geraet({key: muell for key in GESUND_35})
+        erg = pruefe_lab.pruefe_teil_b(lab, dev)
+        self.assertEqual([s for _, s, _ in erg], ["keine Antwort"] * 4)
+        stand = {}
+        with redirect_stdout(io.StringIO()) as aus:
+            pruefe_lab.bericht_b(lab, erg, stand)
+        self.assertIn("Teil B: 0 von 4 Tickets gelöst", aus.getvalue())
+        self.assertIn("nicht brauchbar geantwortet", aus.getvalue())
+        erg_a = pruefe_lab.pruefe_teil_a(lab, dev)
+        self.assertTrue(all(ok is None for _, ok, _ in erg_a))
 
 
 class Texte(unittest.TestCase):
