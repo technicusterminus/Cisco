@@ -45,6 +45,8 @@ Verglichen wurde GitHub-Commit [1bde11b](https://github.com/technicusterminus/Ci
 | 33 | Diagnosewerkzeuge mit Routing-Baseline. Exakte Ping- und Traceroute-Zeichen hängen vom Fehlerort ab. |
 | 34 | OSPFv2-Filter, Netztypen und MTU. Gefiltertes RIB und LSDB getrennt nachweisen. |
 | 35 | IP SLA, Tracking und Jitter. Entfernten Ausfall und Messpfad unterscheiden. |
+| 37 | Route-Map-Logik an der OSPF-Redistribution. Jede Route vorher durch die Sequenzen führen, dann in LSDB und RIB belegen. |
+| 38 | BGP-Policy aus Route-Maps: Communities, `continue`, Transit-Schutz. Je Präfix besten Pfad, LP und Communities belegen. |
 | 36 | Pilot für EEM-Konstruktion. Fertiges Routing als Ereignisquelle, eigene Policy, unabhängige Verifikation und Gegenprobe. |
 
 ## Priorisierter Befund
@@ -61,7 +63,7 @@ Nach 01, 03 und 35 folgt als zusätzliche CML-Praxis die [Routing-Assurance-Stre
 | Abschnitt | Reihenfolge | Voraussetzung und späterer Nachweis |
 |---|---|---|
 | Geführter Einstieg | 05 → 06 → 07 → 08 → 33 | CCNA, VLAN, IPv4 und CLI. Schichtdiagnose später in 23. |
-| Routing | 01 → 02 (IPv6) → 25 → 03 → 28 → 34 | Adressierung, direkte Nachbarn, LSDB/RIB. In 30 mehrere mögliche Ursachen selbst unterscheiden. |
+| Routing | 01 → 02 (IPv6) → 25 → 03 → 28 → 34 → 37 → 38 | Adressierung, direkte Nachbarn, LSDB/RIB. In 30 mehrere mögliche Ursachen selbst unterscheiden. |
 | Policy und Sicherheit | 09 → 10 → 11 → 29 → 04 → 35 | Routing und ACL-Matches. In 23 mehrere Kontroll- und Nutzflüsse unterscheiden. |
 | Overlays und Multicast | 13 → 14 → 12 → 32; 15 und 16 als Anschauung mit geeignetem Image | Underlay und Overlay trennen. In 24 nach geänderten Randbedingungen anwenden. |
 | Assurance und Automation | 17 → 18 → 20 → 19 → 36; Fälle 21 und 22 verteilen | JSON, SSH, TLS und Diagnose. In 36 selbst ein Applet konstruieren und anschließend zwei fremde reparieren. |
@@ -106,9 +108,9 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 3.1.a | Trunks diagnostizieren | S/G · 05/23 statische Trunks; N für ein gezieltes DTP-Reparaturticket. | Offen | Offen |
 | 3.1.b | EtherChannel diagnostizieren | S/G · 05/23 LACP/PAgP und Member/Textbefund; N für eigenen Fehler im dauerhaft statischen Bündel. | Offen | Offen |
 | 3.1.c | RSTP/MST und Guards konfigurieren/verifizieren | S · 06/31/23, Root, Region und Guards mit Gegenprobe. | Offen | Offen |
-| 3.2.a | EIGRP und OSPF vergleichen | S · 02/25/01, Metriken, Pfade und Areas auf konkreten Routen vergleichen. | Offen | Offen |
+| 3.2.a | EIGRP und OSPF vergleichen | S · 02/25/01, Metriken, Pfade und Areas auf konkreten Routen vergleichen. 37 für externe Routen mit Route-Maps. | Offen | Offen |
 | 3.2.b | OSPFv2/v3 konfigurieren | S für IPv4 · 01/34/23/24/30; 02 für IPv6 mit eigenständigem ABR-Auftrag, LSDB-, RIB- und Datenpfad-Gegenproben. | Offen | Offen |
-| 3.2.c | Direktes eBGP konfigurieren/verifizieren | S · 03/24/30, Session, Präfix und Best Path. 26 ist iBGP-Vertiefung. | Offen | Offen |
+| 3.2.c | Direktes eBGP konfigurieren/verifizieren | S · 03/24/30, Session, Präfix und Best Path. 26 ist iBGP-Vertiefung, 38 die Policy mit Route-Maps und Communities. | Offen | Offen |
 | 3.2.d | PBR beschreiben | S · 29/04, RIB und Policy-Pfad getrennt erklären. | Offen | Offen |
 | 3.3.a | NTP und PTP interpretieren | S für NTP · 08/23; G/T für PTP · 08, Auszug als Ersatzübung. | Offen; PTP als Exhibit | Offen |
 | 3.3.b | NAT/PAT konfigurieren | S · 09/23, Adressübersetzung und kontrollierter Fluss. | Offen | Offen |
