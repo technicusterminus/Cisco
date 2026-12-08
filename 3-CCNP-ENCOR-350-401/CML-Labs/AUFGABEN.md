@@ -803,3 +803,47 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 5. Erkläre den Unterschied zwischen einer registrierten Policy, einem ausgelösten Lauf und einer erfolgreichen Aktion.
 
 **Transfer:** Öffne anschließend `topology-repair.yaml` als separates Lab. Diagnostiziere zwei Applets mit unterschiedlichen Fehlerbildern und belege jede Reparatur mit einem gezielten Ereignis sowie einem unabhängigen Wirkungsnachweis. Orientiere dich an den Symptomen im Guide.
+
+## Lab 37 — Route-Maps lesen, bevor sie wirken
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Prüfe auf R3 mit `show ip route ospf`, dass nur Transitnetze und Loopback0-Adressen bekannt sind. Notiere dann auf R1 mit `show ip route static`, welche der fünf statischen Routen den Tag 7 tragen.
+
+**Stufe:** Angeleitet bis selbstständig · **Zeitbox:** 60 Minuten
+
+**Blueprint:** 3.2.b (externe OSPF-Routen), Grundlage für 3.2.c und 3.2.d.
+
+**Voraussetzung:** 01 und 27. Du kannst eine Prefix-Liste lesen.
+
+**Start:** OSPF läuft in Area 0. R1 hat drei zusätzliche Loopbacks und fünf statische Routen auf Null0. Die fünf Vorgaben stehen im Topologieabschnitt des Lab-README.
+
+**Auftrag:** Schreibe vor jeder Änderung auf, welche Präfixe die geplante Route-Map durchlässt und mit welcher Metrik, welchem Typ und welchem Tag. Baue dann Prefix-Liste und Route-Maps und vergleiche deine Vorhersage mit der Routing-Tabelle auf R2 und R3.
+
+**Grenzen:** Ändere weder die statischen Routen noch die OSPF-Grundkonfiguration. Filtere nur mit Route-Maps und Prefix-Listen.
+
+**Erfolgskriterium:** Für jedes der acht Ausgangsnetze auf R1 belegst du, ob es auf R2 und R3 erscheint, und begründest das Ergebnis mit der Sequenz, die getroffen hat, oder mit dem stillen `deny`.
+
+**Gegenprobe:** Vertausche die Sequenznummern 10 und 20 in `STATIC-TO-OSPF`. Belege, dass 10.50.1.0/24 dann Metrik 30 bekommt, und stelle den Ausgangszustand wieder her.
+
+**Wiederholung oder Transfer:** 27, 38
+
+## Lab 38 — BGP-Policy aus Route-Maps zusammensetzen
+
+**Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Prüfe auf R1 mit `show ip bgp summary` zwei Sitzungen im Zustand Established. Lies dann `show ip bgp 100.64.10.0` und notiere die Community und die Local Preference beider Pfade.
+
+**Stufe:** Selbstständig · **Zeitbox:** 75 Minuten
+
+**Blueprint:** 3.2.c (eBGP-Pfadwahl und Policy).
+
+**Voraussetzung:** 03 und 37. Du kennst die Reihenfolge der BGP-Pfadwahl bis zur AS-Path-Länge.
+
+**Start:** Alle vier eBGP-Sitzungen laufen. R4 markiert zwei Netze mit Communities. R1 hat noch keine Policy und verhält sich wie ein Transit-AS.
+
+**Auftrag:** Setze die fünf Vorgaben aus dem Lab-README auf R1 um. Binde keine eingehende Route-Map, bevor sie eine `permit`-Sequenz enthält, und belege jede Änderung mit einem Soft Reset und der BGP-Tabelle.
+
+**Grenzen:** Ändere nur R1. Die Konfiguration der Provider und von R4 bleibt unverändert.
+
+**Erfolgskriterium:** Für 100.64.10.0/24, 100.64.20.0/24 und 203.0.113.0/24 zeigst du auf R1 den besten Pfad, die Local Preference und alle Communities. R2 und R3 sehen von R1 nur zwei Präfixe.
+
+**Gegenprobe:** Entferne in `FROM-A` testweise `continue 20`. Belege, dass nur 100.64.10.0/24 die Herkunftsmarke verliert, und stelle den Zustand wieder her.
+
+**Wiederholung oder Transfer:** 26, 30
