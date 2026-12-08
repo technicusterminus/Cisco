@@ -6,7 +6,7 @@ Material für die Prüfung **350-401 ENCOR v1.2** (Implementing and Operating Ci
 |---|---|
 | [Anki-Deck](Anki/) | 1.845 Karten zu allen 47 Prüfungszielen, davon 348 Befehlskarten, Version 5.4 |
 | [Anki-Deck EN](Anki/EN/) | 1.981 Karten auf Englisch mit deutschen Erklärungen, davon 429 MC im Prüfungsstil und 136 Show-Karten |
-| [Prüfungssimulation](Pruefungssimulation/) | 267 Fragen, davon 53 Exhibits und 24 zum Ordnen und Zuordnen; Prüfungsmodus mit 60 Fragen in 75 Minuten |
+| [Prüfungssimulation](Pruefungssimulation/) | 375 Fragen zu allen 47 Lernzielen (je mindestens 6), davon 58 Exhibits, 34 zum Ordnen und Zuordnen und 8 Simlets mit Konsole; Prüfungsmodus mit 100 Fragen in 120 Minuten, Wiederholung nach Lernkarten-Prinzip, Auswertung je Lernziel mit Lab-Links |
 | [Trainer](Trainer/) | Rechentrainer (BGP, STP, OSPF inkl. Kosten, EIGRP inkl. Variance, HSRP, QoS) und Ticket-Trainer mit 155 Lab-Tickets |
 | [Labs](#labs) | 33 Labs für CML, 32 davon auch für EVE-NG und 23 für Packet Tracer, mit 159 Tickets, davon 157 in CML und zwei zur Spiegelung auf Papier; dazu Python-Drills und zwei Fallstudien-Pakete |
 | [Lernplan](LERNPLAN.md) | 10 Wochen, verbindet Deck, Labs, Trainer und Simulation |

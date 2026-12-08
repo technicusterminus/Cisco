@@ -138,8 +138,16 @@ def main():
     src = open(PATH, encoding="utf-8").read()
     start = src.index("questions:[") + len("questions:")
     pool, end = json.JSONDecoder().raw_decode(src, start)
-    have = {q["q"] for q in NEW}
-    pool = [q for q in pool if q["q"] not in have] + NEW
+    # An Ort und Stelle ersetzen und das Lernziel (z) samt Domäne behalten, das quelle/build.py vergeben hat.
+    # Ganz neue Fragen gehören nach Pruefungssimulation/quelle/fragen_*.py, weil sie dort ein Lernziel bekommen.
+    idx = {q["q"]: i for i, q in enumerate(pool)}
+    for q in NEW:
+        assert q["q"] in idx, "neue Frage bitte in Pruefungssimulation/quelle/fragen_*.py eintragen: " + q["q"][:60]
+        alt = pool[idx[q["q"]]]
+        neu = dict(q)
+        if "z" in alt:
+            neu["z"], neu["d"] = alt["z"], alt["d"]
+        pool[idx[q["q"]]] = neu
     for q in NEW:
         assert q["e"] and len(q["o"]) >= 4
         if q.get("t") == "match":
