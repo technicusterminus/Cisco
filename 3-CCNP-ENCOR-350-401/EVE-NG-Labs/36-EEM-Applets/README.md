@@ -116,6 +116,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Ticket 1:** Nach `write memory` meldet das Log „Sicherung … angestossen“, aber `dir flash:` zeigt keine `backup.cfg`.
 
+Prüfe nach demselben Speichervorgang die BACKUP-Zeile in `show event manager history events`, den Speicherdialog und den Verzeichniseintrag mit `dir flash: | include backup.cfg`. Welcher Beleg zeigt, dass die Datei tatsächlich geschrieben wurde?
+
 **Ticket 2:** Gi0/1 flattert im Test dreimal in fünf Minuten. FLAPGUARD schreibt seine kritische Meldung, das Interface bleibt aber in Betrieb.
 
 **Ticket 3:** OSPF-DOWN löst nie aus. `show event manager history events` enthält keinen Lauf dieses Applets, obwohl Nachbarschaften abreißen.

@@ -5,6 +5,8 @@
 ## Ticket 1 (R1)
 
 - **Symptom:** Nach `write memory` meldet das Log „Sicherung … angestossen“, aber `dir flash:` zeigt keine `backup.cfg`.
+
+  Prüfe nach demselben Speichervorgang die BACKUP-Zeile in `show event manager history events`, den Speicherdialog und den Verzeichniseintrag mit `dir flash: | include backup.cfg`. Welcher Beleg zeigt, dass die Datei tatsächlich geschrieben wurde?
 - **So findest du es:** `show running-config | section applet BACKUP`: Die erste CLI-Aktion ist schon `copy`. `debug event manager action cli` zeigt beim Lauf den Prompt `R1>` und eine Ablehnung des Befehls.
 - **Ursache:** Ohne `enable` läuft `copy` im User-EXEC-Modus und wird abgelehnt. Das Applet prüft das Ergebnis nicht und meldet trotzdem Erfolg.
 - **Fix:** `action 1.0 cli command "enable"` im Applet BACKUP ergänzen.

@@ -17,6 +17,8 @@
 ## Ticket 2 (R3)
 
 - **Symptom:** R3 kommt mit R2 nicht über `EXSTART` hinaus.
+
+  Notiere den Zustand auf beiden Seiten. Vergleiche die MTU aus `show interfaces` mit der IPv4-MTU aus `show ip interface` für R2 Gi0/1 und R3 Gi0/0. Belege die Reparatur mit dem Nachbarzustand und einem 1500-Byte-Ping mit DF-Bit zur Transitadresse des Partners.
 - **So findest du es:** `show ip ospf neighbor` auf R2: R3 in EXSTART. `show ip interface GigabitEthernet0/0 | include MTU` zeigt auf R3 1400, auf R2 Gi0/1 1500. `debug ip ospf adj` nennt die MTU-Abweichung.
 - **Ursache:** Die IP-MTU der beiden Seiten ist ungleich. Der Router mit der kleineren MTU verwirft die Database-Description-Pakete des Nachbarn.
 - **Fix:** `no ip mtu 1400` auf R3 Gi0/0 (nicht `ip ospf mtu-ignore`).

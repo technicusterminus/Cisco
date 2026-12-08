@@ -70,7 +70,7 @@
 
 ## Ticket 6 (R3)
 
-- **Symptom:** R1 und R3 bilden keine OSPF-Nachbarschaft; im Log `Mismatched Area ID`/hängt in `INIT`.
+- **Symptom:** R1 und R3 bilden keine OSPF-Nachbarschaft. Prüfe, ob der Nachbar in `show ip ospf neighbor` überhaupt erscheint. Pinge die Transitadresse und vergleiche auf beiden Seiten den Eintrag für diesen Link in `show ip ospf interface brief`. Belege nach der Reparatur auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback und den Zustand der bisherigen Nachbarschaft zu R2.
 - **So findest du es:** Das Log meldet „Mismatched Area ID“. `show ip ospf interface brief` auf R1 und R3 zeigt für den Link verschiedene Areas.
 - **Ursache:** Der Link liegt auf R3 in Area 1, auf R1 in Area 0.
 - **Fix:** Area 0 auf R3.

@@ -187,7 +187,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 36 – EEM-Applets: Ereignisse, Aktionen und die typischen Fallen'
+  text_content: Lab 36 – EEM · Ereignisse, Aktionen und Fehlersuche
   x1: 62
   y1: 40
   color: '#203653FF'

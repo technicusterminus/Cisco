@@ -40,7 +40,7 @@
 
 ## Ticket 4 (R1)
 
-- **Symptom:** Auf R1 läuft `debug ip icmp` laut `show debugging`, aber `show logging` zeigt keine einzige Debug-Zeile.
+- **Symptom:** Prüfe auf R1 mit `show debugging`, ob `debug ip icmp` bereits aktiv ist. Schalte es für diesen Versuch bei Bedarf ein. Pinge von H1 dreimal 192.168.1.1 und vergleiche die Antworten mit `show logging | include ICMP:` auf R1. Lies die Schwellen für Puffer und Konsole getrennt ab. Wiederhole nach der Korrektur denselben Test, schalte das Debugging aus und prüfe den Endzustand.
 - **So findest du es:** `show logging` auf R1 nennt in der Kopfzeile „Buffer logging: level warnings“. Debug-Meldungen haben Stufe 7 und werden nicht gespeichert.
 - **Ursache:** Der Puffer nimmt nur Stufe 0 bis 4 an. Die Konsole ist auf `informational` begrenzt, also landen Debugs nirgends.
 - **Fix:** `logging buffered 16384 debugging` auf R1.

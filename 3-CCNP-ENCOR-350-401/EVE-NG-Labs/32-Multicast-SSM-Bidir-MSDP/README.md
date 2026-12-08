@@ -100,8 +100,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ip msdp summary` zeigt den Peer im Zustand `Up`. Während SRC sendet, steht in `show ip msdp sa-cache` auf R3 der Eintrag `(192.168.1.10, 239.1.1.1), RP 10.255.0.2`. Der Ping wird jetzt beantwortet, und R3 hat einen `(S,G)`-Eintrag mit Flag `M`.
    - **Denkfrage:** Wozu dient `originator-id`, und warum zeigt `connect-source` auf Loopback0 und nicht auf die Anycast-Adresse?
 7. **RP-Ausfall.** Starte auf SRC `ping 239.1.1.1 repeat 200` und schalte währenddessen auf R3 `interface Loopback1` ab.
-   - **Erst vorhersagen:** Welchen RP nutzt R4 danach, und wovon hängt die Dauer der Unterbrechung ab?
-   - **Prüfen:** `show ip route 10.255.0.100` auf R4 zeigt nach der OSPF-Konvergenz den Weg über R3 zu R2. Der Ping läuft nach wenigen ausgefallenen Paketen weiter. Schalte Loopback1 danach wieder ein.
+   - **Erst vorhersagen:** Welcher RP übernimmt neue Gruppen, und was erwartest du für einen bereits aufgebauten Quellbaum?
+   - **Prüfen:** `show ip route 10.255.0.100` auf R4 zeigt nach der OSPF-Konvergenz den Weg über R3 zu R2. Ein bestehender Quellbaum kann ohne Verlust weiterleiten. Vergleiche auf R4 die Router-LSAs von R2 und R3 für die Anycast-/32 vor und nach dem Abschalten. Tritt auf REC jetzt erstmals 239.1.1.77 bei. Prüfe vor dem Senden auf R2 den (*,G)-Zustand mit Ausgang Richtung R3, sende dann von SRC zur neuen Gruppe und belege den Empfang. Entferne den zusätzlichen Beitritt. Schalte Loopback1 danach wieder ein.
    - **Denkfrage:** An welcher Stelle unterscheidet sich das von einem RP-Wechsel per BSR oder Auto-RP?
 8. **Vergleichen.** Fülle die Tabelle aus dem Gedächtnis aus, bevor du die Antwort aufklappst: Für **Sparse Mode (ASM)**, **SSM**, **Bidir** jeweils: RP nötig? Welche Einträge (`(*,G)`, `(S,G)`)? Welche IGMP-Version am Empfänger? Typischer Einsatz?
 
@@ -113,7 +113,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 - **Zu 4:** **Keinen.** Bidir kennt nur den Shared Tree. Daten fließen von der Quelle *aufwärts* zum RP und von dort abwärts, auf denselben `(*,G)`-Einträgen. Schleifen verhindert die DF-Wahl: Pro Segment gewinnt genau ein Router (der mit der besten Unicast-Metrik zum RP), und nur er darf Verkehr in Richtung RP weiterleiten.
 - **Zu 5:** R1 registriert bei **R2**, R4 schickt den Join an **R3**: Jeder nimmt den RP, der laut OSPF am nächsten liegt. Die beiden RPs wissen nichts voneinander, also antwortet REC nicht. Zur Router-ID: Ohne feste Vorgabe wählt OSPF die höchste Loopback-Adresse. Das wäre auf R2 *und* R3 die 10.255.0.100 gewesen, also zwei Router mit derselben Router-ID. Anycast-Adressen dürfen nie zur Router-ID werden.
 - **Zu 6:** MSDP trägt in jeder Source-Active-Meldung die Adresse des RP, der sie erzeugt hat. Ohne `originator-id` stünde dort die Anycast-Adresse, die beide Router besitzen. Der Empfänger könnte den Absender nicht von sich selbst unterscheiden. Aus demselben Grund läuft die TCP-Sitzung (Port 639) zwischen den eindeutigen Loopback0-Adressen: Ein Paket an 10.255.0.100 käme beim nächstgelegenen RP an, also bei einem selbst.
-- **Zu 7:** R4 nutzt **R2**. Die Unterbrechung dauert so lange wie die OSPF-Konvergenz plus der neue Join. Bei BSR oder Auto-RP muss erst der Ausfall des RP per Holdtime erkannt und eine neue Zuordnung verteilt werden. Das dauert deutlich länger. Anycast-RP verlagert die Redundanz ins Unicast-Routing.
+- **Zu 7:** R4 nutzt **R2**. Beim vorhandenen Quellbaum ist kein Verlust erforderlich. Für eine neue Gruppe müssen die Route zum RP und der Join stehen. Bei BSR oder Auto-RP muss erst der Ausfall des RP per Holdtime erkannt und eine neue Zuordnung verteilt werden. Das dauert deutlich länger. Anycast-RP verlagert die Redundanz ins Unicast-Routing.
 - **Zu 8:** **ASM:** RP nötig, erst `(*,G)`, dann `(S,G)`; IGMPv2 genügt; viele unbekannte Quellen. **SSM:** kein RP, nur `(S,G)`; IGMPv3 Pflicht; bekannte Quellen wie IPTV. **Bidir:** RP nötig (als Wurzel, er muss nicht einmal ein echtes Gerät sein), nur `(*,G)`; IGMPv2 genügt; sehr viele Quellen, die zugleich Empfänger sind. **MSDP** ist kein viertes Verfahren, sondern verbindet RPs von Sparse-Mode-Domänen.
 
 </details>
@@ -129,6 +129,8 @@ Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist g
 **Ticket 2:** Bidir: Der Ping von SRC an 239.2.1.1 bleibt unbeantwortet. Die Gruppe 239.1.1.1 ist davon nicht betroffen, sobald die übrigen Tickets gelöst sind.
 
 **Ticket 3:** Anycast-RP: `show ip msdp summary` zeigt auf R2 und R3 keinen Peer im Zustand `Up`.
+
+Pinge vom Loopback0 jedes RPs die eindeutige Loopback0-Adresse des anderen RPs. Vergleiche die getesteten Adressen mit den Partnern in der MSDP-Tabelle. Belege die Reparatur an beiden Enden mit `show ip msdp peer` und notiere den SA-Zähler getrennt vom Sitzungszustand.
 
 **Ticket 4:** Anycast-RP: Auch mit stehender MSDP-Sitzung antwortet REC nicht auf Pings an 239.1.1.1. Der SA-Cache auf R3 bleibt leer, während SRC sendet.
 

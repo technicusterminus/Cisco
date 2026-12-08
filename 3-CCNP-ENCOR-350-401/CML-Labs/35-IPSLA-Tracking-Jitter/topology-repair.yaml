@@ -288,9 +288,9 @@ links:
 annotations:
 - type: rectangle
   x1: -54
-  y1: -110
+  y1: -90
   x2: 800
-  y2: 140
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -301,7 +301,7 @@ annotations:
 - type: text
   text_content: Teil B · Reparieren
   x1: -38
-  y1: -101
+  y1: -81
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -314,11 +314,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 35 – IP SLA vertieft: Tracking mit Floating Static, UDP-Jitter
-
-    mit Responder, TCP-Connect'
+  text_content: Lab 35 – IP SLA · Tracking, UDP-Jitter und TCP-Connect
   x1: -38
-  y1: -80
+  y1: -60
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''

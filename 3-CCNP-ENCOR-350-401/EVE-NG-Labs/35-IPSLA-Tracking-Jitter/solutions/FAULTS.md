@@ -30,6 +30,8 @@
 ## Ticket 3 (R4)
 
 - **Symptom:** Die Jitter-Messung (IP SLA 2) liefert seit dem letzten Wartungsfenster nur `No connection`.
+
+  Pinge das Messziel zuerst mit Quelle 10.0.12.1. Vergleiche nach der Korrektur einen neuen Lauf auf R1 mit den Kontrollmeldungen im Responder auf R4. Notiere Anzahl der RTT-Werte, Paketverluste und Return Code getrennt. Das folgende Ticket kann den Return Code auch bei erfolgreich ausgetauschten Messpaketen beeinflussen.
 - **So findest du es:** `show ip sla responder` auf R4: Responder nicht aktiv. Auf R1 zeigt `show ip sla statistics 2` den Return Code `No connection`, während die ICMP-Messung 1 auf dasselbe Ziel funktioniert.
 - **Ursache:** `udp-jitter` braucht auf der Gegenseite den Responder. Er fehlt in der Konfiguration von R4.
 - **Fix:** `ip sla responder` auf R4.

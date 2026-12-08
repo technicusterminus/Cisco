@@ -383,7 +383,9 @@ def topology_section(lab):
 def faults_md(lab):
     out = [f"# Fehlerliste – Lab {lab['num']} – {lab['title']}", "", "**Spoiler.** Erst nach eigener Fehlersuche lesen."]
     for k, f in enumerate(lab["faults"], 1):
-        out += ["", f"## Ticket {k} ({f['node']})", "", f"- **Symptom:** {lab['tickets'][k - 1]}",
+        # Ticket wortgleich wie im README; Folgeabsätze eingerückt, damit sie zum Listenpunkt gehören.
+        symptom = re.sub(r"\n(?=.)", "\n  ", lab["tickets"][k - 1])
+        out += ["", f"## Ticket {k} ({f['node']})", "", f"- **Symptom:** {symptom}",
                 f"- **So findest du es:** {f['find']}", f"- **Ursache:** {f['cause']}", f"- **Fix:** {f['fix']}",
                 "- **Eingebaut:**", "", diff_block(f)]
     return "\n".join(out) + "\n"

@@ -269,9 +269,9 @@ links:
 annotations:
 - type: rectangle
   x1: -54
-  y1: -10
+  y1: 10
   x2: 908
-  y2: 140
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -282,7 +282,7 @@ annotations:
 - type: text
   text_content: Teil A · Bauen
   x1: -38
-  y1: -1
+  y1: 19
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -295,11 +295,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 33 – Diagnose: Ping und Traceroute lesen, Debug und Conditional
-
-    Debug sicher einsetzen'
+  text_content: Lab 33 – Diagnose · Ping, Traceroute und Debug
   x1: -38
-  y1: 20
+  y1: 40
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''

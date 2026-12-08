@@ -30,6 +30,8 @@
 ## Ticket 3 (R3)
 
 - **Symptom:** Anycast-RP: `show ip msdp summary` zeigt auf R2 und R3 keinen Peer im Zustand `Up`.
+
+  Pinge vom Loopback0 jedes RPs die eindeutige Loopback0-Adresse des anderen RPs. Vergleiche die getesteten Adressen mit den Partnern in der MSDP-Tabelle. Belege die Reparatur an beiden Enden mit `show ip msdp peer` und notiere den SA-Zähler getrennt vom Sitzungszustand.
 - **So findest du es:** `show ip msdp peer` auf R3 nennt 10.255.0.4 als Peer. R4 spricht kein MSDP. Auf R2 steht der Peer 10.255.0.3 im Zustand `Down` oder `Connect`.
 - **Ursache:** R3 hat den falschen Peer eingetragen. MSDP ist eine TCP-Sitzung zwischen fest konfigurierten Adressen, beide Seiten müssen einander nennen.
 - **Fix:** Auf R3 `no ip msdp peer 10.255.0.4`, dann `ip msdp peer 10.255.0.2 connect-source Loopback0`.

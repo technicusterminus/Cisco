@@ -131,6 +131,8 @@ Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist g
 
 **Ticket 2:** R3 kommt mit R2 nicht über `EXSTART` hinaus.
 
+Notiere den Zustand auf beiden Seiten. Vergleiche die MTU aus `show interfaces` mit der IPv4-MTU aus `show ip interface` für R2 Gi0/1 und R3 Gi0/0. Belege die Reparatur mit dem Nachbarzustand und einem 1500-Byte-Ping mit DF-Bit zur Transitadresse des Partners.
+
 **Ticket 3:** Aus Area 1 ist außerhalb gar kein Netz mehr sichtbar, auch die Summary 10.1.16.0/23 nicht. Innerhalb von Area 1 ist alles in Ordnung.
 
 **Ticket 4:** R4 hat eine Route nach 10.1.18.0/24. Laut Vorgabe 3 darf Area 2 dieses Netz nicht kennen.
