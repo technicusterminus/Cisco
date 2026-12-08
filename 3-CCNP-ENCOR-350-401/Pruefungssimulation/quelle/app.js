@@ -230,23 +230,27 @@ function wireMatch(){let drag=null;
 // ---------- Simlets: Konsole mit festen Geräteausgaben und Teilfragen ----------
 // Befehle dürfen wie in IOS abgekürzt werden: jedes Wort ist ein eindeutiger Anfang des Befehlsworts.
 function conState(i){const q=S.qs[i];if(!S.con[i]){const d=Object.keys(q.dev)[0];S.con[i]={dev:d,log:{},hist:[],hp:0};for(const k in q.dev)S.con[i].log[k]=''}return S.con[i];}
+// Schnittstellen wie in IOS: gi0/2 passt auf GigabitEthernet0/2, vl10 auf Vlan10
+function wordOk(full,inp){if(full.startsWith(inp))return true;const re=/^([a-z-]+)([\d\/.:]+)$/,a=full.match(re),b=inp.match(re);return!!(a&&b&&a[1].startsWith(b[1])&&a[2]===b[2]);}
 function resolveCmd(cmds,input){const w=input.trim().toLowerCase().split(/\s+/).filter(Boolean);if(!w.length)return{kind:'empty'};
-  const hits=cmds.filter(c=>{const cw=c.toLowerCase().split(/\s+/);return cw.length===w.length&&cw.every((x,k)=>x.startsWith(w[k]))});
+  const hits=cmds.filter(c=>{const cw=c.toLowerCase().split(/\s+/);return cw.length===w.length&&cw.every((x,k)=>wordOk(x,w[k]))});
   if(hits.length===1)return{kind:'ok',cmd:hits[0]};
   const exact=hits.find(c=>c.toLowerCase().split(/\s+/).every((x,k)=>x===w[k]));if(exact)return{kind:'ok',cmd:exact};
-  if(hits.length>1)return{kind:'amb'};return{kind:'bad'};}
+  if(hits.length>1)return{kind:'amb'};
+  if(cmds.some(c=>{const cw=c.toLowerCase().split(/\s+/);return cw.length>w.length&&w.every((x,k)=>wordOk(cw[k],x))}))return{kind:'inc'};
+  return{kind:'bad'};}
 function runCmd(i,input){const q=S.qs[i],c=conState(i),dev=q.dev[c.dev],cmds=Object.keys(dev),p=c.dev+'#';
   let out;const t=input.trim();
   if(t==='?'||t.endsWith(' ?')){const pre=t.replace(/\s*\?$/,'').toLowerCase().split(/\s+/).filter(Boolean);
-    out=cmds.filter(x=>{const cw=x.toLowerCase().split(/\s+/);return pre.every((w,k)=>cw[k]&&cw[k].startsWith(w))}).join('\n')||'% Unrecognized command';}
+    out=cmds.filter(x=>{const cw=x.toLowerCase().split(/\s+/);return pre.every((w,k)=>cw[k]&&wordOk(cw[k],w))}).join('\n')||'% Unrecognized command';}
   else if(/^(terminal|term)\s/.test(t.toLowerCase()))out='';
   else{const r=resolveCmd(cmds,t);
-    out=r.kind==='ok'?dev[r.cmd]:r.kind==='amb'?`% Ambiguous command:  "${t}"`:r.kind==='empty'?'':`${' '.repeat(p.length)}^\n% Invalid input detected at '^' marker.\n\nIn dieser Übung verfügbar (Abkürzungen erlaubt, ? listet): ${cmds.length} Befehle`;}
+    out=r.kind==='ok'?dev[r.cmd]:r.kind==='amb'?`% Ambiguous command:  "${t}"`:r.kind==='inc'?'% Incomplete command.':r.kind==='empty'?'':`${' '.repeat(p.length)}^\n% Invalid input detected at '^' marker.\n\nIn dieser Übung verfügbar (Abkürzungen erlaubt, ? listet): ${cmds.length} Befehle`;}
   c.log[c.dev]+=`${p}${t}\n${out?out.replace(/\n?$/,'\n'):''}`;
   if(t){c.hist.push(t);c.hp=c.hist.length}}
 function renderSim(q,locked){const c=conState(S.i);
   let h=`<div class="sim"><div class="devs">${Object.keys(q.dev).map(d=>`<button class="${d===c.dev?'':'sec'} small" onclick="simDev('${d}')">${esc(d)}</button>`).join('')}<span class="hint" style="margin:0 0 0 auto">Befehle abkürzbar, <code>?</code> listet die verfügbaren</span></div>
-  <pre class="con" id="con">${esc(c.log[c.dev])}${esc(c.dev)}#</pre><input class="cli" id="cli" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. sh ip ro" aria-label="Befehl für ${esc(c.dev)}"></div>`;
+  <pre class="con" id="con">${esc(c.log[c.dev])}${esc(c.dev)}#</pre><input class="cli" id="cli" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Befehl, z. B. ${esc(Object.keys(q.dev[c.dev])[0])}" aria-label="Befehl für ${esc(c.dev)}"></div>`;
   q.s.forEach((s,k)=>{const multi=s.c.length>1,a=S.ans[S.i][k];
     h+=`<div class="subq"><div class="q">${k+1}. ${rich(s.q)}</div><div class="hint">${multi?`Wähle ${s.c.length} Antworten.`:'Wähle eine Antwort.'}</div>`;
     q.sorder[k].forEach(oi=>{const sel=a.includes(oi);let cls='opt'+(sel?' sel':'');
@@ -278,7 +282,7 @@ function rightText(q){const t=typ(q);
   if(t==='order')return q.o.map(rich).join(' → ');
   if(t==='sim')return q.s.map((s,k)=>`${k+1}: ${s.c.map(x=>rich(s.o[x])).join(' · ')}`).join('<br>');
   return q.l.map((l,k)=>`${rich(l)}: ${rich(q.o[q.c[k]])}`).join(' · ');}
-const num=x=>String(Math.round(x*10)/10).replace('.',',');
+const num=x=>String(Math.round(x*100)/100).replace('.',',');
 function finish(){clearInterval(timer);
   // Beim Üben zählen nur die geprüften Fragen; wer früher aufhört, bekommt trotzdem eine ehrliche Auswertung
   if(S.practice){const keep=S.qs.map((_,i)=>i).filter(i=>S.done[i]);if(!keep.length){home();return}
