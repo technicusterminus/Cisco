@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ENCOR Prüfungssimulation</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#183047;--mut:#5b7080;--acc:#177f79;--ok:#1b9b87;--bad:#c0392b;--line:#dce5ec;--chip:#edf3f6;--okbg:#e6f6f1;--badbg:#fdeceb}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a24;--card:#17232f;--ink:#e3edf4;--mut:#93a8b7;--acc:#4fc3b7;--ok:#3ec9a7;--bad:#ff7b6b;--line:#2a3b49;--chip:#213242;--okbg:#14302b;--badbg:#3a1f1f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+main{max-width:800px;margin:0 auto}h1{font-size:1.4rem;margin:.2em 0}h2{font-size:1.15rem}
+.sub{color:var(--mut);margin:0 0 14px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:14px 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 16px;background:var(--acc);color:#fff}
+button.sec{background:var(--chip);color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:default}
+.modes button{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px}
+.modes small{display:block;opacity:.85}
+.top{display:flex;justify-content:space-between;color:var(--mut);font-size:.9rem;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.q{font-weight:600;font-size:1.08rem;margin:6px 0 10px}
+code{background:var(--chip);border-radius:4px;padding:0 4px;font:.88em Menlo,Consolas,monospace}pre{background:var(--chip);border-radius:8px;padding:10px 12px;overflow-x:auto;font:.85rem/1.4 Menlo,Consolas,monospace;margin:8px 0}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.opt:hover{border-color:var(--acc)}.opt.sel{border-color:var(--acc);background:var(--chip)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.opt input{margin-top:.35em}
+.hint{color:var(--mut);font-size:.88rem;margin-bottom:6px}
+.expl{margin-top:12px;padding:10px 12px;border-left:4px solid var(--acc);background:var(--chip);border-radius:6px;font-size:.95rem}
+.nav{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:.95rem}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.bar{height:8px;background:var(--chip);border-radius:6px;overflow:hidden;min-width:80px}.bar>i{display:block;height:100%;background:var(--acc)}
+.big{font-size:2rem;font-weight:700}.pass{color:var(--ok)}.fail{color:var(--bad)}
+.hide{display:none}
+/* Reihenfolge */
+.ord{list-style:none;padding:0;margin:8px 0}
+.ord li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--card);cursor:grab;touch-action:none}
+.ord li.drag{opacity:.4}.ord li.over{border-color:var(--acc);border-style:dashed}
+.ord .n{color:var(--mut);font-variant-numeric:tabular-nums;min-width:1.4em}
+.ord .t{flex:1}
+.ord button{padding:2px 9px;font-size:.9rem}
+.ord li.ok{border-color:var(--ok);background:var(--okbg)}.ord li.bad{border-color:var(--bad);background:var(--badbg)}
+/* Zuordnung */
+.pool{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border:1px dashed var(--line);border-radius:10px;min-height:48px;margin:8px 0}
+.chip{border:1px solid var(--acc);background:var(--chip);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:grab;font-size:.92rem;user-select:none}
+.chip.pick{background:var(--acc);color:#fff}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.zone{min-height:40px;border:1px dashed var(--line);border-radius:8px;padding:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;cursor:pointer}
+.zone.over{border-color:var(--acc)}.zone .ph{color:var(--mut);font-size:.85rem;padding:0 6px}
+.zone.ok{border:1px solid var(--ok);background:var(--okbg)}.zone.bad{border:1px solid var(--bad);background:var(--badbg)}
+.right{color:var(--ok);font-size:.85rem}
+@media(max-width:560px){.mrow{grid-template-columns:1fr}}
+/* Lernziele, Stand, Markieren */
+.obj{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:.88rem;color:var(--mut)}
+.obj a,td a{color:var(--acc)}
+.stand{display:flex;gap:32px;flex-wrap:wrap;margin:6px 0 10px}
+button.small{padding:3px 10px;font-size:.85rem}
+button.flagged{border-color:#c98a00;color:#8a5d00}
+button.flagged:not(.sec){background:#c98a00;color:#fff}
+@media(prefers-color-scheme:dark){button.flagged{color:#ffc24d}button.flagged:not(.sec){color:#1b1b1b;background:#ffc24d}}
+.tog{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--mut);margin:2px 0 10px}
+details.objs{margin-top:12px}details.objs summary{cursor:pointer;color:var(--acc);font-weight:600;padding:6px 0}
+/* Simlets */
+.sim{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:10px 0}
+.devs{display:flex;gap:6px;align-items:center;padding:8px;background:var(--chip);flex-wrap:wrap}
+pre.con{margin:0;border-radius:0;max-height:340px;overflow:auto;background:#101418;color:#d8e2ea;min-height:120px;white-space:pre-wrap}
+input.cli{width:100%;box-sizing:border-box;border:0;border-top:1px solid #2a333b;background:#101418;color:#fff;font:inherit;font-family:ui-monospace,Consolas,monospace;padding:9px 12px;outline:none}
+input.cli:focus{box-shadow:inset 0 0 0 2px var(--acc)}
+.subq{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+</style>
+</head>
+<body>
+<main id="app"></main>
