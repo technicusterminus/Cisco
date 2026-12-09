@@ -55,7 +55,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Teil 2: Lokales SPAN als Konfigurationsübung**
 
-Nutze die Schritte 5–7 auf einer Plattform, die die jeweilige Spiegelungsart unterstützt, oder notiere Konfiguration und erwartete Ausgaben auf Papier. In der Übung hängt ANA1 an SW1 Gi1/2 und ANA2 an SW2 Gi1/1. Die beiden Analyseknoten gehören zur Papierübung.
+IOSvL2 kann keine Ports spiegeln. Für den Live-Versuch importierst du deshalb `topology-span.yaml` als eigenes Lab: IOL-L2-Switches für SPAN und RSPAN, ein CSR1000v als ERSPAN-Quelle, Nachweis per Paketmitschnitt in CML. Die Schritte 5–7 hier sind die Kurzfassung für Papier. In der Übung hängt ANA1 an SW1 Gi1/2 und ANA2 an SW2 Gi1/1. Die beiden Analyseknoten gehören zur Papierübung.
 
 5. **Port spiegeln.** Konfiguriere auf SW1 `monitor session 1 source interface Gi1/0 both` und `monitor session 1 destination interface Gi1/2`.
    - **Erst vorhersagen:** Welchen Verkehr sieht ANA1, und welchen nicht?

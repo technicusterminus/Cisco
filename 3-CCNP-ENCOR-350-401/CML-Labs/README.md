@@ -62,7 +62,7 @@ Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing
 | [15](15-LISP/) | LISP: Map-Server, Map-Resolver, xTR | 2.3.a | 6 | 5 | 90 min |
 | [16](16-VXLAN/) | VXLAN: VTEP, VNI und Ingress Replication | 2.3.b | 4 | 5 | 75 min |
 | [17](17-QoS-MQC/) | QoS mit MQC: Markieren, Policing, Shaping, LLQ | 1.4 | 6 | 5 | 90 min |
-| [18](18-NetFlow-SPAN/) | Flexible NetFlow in CML, SPAN/RSPAN/ERSPAN als Konfigurationsübung | 4.2, 4.3 | 6 | 3 live + 2 Papier | 75 min |
+| [18](18-NetFlow-SPAN/) | Flexible NetFlow in CML, SPAN/RSPAN/ERSPAN live in `topology-span.yaml` | 4.2, 4.3 | 6 | 3 live + 2 Papier | 75 min |
 | [19](19-Programmierbarkeit-EEM/) | RESTCONF, NETCONF, YANG und EEM | 4.6, 6.3, 6.5, 6.6 | 3 | 5 | 90 min |
 | [23](23-Capstone-Campus-Edge-Troubleshooting/) | Capstone: Campus und Edge, Fehlersuche im Gesamtnetz | 3.1.a, 3.1.b, 3.1.c, 3.2.b, 3.3.a, 3.3.b, 3.3.c, 5.1.a, 5.2.a | 8 | 10 | 150 min |
 | [24](24-Capstone-WAN-Overlay-Troubleshooting/) | Capstone: WAN, eBGP und IPsec-Overlay, Fehlersuche | 2.2.a, 2.2.b, 3.2.b, 3.2.c | 6 | 9 | 150 min |

@@ -116,7 +116,7 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 3.3.d | Multicast-Verfahren beschreiben | S · 12/32, Zustände für ASM/SSM/Bidir/MSDP, IGMP und RPF erklären. | Offen | Offen |
 | 4.1 | Mit Diagnosewerkzeugen eingrenzen | S · 08/33, Hypothese mit Gegenprobe; Schichtdiagnose in 23/30. | Offen | Offen |
 | 4.2 | Flexible NetFlow konfigurieren/verifizieren | S · 18, getrennte Nachweise für Cache und Export. | Offen | Offen |
-| 4.3 | SPAN/RSPAN/ERSPAN konfigurieren | X/G · 18, Konfigurationsersatz mit Zustands- und Ausgabefragen. Live-Abnahme auf kompatiblem Image offen. | Live-Teil fehlt | Offen |
+| 4.3 | SPAN/RSPAN/ERSPAN konfigurieren | S · 18, `topology-span.yaml`: SPAN und RSPAN auf IOL-L2, ERSPAN-Quelle auf CSR1000v, Nachweis per Mitschnitt. | Offen | Offen |
 | 4.4 | IP SLA konfigurieren/verifizieren | S · 04/35, SLA, Track, Pfad und simulierte Störung getrennt belegen. | Offen | Offen |
 | 4.5 | Catalyst Center inkl. KI-Workflows beschreiben | T · 21, Betriebsaufgaben und KI-gestützte Diagnose anhand des Falls erklären. | Fall/Offline | Offen |
 | 4.6 | NETCONF und RESTCONF konfigurieren/verifizieren | S · 19, HTTPS und RPC sowie für RESTCONF einen Write nachweisen. | Offen | Offen |
@@ -161,7 +161,7 @@ Für jede Zielnummer aus der Matrix einen Eintrag führen. Der persönliche Stat
 | Ziel | Curriculum | Technischer Status | Persönlicher Status | Nachweis |
 |---|---|---|---|---|
 | 6.6 | S · Lab 36 | Statisch geprüft, EEM für IOSv dokumentiert, Laufzeit offen | Offen | Registrierungs- und Ereignisausgabe, frische Datei, Rückkehrprotokoll |
-| 4.3 | X/G · Lab 18 | IOSvL2 ohne Port-Mirroring | Offen | Konfigurations-Exhibit; Live-Nachweis auf geeignetem Image nachtragen |
+| 4.3 | S · Lab 18 | Live-Variante `topology-span.yaml` mit IOL-L2 und CSR1000v, Laufzeit offen | Offen | `show monitor session`, Mitschnitt auf den Links zu ANA2 und RZ |
 | Je weiteres Ziel | Status und Lab aus der Matrix | Statisch / dokumentiert / Laufzeit offen / in CML verifiziert | Offen bis zur Bewertung | Datum, Image, Befehl/Ausgabe oder Fallbegründung |
 
 [Lab-36-Pilot mit manueller Abnahme](36-EEM-Applets/solutions/PILOT.md) · [Alle Nachweise](NACHWEISE.md)
