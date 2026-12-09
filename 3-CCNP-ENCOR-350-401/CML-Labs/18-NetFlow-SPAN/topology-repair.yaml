@@ -232,7 +232,7 @@ nodes:
      collect counter bytes
      collect counter packets
     flow exporter EXP
-     destination 10.20.20.10
+     destination 10.20.20.11
      transport udp 2055
      source GigabitEthernet0/1
      export-protocol netflow-v9

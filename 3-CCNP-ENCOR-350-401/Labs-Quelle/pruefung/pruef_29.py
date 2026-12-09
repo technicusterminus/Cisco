@@ -24,7 +24,7 @@ LAB = dict(
              revert=["ip access-list extended H2-ONLY", "no permit ip host 10.1.0.21 any",
                      "permit ip host 10.1.0.12 any"], settle=5),
         # Ticket 3: der Next Hop in Sequenz 10 ist 10.0.31.2. Verdeckt, solange die Sequenz `deny` ist (Ticket 4).
-        dict(probe=("R1", "show route-map PBR", SEQ10_HOP), needs=[4],
+        dict(probe=("R1", "show route-map PBR", SEQ10_HOP), needs=[4], nicht_mit=[4],
              inject=["route-map PBR permit 10", "no set ip next-hop 10.0.13.2", "set ip next-hop 10.0.31.2"],
              revert=["route-map PBR permit 10", "no set ip next-hop 10.0.31.2", "set ip next-hop 10.0.13.2"], settle=5),
         # Ticket 4: Sequenz 10 steht auf `deny`, der Verkehr wird normal geroutet.

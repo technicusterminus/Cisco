@@ -337,7 +337,7 @@ Karten im Deck: 40 (`tag:Ziel::4.1`)
 
 Karten im Deck: 24 (`tag:Ziel::4.2`)
 
-- **Lab 18 – Flexible NetFlow, SPAN und RSPAN** (4 Fehler zum Reparieren, 75 min)
+- **Lab 18 – Flexible NetFlow, SPAN und RSPAN** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](18-NetFlow-SPAN/README.md#teil-a--bauen) · [Teil B Reparieren](18-NetFlow-SPAN/README.md#teil-b--reparieren) · [Teil C Üben](18-NetFlow-SPAN/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](18-NetFlow-SPAN/solutions/) · [`FAULTS.md`](18-NetFlow-SPAN/solutions/FAULTS.md) · [Antworten Teil C](18-NetFlow-SPAN/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](18-NetFlow-SPAN/topology.yaml) (bauen) · [`topology-repair.yaml`](18-NetFlow-SPAN/topology-repair.yaml) (reparieren)
@@ -346,7 +346,7 @@ Karten im Deck: 24 (`tag:Ziel::4.2`)
 
 Karten im Deck: 22 (`tag:Ziel::4.3`)
 
-- **Lab 18 – Flexible NetFlow, SPAN und RSPAN** (4 Fehler zum Reparieren, 75 min)
+- **Lab 18 – Flexible NetFlow, SPAN und RSPAN** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](18-NetFlow-SPAN/README.md#teil-a--bauen) · [Teil B Reparieren](18-NetFlow-SPAN/README.md#teil-b--reparieren) · [Teil C Üben](18-NetFlow-SPAN/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](18-NetFlow-SPAN/solutions/) · [`FAULTS.md`](18-NetFlow-SPAN/solutions/FAULTS.md) · [Antworten Teil C](18-NetFlow-SPAN/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](18-NetFlow-SPAN/topology.yaml) (bauen) · [`topology-repair.yaml`](18-NetFlow-SPAN/topology-repair.yaml) (reparieren)

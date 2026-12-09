@@ -28,7 +28,20 @@
 -  match transport destination-port
 ```
 
-## Ticket 3 (SW2)
+## Ticket 3 (R1)
+
+- **Symptom:** Der Flow-Cache füllt sich, aber SRV bekommt keine NetFlow-Daten. Im Capture auf dem Link R1–SRV fehlt UDP 2055 an 10.20.20.10.
+- **So findest du es:** `show flow exporter EXP` nennt als Destination 10.20.20.11, der Collector SRV hat aber 10.20.20.10. `show flow monitor MON cache` ist dagegen gefüllt.
+- **Ursache:** Die Destination des Exporters zeigt auf 10.20.20.11 statt auf den Collector. Der Cache arbeitet, die Datensätze gehen an eine Adresse, die nicht antwortet.
+- **Fix:** Destination auf 10.20.20.10 setzen. Ein Exporter, den ein aktiver Monitor nutzt, lässt sich oft nicht ändern: Monitor vom Interface lösen oder den Monitor neu aufbauen, dann wieder binden.
+- **Eingebaut:**
+
+```diff
+-  destination 10.20.20.10
++  destination 10.20.20.11
+```
+
+## Ticket 4 (SW2)
 
 - **Symptom:** ANA2 sieht nichts vom RSPAN-Verkehr von H2, lokales SPAN auf SW1 funktioniert.
 - **So findest du es:** `show interfaces trunk` auf SW2 zeigt VLAN 999 nicht bei den erlaubten VLANs.
@@ -49,7 +62,7 @@
 +  switchport trunk allowed vlan 10
 ```
 
-## Ticket 4 (SW1)
+## Ticket 5 (SW1)
 
 - **Symptom:** ANA1 sieht H1-Verkehr nicht, `show monitor session 1` zeigt ein anderes Ziel.
 - **So findest du es:** `show monitor session 1` auf SW1 zeigt einen anderen Zielport als den, an dem ANA1 hängt.

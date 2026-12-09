@@ -396,7 +396,13 @@ def zufall_ziehen(lab, dev, anzahl, seed, stand, log=print):
     anzahl = anzahl or standard_anzahl(n)
     if not 1 <= anzahl <= n:
         sys.exit(f"Lab {lab['num']} hat {n} Tickets, ein Durchgang kann 1 bis {n} davon enthalten.")
-    wahl = sorted(random.Random(seed).sample(range(1, n + 1), anzahl))
+    rng = random.Random(seed)
+    for _ in range(500):  # manche Tickets ändern dieselbe Konfigurationsstelle und passen nicht zusammen (`nicht_mit`)
+        wahl = sorted(rng.sample(range(1, n + 1), anzahl))
+        if not any(m in wahl for k in wahl for m in lab["faults"][k - 1].get("nicht_mit", [])):
+            break
+    else:
+        sys.exit(f"Lab {lab['num']}: Aus {n} Tickets lassen sich keine {anzahl} verträglichen ziehen. Weniger wählen.")
     fehlend = [k for k in range(1, n + 1) if not lab["faults"][k - 1].get("revert") or not lab["faults"][k - 1].get("inject")]
     if fehlend:
         sys.exit(f"Lab {lab['num']}: Tickets {fehlend} haben keine Rücknahme oder keinen Einbau, "
@@ -407,7 +413,7 @@ def zufall_ziehen(lab, dev, anzahl, seed, stand, log=print):
         for node, zeilen, _ in f.get("auch", []):
             dev.config(node, zeilen)
     log(f"Baue {anzahl} Fehler ein …")
-    for k in wahl:
+    for k in reversed(wahl):  # wie im Autorentest: absteigend, so gewinnt Ticket 1 (Monitor lösen) in Lab 18
         f = lab["faults"][k - 1]
         dev.config(f["node"], f["inject"])
         for node, _, zeilen in f.get("auch", []):

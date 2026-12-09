@@ -1,18 +1,28 @@
 """Prüfdefinition Lab 18 – NetFlow und SPAN. Texte liest alt_labs aus den Lab-Dateien."""
 
-# Eine Flow-Record in Benutzung lässt sich nicht ändern. Monitor lösen, Record ändern, Monitor neu aufbauen.
-def _neu_aufbauen(match):
+# Record und Exporter in Benutzung lassen sich nicht ändern. Monitor lösen, Objekt ändern, Monitor neu aufbauen.
+# Der Monitor wird dabei wieder an Gi0/0 gebunden. Ticket 1 (Monitor nicht gebunden) muss daher als LETZTES
+# eingebaut werden, das Einbauen läuft in absteigender Ticketreihenfolge.
+def _neu_aufbauen(objekt):
     return (["interface GigabitEthernet0/0", "no ip flow monitor MON input", "no ip flow monitor MON output",
-             "exit", "no flow monitor MON", "flow record REC"] + match +
+             "exit", "no flow monitor MON"] + objekt +
             ["exit", "flow monitor MON", "record REC", "exporter EXP", "exit",
              "interface GigabitEthernet0/0", "ip flow monitor MON input", "ip flow monitor MON output"])
+
+
+def _record(match):
+    return _neu_aufbauen(["flow record REC"] + match)
+
+
+def _exporter(ziel):
+    return _neu_aufbauen(["flow exporter EXP", f"destination {ziel}"])
 
 LAB = dict(
     num="18",
     checks=[
         ("R1", "show running-config interface GigabitEthernet0/0", r"ip flow monitor MON input"),
         ("R1", "show flow record REC", r"match transport source-port"),
-        ("R1", "show flow exporter EXP", r"Destination IP address: 10\.20\.20\.10"),
+        ("R1", "show flow exporter EXP", r"Destination IP address: 10\.20\.20\.10"),
         ("SW1", "show monitor session 1", r"Gi1/2"),
     ],
     faults=[
@@ -23,7 +33,10 @@ LAB = dict(
              settle=5),
         # Ticket 2: die Flow-Record hat keine Port-Felder.
         dict(probe=("R1", "show flow record REC", r"match transport source-port"),
-             inject=_neu_aufbauen(["no match transport source-port", "no match transport destination-port"]),
-             revert=_neu_aufbauen(["match transport source-port", "match transport destination-port"]), settle=10),
+             inject=_record(["no match transport source-port", "no match transport destination-port"]),
+             revert=_record(["match transport source-port", "match transport destination-port"]), settle=10),
+        # Ticket 3: der Exporter schickt an 10.20.20.11 statt an den Collector 10.20.20.10.
+        dict(probe=("R1", "show flow exporter EXP", r"Destination IP address: 10\.20\.20\.10"),
+             inject=_exporter("10.20.20.11"), revert=_exporter("10.20.20.10"), settle=10),
     ],
 )

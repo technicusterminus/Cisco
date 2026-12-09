@@ -417,6 +417,20 @@ class Zufallsdurchgang(unittest.TestCase):
         with self.assertRaises(SystemExit):
             pruefe_lab.tipp(self.lab, fremd, stand, log=lambda *_: None)
 
+    def test_unvertraegliche_tickets_werden_nie_zusammen_gezogen(self):
+        lab = dict(self.lab, faults=[dict(f) for f in self.lab["faults"]])
+        lab["faults"][1]["nicht_mit"] = [3]
+        for seed in range(60):
+            with mock.patch("pruefe_lab.time.sleep"):
+                wahl = pruefe_lab.zufall_ziehen(lab, Lab01Simulation(), 2, seed, {}, log=lambda *_: None)
+            self.assertFalse({2, 3} <= set(wahl), (seed, wahl))
+
+    def test_einbauen_laeuft_absteigend(self):
+        sim, _, wahl = self.ziehen(3)
+        eingebaut = [n for n, z in sim.befehle[4:]]  # die ersten vier Aufrufe sind die Rücknahmen
+        reihenfolge = [k for n in eingebaut for k in wahl if self.lab["faults"][k - 1]["node"] == n]
+        self.assertEqual(reihenfolge, sorted(reihenfolge, reverse=True))
+
     def test_alle_definitionen_sind_zufallsfaehig(self):
         for lab in pruefe_lab.load_labs([], alt=True):
             for k, f in enumerate(lab["faults"], 1):
