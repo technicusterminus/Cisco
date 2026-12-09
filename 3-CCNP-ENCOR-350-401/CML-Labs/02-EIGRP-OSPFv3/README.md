@@ -147,6 +147,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Warum hat die Summary-Route nach Null0 auf dem zusammenfassenden EIGRP-Router die Administrative Distanz 5?
+<details><summary>Antwort</summary>
+
+**Damit sie nicht von einer gleich langen Route aus einem anderen Protokoll verdrängt wird.** Die Route nach Null0 fängt Pakete an Teilnetze der Summary ab, die es nicht gibt. Ohne sie würden solche Pakete einer Default-Route folgen und könnten zwischen Routern kreisen. Spezifischere Routen gewinnen wegen des längsten Präfixes trotzdem.
+
+</details>
+
 ## Prüfungsbezug
 - Feasibility Condition: RD des Nachbarn < FD des Successors.
 - `variance` nutzt nur Feasible Successors.

@@ -128,6 +128,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Was ist der Unterschied zwischen EID und RLOC, und welcher Wert ändert sich, wenn ein Host den Standort wechselt?
+<details><summary>Antwort</summary>
+
+**Die EID ist die Identität des Hosts, der RLOC der Ort, an dem er erreichbar ist.** Beim Umzug behält der Host seine EID. Neu ist der RLOC: Der neue xTR registriert die EID beim Map-Server, und die anderen xTRs lernen die neue Zuordnung beim nächsten Map-Request oder durch eine SMR-Nachricht.
+
+</details>
+
 ## Prüfungsbezug
 - EID = Adresse des Endgeräts, RLOC = Adresse des Routers im Underlay.
 - Map-Request/Map-Reply für Anfragen, Map-Register/Map-Notify für Registrierungen.

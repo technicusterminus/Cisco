@@ -163,6 +163,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Ein Trunk transportiert VLAN 20 nicht, obwohl es in der Allowed-Liste steht. Was kann noch fehlen?
+<details><summary>Antwort</summary>
+
+**Das VLAN selbst oder die Weiterleitung durch Spanning Tree.** Fehlt VLAN 20 in der VLAN-Datenbank des Switches, erscheint es nicht unter `allowed and active`. Blockiert Spanning Tree den Port für VLAN 20, fehlt es unter `forwarding`. `show interfaces trunk` zeigt beides in seinen drei Blöcken.
+
+</details>
+
 ## Prüfungsbezug
 - LACP: active/active und active/passive bilden einen Channel, passive/passive nicht.
 - PAgP: desirable/desirable und desirable/auto bilden einen Channel.

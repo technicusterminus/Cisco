@@ -124,6 +124,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Kann PBR einen Next-Hop setzen, der nicht direkt angeschlossen ist?
+<details><summary>Antwort</summary>
+
+**Nur mit `set ip next-hop recursive`.** Ein Next-Hop aus `set ip next-hop` muss in einem direkt angeschlossenen Netz liegen. Sonst ignoriert PBR ihn, und das Paket folgt der normalen Routingtabelle. Mit `recursive` löst der Router den entfernten Next-Hop über die Routingtabelle auf.
+
+</details>
+
 ## Prüfungsbezug
 - PBR entscheidet vor dem normalen Routing, und nur für Pakete, die am Interface ankommen. Für eigene Pakete gibt es `ip local policy`.
 - Match über ACL oder Paketlänge. Set: Next-Hop, Interface, DSCP, Default-Next-Hop.

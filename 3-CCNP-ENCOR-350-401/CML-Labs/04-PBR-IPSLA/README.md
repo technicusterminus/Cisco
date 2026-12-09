@@ -125,6 +125,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Was unterscheidet `track 1 ip sla 1 reachability` von `track 1 ip sla 1 state`?
+<details><summary>Antwort</summary>
+
+**`state` ist strenger.** Mit `state` ist der Track nur Up, wenn die Messung den Rückgabecode OK liefert. Mit `reachability` bleibt er auch bei `Over threshold` Up, also solange überhaupt eine Antwort kommt, selbst wenn sie zu spät ist.
+
+</details>
+
 ## Prüfungsbezug
 - PBR wirkt nur auf Pakete, die am Interface ankommen. Für Pakete des Routers selbst gibt es `ip local policy`.
 - Ohne `ip sla schedule` misst IP SLA nie, der Track bleibt Down.

@@ -124,6 +124,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Warum ist die IP-Adresse eines Interfaces nach `vrf forwarding` verschwunden?
+<details><summary>Antwort</summary>
+
+**IOS entfernt sie beim Wechsel in die VRF.** Die Adresse gehörte zur globalen Tabelle. Beim Zuordnen zur VRF löscht IOS sie und meldet das auf der Konsole. Deshalb setzt man zuerst `vrf forwarding` und danach die Adresse.
+
+</details>
+
 ## Prüfungsbezug
 - VRF-Lite wirkt nur lokal und braucht keine Labels.
 - Der Route Distinguisher macht Präfixe in MP-BGP eindeutig, das Route Target steuert Import und Export.

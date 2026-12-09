@@ -154,6 +154,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Über welche Ports und Formate laufen NETCONF und RESTCONF?
+<details><summary>Antwort</summary>
+
+**NETCONF läuft über SSH auf Port 830, RESTCONF über HTTPS auf Port 443.** NETCONF tauscht XML in RPCs aus. RESTCONF nutzt HTTP-Methoden und spricht XML oder JSON. Beide arbeiten mit denselben YANG-Modellen.
+
+</details>
+
 ## Prüfungsbezug
 - RESTCONF: HTTPS, JSON oder XML, REST-Methoden. NETCONF: SSH auf Port 830, XML-RPC, Datastores.
 - YANG ist ein Datenmodell, kein Transport.

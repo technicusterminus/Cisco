@@ -131,6 +131,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Was unterscheidet IPsec im Tunnel-Modus vom Transport-Modus, und warum reicht bei GRE über IPsec der Transport-Modus?
+<details><summary>Antwort</summary>
+
+**Der Tunnel-Modus packt das ganze IP-Paket in einen neuen IP-Header, der Transport-Modus schützt nur die Nutzlast.** GRE bringt bereits einen eigenen äußeren Header mit den Tunnel-Endpunkten mit. Ein zweiter IP-Header wäre doppelt und kostet 20 Byte pro Paket.
+
+</details>
+
 ## Prüfungsbezug
 - GRE = IP-Protokoll 47, ESP = 50, AH = 51, IKE = UDP 500, NAT-T = UDP 4500.
 - Transport-Mode schützt nur die Nutzlast, Tunnel-Mode verpackt das ganze Paket neu.

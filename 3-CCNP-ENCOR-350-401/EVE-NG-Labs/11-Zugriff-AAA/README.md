@@ -144,6 +144,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Warum sollte die Konsole auf `local` setzen, wenn die vty-Lines eine TACACS+-Liste nutzen?
+<details><summary>Antwort</summary>
+
+**Damit man auch ohne Netz und ohne Server noch hineinkommt.** Hängt die Konsole an einer Liste, die nur den Server fragt, sperrt ein Serverausfall auch den Zugang vor Ort aus. Die Default-Liste mit `local` an der Konsole ist der Rettungsweg.
+
+</details>
+
 ## Prüfungsbezug
 - `aaa new-model` schaltet AAA ein. Methodenlisten werden der Reihe nach probiert.
 - Die nächste Methode greift nur, wenn der Server nicht antwortet, nicht wenn er ablehnt.

@@ -140,6 +140,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Welche Kriterien vergleicht BGP vor der Länge des AS-Pfads, und welches davon gilt nur auf einem einzigen Router?
+<details><summary>Antwort</summary>
+
+**Weight, Local Preference und lokal erzeugte Routen.** Weight ist Cisco-eigen und gilt nur auf dem Router, auf dem es gesetzt ist. Local Preference gilt im ganzen eigenen AS. Danach bevorzugt BGP selbst erzeugte Routen, erst dann zählt der kürzere AS-Pfad.
+
+</details>
+
 ## Prüfungsbezug
 - Best Path: Weight → Local Preference → lokal erzeugt → AS-Pfad-Länge → Origin → MED → eBGP vor iBGP → IGP-Metrik zum Next-Hop → ältester eBGP-Pfad → niedrigste Router-ID.
 - Den eigenen Ausgang steuern Local Preference und Weight, den Eingang Prepending und MED.

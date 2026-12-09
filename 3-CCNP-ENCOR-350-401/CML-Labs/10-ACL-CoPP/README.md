@@ -136,6 +136,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Was bewirkt `ip access-list resequence MGMT 10 10`, und wozu braucht man das?
+<details><summary>Antwort</summary>
+
+**Die Zeilen bekommen neue Sequenznummern in gleichen Abständen.** Danach stehen sie auf 10, 20, 30 und so weiter. So ist wieder Platz, um Zeilen mit Zwischennummern einzufügen, ohne die ACL neu zu schreiben.
+
+</details>
+
 ## Prüfungsbezug
 - ACLs werden von oben nach unten geprüft, der erste Treffer gilt, am Ende steht ein unsichtbares `deny any`.
 - Standard-ACLs prüfen nur die Quelle, Extended-ACLs auch Ziel, Protokoll und Ports.

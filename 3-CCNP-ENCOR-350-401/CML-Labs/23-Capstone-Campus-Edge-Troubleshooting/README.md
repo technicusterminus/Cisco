@@ -154,6 +154,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Nur H10 erreicht das Internet, H20 erreicht bloß sein Gateway. `show ip nat translations` zeigt nur Einträge aus VLAN 10. Was prüfst du?
+<details><summary>Antwort</summary>
+
+**Ob VLAN 20 übersetzt wird und wie sein Verkehr bei EDGE ankommt.** Die NAT-ACL muss das Netz von VLAN 20 abdecken. Das Interface, über das dieser Verkehr bei EDGE ankommt, braucht `ip nat inside`. `show ip nat statistics` zählt dazu die Treffer, `traceroute` von H20 zeigt den Weg.
+
+</details>
+
 ## Prüfungsbezug
 - Eine Troubleshooting-Frage nennt dir selten den Fehler, sondern ein Symptom.
 - Vorgehen: erst Layer 1 und 2 (Interface, VLAN, Trunk, Channel, STP), dann Layer 3 (Adressen, Gateway, Routing), dann Dienste (NAT, ACL, NTP, SSH).

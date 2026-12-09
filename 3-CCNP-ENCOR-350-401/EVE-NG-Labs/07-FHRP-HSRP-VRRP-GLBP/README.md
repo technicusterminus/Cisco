@@ -161,6 +161,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Ein Router mit höherer HSRP-Priorität kommt nach einem Neustart zurück, wird aber nicht Active. Warum?
+<details><summary>Antwort</summary>
+
+**Es fehlt `preempt`.** Ohne Preemption bleibt der aktuelle Active-Router aktiv, bis er selbst ausfällt. Erst mit `standby <Gruppe> preempt` übernimmt der Router mit der höheren Priorität. Bei VRRP ist Preemption dagegen schon ab Werk eingeschaltet.
+
+</details>
+
 ## Prüfungsbezug
 - HSRP: v1 224.0.0.2, v2 224.0.0.102, Priorität 100, Preempt aus.
 - VRRP: Master/Backup, Preempt an, 224.0.0.18.

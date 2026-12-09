@@ -132,6 +132,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Welche Administrative Distanz haben interne und externe EIGRP-Routen, und warum zählt das bei Redistribution?
+<details><summary>Antwort</summary>
+
+**90 intern, 170 extern.** Redistribuierte Netze kommen als externe Routen an. OSPF liegt mit 110 dazwischen. Lernt ein Router dasselbe Netz als OSPF und als externe EIGRP-Route, gewinnt OSPF. Bei zwei Redistributionspunkten kann das zu Umwegen oder Schleifen führen.
+
+</details>
+
 ## Prüfungsbezug
 - Redistribution braucht eine Metrik im Zielprotokoll. EIGRP: fünf Werte. OSPF: Standard 20.
 - Ohne `subnets` übernimmt OSPF nur klassenbehaftete Netze.

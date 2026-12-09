@@ -136,6 +136,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Welche Schweregrade landen bei `logging buffered informational` im Puffer, und welche Stufe hat `debugging`?
+<details><summary>Antwort</summary>
+
+**Die Stufen 0 bis 6.** Informational ist Stufe 6, also kommen Emergencies (0) bis Informational in den Puffer. Debugging ist Stufe 7 und bleibt draußen.
+
+</details>
+
 ## Prüfungsbezug
 - Das Stratum steigt pro Stufe um 1. Stratum 16 heißt: nicht synchronisiert.
 - NTP nutzt UDP 123. Authentisierung per Schlüssel-ID, `trusted-key` nicht vergessen.

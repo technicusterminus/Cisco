@@ -162,6 +162,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Warum setzt man bei GRE über IPsec `ip tcp adjust-mss`, und welcher Wert passt zu `ip mtu 1400`?
+<details><summary>Antwort</summary>
+
+**Damit TCP-Segmente gar nicht erst zu groß werden.** Die MSS ist die MTU minus 40 Byte für IP- und TCP-Header, also 1360. Der Router schreibt den Wert in die SYN-Pakete. Beide Endpunkte senden danach kleinere Segmente, und nichts muss fragmentiert werden.
+
+</details>
+
 ## Prüfungsbezug
 - Ein GRE-Tunnel ohne Keepalive bleibt up/up, solange das Quell-Interface up ist, auch wenn die Gegenstelle fehlt.
 - Ist das Tunnelziel im Underlay nicht erreichbar, geht der Tunnel auf up/down.

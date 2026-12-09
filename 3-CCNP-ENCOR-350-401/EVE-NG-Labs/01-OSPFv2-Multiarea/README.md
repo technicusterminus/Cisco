@@ -145,6 +145,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. R1 kennt dasselbe externe Netz einmal als `O E1` und einmal als `O E2`. Worin unterscheiden sich die Metriken, und welche Route gewinnt?
+<details><summary>Antwort</summary>
+
+**Die E1-Route gewinnt.** Bei E1 addiert jeder Router die internen Kosten bis zum ASBR zur externen Metrik. Bei E2 bleibt die externe Metrik unverändert (Standard 20). OSPF zieht E1 einer E2-Route immer vor, unabhängig von der Höhe der Metrik.
+
+</details>
+
 ## Prüfungsbezug
 - Hello- und Dead-Timer, Area-ID, Authentisierung und Area-Typ (Stub-Flag) müssen auf beiden Seiten gleich sein, sonst gibt es keine Nachbarschaft.
 - Die DR-Wahl ist nicht präemptiv. Priorität 0 heißt „nie DR“.

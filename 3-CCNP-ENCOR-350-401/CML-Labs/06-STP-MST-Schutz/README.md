@@ -137,6 +137,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Wie setzt sich die Bridge-ID bei Rapid-PVST zusammen, und warum lässt sich die Priorität nur in Schritten von 4096 einstellen?
+<details><summary>Antwort</summary>
+
+**Priorität plus VLAN-Nummer, dahinter die MAC-Adresse.** Von den 16 Bit der Priorität sind 12 Bit für die VLAN-Nummer reserviert (Extended System ID). Für die eigentliche Priorität bleiben 4 Bit, also Vielfache von 4096. VLAN 10 mit Priorität 24576 erscheint als 24586.
+
+</details>
+
 ## Prüfungsbezug
 - Rapid-PVST hat eine Instanz pro VLAN, MST fasst VLANs zu Instanzen zusammen.
 - Port-Rollen: Root, Designated, Alternate, Backup. Zustände: Discarding, Learning, Forwarding.

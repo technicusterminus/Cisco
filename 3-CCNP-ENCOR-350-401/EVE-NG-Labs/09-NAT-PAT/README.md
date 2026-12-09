@@ -156,6 +156,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Ein Server soll per statischem NAT von außen erreichbar sein. Der Eintrag steht in `show ip nat translations`, trotzdem kommt keine Antwort. Was prüfst du?
+<details><summary>Antwort</summary>
+
+**Interface-Rollen, Rückweg und Filter.** Am Interface zum Server muss `ip nat inside` stehen. Der Server braucht einen Rückweg, meist R1 als Default-Gateway. Eine Eingangs-ACL am Outside-Interface muss die öffentliche Adresse erlauben, denn sie prüft das Paket vor der Übersetzung.
+
+</details>
+
 ## Prüfungsbezug
 - Inside Local = Adresse des Hosts innen. Inside Global = wie der Host außen erscheint.
 - NAT ohne `overload` braucht so viele Pool-Adressen wie gleichzeitige Hosts.

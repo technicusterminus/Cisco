@@ -173,6 +173,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Wie transportieren SPAN, RSPAN und ERSPAN die gespiegelten Pakete?
+<details><summary>Antwort</summary>
+
+**SPAN bleibt auf einem Switch, RSPAN nutzt ein eigenes VLAN, ERSPAN einen GRE-Tunnel.** RSPAN trägt die Kopien per Layer 2 über Trunks zu einem anderen Switch. ERSPAN verpackt sie in GRE und kann sie deshalb auch über ein geroutetes Netz schicken.
+
+</details>
+
 ## Prüfungsbezug
 - Ein Flow ist eine Paketfolge mit gleichen Key-Feldern.
 - Flexible NetFlow besteht aus Record, Exporter und Monitor.

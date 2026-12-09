@@ -124,6 +124,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Was ist ein VTEP, und welche Adresse verwendet er als äußere Quelle?
+<details><summary>Antwort</summary>
+
+**Der Endpunkt, der Frames in VXLAN ein- und auspackt.** Als äußere Quell-IP nimmt er die Adresse seines NVE-Quellinterfaces, hier Loopback0. Deshalb muss diese Adresse im Underlay geroutet sein, sonst kommt kein NVE-Peer zustande.
+
+</details>
+
 ## Prüfungsbezug
 - VXLAN verpackt Ethernet-Frames in UDP/IP mit Zielport 4789.
 - Die VNI hat 24 Bit, der VTEP ist der Tunnelendpunkt.

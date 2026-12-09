@@ -125,6 +125,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Auf welchen OSPF-Netztypen wird ein DR gewählt, auf welchen nicht?
+<details><summary>Antwort</summary>
+
+**Broadcast und Non-Broadcast wählen einen DR, Point-to-Point und Point-to-Multipoint nicht.** Auf einem Link mit nur zwei Routern ist die DR-Wahl überflüssig. Mit `ip ospf network point-to-point` fällt sie weg, und die Nachbarschaft wird schneller FULL.
+
+</details>
+
 ## Prüfungsbezug
 - Stub: kein Typ 5. Totally Stubby: kein Typ 3, 4, 5, nur eine Default-Route. NSSA: Typ 7 statt Typ 5, ein ASBR ist erlaubt.
 - Der Area-Typ muss auf allen Routern der Area gleich sein.

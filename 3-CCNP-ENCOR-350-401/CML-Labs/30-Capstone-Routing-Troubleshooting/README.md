@@ -132,6 +132,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Warum braucht R1 `default-information originate`, obwohl er die Default-Route schon per BGP hat?
+<details><summary>Antwort</summary>
+
+**OSPF verteilt eine Default-Route nicht von selbst.** Erst `default-information originate` lässt R1 ein Typ-5-LSA für 0.0.0.0/0 erzeugen, und zwar nur, solange er selbst eine Default-Route in der Routingtabelle hat. Mit dem Zusatz `always` würde er sie auch ohne eigene Default-Route ankündigen.
+
+</details>
+
 ## Prüfungsbezug
 - Vorgehen bei Routing-Fehlern: erst die Nachbarschaft (Zustand bei OSPF, EIGRP, BGP), dann die Routen (welcher Code, welche Distanz), dann die Weiterleitung (Next-Hop, Rückweg).
 - Bei Redistribution immer die Metrik (EIGRP: fünf Werte) und `subnets` prüfen.

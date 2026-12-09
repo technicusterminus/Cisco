@@ -156,6 +156,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Was bedeutet `SIA` in EIGRP, und was hilft dagegen?
+<details><summary>Antwort</summary>
+
+**Stuck in Active: Ein Router wartet zu lange auf Antworten auf seine Queries.** Läuft der Active-Timer ab (Standard 3 Minuten), baut er die Nachbarschaft zu dem Nachbarn ab, der nicht geantwortet hat. Summaries und Stub-Router begrenzen, wie weit Queries laufen, und beugen so vor.
+
+</details>
+
 ## Prüfungsbezug
 - EIGRP-Nachbarn brauchen gleiche AS-Nummer, gleiche K-Werte, passende Authentisierung und Adressen im selben Subnetz. Die Hello- und Hold-Timer dürfen verschieden sein.
 - Successor = bester Pfad. Feasible Successor = Pfad mit RD < FD des Successors.

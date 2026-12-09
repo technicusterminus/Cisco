@@ -156,6 +156,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Wo setzt man Klassifizierung und Markierung, und wo die Warteschlangen?
+<details><summary>Antwort</summary>
+
+**Markieren nah an der Quelle, Warteschlangen am Engpass.** Markiert wird eingehend an der Trust Boundary, damit alle folgenden Geräte nur noch den DSCP-Wert lesen müssen. Warteschlangen wirken nur ausgehend und nur, wenn sich dort Pakete stauen, also am langsameren WAN-Ausgang.
+
+</details>
+
 ## Prüfungsbezug
 - DSCP: EF = 46, AF41 = 34, AF31 = 26, CS3 = 24, BE = 0.
 - Policing wirkt ein- und ausgehend, Shaping nur ausgehend.

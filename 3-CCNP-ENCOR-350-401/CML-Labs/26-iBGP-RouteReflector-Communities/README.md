@@ -130,6 +130,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Was unterscheidet die Communities `no-export` und `no-advertise`?
+<details><summary>Antwort</summary>
+
+**`no-export` hält eine Route im eigenen AS, `no-advertise` gibt sie an gar keinen Nachbarn weiter.** Mit `no-export` darf der Router die Route an iBGP-Nachbarn weitergeben, aber nicht an eBGP-Nachbarn. Mit `no-advertise` bleibt sie auf dem Router, der sie empfangen hat.
+
+</details>
+
 ## Prüfungsbezug
 - iBGP-Router geben iBGP-Routen nicht an andere iBGP-Nachbarn weiter. Route Reflector oder Confederation lösen das.
 - Bei iBGP bleibt der Next-Hop unverändert, außer mit `next-hop-self`.

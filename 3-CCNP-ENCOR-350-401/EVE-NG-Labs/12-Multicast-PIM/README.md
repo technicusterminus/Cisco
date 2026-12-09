@@ -161,6 +161,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+4. Was kann IGMPv3, was IGMPv2 nicht kann?
+<details><summary>Antwort</summary>
+
+**IGMPv3 kann Quellen angeben.** Ein Empfänger meldet damit, von welchen Quellen er eine Gruppe empfangen will (Include) oder nicht will (Exclude). Genau das braucht SSM. IGMPv2 kennt nur die Gruppe und hat gegenüber Version 1 die Leave-Nachricht eingeführt.
+
+</details>
+
 ## Prüfungsbezug
 - Bereiche: 224.0.0.0/24 lokal, 232.0.0.0/8 SSM, 239.0.0.0/8 administrativ.
 - PIM-SM: Shared Tree `(*,G)` zum RP, Quellbaum `(S,G)`, Register- und Join-Nachrichten.
