@@ -23,6 +23,65 @@ lab:
     **Gegenprobe:** Erzeuge je einen EF-markierten Testfluss von H1 und H3. Notiere vor und nach jeder einzelnen Paketserie den VOICE-Zähler auf R1. Vergleiche die Echo Requests derselben Quelle am LAN- und WAN-Link. Nur H3 soll auf Default wechseln. Trenne Policer- von Queue-Drops und dokumentiere die tatsächlich angebotene Last.
 
     **Wiederholung oder Transfer:** 18 bei Messnachweisen, alternativ QoS-Exhibit
+
+    ### Topologie und Adressen
+
+    ```
+     H1 (Voice) ─┐
+     H2 (Video) ─┼─ SW ── R1 ═══ WAN (shaped 2 Mbit/s) ═══ R2 ── SRV
+     H3 (Gast)  ─┘      Gi0/0    Gi0/1                       Gi0/0
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | LAN | 192.168.10.0/24 (R1 .1, H1 .11, H2 .12, H3 .13) |
+    | R1 Gi0/1 – R2 Gi0/0 | 10.0.12.0/30 (R1 .1, R2 .2) |
+    | R2 Gi0/1 – SRV | 10.0.20.0/24 (R2 .1, SRV .10) |
+
+    Statische Routen sind vorhanden. Ping-Quellen: H1 Ping mit `tos 184` (EF, DSCP 46), H2 mit `tos 136` (AF41), H3 zunächst ohne Markierung, für die Gegenprobe mit ToS 184.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+
+    1. **Trust Boundary festlegen.** H1 und H2 sind vertrauenswürdig, ihre Markierung bleibt. H3 (Gast) wird auf DSCP 0 zurückgesetzt. Baue dafür eine ACL für H3, eine `class-map` darauf und eine `policy-map MARK` mit `set dscp default`. Binde sie mit `service-policy input MARK` an Gi0/0.
+       - **Gegenprobe:** Starte Captures auf SW–R1 und R1–R2. Sende auf H1 und H3 nacheinander wenige Echo Requests an 10.0.20.10 mit ToS 184. Auf H1 und H3 eignet sich derselbe Befehl: `ping 10.0.20.10 repeat 5 timeout 1 tos 184`. Filtere in Wireshark mit `icmp.type == 8 && (ip.src == 192.168.10.11 || ip.src == 192.168.10.13)`. Vergleiche für jede Quelle dieselbe ICMP-Sequenznummer auf beiden Links und lies im IPv4-Header DSCP ab. Am Eingang müssen beide EF (46) tragen, am Ausgang H1 EF und H3 Default (0). Notiere je ein Paket pro Quelle und Link. Ein Gast-Klassentreffer allein belegt die Änderung am Paket nicht.
+       - **Denkfrage:** Warum darf man nicht jedem Endgerät seine Markierung glauben?
+    2. **Klassen anlegen.** Lege an: `class-map match-any VOICE` mit `match dscp ef`, `VIDEO` mit `match dscp af41` und `CRIT` mit `match dscp af31`.
+       - **Denkfrage:** Wann ist `match-any` nötig, und was passiert bei `match-all` mit zwei verschiedenen DSCP-Werten?
+    3. **Warteschlangen (Child-Policy).** Baue `policy-map QUEUE`: VOICE mit `priority percent 20`, VIDEO mit `bandwidth percent 30`, CRIT mit `bandwidth percent 25`, `class class-default` mit `fair-queue` und `random-detect dscp-based`.
+       - **Denkfrage:** Was unterscheidet die Priority-Queue (LLQ) von `bandwidth` (CBWFQ)?
+    4. **Shaper als Parent.** Baue `policy-map WAN` mit `class class-default`, darin `shape average 2000000` und `service-policy QUEUE`. Binde sie mit `service-policy output WAN` an Gi0/1.
+       - **Prüfen:** `show policy-map interface Gi0/1` zeigt den Shaper mit 2 Mbit/s und darunter die vier Klassen.
+       - **Denkfrage:** Warum braucht man den Shaper, obwohl Gi0/1 viel schneller ist?
+    5. **Gast begrenzen.** Ergänze in der Gast-Klasse von `MARK` einen Policer: `police rate 256000 bps conform-action transmit exceed-action drop`.
+       - **Denkfrage:** Was ist der Unterschied zwischen Policing und Shaping?
+    6. **Unter Last testen.** Pinge gleichzeitig von H1 (`tos 184`), H2 (`tos 136`) und H3 mit `repeat 1000 size 1200` zu SRV.
+       - **Prüfen:** Erfasse vor und nach dem Versuch auf Gi0/0 die conform/exceed-Zähler des Policers und auf Gi0/1 angebotene Rate, Shaper und Drops je Child-Klasse. Halte Messintervall und Differenzen fest. Erst bei belegter Überlast lässt sich das Queueing bewerten. Null Egress-Drops sind ein zulässiges Ergebnis.
+       - **Denkfrage:** An welcher Stelle könnte der Gaststrom bereits vor dem Shaper Pakete verlieren? Welche Beobachtung würde diese Erklärung stützen?
+    7. **Begriffe ordnen.**
+       - **Denkfrage:** Was bedeuten EF, AF, CS und BE? Was ist der Unterschied zwischen Tail Drop und WRED und zwischen Congestion Management und Congestion Avoidance?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show policy-map interface GigabitEthernet0/1
+    show policy-map interface GigabitEthernet0/0
+    show class-map
+    show policy-map WAN
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show policy-map interface Gi0/1` | VOICE zählt die EF-Probe von H1. Lies für die LLQ zusätzlich `b/w exceed drops` ab. |
+    | | Policer- und Queue-Drops getrennt als Vorher/Nachher-Differenzen erfassen |
+    | `show policy-map interface Gi0/0` | Teil A nach Schritt 5: Die H3-Probe erhöht die Summe aus conform und exceed. Im Reparaturstand ohne Policer lies stattdessen die Gast-Klassentreffer und „Packets marked“ ab. Ein Anstieg von exceed belegt eine Überschreitung, null zusätzliche exceed-Pakete sind bei kleiner Last plausibel. |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -393,7 +452,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: -38
   y1: -51
   color: '#203653FF'

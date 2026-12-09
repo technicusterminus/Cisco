@@ -23,6 +23,72 @@ lab:
     **Gegenprobe:** Verkehr mit einer nicht vorgesehenen Quelle erhält keine Freigabe über die PAT-Regel.
 
     **Wiederholung oder Transfer:** 23
+
+    ### Topologie und Adressen
+
+    ```
+     PC1 ─┐                          ┌─ SRV (DMZ 172.16.0.10, HTTP)
+          ├─ SW ── R1 ──────────── ISP ── Lo0 8.8.8.8
+     PC2 ─┘  LAN   Gi0/0 Gi0/1 .2   (203.0.113.0/30)
+     192.168.10.0/24  R1 Gi0/2 = DMZ 172.16.0.0/24
+    ```
+
+    | Gerät | Interface | Adresse | NAT-Rolle |
+    |---|---|---|---|
+    | R1 | Gi0/0 | 192.168.10.1/24 | inside |
+    | R1 | Gi0/1 | 203.0.113.1/30 | outside |
+    | R1 | Gi0/2 | 172.16.0.1/24 | inside (DMZ) |
+    | ISP | Gi0/0 / Lo0 | 203.0.113.2/30 / 8.8.8.8/32 | – |
+    | PC1/PC2 | Gi0/0 | 192.168.10.11 / .12 | – |
+    | SRV | Gi0/0 | 172.16.0.10/24 (HTTP-Server an) | – |
+
+    Der ISP kennt das Supernetz 203.0.113.0/24 (via R1), daher sind alle Adressen des /24 für NAT nutzbar. R1 hat Default zum ISP.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+
+    1. **Problem erkennen.** PC1 pingt 8.8.8.8, ohne Erfolg. Schalte auf dem ISP kurz `debug ip icmp` ein.
+       - **Prüfen:** Der ISP sieht die Anfrage von 192.168.10.11.
+       - **Denkfrage:** Warum kommt trotzdem keine Antwort zurück?
+    2. **PAT einrichten.** Setze `ip nat inside` an Gi0/0 und `ip nat outside` an Gi0/1. Lege eine Standard-ACL 1 für 192.168.10.0/24 an und aktiviere `ip nat inside source list 1 interface Gi0/1 overload`.
+       - **Prüfen:** Pinge 8.8.8.8 von beiden PCs kurz nacheinander und lies auf R1 sofort `show ip nat translations`. Vergleiche bei den ICMP-Zeilen die privaten Adressen unter Inside local und die gemeinsame Adresse 203.0.113.1 unter Inside global. Die Zahl nach dem Doppelpunkt bezeichnet bei diesen Pings die ICMP-Echo-ID. Bei TCP und UDP steht an dieser Stelle ein Port.
+       - **Denkfrage:** Wozu braucht PAT die Ports?
+    3. **Die vier Adressbegriffe.** Nimm eine Zeile aus `show ip nat translations` für PC1 → 8.8.8.8.
+       - **Denkfrage:** Welche Adresse ist Inside Local, Inside Global, Outside Local und Outside Global? Welche davon ändert NAT hier?
+    4. **Dynamisches NAT mit Pool.** Lege einen Pool `POOL` mit 203.0.113.16 bis 203.0.113.19 an und binde PC2 per ACL 2 daran, diesmal ohne `overload`.
+       - **Übergang von PAT zum Pool:** Grenze ACL 1 auf PC1 und ACL 2 auf PC2 ein. Lasse die alte dynamische Übersetzung von PC2 ablaufen oder lösche sie im Übungslab. Prüfe auf dem ISP mit `show ip route 203.0.113.16`, ob der Rückweg zu den Pool-Adressen über R1 führt.
+       - **Prüfen:** PC2 erscheint mit einer Adresse aus dem Pool. Gibt es mehr Hosts als Pool-Adressen, steigen in `show ip nat statistics` die Misses.
+    5. **Statisches NAT.** SRV soll aus dem Internet erreichbar sein: `ip nat inside source static 172.16.0.10 203.0.113.10`. Setze an Gi0/2 `ip nat inside`.
+       - **Prüfen:** `telnet 203.0.113.10 80` vom ISP baut eine Verbindung auf.
+       - **Denkfrage:** Warum klappt das hier ohne Weiteres, und was müsste R1 tun, wenn 203.0.113.10 direkt im Transfernetz /30 läge?
+    6. **Port-Forwarding.** Leite TCP 8080 der Interface-Adresse 203.0.113.1 auf SRV Port 80 weiter: `ip nat inside source static tcp 172.16.0.10 80 interface Gi0/1 8080`.
+       - **Prüfen:** `telnet 203.0.113.1 8080` vom ISP erreicht den Webserver.
+    7. **Reihenfolge verstehen.**
+       - **Denkfrage:** Was passiert zuerst, Routing oder NAT, wenn ein Paket von innen nach außen geht? Und von außen nach innen? Welche Adressen muss deshalb eine ACL am Outside-Interface in Eingangsrichtung enthalten?
+    8. **Debug und Aufräumen.** Nutze kurz `debug ip nat detailed`, danach `undebug all` und `clear ip nat translation *`.
+       - **Denkfrage:** Warum ist `clear ip nat translation *` im Betrieb heikel?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip nat translations [verbose]
+    show ip nat statistics
+    show access-lists
+    debug ip nat
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip nat translations` | PC1 und PC2 als 203.0.113.1:Port (PAT) |
+    | | SRV statisch als 203.0.113.10 |
+    | | 203.0.113.1:8080 → 172.16.0.10:80 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -353,7 +419,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: 12
   y1: -1
   color: '#203653FF'

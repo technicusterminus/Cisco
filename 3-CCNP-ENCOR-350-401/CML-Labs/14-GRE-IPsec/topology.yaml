@@ -23,6 +23,73 @@ lab:
     **Gegenprobe:** Ein erreichbarer öffentlicher Peer oder ein Tunnel mit Status up/up reicht nicht als Verschlüsselungsnachweis.
 
     **Wiederholung oder Transfer:** 24
+
+    ### Topologie und Adressen
+
+    ```
+     LAN1 ── CE1 ─────── ISP ─────── CE2 ── LAN2
+     192.168.1.0/24  198.51.100.1/30 .2 | .2  203.0.113.1/30  192.168.2.0/24
+            Tunnel0 (GRE, 172.16.0.0/30)  CE1 .1 / CE2 .2   Tunnel1 (VTI, 172.16.1.0/30)
+    ```
+
+    | Gerät | Interface | Adresse |
+    |---|---|---|
+    | CE1 | Gi0/0 / Lo0 / Lo100 (LAN1) | 198.51.100.1/30 / 1.1.1.1/32 / 192.168.1.1/24 |
+    | ISP | Gi0/0 / Gi0/1 / Lo0 | 198.51.100.2/30 / 203.0.113.2/30 / 8.8.8.8/32 |
+    | CE2 | Gi0/0 / Lo0 / Lo100 (LAN2) | 203.0.113.1/30 / 2.2.2.2/32 / 192.168.2.1/24 |
+
+    CE1/CE2 haben je eine Default-Route zum ISP. Der ISP kennt nur die zwei Transfernetze.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+
+    1. **Underlay prüfen.** Pinge auf CE1 `ping 203.0.113.1 source Gi0/0`, danach `ping 192.168.2.1 source Loopback100`.
+       - **Prüfen:** Der erste Ping klappt, der zweite nicht.
+       - **Denkfrage:** Warum scheitert der zweite Ping?
+    2. **GRE-Tunnel bauen.** Lege auf beiden Seiten `interface Tunnel0` an: Quelle Gi0/0, Ziel die Gi0/0-Adresse der Gegenseite, IP 172.16.0.1/30 bzw. .2/30.
+       - **Prüfen:** `show interfaces Tunnel0` zeigt up/up, „Tunnel protocol/transport GRE/IP“ und eine Tunnel-MTU von 1476. Ein Ping auf 172.16.0.2 klappt.
+       - **Denkfrage:** Woher kommen die 1476 Byte, und was kann GRE nicht?
+    3. **Routing über den Tunnel.** Starte OSPF 1 in Area 0 auf Tunnel0 und auf Lo100. Setze am Tunnel `ip ospf network point-to-point`.
+       - **Prüfen:** `show ip route 192.168.2.0` auf CE1 zeigt Tunnel0 als Ausgang. Der Ping von Lo100 zu Lo100 klappt jetzt.
+    4. **Die Falle mit rekursivem Routing.** Nimm testweise das Transfernetz 203.0.113.0/30 auf CE2 in OSPF auf.
+       - **Prüfen:** Nach kurzer Zeit meldet das Log `%TUN-5-RECURDOWN`, der Tunnel geht down und wieder up. Nimm das Netz danach wieder heraus.
+       - **Denkfrage:** Was passiert hier genau, und wie verhinderst du es dauerhaft?
+    5. **IPsec über GRE (IKEv1).** Lege an: eine ISAKMP-Policy mit AES-256, SHA-256, DH-Gruppe 14 und Pre-Shared Key, ein Transform-Set `esp-aes 256 esp-sha256-hmac` mit `mode transport`, ein `crypto ipsec profile` und `tunnel protection ipsec profile …` an Tunnel0.
+       - **Prüfen:** `show crypto isakmp sa` zeigt QM_IDLE. Bei einem Ping steigen in `show crypto ipsec sa` die Zähler encaps und decaps.
+       - **Denkfrage:** Warum reicht hier der Transport-Mode?
+    6. **MTU und MSS.** Setze an Tunnel0 `ip mtu 1400` und `ip tcp adjust-mss 1360`.
+       - **Prüfen:** `ping 192.168.2.1 source Loopback100 size 1400 df-bit` klappt, mit `size 1450` nicht.
+       - **Denkfrage:** Wie viel Overhead kommt durch GRE und ESP dazu? Was passiert ohne diese Einstellungen bei großen TCP-Übertragungen?
+    7. **IKEv2 mit VTI.** Baue zusätzlich `Tunnel1` als reines IPsec-Interface: `tunnel mode ipsec ipv4`, dazu IKEv2 Proposal, Policy, Keyring und Profile und ein Transform-Set im Tunnel-Mode. Adressen 172.16.1.1/.2.
+       - **Prüfen:** `show crypto ikev2 sa` zeigt den Status READY. Ein Ping über 172.16.1.2 klappt.
+       - **Denkfrage:** Was unterscheidet einen VTI von GRE über IPsec?
+    8. **IKEv1 und IKEv2 vergleichen.**
+       - **Denkfrage:** Wie laufen die beiden Versionen ab, und warum ist IKEv2 heute der Standard?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show interfaces tunnel0
+    show crypto isakmp sa            show crypto ikev2 sa
+    show crypto ipsec sa | include encaps|decaps
+    show ip ospf neighbor
+    show ip route 192.168.2.0
+    ping 192.168.2.1 source Loopback100 size 1400 df-bit
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip ospf neighbor` | CE2 im Zustand FULL über Tunnel0 |
+    | `show crypto isakmp sa` | QM_IDLE |
+    | `show crypto ipsec sa` | encaps und decaps steigen bei jedem Ping |
+    | Ping mit 1400 Byte und DF-Bit | erfolgreich, ohne Fragmentierung |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -225,7 +292,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: 62
   y1: 99
   color: '#203653FF'

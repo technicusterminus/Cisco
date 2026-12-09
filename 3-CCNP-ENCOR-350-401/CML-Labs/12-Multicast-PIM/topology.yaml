@@ -23,6 +23,76 @@ lab:
     **Gegenprobe:** Ohne Beitritt eines Empfängers darf dieser Zweig keinen Zustellnachweis liefern. Unicast bleibt als Kontrolltest verfügbar. Vergleiche RPF und Unicast-Rückweg getrennt. Prüfe Requests am REC1-Link und den unveränderten Empfang auf REC2.
 
     **Wiederholung oder Transfer:** 32
+
+    ### Topologie und Adressen
+
+    ```
+      SRC ── R1 ──── R2 (RP, Lo0 10.255.0.2) ──── R3 ── REC1
+            .1 Gi0/0   │  Gi0/1      Gi0/0
+                       └── Gi0/2 ── R4 ── REC2
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2) |
+    | R2 Gi0/2 – R4 Gi0/0 | 10.0.24.0/30 (.1/.2) |
+    | R1 Gi0/1 – SRC | 192.168.1.0/24 (R1 .1, SRC .10) |
+    | R3 Gi0/1 – REC1 | 192.168.3.0/24 (R3 .1, REC1 .10) |
+    | R4 Gi0/1 – REC2 | 192.168.4.0/24 (R4 .1, REC2 .10) |
+
+    Loopbacks: R1 10.255.0.1, R2 10.255.0.2 (RP), R3 10.255.0.3, R4 10.255.0.4 (jeweils /32). OSPF 1 (Area 0) als Unicast-Underlay ist vorhanden. Multicast-Gruppe für Tests: **239.1.1.1**. Pinge vor Schritt 1 von SRC aus 192.168.3.10 und 192.168.4.10. Auf R2 zeigt `show ip ospf neighbor` drei Nachbarn. Erst danach kommt PIM dazu.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+
+    1. **Multicast einschalten.** Setze auf allen Routern `ip multicast-routing`. Aktiviere `ip pim sparse-mode` auf allen Interfaces, auch auf den LANs und der Loopback des RP.
+       - **Prüfen:** `show ip pim neighbor` zeigt auf R2 drei Nachbarn.
+    2. **Statischer RP.** Setze auf allen Routern `ip pim rp-address 10.255.0.2`.
+       - **Prüfen:** `show ip pim rp mapping` nennt überall 10.255.0.2.
+       - **Denkfrage:** Warum ist der RP eine Loopback-Adresse? Was passiert, wenn der RP ausfällt?
+    3. **Empfänger anmelden.** Setze auf REC1 und REC2 unter `interface Gi0/0` den Befehl `ip igmp join-group 239.1.1.1`.
+       - **Prüfen:** `show ip igmp groups` auf R3 und R4 zeigt die Gruppe. `show ip mroute 239.1.1.1` auf R2 zeigt einen Eintrag `(*, 239.1.1.1)`.
+       - **Denkfrage:** Woher weiß R2 von den Empfängern? Welche Aufgabe hat der IGMP-Querier?
+    4. **Quelle starten.** Sende auf SRC `ping 239.1.1.1 repeat 100`.
+       - **Prüfen:** REC1 und REC2 antworten (die Antwort kommt per Unicast zurück). `show ip mroute` auf R3 zeigt nach kurzer Zeit einen Eintrag `(192.168.1.10, 239.1.1.1)` mit dem Flag `T`.
+       - **Denkfrage:** Was passiert der Reihe nach zwischen R1, dem RP und R3, bis das Flag `T` erscheint?
+    5. **RPF isoliert stören.** Prüfe nach Aufbau des Quellbaums auf R3 den RPF-Weg zur Quelle und von REC1 den Unicast-Ping zu 192.168.1.10. Erfasse Echo Requests auf R3–REC1. Setze nur auf R3 `ip mroute 192.168.1.10 255.255.255.255 192.168.3.10`. Der falsche RPF-Nachbar liegt auf dem Empfänger-LAN. Wiederhole Multicast- und Unicast-Test; REC2 dient als unabhängige Kontrolle.
+       - **Prüfen:** Vergleiche `show ip rpf 192.168.1.10` und `show ip route 192.168.1.10`. RPF zeigt jetzt Richtung Gi0/1, Unicast weiter Richtung Gi0/0. Prüfe am Mitschnitt, ob die Requests auf dem REC1-LAN ausbleiben, während der Unicast-Rückweg funktioniert. Entferne die mroute mit demselben Befehl und vorangestelltem `no`. Warte auf den Quellbaum und belege den wiederhergestellten Empfang.
+       - **Denkfrage:** Was prüft der RPF-Check genau?
+    6. **Auf dem Shared Tree bleiben.** Setze auf R3 `ip pim spt-threshold infinity`.
+       - **Prüfen:** `show ip mroute` auf R3 zeigt keinen `(S,G)`-Eintrag mit `T` mehr, die Daten kommen über den RP.
+       - **Denkfrage:** Wann ist das sinnvoll?
+    7. **BSR statt statischem RP.** Entferne `ip pim rp-address` und setze auf R2 `ip pim bsr-candidate Loopback0` und `ip pim rp-candidate Loopback0`.
+       - **Prüfen:** `show ip pim rp mapping` auf R3 zeigt den RP mit der Info „learned via bootstrap“.
+       - **Denkfrage:** Was unterscheidet BSR von Auto-RP?
+    8. **Source-Specific Multicast.** Setze `ip pim ssm default` auf allen Routern, `ip igmp version 3` auf R3 Gi0/1 und auf REC1 `ip igmp join-group 232.1.1.1 source 192.168.1.10`.
+       - **Prüfen:** `show ip mroute 232.1.1.1` auf R3 zeigt direkt einen `(S,G)`-Eintrag ohne `(*,G)`.
+       - **Denkfrage:** Warum braucht SSM keinen RP?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip pim neighbor
+    show ip pim rp mapping
+    show ip igmp groups
+    show ip mroute [239.1.1.1]
+    show ip rpf 192.168.1.10
+    show ip mfib
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip mroute 239.1.1.1` auf R2 | `(*, 239.1.1.1)` mit RP 10.255.0.2 und `(192.168.1.10, 239.1.1.1)` |
+    | Ping von SRC an 239.1.1.1 | Antworten von REC1 und REC2 |
+    | `show ip rpf 192.168.1.10` auf R3 | RPF-Interface = Uplink zu R2 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -423,7 +493,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: -38
   y1: -1
   color: '#203653FF'

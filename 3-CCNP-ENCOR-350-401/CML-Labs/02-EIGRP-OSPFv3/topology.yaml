@@ -25,6 +25,80 @@ lab:
     **Wiederholung oder Transfer:** 34 für Filterprinzipien, 30 zum Routingvergleich
 
     Im heruntergeladenen Ordner 02-EIGRP-OSPFv3 findest du OSPFv3-ABR.md und ospfv3-abr.yaml. Öffne die Anleitung dort und importiere die YAML separat.
+
+    ### Topologie und Adressen
+
+    ```
+            R2
+          /    \        Gi0/0 R1-R2  10.0.12.0/30   2001:db8:12::/64   BW 10 Mbit
+        R1 ---- R3      Gi0/1 R2-R3  10.0.23.0/30   2001:db8:23::/64   BW 10 Mbit
+                        Gi0/1 R1-R3  10.0.13.0/30   2001:db8:13::/64   BW  2 Mbit (langsamer Direktlink)
+    ```
+
+    | Gerät | Lo0 | Links | Zusatz |
+    |---|---|---|---|
+    | R1 | 1.1.1.1/32, 2001:db8:ff::1/128 | Gi0/0 → R2 (.1), Gi0/1 → R3 (.1) | – |
+    | R2 | 2.2.2.2/32, 2001:db8:ff::2/128 | Gi0/0 → R1 (.2), Gi0/1 → R3 (.1) | – |
+    | R3 | 3.3.3.3/32, 2001:db8:ff::3/128 | Gi0/0 → R2 (.2), Gi0/1 → R1 (.2) | Lo10–13 = 10.3.0.0–3.0/24 |
+    IPv6-Hosts-Teil jeweils `::1`, `::2` bzw. `::3` im jeweiligen /64.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+
+    **Teil 1: EIGRP für IPv4**
+
+    1. **Named Mode einrichten.** Konfiguriere `router eigrp LAB` mit `address-family ipv4 unicast autonomous-system 100` und der Loopback0 als Router-ID. Aktiviere die beiden Transitnetze und die lokalen IPv4-Loopbacks mit `network` und passenden Wildcards. Setze unter `af-interface default` alle Interfaces passiv und nimm nur die Transit-Links mit `no passive-interface` wieder heraus.
+       - **Prüfen:** `show ip eigrp neighbors` zeigt auf jedem Router zwei Nachbarn.
+       - **Denkfrage:** Was ist der Unterschied zum klassischen `router eigrp 100`, und was ändern die Wide Metrics?
+    2. **Topologie lesen.** Sieh dir auf R1 `show ip eigrp topology 10.3.0.0/24` an.
+       - **Prüfen:** Benenne Successor, Feasible Successor, Feasible Distance (FD) und Reported Distance (RD).
+       - **Denkfrage:** Warum geht R1 über R2, obwohl der Direktlink zu R3 nur einen Hop hat?
+    3. **Ungleiche Lastverteilung.** R1 soll beide Wege zu R3 nutzen, im Verhältnis ihrer Metriken. Berechne `variance` = FD über den Feasible Successor ÷ FD des Successors, aufgerundet. Setze den Wert unter `topology base`.
+       - **Prüfen:** `show ip route 10.3.0.0` zeigt zwei Pfade mit unterschiedlichem Traffic-Share.
+       - **Denkfrage:** Warum darf `variance` nur Feasible Successors mitbenutzen und nicht jeden beliebigen Pfad?
+    4. **Zusammenfassen.** R3 fasst Lo10 bis Lo13 auf den Transit-Links zu 10.3.0.0/22 zusammen (`summary-address` unter `af-interface`).
+       - **Prüfen:** R1 sieht nur noch `D 10.3.0.0/22`. R3 selbst hat eine Route `10.3.0.0/22 → Null0` mit Administrativer Distanz 5.
+       - **Denkfrage:** Wozu legt R3 die Route nach Null0 an?
+    5. **Authentisierung.** Schütze alle Transit-Links mit HMAC-SHA-256: `authentication mode hmac-sha-256 0 <Passwort>` unter `af-interface`.
+       - **Prüfen:** Die Nachbarschaften stehen danach wieder. Ein falsches Passwort auf einer Seite lässt die Nachbarschaft fallen.
+       - **Denkfrage:** Was kann der Named Mode hier, was der klassische Modus nicht kann?
+    6. **Stub.** Setze R3 testweise als `eigrp stub connected`.
+       - **Prüfen:** `show ip eigrp neighbors detail` auf R1 zeigt R3 als Stub.
+       - **Denkfrage:** Welche Nachrichten bekommt R3 dadurch nicht mehr, und welches Problem löst das?
+
+    **Teil 2: OSPFv3 für IPv6**
+
+    7. **OSPFv3 starten.** `ipv6 unicast-routing` ist gesetzt, die Interfaces haben schon IPv6-Adressen. Starte `router ospfv3 1`, setze dort die Router-ID auf die IPv4-Adresse der Loopback0 und wechsle dann in `address-family ipv6 unicast`. Aktiviere OSPFv3 an den beiden Transit-Interfaces und Loopback0 mit `ospfv3 1 ipv6 area 0`.
+       - **Prüfen:** `show ospfv3 neighbor` zeigt alle Nachbarn im Zustand FULL. Ein Ping von Lo0 zu Lo0 per IPv6 klappt.
+    8. **Link-Local verstehen.** Sieh dir `show ipv6 route ospf` an.
+       - **Denkfrage:** Warum sind die Next-Hops fe80::-Adressen? Welche zwei LSA-Typen sind in OSPFv3 neu?
+    9. **Vergleichen nach dem optionalen EIGRP-Durchgang.** Fülle diese Tabelle selbst aus, bevor du die Antwort aufklappst: Metrik, Algorithmus, IP-Protokoll, Administrative Distanz, ungleiche Lastverteilung bei EIGRP und OSPF.
+
+    **Nächster Import nach den IPv6-Schritten 7 und 8.** Wechsle nach dem Single-Area-Versuch in die [ABR-Übung](OSPFv3-ABR.md). Ihr eigener vorbereiteter Startstand hat genau einen Übergang zwischen zwei Areas. Dort leitest du ein Aggregat her und prüfst, welche Präfixe nach einer Filteränderung noch angekündigt und erreicht werden.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip eigrp neighbors
+    show ip eigrp topology
+    show ip route eigrp
+    show ospfv3 neighbor
+    show ipv6 route ospf
+    show ospfv3 interface brief
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip route eigrp` auf R1 | 10.3.0.0/22 über zwei Pfade (nach Schritt 3 und 4) |
+    | `show ospfv3 neighbor` | alle Nachbarn FULL |
+    | `ping ipv6 2001:db8:ff::3 source lo0` auf R1 | Antwort von R3 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -261,7 +335,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: 62
   y1: -41
   color: '#203653FF'

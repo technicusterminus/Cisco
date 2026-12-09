@@ -14,7 +14,73 @@ lab:
 
     **Ticket 4:** Anycast-RP: Auch mit stehender MSDP-Sitzung antwortet REC nicht auf Pings an 239.1.1.1. Der SA-Cache auf R3 bleibt leer, während SRC sendet.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+                        Lo1 10.255.0.100 (Anycast-RP)      Lo1 10.255.0.100 (Anycast-RP)
+                        Lo2 10.255.0.200 (Bidir-RP)
+      SRC ──── R1 ────────── R2 ═══════ MSDP (Lo0–Lo0) ═══════ R3 ────────── R4 ──── REC
+          Gi0/1  Gi0/0   Gi0/0  Gi0/1                      Gi0/0  Gi0/1   Gi0/0  Gi0/1
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2) |
+    | R3 Gi0/1 – R4 Gi0/0 | 10.0.34.0/30 (.1/.2) |
+    | R1 Gi0/1 – SRC | 192.168.1.0/24 (R1 .1, SRC .10) |
+    | R4 Gi0/1 – REC | 192.168.4.0/24 (R4 .1, REC .10) |
+
+    Loopback0: R1 10.255.0.1 bis R4 10.255.0.4 (/32). OSPF 1 (Area 0) ist als Unicast-Underlay **fertig konfiguriert**, mit fest gesetzter Router-ID. Die Loopbacks 1 und 2 legst du in Teil A selbst an.
+
+    | Gruppenbereich | Verfahren | RP |
+    |---|---|---|
+    | 232.0.0.0/8 | SSM | keiner |
+    | 239.1.0.0/16 | Sparse Mode (ASM) | 10.255.0.100, Anycast auf R2 und R3 |
+    | 239.2.0.0/16 | Bidir-PIM | 10.255.0.200 auf R2 |
+
+    Testgruppen: **232.1.1.1**, **239.1.1.1**, **239.2.1.1**. Quelle ist immer SRC (192.168.1.10), Empfänger REC.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip pim neighbor
+    show ip pim rp mapping
+    show ip igmp groups 232.1.1.1 detail      ! auf R4
+    show ip mroute 232.1.1.1
+    show ip mroute 239.2.1.1
+    show ip pim interface df
+    show ip msdp summary
+    show ip msdp sa-cache
+    show ip mroute 239.1.1.1
+    ping 239.1.1.1 repeat 10                  ! auf SRC
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip mroute 232.1.1.1` auf R2 | nur `(192.168.1.10, 232.1.1.1)`, Flag `s`, kein `(*,G)` |
+    | `show ip mroute 239.2.1.1` auf R1 | nur `(*, 239.2.1.1)`, Flag `B` |
+    | `show ip pim rp mapping` | 10.255.0.100 für ACL 10, 10.255.0.200 für ACL 20 mit `bidir` |
+    | `show ip msdp summary` auf R2 und R3 | ein Peer, Zustand `Up` |
+    | `show ip msdp sa-cache` auf R3, während SRC sendet | `(192.168.1.10, 239.1.1.1), RP 10.255.0.2` |
+    | Pings von SRC an 232.1.1.1, 239.1.1.1 und 239.2.1.1 | jeweils Antwort von 192.168.4.10 |
+
+    ### Hinweis zum Image
+
+    Die Flags und Zustandsnamen stammen aus der IOS-15-Dokumentation. Zeigt dein IOSv-Image bei Ticket 4 ein anderes Detail (etwa eine andere Debug-Meldung), zählt der Befund: Loopback1 fehlt in `show ip pim interface`. Bidir-PIM läuft in IOSv in Software und reagiert nach einer Änderung manchmal erst nach `clear ip mroute *`.
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -385,9 +451,9 @@ links:
 annotations:
 - type: rectangle
   x1: -54
-  y1: -10
+  y1: 10
   x2: 1008
-  y2: 140
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -398,7 +464,7 @@ annotations:
 - type: text
   text_content: Teil B · Reparieren
   x1: -38
-  y1: -1
+  y1: 19
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -411,11 +477,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 32 – Multicast vertieft: IGMPv3 und SSM, Bidir-PIM, Anycast-RP
-
-    mit MSDP'
+  text_content: Lab 32 – Multicast · SSM, Bidir-PIM und Anycast-RP
   x1: -38
-  y1: 20
+  y1: 40
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -443,7 +507,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: -38
   y1: 99
   color: '#203653FF'

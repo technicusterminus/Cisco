@@ -14,7 +14,53 @@ lab:
 
     **Ticket 4:** Nach dem Wiederanschalten von R1 Gi0/2 bleibt R2 Active, obwohl R1 höhere Priorität hat.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+                         R3 (Core, 8.8.8.8)
+                      Gi0/0         Gi0/1
+                        │             │
+       H1 (V10) ─┐   R1 ─────────── R2       R1/R2 Gi0/1 ↔ Gi0/1  (10.0.12.0/30)
+       H2 (V20) ─┼─ SW ── Gi0/0↔R1.Gi0/0    R1 Gi0/2 ↔ R3 Gi0/0, R2 Gi0/2 ↔ R3 Gi0/1
+       H3 (V30) ─┤     └─ Gi0/1↔R2.Gi0/0
+       H4 (V30) ─┘
+    ```
+
+    | VLAN | Protokoll | VIP | R1 | R2 | Rolle (Soll) |
+    |---|---|---|---|---|---|
+    | 10 | **HSRP v2** | 10.10.10.1 | .2 | .3 | R1 Active (Prio 110, preempt, Track Uplink) |
+    | 20 | **VRRP** | 10.10.20.1 | .2 | .3 | R2 Master (Prio 110) |
+    | 30 | **GLBP** | 10.10.30.1 | .2 | .3 | R1 AVG (Prio 110), Round-Robin |
+
+    Hosts: H1 10.10.10.11, H2 10.10.20.12, H3 10.10.30.13, H4 10.10.30.14 (Gateway = VIP). Uplinks: R1 Gi0/2 ↔ R3 Gi0/0 (10.0.13.0/30), R2 Gi0/2 ↔ R3 Gi0/1 (10.0.23.0/30), R3 Lo0 8.8.8.8/32. OSPF 1 (Area 0) läuft bereits auf den Uplinks und zwischen R1/R2.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show standby brief          show vrrp brief          show glbp brief
+    show track
+    show ip route ospf
+    show arp                    ! auf den Hosts
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show standby brief` | R1 Active für VLAN 10 |
+    | `show vrrp brief` | R2 Master für VLAN 20 |
+    | `show glbp brief` | R1 als AVG, R1 und R2 je ein AVF |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -565,7 +611,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 12
   y1: -151
   color: '#203653FF'

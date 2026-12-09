@@ -14,7 +14,67 @@ lab:
 
     **Ticket 4:** Der Router meldet die Sperre eines Debug-Befehls. Trotzdem werden die Debugs aktiviert.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+               Gi0/0  10.0.12.0/30  Gi0/0
+          R1 ══════════════════════════════ R2
+             ──────────────────────────────
+               Gi0/1  10.0.21.0/30  Gi0/1      (Testlink für FLAPGUARD)
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R1 Gi0/1 – R2 Gi0/1 | 10.0.21.0/30 (.1/.2) |
+
+    Loopback0: R1 10.255.0.1, R2 10.255.0.2. OSPF 1 (Area 0) läuft **fertig konfiguriert** auf beiden Links, Netztyp Point-to-Point. Alle Applets baust du auf **R1**. R2 dient nur dazu, Ereignisse auszulösen: `clear ip ospf process` auf R2 lässt auf R1 beide Nachbarschaften kurz abreißen.
+
+    | Applet | Ereignis | Aufgabe |
+    |---|---|---|
+    | REPORT | `none` (von Hand) | OSPF-Nachbarn ausgeben |
+    | OSPF-DOWN | `syslog` | bei Nachbarverlust Daten in eine Datei sammeln |
+    | FLAPGUARD | `syslog` mit Zähler | flatternden Link abschalten |
+    | NO-DEBUG-ALL | `cli`, asynchron | einen gefährlichen Befehl sperren |
+    | BACKUP | `cli`, synchron | vor `write memory` eine Kopie ablegen |
+    | HEARTBEAT | `timer` | regelmäßig ein Lebenszeichen ins Log |
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show event manager policy registered
+    show event manager history events
+    show event manager statistics policy
+    event manager run REPORT
+    debug event manager action cli
+    dir flash:
+    more flash:ospf-down.txt
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show event manager policy registered` | sechs Applets mit den Ereignistypen none, syslog (2×), cli (2×), timer watchdog |
+    | `event manager run REPORT` | die OSPF-Nachbartabelle |
+    | `debug all` | Sperrmeldung im Log, `show debugging` bleibt leer |
+    | `write memory` | `flash:backup.cfg` entsteht, danach wird normal gespeichert |
+    | dreimal `clear ip ospf process` auf R2 | R1 Gi0/1 `administratively down`, kritische Meldung im Log |
+
+    ### Hinweis zum Image
+
+    Auf IOSv heißt das Dateisystem `flash0:`. `flash:` ist dort ein Alias und funktioniert in den meisten Versionen. Meldet dein Image einen Fehler, ersetze in den Applets `flash:` durch `flash0:`.
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -187,7 +247,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 36 – EEM-Applets: Ereignisse, Aktionen und die typischen Fallen'
+  text_content: Lab 36 – EEM · Ereignisse, Aktionen und Fehlersuche
   x1: 62
   y1: 40
   color: '#203653FF'
@@ -217,7 +277,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 62
   y1: 99
   color: '#203653FF'

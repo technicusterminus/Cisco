@@ -23,6 +23,75 @@ lab:
     **Gegenprobe:** Der Kontrolltest muss belegen, dass legitimer Transit von CoPP unbeeinflusst bleibt.
 
     **Wiederholung oder Transfer:** 23 für ACLs
+
+    ### Topologie und Adressen
+
+    ```
+     PC1 ─┐
+          ├─ SW ── R1 (Gi0/0 inside) ──Gi0/1── ISP (Lo0 8.8.8.8)
+     PC2 ─┘        └ Gi0/2 ─ SRV (DMZ)
+    ```
+
+    | Gerät | Interface | Adresse |
+    |---|---|---|
+    | R1 | Gi0/0 / Gi0/1 / Gi0/2 | 192.168.10.1/24 / 203.0.113.1/30 / 172.16.0.1/24 |
+    | ISP | Gi0/0 / Lo0 | 203.0.113.2/30 / 8.8.8.8/32 |
+    | PC1/PC2 | – | 192.168.10.11/.12 |
+    | SRV | – | 172.16.0.10 (HTTP an) |
+
+    Alle Netze sind ohne NAT erreichbar (der ISP routet das Kundennetz statisch zurück). Die vty-Lines von R1 erlauben Telnet nur für dieses Lab, in Produktion immer SSH.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+
+    1. **Ausgangslage prüfen.** Teste ohne ACLs: PC1 öffnet die Webseite von SRV, PC1 pingt 8.8.8.8, der ISP pingt PC1.
+       - **Prüfen:** Alles funktioniert. Das ist dein Vergleichspunkt.
+    2. **Zugang zum Router beschränken.** Lege `ip access-list standard MGMT` an, die nur 192.168.10.0/24 erlaubt. Binde sie mit `access-class MGMT in` unter `line vty 0 4`.
+       - **Prüfen:** Telnet von PC1 auf R1 klappt, vom ISP nicht. `show access-lists MGMT` zählt die Treffer.
+       - **Denkfrage:** Warum gehört die ACL an die Line und nicht an ein Interface?
+    3. **Eingangs-ACL am Internet-Übergang.** Erlaube eingehend an Gi0/1 nur: ICMP echo-reply, TCP-Antworten (`established`), TCP 80 zu SRV und DNS-Antworten (UDP mit Quellport 53). Schließe mit `deny ip any any log` ab.
+       - **Prüfen:** PC1 erreicht weiter 8.8.8.8 und Webseiten. Der ISP kann PC1 nicht mehr anpingen, die letzte Zeile zählt mit und schreibt ins Log.
+       - **Denkfrage:** Am Ende jeder ACL steht ohnehin ein unsichtbares `deny any`. Wozu dann eine eigene Deny-Zeile?
+    4. **Richtung und Ort.** Überlege, bevor du es ausprobierst:
+       - **Denkfrage:** Was würde dieselbe ACL bewirken, wenn sie `out` an Gi0/1 hinge? Und wohin setzt man Standard- bzw. Extended-ACLs?
+    5. **DMZ-Regeln.** SRV darf keine Verbindungen ins LAN aufbauen, aber auf Anfragen aus dem LAN antworten. ACL `DMZ-IN` eingehend an Gi0/2:
+       - `5 permit tcp 172.16.0.0 0.0.0.255 eq www 192.168.10.0 0.0.0.255 established` (Antworten des Webservers)
+       - `6 permit icmp 172.16.0.0 0.0.0.255 192.168.10.0 0.0.0.255 echo-reply` (Antworten auf Pings)
+       - `10 deny ip 172.16.0.0 0.0.0.255 192.168.10.0 0.0.0.255`, dann `20 permit ip any any`
+
+       Aus dem LAN in die DMZ sind nur TCP 80 und ICMP erlaubt. ACL `LAN-IN` eingehend an Gi0/0: diese beiden erlauben, den Rest Richtung DMZ verbieten, alles andere erlauben, damit das Internet erreichbar bleibt.
+       - **Prüfen:** Ein Ping von SRV ins LAN scheitert. PC1 erreicht die Webseite auf SRV und kann SRV anpingen.
+       - **Denkfrage:** Was würde passieren, wenn in `DMZ-IN` nur die Deny-Zeile stünde?
+    6. **Reihenfolge und Zähler.** Füge in eine benannte ACL mit einer Sequenznummer eine Zeile zwischen zwei bestehende ein (`15 permit …`).
+       - **Prüfen:** `show access-lists` zeigt die neue Zeile an Position 15 und die Treffer pro Zeile.
+       - **Denkfrage:** Wie erkennst du an den Zählern eine Zeile, die nie greifen kann?
+    7. **Control-Plane Policing.** Lege Class-Maps an für ICMP, für Management (Telnet und SSH aus dem LAN) und für Routing-Protokolle. Begrenze in `policy-map COPP` ICMP mit `police rate 64000 bps conform-action transmit exceed-action drop`. Binde die Policy mit `control-plane` und `service-policy input COPP`.
+       - **Prüfen:** Lies auf R1 zuerst `show policy-map control-plane`. Pinge dann von PC1 die R1-LAN-Adresse 192.168.10.1 und vergleiche die ICMP-Klasse erneut. Die WAN-ACL aus Schritt 3 verwirft eingehende Echo Requests vom ISP bereits am Interface. Eine kleine Pingserie belegt die Klassifizierung durch steigende Treffer. Der Zähler `exceeded` steigt erst, wenn die am Policer ankommende Last seine Rate und Burst-Toleranz überschreitet.
+    8. **Grenzen von CoPP.**
+       - **Denkfrage:** Warum schützt CoPP nicht vor Verkehr, der nur durch den Router hindurchgeht? Was ist Control Plane Protection (CPPr)?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show access-lists
+    show ip interface Gi0/1 | include access list
+    show policy-map control-plane
+    show class-map
+    telnet 192.168.10.1                 ! von PC1 und vom ISP
+    ```
+
+    | Test | Das solltest du sehen |
+    |---|---|
+    | Telnet von PC1 / vom ISP auf R1 | PC1 kommt durch, der ISP nicht |
+    | `show access-lists` | steigende Zähler bei den Zeilen, die du getestet hast |
+    | `show policy-map control-plane` | Treffer der ICMP-Klasse nach Pings an R1, bei Überschreitung der Policerrate zusätzlich Pakete unter exceeded |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -358,7 +427,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: 12
   y1: -1
   color: '#203653FF'

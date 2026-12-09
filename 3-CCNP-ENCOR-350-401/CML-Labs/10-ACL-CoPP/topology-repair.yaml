@@ -14,7 +14,53 @@ lab:
 
     **Ticket 4:** Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz liegen soll.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    **Ticket 5:** Die CoPP-Policy ist definiert und die Klassen zählen in `show policy-map` nichts, `show policy-map control-plane` meldet aber keine angewendete Policy. Ein Ping-Flut-Test gegen R1 wird nicht begrenzt. Prüfe, wo die Policy hängt.
+
+    ### Topologie und Adressen
+
+    ```
+     PC1 ─┐
+          ├─ SW ── R1 (Gi0/0 inside) ──Gi0/1── ISP (Lo0 8.8.8.8)
+     PC2 ─┘        └ Gi0/2 ─ SRV (DMZ)
+    ```
+
+    | Gerät | Interface | Adresse |
+    |---|---|---|
+    | R1 | Gi0/0 / Gi0/1 / Gi0/2 | 192.168.10.1/24 / 203.0.113.1/30 / 172.16.0.1/24 |
+    | ISP | Gi0/0 / Lo0 | 203.0.113.2/30 / 8.8.8.8/32 |
+    | PC1/PC2 | – | 192.168.10.11/.12 |
+    | SRV | – | 172.16.0.10 (HTTP an) |
+
+    Alle Netze sind ohne NAT erreichbar (der ISP routet das Kundennetz statisch zurück). Die vty-Lines von R1 erlauben Telnet nur für dieses Lab, in Produktion immer SSH.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show access-lists
+    show ip interface Gi0/1 | include access list
+    show policy-map control-plane
+    show class-map
+    telnet 192.168.10.1                 ! von PC1 und vom ISP
+    ```
+
+    | Test | Das solltest du sehen |
+    |---|---|
+    | Telnet von PC1 / vom ISP auf R1 | PC1 kommt durch, der ISP nicht |
+    | `show access-lists` | steigende Zähler bei den Zeilen, die du getestet hast |
+    | `show policy-map control-plane` | Treffer der ICMP-Klasse nach Pings an R1, bei Überschreitung der Policerrate zusätzlich Pakete unter exceeded |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -392,7 +438,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 12
   y1: -1
   color: '#203653FF'

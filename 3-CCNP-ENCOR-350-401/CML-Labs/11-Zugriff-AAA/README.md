@@ -83,8 +83,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 4:** Audit-Befund: untätige vty-Sitzungen laufen nie ab.
 
-
 **Ticket 5:** `helpdesk` meldet sich an, `show ip interface brief` liefert aber `% Invalid input detected`. Der Benutzer soll auf Level 5 genau diesen Befehl und `ping` dürfen.
+
 ## Verifikation
 ```
 show aaa servers

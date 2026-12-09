@@ -44,7 +44,57 @@ lab:
 
     **Ticket 8:** Pings aus den 10er-Netzen an 203.0.113.1 scheitern auf dem Rückweg, obwohl das Routing intern stimmt. Der Traceroute zeigt den Hinweg bis zum ISP.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+       ISP (65000, Lo10 203.0.113.0/24)
+         │ 198.51.100.0/30
+         R1 (AS 65001, OSPF ASBR, default-originate)
+         │ 10.0.12.0/30 (Area 0)
+         R2 (ABR + ASBR zu EIGRP)
+      Gi0/1 /      \ Gi0/2
+     10.0.23.0/30   10.0.24.0/30
+     R3 (Area 1 stub)   R4 (EIGRP 100, Lo10 172.20.4.0/24)
+     Lo10 192.168.3.0/24
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | ISP Gi0/0 – R1 Gi0/0 | 198.51.100.0/30 (ISP .2, R1 .1), eBGP |
+    | R1 Gi0/1 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2), OSPF Area 0 |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2), OSPF Area 1 (Stub) |
+    | R2 Gi0/2 – R4 Gi0/0 | 10.0.24.0/30 (.1/.2), EIGRP 100 |
+
+    Loopback0: R1 10.255.0.1, R2 .2, R3 .3 (Area 1), R4 .4 (EIGRP). R3 Lo10 192.168.3.1/24, R4 Lo10 172.20.4.1/24, ISP Lo10 203.0.113.1/24. **Soll:** Alle internen Netze erreichen 203.0.113.1 über eine Default-Route (aus BGP in OSPF, R4 per statischer Default auf R2); R4s Netz ist in OSPF sichtbar; der ISP hat statische Rückrouten für die internen Netze.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip bgp summary           show ip route bgp
+    show ip ospf neighbor         show ip route ospf
+    show ip eigrp neighbors       show ip route eigrp
+    ping 203.0.113.1 source Loopback10
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip bgp summary` auf R1 | ISP Established |
+    | `show ip route` auf R2 und R3 | eine Default-Route (`O*E2` bzw. `O*IA`) |
+    | `show ip route ospf` auf R1 | `O E2 172.20.4.0/24` |
+    | Ping von R3 und R4 an 203.0.113.1 | erfolgreich |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -321,9 +371,9 @@ links:
 annotations:
 - type: rectangle
   x1: 66
-  y1: -310
+  y1: -290
   x2: 800
-  y2: 140
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -334,7 +384,7 @@ annotations:
 - type: text
   text_content: Teil B · Reparieren
   x1: 82
-  y1: -301
+  y1: -281
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -347,11 +397,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 30 – Capstone: Routing-Fehlersuche (OSPF, EIGRP, BGP,
-
-    Redistribution)'
+  text_content: Lab 30 – Routing · OSPF, EIGRP, BGP und Redistribution
   x1: 82
-  y1: -280
+  y1: -260
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -379,7 +427,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 82
   y1: -201
   color: '#203653FF'

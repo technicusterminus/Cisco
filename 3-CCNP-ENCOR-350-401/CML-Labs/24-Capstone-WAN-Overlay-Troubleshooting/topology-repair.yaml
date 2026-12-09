@@ -46,7 +46,56 @@ lab:
 
     **Ticket 9:** H3 (Gast) kann H1 erreichen. Nach der Reparatur soll H3 sein eigenes Gateway erreichen, der Ping zu H1 muss scheitern. `show ip route vrf GUEST` ist leer, die Gast-LAN liegt in der globalen Routing-Tabelle.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+       H1 ── R1 (AS 65001) ── Gi0/0 ──┐                 ┌── Gi0/0 ── R2 (AS 65002) ── H2
+       H3 ─ (VRF GUEST)                ISP (AS 65000, Lo0 192.0.2.1)
+                                      Gi0/0 ↔ R1, Gi0/1 ↔ R2
+
+       Overlay:  R1 Tunnel0 (10.99.0.1) ═══ GRE + IPsec ═══ Tunnel0 (10.99.0.2) R2
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – ISP Gi0/0 | 198.51.100.0/30 (R1 .1, ISP .2) |
+    | R2 Gi0/0 – ISP Gi0/1 | 203.0.113.0/30 (R2 .1, ISP .2) |
+    | R1 Gi0/1 – H1 | 192.168.1.0/24 (R1 .1, H1 .10) |
+    | R2 Gi0/1 – H2 | 192.168.2.0/24 (R2 .1, H2 .10) |
+    | R1 Gi0/2 – H3 | 192.168.3.0/24 in **VRF GUEST** (R1 .1, H3 .10) |
+    | Tunnel0 | 10.99.0.0/30 (R1 .1, R2 .2), MTU 1400 |
+
+    eBGP: R1 (AS 65001) und R2 (AS 65002) sprechen mit dem ISP (AS 65000) und kündigen ihr Transportnetz an (R1 `198.51.100.0/30`, R2 `203.0.113.0/30`). Der ISP filtert eingehend nach Kunden-Prefix-Listen und kündigt zusätzlich `192.0.2.1/32` an. Das Overlay (GRE, IPsec-Profil `PROF`, PSK `LabKey123`) trägt OSPF 1 Area 0 mit MD5-Authentifizierung (Key 1 `OspfKey`) und die beiden Kunden-LANs.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip bgp summary           show ip bgp
+    show crypto isakmp sa         show crypto ipsec sa | include encaps|decaps
+    show interfaces tunnel0       show ip ospf neighbor
+    show ip route                 show ip route vrf GUEST
+    ping 192.168.2.10 source 192.168.1.1
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip bgp` | R1 lernt 203.0.113.0/30, R2 lernt 198.51.100.0/30 |
+    | `show crypto isakmp sa` | QM_IDLE |
+    | `show ip ospf neighbor` | FULL über Tunnel0 |
+    | `show ip route` auf R1 | 192.168.2.0/24 per OSPF über Tunnel0 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -404,7 +453,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 24 – Capstone: WAN, eBGP und IPsec-Overlay, Fehlersuche'
+  text_content: Lab 24 – WAN, eBGP und IPsec · Fehlersuche
   x1: 12
   y1: -240
   color: '#203653FF'
@@ -434,7 +483,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 12
   y1: -181
   color: '#203653FF'

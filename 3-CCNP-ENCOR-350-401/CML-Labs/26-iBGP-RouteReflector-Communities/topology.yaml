@@ -23,6 +23,71 @@ lab:
     **Gegenprobe:** Vergleiche auf R3 den Local-Pref-Wert und die Community des ISP1-Pfads mit dem direkten ISP2-Pfad. Entferne vorübergehend send-community Richtung R3 auf dem RR und aktualisiere die Ankündigung weich. Die Markierung verschwindet; Local Preference und Best Path bleiben gleich. Stelle die Übertragung wieder her.
 
     **Wiederholung oder Transfer:** 30; iBGP/RR ist Vertiefung
+
+    ### Topologie und Adressen
+
+    ```
+                    R1 (RR, AS 65001)
+              Gi0/0 /          \ Gi0/1
+         10.0.12.0/30        10.0.13.0/30
+                R2              R3
+           Gi0/1 │              │ Gi0/1
+        192.0.2.0/30         192.0.2.4/30
+              ISP1 (65100)    ISP2 (65200)
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R1 Gi0/1 – R3 Gi0/0 | 10.0.13.0/30 (.1/.2) |
+    | R2 Gi0/1 – ISP1 Gi0/0 | 192.0.2.0/30 (.1/.2) |
+    | R3 Gi0/1 – ISP2 Gi0/0 | 192.0.2.4/30 (.5/.6) |
+
+    Loopback0 (/32): R1 10.255.0.1, R2 10.255.0.2, R3 10.255.0.3. OSPF 1 Area 0 trägt die internen Netze (nicht die Provider-Links). Provider-Prefixe: ISP1 kündigt 203.0.113.0/24 und 198.51.100.0/24 an, ISP2 kündigt 203.0.113.0/24 und 198.18.0.0/24 an (gleicher Prefix von zwei Providern!).
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+
+    1. **Underlay prüfen.** OSPF 1 in Area 0 ist auf R1 bis R3 für die internen Links und Loopbacks vorkonfiguriert. Prüfe die Routen zu den beiden Nachbar-Loopbacks jeweils vor dem Aufbau der iBGP-Sitzungen.
+       - **Prüfen:** Sende auf R2 `ping 10.255.0.1 source Loopback0` und auf R3 denselben Test zum Route Reflector. Prüfe anschließend von R2 `ping 10.255.0.3 source Loopback0`. Die feste Quelle testet auch die Rückroute zu der Adresse, von der später die iBGP-Sitzung aufgebaut wird.
+    2. **iBGP mit Route Reflector.** Mache R1 zum Route Reflector: `neighbor 10.255.0.2 remote-as 65001` und `neighbor 10.255.0.3 remote-as 65001`, jeweils mit `update-source Loopback0` und `route-reflector-client`. R2 und R3 peeren nur mit R1, ebenfalls über ihre Loopback.
+       - **Prüfen:** `show ip bgp summary` auf R1 zeigt zwei Nachbarn Established.
+       - **Denkfrage:** Warum bräuchte iBGP ohne Route Reflector eine Vollvermaschung? Wie verhindern ORIGINATOR_ID und CLUSTER_LIST Schleifen?
+    3. **eBGP zu den Providern.** Verbinde R2 mit ISP1 (AS 65100) und R3 mit ISP2 (AS 65200).
+       - **Prüfen:** `show ip bgp summary` auf R2 und R3 zeigt die Provider Established, mit empfangenen Präfixen.
+    4. **Next-Hop setzen.** Die Provider-Links stehen nicht im OSPF. Setze auf R2 und R3 `neighbor 10.255.0.1 next-hop-self`.
+       - **Prüfen:** `show ip bgp` auf R1 zeigt die Provider-Präfixe jetzt mit Next-Hop 10.255.0.2 bzw. .3 und dem Zeichen `>`.
+       - **Denkfrage:** Was passiert ohne `next-hop-self`?
+    5. **Local Preference.** Lege auf R2 die Route-Map `ISP1-IN` mit `set local-preference 200` an und binde sie eingehend an ISP1.
+       - **Prüfen:** `show ip bgp 203.0.113.0` auf R3 zeigt den Pfad über R2 als besten.
+       - **Denkfrage:** Warum gewinnt dieser Pfad, obwohl R3 einen direkten Weg zu ISP2 hat? Über welchen Ausgang leitet R3 ein Paket an 203.0.113.1? Prüfe den Hinweg mit `show ip cef 203.0.113.1` auf R3 und R1.
+    6. **Communities.** Ergänze in `ISP1-IN` die Zeile `set community 65001:100 additive`. Setze global `ip bgp-community new-format` und auf R1, R2 und R3 `neighbor … send-community`.
+       - **Prüfen:** `show ip bgp community 65001:100` auf R3 zeigt die Präfixe von ISP1.
+       - **Denkfrage:** Wozu sind Communities gut?
+    7. **Pfadauswahl wiederholen.** Schreibe die Best-Path-Reihenfolge aus dem Kopf auf und vergleiche mit dem Prüfungsbezug unten.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip bgp summary
+    show ip bgp
+    show ip bgp 203.0.113.0
+    show ip bgp community 65001:100
+    show ip route bgp
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip bgp summary` auf R1 | zwei iBGP-Peers (die Clients) |
+    | `show ip bgp 203.0.113.0` auf R3 | bester Pfad über R2, Next-Hop 10.255.0.2, LocPrf 200 |
+    | `show ip route bgp` auf R3 | 198.18.0.0/24 direkt über ISP2 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -301,7 +366,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Lab 26 – iBGP mit Route Reflector, Local Preference und Communities
+  text_content: Lab 26 – iBGP · Route Reflector und Communities
   x1: 82
   y1: -100
   color: '#203653FF'
@@ -331,7 +396,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: 82
   y1: -41
   color: '#203653FF'

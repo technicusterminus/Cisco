@@ -44,7 +44,7 @@ CANVAS = {
            ("Site 1", "H1 LEAF1"), ("Site 2", "LEAF2 H2")),
     "17": ("DSCP und MQC-Zähler vor und nach der Policy vergleichen.",
            ("Traffic-Quellen", "H1 H2 H3 SW"), ("Policy-Router", "R1"), ("WAN-Ziel", "R2 SRV")),
-    "18": ("NetFlow im Cache und per Link-Capture nachweisen. SPAN im Guide bearbeiten.",
+    "18": ("NetFlow im Cache und per Link-Capture nachweisen. SPAN laut Notizen bearbeiten.",
            ("Traffic-Quellen", "H1 H2 SW1"), ("Exporter", "R1"), ("Exportziel", "SRV")),
     "19": ("Vom Linux-Client RESTCONF und NETCONF prüfen. Ereignisse auf CSR1 beobachten.",
            ("API-Client", "API-CLIENT"), ("IOS XE", "CSR1"), ("IP-SLA-Ziel", "R2")),
@@ -110,8 +110,8 @@ def build_annotations(doc, number, repair):
     top = min(y for _, y in positions.values()) - 190
     right = max(max(x for x, _ in positions.values()) + 54, left + 800)
     mode = "Teil B · Reparieren" if repair else "Teil A · Bauen"
-    tip = ("Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren"
-           if repair else "Guide öffnen → Ausgangslage prüfen → Aufgabe lösen")
+    tip = ("Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren"
+           if repair else "Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen")
     accent = ("#A05C10FF", "#FFF4DEFA") if repair else ("#2563EBFF", "#EAF2FFFA")
     title_lines = textwrap.wrap(doc["lab"]["title"].removesuffix(" (Repair)"), width=69)
     extra_height = 20 * (len(title_lines) - 1)
@@ -135,6 +135,54 @@ def build_annotations(doc, number, repair):
 
 
 CURRICULUM = Path(__file__).resolve().parents[1] / "CML-Labs" / "AUFGABEN.md"
+
+
+def readme_section(readme, title):
+    """Text eines `## <title>`-Abschnitts der README ohne die Überschrift. Leer, wenn es ihn nicht gibt."""
+    m = re.search(rf"^## {re.escape(title)}[^\n]*\n([\s\S]*?)(?=^## |\Z)", readme, re.M)
+    return m.group(1).strip() if m else ""
+
+
+def ohne_antworten(text):
+    """Entfernt die aufklappbaren Antworten, denn im Lab steht nur die Aufgabe."""
+    text = re.sub(r"<details>[\s\S]*?</details>", "", text)
+    text = text.replace("Die Antworten auf die Denkfragen stehen am Ende von Teil A.",
+                        "Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.")
+    text = text.replace("Die Auflösung steht ebenfalls bei den Antworten.", "Die Auflösung steht ebenfalls im README.")
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def gemeinsame_abschnitte(readme):
+    """Topologie und Adressen gehören in beide Varianten ins Lab."""
+    text = readme_section(readme, "Topologie")
+    return [f"### Topologie und Adressen\n\n{text}"] if text else []
+
+
+def abschluss_abschnitte(readme):
+    """Kontrollbefehle und Plattformhinweise, ebenfalls für beide Varianten."""
+    teile = []
+    kontrolle = readme_section(readme, "Verifikation")
+    if kontrolle:
+        teile.append("### Kontrolle\n\nMit diesen Befehlen prüfst du deinen Stand.\n\n" + kontrolle)
+    for titel in ("Hinweis zur Plattform", "Hinweis zum Image"):
+        text = readme_section(readme, titel)
+        if text:
+            teile.append(f"### {titel}\n\n{text}")
+    return teile
+
+
+HILFE_BAU = ("### Hilfe und Lösung\n\nDie Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen "
+             "und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. "
+             "Öffne sie erst nach deinem eigenen Versuch.")
+HILFE_REPAIR = ("### Hilfe und Lösung\n\nDie Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket "
+                "stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. "
+                "Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.")
+VORGEHEN = ("### Vorgehen pro Ticket\n\n"
+            "1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.\n"
+            "2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und "
+            "Routing bis zur Anwendung.\n"
+            "3. **Beheben.** Ändere nur, was kaputt ist.\n"
+            "4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.")
 
 
 def learner_guide(readme, number, repair):
@@ -162,15 +210,20 @@ def learner_guide(readme, number, repair):
         return (brief + "## Reparieren\n\n" + bootstrap + "Importiere diese Datei als separates Lab. Reproduziere pro "
                 "Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. "
                 + reset + "\n\n"
-                + "\n\n".join(tickets)
-                + "\n\nDie Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.")
+                + "\n\n".join(tickets) + "\n\n"
+                + "\n\n".join(gemeinsame_abschnitte(readme) + [VORGEHEN] + abschluss_abschnitte(readme) + [HILFE_REPAIR]))
     guide = task.group().strip()
     if number in {"23", "24", "30"}:
         guide = re.sub(r"^\*\*Erster Durchgang:\*\* .+$", "Bauvariante: Öffne Teil A im Lab-README für den geführten Aufbau. Für den eigenständigen Abschlussfall importiere topology-repair.yaml separat.", guide, flags=re.M)
         guide = re.sub(r"^\*\*Start:\*\* .+$", "**Start:** Für den Aufbau gelten die Basisadressen im Topologieabschnitt des README.", guide, flags=re.M)
     if number == "02":
         guide = re.sub(r"^\[OSPFv3-ABR:.*$", "Im heruntergeladenen Ordner 02-EIGRP-OSPFv3 findest du OSPFv3-ABR.md und ospfv3-abr.yaml. Öffne die Anleitung dort und importiere die YAML separat.", guide, flags=re.M)
-    return guide
+    teil_a = ohne_antworten(readme_section(readme, "Teil A – Bauen"))
+    teile = [guide] + gemeinsame_abschnitte(readme)
+    if teil_a:
+        teile.append("### Schritt für Schritt\n\n" + teil_a)
+    teile += abschluss_abschnitte(readme) + [HILFE_BAU]
+    return "\n\n".join(teile)
 
 
 def annotate(path):

@@ -14,7 +14,65 @@ lab:
 
     **Ticket 4:** Sobald Ticket 3 gelöst ist: `show track 2` bleibt `Down`, obwohl die Jitter-Messung Werte liefert.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+                        ┌──── R2 (ISP1) ────┐
+                  Gi0/1 │ Gi0/0       Gi0/1 │ Gi0/0
+      H1 ──── R1 ───────┤                   ├─────── R4   Lo0 10.255.0.4 (Dienst)
+         Gi0/0    Gi0/2 │ Gi0/0       Gi0/1 │ Gi0/1       Lo1 10.255.1.4 (Messziel)
+                        └──── R3 (ISP2) ────┘
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | H1 – R1 Gi0/0 | 192.168.1.0/24 (H1 .10, R1 .1) |
+    | R1 Gi0/1 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R1 Gi0/2 – R3 Gi0/0 | 10.0.13.0/30 (.1/.2) |
+    | R2 Gi0/1 – R4 Gi0/0 | 10.0.24.0/30 (.1/.2) |
+    | R3 Gi0/1 – R4 Gi0/1 | 10.0.34.0/30 (.1/.2) |
+
+    R2, R3 und R4 sind **fertig konfiguriert** (statische Routen). R4 steht für das Internet: Loopback0 10.255.0.4 ist der Dienst, den H1 erreichen will, Loopback1 10.255.1.4 dient nur als Messziel. Telnet auf R4 ist offen (Passwort `cisco`). R1 hat noch keine Route nach außen, das ist deine Aufgabe.
+
+    **Ausfall simulieren:** `shutdown` auf **R4 Gi0/0**. Der Link R1–R2 bleibt dabei up, R1 merkt also von sich aus nichts. Genau diesen Fall soll IP SLA abdecken.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip sla summary
+    show ip sla configuration 1
+    show ip sla statistics [1|2|3]
+    show track
+    show ip route 0.0.0.0
+    show ip route track-table
+    show ip sla responder                 ! auf R4
+    show ip sla reaction-configuration 1
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip sla summary` | Messungen 1 bis 3 `Active`, Return Code `OK` |
+    | `show track 1` | `Reachability is Up`, Verzögerung 10/30 Sekunden |
+    | `show ip route 0.0.0.0` im Normalfall | nur 10.0.12.2, Distanz 1 |
+    | dasselbe bei abgeschaltetem R4 Gi0/0 | nur 10.0.13.2, Distanz 10 |
+    | `show ip sla statistics 2` | Jitter und Verlust für SD und DS, Return Code `OK` |
+
+    ### Hinweis zum Image
+
+    In einer virtuellen Umgebung bleibt die Gegenseite eines Links up, wenn du ein Interface abschaltest. Deshalb simulierst du den Ausfall auf R4 und nicht auf R2. Die genauen Texte der Return Codes und der `%TRACK`-Meldungen können je nach IOSv-Version leicht abweichen.
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -288,9 +346,9 @@ links:
 annotations:
 - type: rectangle
   x1: -54
-  y1: -110
+  y1: -90
   x2: 800
-  y2: 140
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -301,7 +359,7 @@ annotations:
 - type: text
   text_content: Teil B · Reparieren
   x1: -38
-  y1: -101
+  y1: -81
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -314,11 +372,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 35 – IP SLA vertieft: Tracking mit Floating Static, UDP-Jitter
-
-    mit Responder, TCP-Connect'
+  text_content: Lab 35 – IP SLA · Tracking, UDP-Jitter und TCP-Connect
   x1: -38
-  y1: -80
+  y1: -60
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -346,7 +402,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: -38
   y1: -1
   color: '#203653FF'

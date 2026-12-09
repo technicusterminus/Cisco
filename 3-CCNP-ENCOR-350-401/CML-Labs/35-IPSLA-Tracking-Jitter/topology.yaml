@@ -23,6 +23,99 @@ lab:
     **Gegenprobe:** Bleibt nur der erste Hop erreichbar, darf er die Störung hinter dem Provider nicht verdecken.
 
     **Wiederholung oder Transfer:** 24, zusätzlich Diagnose in 33
+
+    ### Topologie und Adressen
+
+    ```
+                        ┌──── R2 (ISP1) ────┐
+                  Gi0/1 │ Gi0/0       Gi0/1 │ Gi0/0
+      H1 ──── R1 ───────┤                   ├─────── R4   Lo0 10.255.0.4 (Dienst)
+         Gi0/0    Gi0/2 │ Gi0/0       Gi0/1 │ Gi0/1       Lo1 10.255.1.4 (Messziel)
+                        └──── R3 (ISP2) ────┘
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | H1 – R1 Gi0/0 | 192.168.1.0/24 (H1 .10, R1 .1) |
+    | R1 Gi0/1 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R1 Gi0/2 – R3 Gi0/0 | 10.0.13.0/30 (.1/.2) |
+    | R2 Gi0/1 – R4 Gi0/0 | 10.0.24.0/30 (.1/.2) |
+    | R3 Gi0/1 – R4 Gi0/1 | 10.0.34.0/30 (.1/.2) |
+
+    R2, R3 und R4 sind **fertig konfiguriert** (statische Routen). R4 steht für das Internet: Loopback0 10.255.0.4 ist der Dienst, den H1 erreichen will, Loopback1 10.255.1.4 dient nur als Messziel. Telnet auf R4 ist offen (Passwort `cisco`). R1 hat noch keine Route nach außen, das ist deine Aufgabe.
+
+    **Ausfall simulieren:** `shutdown` auf **R4 Gi0/0**. Der Link R1–R2 bleibt dabei up, R1 merkt also von sich aus nichts. Genau diesen Fall soll IP SLA abdecken.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Lag die Vorhersage daneben, hast du genau die Stelle gefunden, an der dein Modell noch nicht stimmt. Die Auflösung steht ebenfalls im README.
+
+    1. **Das Problem sehen.** Setze auf R1 `ip route 0.0.0.0 0.0.0.0 10.0.12.2` und als Ersatz `ip route 0.0.0.0 0.0.0.0 10.0.13.2 10`. Prüfe `ping 10.255.0.4` von H1. Schalte dann R4 Gi0/0 ab.
+       - **Erst vorhersagen:** Schaltet R1 auf ISP2 um?
+       - **Prüfen:** Vor dem Ausfall geht der Ping. Danach nicht mehr: `show ip route 0.0.0.0` auf R1 zeigt weiter 10.0.12.2, Gi0/1 ist up/up. Schalte R4 Gi0/0 wieder ein.
+       - **Denkfrage:** Unter welcher Bedingung nimmt ein Router eine statische Route mit Next-Hop-Adresse aus der Tabelle?
+    2. **Messung anlegen und starten.** Auf R1: `ip sla 1`, darin `icmp-echo 10.255.1.4 source-interface GigabitEthernet0/1`, `threshold 500`, `timeout 1000`, `frequency 5`. Sieh dir `show ip sla summary` an, **bevor** du `ip sla schedule 1 life forever start-time now` setzt.
+       - **Erst vorhersagen:** In welchem Zustand steht die Messung ohne `schedule`?
+       - **Prüfen:** Ohne `schedule`: Zustand `Pending`, keine Messwerte. Mit `schedule`: `Active`. Der Return Code ist aber noch `Timeout` oder `No connection`, denn R1 hat keine brauchbare Route zum Messziel.
+       - **Denkfrage:** `frequency`, `timeout` und `threshold` stehen in einer festen Größenbeziehung. In welcher, und in welcher Einheit ist jeder Wert?
+    3. **Messziel festnageln.** Setze auf R1 `ip route 10.255.1.4 255.255.255.255 10.0.12.2`.
+       - **Prüfen:** `show ip sla statistics 1` zeigt `Latest operation return code: OK` und einen steigenden Zähler bei den Erfolgen.
+       - **Denkfrage:** Diese Host-Route wirkt jetzt überflüssig, die Default-Route zeigt ja ohnehin auf ISP1. Hebe dir die Frage für Schritt 5 auf.
+    4. **Route an die Messung binden.** `track 1 ip sla 1 reachability`. Ersetze die erste Default-Route durch `ip route 0.0.0.0 0.0.0.0 10.0.12.2 track 1`. Starte auf H1 `ping 10.255.0.4 repeat 1000` und schalte R4 Gi0/0 ab.
+       - **Erst vorhersagen:** Wie viele Pings gehen ungefähr verloren, bis ISP2 übernimmt?
+       - **Prüfen:** Nach wenigen Sekunden meldet R1 `%TRACK-…-STATE: 1 ip sla 1 reachability Up -> Down`. `show ip route 0.0.0.0` zeigt 10.0.13.2 mit Distanz 10. Der Ping läuft weiter. Schalte R4 Gi0/0 wieder ein und beobachte die Rückkehr.
+       - **Denkfrage:** Woraus setzt sich die Umschaltzeit zusammen?
+    5. **Die Falle: Messung folgt der Umschaltung.** Entferne die Host-Route aus Schritt 3 (`no ip route 10.255.1.4 255.255.255.255 10.0.12.2`). Schalte R4 Gi0/0 erneut ab und beobachte R1 eine Minute lang.
+       - **Erst vorhersagen:** Was passiert mit `track 1`, sobald die Default-Route auf ISP2 zeigt?
+       - **Prüfen:** Das Log zeigt abwechselnd `Up -> Down` und `Down -> Up`, die Default-Route springt alle paar Sekunden. Setze die Host-Route wieder und schalte R4 Gi0/0 ein.
+       - **Denkfrage:** Erkläre den Kreislauf in drei Sätzen.
+    6. **Flattern dämpfen.** Setze unter `track 1` den Befehl `delay down 10 up 30`.
+       - **Prüfen:** `show track 1` nennt beide Verzögerungen. Bei einem kurzen Ausfall unter 10 Sekunden bleibt die Route stehen.
+       - **Denkfrage:** Warum wählt man die Verzögerung für `up` meist länger als für `down`?
+    7. **UDP-Jitter mit Responder.** Auf R1: `ip sla 2` mit `udp-jitter 10.255.1.4 16384 num-packets 20 interval 20`, `threshold 500`, `frequency 30`, dazu der `schedule`. Sieh dir das Ergebnis an und setze **erst dann** auf R4 `ip sla responder`.
+       - **Erst vorhersagen:** Was meldet die Messung, solange der Responder fehlt?
+       - **Prüfen:** Ohne Responder: Return Code `No connection`. Mit Responder: `OK`, und `show ip sla statistics 2` zeigt Laufzeit, Jitter und Paketverlust getrennt nach Richtung (SD = Source to Destination, DS = zurück). `show ip sla responder` auf R4 zählt die Kontrollnachrichten.
+       - **Denkfrage:** Warum braucht `udp-jitter` einen Responder, `icmp-echo` aber nicht? Welchen Vorteil hat der Responder für die Genauigkeit?
+    8. **TCP-Connect.** Auf R1: `ip sla 3` mit `tcp-connect 10.255.1.4 23 control disable`, `frequency 30`, dazu der `schedule`.
+       - **Prüfen:** `show ip sla statistics 3` zeigt `OK` und die Dauer des Verbindungsaufbaus.
+       - **Denkfrage:** Wozu dient `control disable` hier?
+    9. **`state` gegen `reachability`.** Lege `track 2 ip sla 2 state` an. Setze dann in `ip sla 2` testweise `threshold 1`. (Dazu musst du die Messung stoppen: `no ip sla schedule 2 …`, ändern, neu starten.)
+       - **Erst vorhersagen:** Die Jitter-Messung funktioniert weiter. Welchen Zustand zeigt `track 2`?
+       - **Prüfen:** `show ip sla statistics 2`: Return Code `Over threshold`. `show track 2`: `Down`. Ein `track … reachability` auf dieselbe Messung bliebe `Up`. Setze `threshold 500` zurück.
+       - **Denkfrage:** Wann nimmst du `state`, wann `reachability`?
+    10. **Melden lassen.** Setze `ip sla logging traps` und `ip sla reaction-configuration 1 react timeout threshold-type immediate action-type trapOnly`. Schalte R4 Gi0/0 kurz ab.
+       - **Prüfen:** Im Log von R1 erscheint eine `%RTT-…`-Meldung zur Messung 1. `show ip sla reaction-configuration 1` nennt Reaktion und Schwelltyp.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip sla summary
+    show ip sla configuration 1
+    show ip sla statistics [1|2|3]
+    show track
+    show ip route 0.0.0.0
+    show ip route track-table
+    show ip sla responder                 ! auf R4
+    show ip sla reaction-configuration 1
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip sla summary` | Messungen 1 bis 3 `Active`, Return Code `OK` |
+    | `show track 1` | `Reachability is Up`, Verzögerung 10/30 Sekunden |
+    | `show ip route 0.0.0.0` im Normalfall | nur 10.0.12.2, Distanz 1 |
+    | dasselbe bei abgeschaltetem R4 Gi0/0 | nur 10.0.13.2, Distanz 10 |
+    | `show ip sla statistics 2` | Jitter und Verlust für SD und DS, Return Code `OK` |
+
+    ### Hinweis zum Image
+
+    In einer virtuellen Umgebung bleibt die Gegenseite eines Links up, wenn du ein Interface abschaltest. Deshalb simulierst du den Ausfall auf R4 und nicht auf R2. Die genauen Texte der Return Codes und der `%TRACK`-Meldungen können je nach IOSv-Version leicht abweichen.
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -274,9 +367,9 @@ links:
 annotations:
 - type: rectangle
   x1: -54
-  y1: -110
+  y1: -90
   x2: 800
-  y2: 140
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -287,7 +380,7 @@ annotations:
 - type: text
   text_content: Teil A · Bauen
   x1: -38
-  y1: -101
+  y1: -81
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -300,11 +393,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 35 – IP SLA vertieft: Tracking mit Floating Static, UDP-Jitter
-
-    mit Responder, TCP-Connect'
+  text_content: Lab 35 – IP SLA · Tracking, UDP-Jitter und TCP-Connect
   x1: -38
-  y1: -80
+  y1: -60
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -332,7 +423,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: -38
   y1: -1
   color: '#203653FF'

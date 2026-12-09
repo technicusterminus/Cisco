@@ -14,7 +14,51 @@ lab:
 
     **Ticket 4:** Sende nacheinander von H3 und H1 fünf EF-Echo-Requests. Prüfe einzeln, welcher Strom den VOICE-Zähler erhöht. Weise anschließend mit der Paketgegenprobe aus Teil A nach, dass nur der vertrauenswürdige Strom am WAN-Ausgang EF behält.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    **Ticket 5:** Unter Last schwankt die Verzögerung der Sprache, obwohl VOICE klassifiziert wird und Pakete zählt. Prüfe in `show policy-map interface Gi0/1`, wie die Klasse VOICE bedient wird.
+
+    ### Topologie und Adressen
+
+    ```
+     H1 (Voice) ─┐
+     H2 (Video) ─┼─ SW ── R1 ═══ WAN (shaped 2 Mbit/s) ═══ R2 ── SRV
+     H3 (Gast)  ─┘      Gi0/0    Gi0/1                       Gi0/0
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | LAN | 192.168.10.0/24 (R1 .1, H1 .11, H2 .12, H3 .13) |
+    | R1 Gi0/1 – R2 Gi0/0 | 10.0.12.0/30 (R1 .1, R2 .2) |
+    | R2 Gi0/1 – SRV | 10.0.20.0/24 (R2 .1, SRV .10) |
+
+    Statische Routen sind vorhanden. Ping-Quellen: H1 Ping mit `tos 184` (EF, DSCP 46), H2 mit `tos 136` (AF41), H3 zunächst ohne Markierung, für die Gegenprobe mit ToS 184.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show policy-map interface GigabitEthernet0/1
+    show policy-map interface GigabitEthernet0/0
+    show class-map
+    show policy-map WAN
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show policy-map interface Gi0/1` | VOICE zählt die EF-Probe von H1. Lies für die LLQ zusätzlich `b/w exceed drops` ab. |
+    | | Policer- und Queue-Drops getrennt als Vorher/Nachher-Differenzen erfassen |
+    | `show policy-map interface Gi0/0` | Teil A nach Schritt 5: Die H3-Probe erhöht die Summe aus conform und exceed. Im Reparaturstand ohne Policer lies stattdessen die Gast-Klassentreffer und „Packets marked“ ab. Ein Anstieg von exceed belegt eine Überschreitung, null zusätzliche exceed-Pakete sind bei kleiner Last plausibel. |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -417,7 +461,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: -38
   y1: -51
   color: '#203653FF'

@@ -25,6 +25,97 @@ lab:
     5. Erkläre den Unterschied zwischen einer registrierten Policy, einem ausgelösten Lauf und einer erfolgreichen Aktion.
 
     **Transfer:** Öffne anschließend `topology-repair.yaml` als separates Lab. Diagnostiziere zwei Applets mit unterschiedlichen Fehlerbildern und belege jede Reparatur mit einem gezielten Ereignis sowie einem unabhängigen Wirkungsnachweis. Orientiere dich an den Symptomen im Guide.
+
+    ### Topologie und Adressen
+
+    ```
+               Gi0/0  10.0.12.0/30  Gi0/0
+          R1 ══════════════════════════════ R2
+             ──────────────────────────────
+               Gi0/1  10.0.21.0/30  Gi0/1      (Testlink für FLAPGUARD)
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R1 Gi0/1 – R2 Gi0/1 | 10.0.21.0/30 (.1/.2) |
+
+    Loopback0: R1 10.255.0.1, R2 10.255.0.2. OSPF 1 (Area 0) läuft **fertig konfiguriert** auf beiden Links, Netztyp Point-to-Point. Alle Applets baust du auf **R1**. R2 dient nur dazu, Ereignisse auszulösen: `clear ip ospf process` auf R2 lässt auf R1 beide Nachbarschaften kurz abreißen.
+
+    | Applet | Ereignis | Aufgabe |
+    |---|---|---|
+    | REPORT | `none` (von Hand) | OSPF-Nachbarn ausgeben |
+    | OSPF-DOWN | `syslog` | bei Nachbarverlust Daten in eine Datei sammeln |
+    | FLAPGUARD | `syslog` mit Zähler | flatternden Link abschalten |
+    | NO-DEBUG-ALL | `cli`, asynchron | einen gefährlichen Befehl sperren |
+    | BACKUP | `cli`, synchron | vor `write memory` eine Kopie ablegen |
+    | HEARTBEAT | `timer` | regelmäßig ein Lebenszeichen ins Log |
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Lag die Vorhersage daneben, hast du genau die Stelle gefunden, an der dein Modell noch nicht stimmt. Die Auflösung steht ebenfalls im README.
+
+    1. **Erstes Applet von Hand starten.** Lege `event manager applet REPORT` an mit `event none`, `action 1.0 cli command "enable"`, `action 2.0 cli command "show ip ospf neighbor"` und `action 3.0 puts "$_cli_result"`. Starte es mit `event manager run REPORT`.
+       - **Prüfen:** Die Nachbartabelle erscheint auf der Konsole. `show event manager policy registered` listet REPORT mit dem Ereignistyp `none`.
+       - **Denkfrage:** Was steht in `$_cli_result`, wenn mehrere `cli command`-Aktionen vorausgegangen sind?
+    2. **Die `enable`-Falle.** Ändere Aktion 2.0 auf `show running-config | include ^hostname` und entferne Aktion 1.0. Starte das Applet. Schalte dann `debug event manager action cli` ein und starte es noch einmal.
+       - **Erst vorhersagen:** Welche Ausgabe liefert das Applet ohne `enable`?
+       - **Prüfen:** Statt des Hostnamens erscheint eine Fehlermeldung des Parsers. Das Debug zeigt den Prompt `R1>`: Das Applet arbeitet im User-EXEC-Modus. Mit Aktion 1.0 erscheint `hostname R1`. Stelle den Stand aus Schritt 1 wieder her, `undebug all`.
+       - **Denkfrage:** Auf einem Router mit AAA-Autorisierung für Befehle reicht `enable` nicht. Was braucht das Applet dort zusätzlich?
+    3. **Auf Syslog reagieren.** Setze global `file prompt quiet`. Lege OSPF-DOWN an: `event syslog pattern "OSPF-5-ADJCHG.*from FULL to"`, danach `enable`, zwei `show`-Befehle mit `| append flash:ospf-down.txt` und eine Syslog-Aktion mit `priority warnings`. Löse es aus: `clear ip ospf process` auf R2.
+       - **Erst vorhersagen:** Wie oft läuft das Applet bei einem einzigen `clear` auf R2?
+       - **Prüfen:** Im Log von R1 steht die EEM-Meldung zweimal, einmal je Link. `more flash:ospf-down.txt` zeigt die gesammelten Ausgaben. `show event manager history events` listet die Läufe mit Zeit und Ereignistyp.
+       - **Denkfrage:** Das Muster ist ein regulärer Ausdruck. Was wäre passiert, wenn du `Gi0/1` statt `GigabitEthernet0/1` in ein Muster geschrieben hättest?
+    4. **Zählen und eingreifen.** Lege FLAPGUARD an: `event syslog pattern "OSPF-5-ADJCHG.*GigabitEthernet0/1 from FULL to" occurs 3 period 300`. Aktionen 1.0 bis 5.0: `enable`, `configure terminal`, `interface GigabitEthernet0/1`, `shutdown`, `end`. Aktion 6.0: Syslog mit `priority critical`. Führe auf R2 dreimal `clear ip ospf process` aus und warte jeweils, bis die Nachbarn wieder FULL sind.
+       - **Erst vorhersagen:** Nach dem wievielten `clear` greift das Applet ein, und was passiert mit dem Link Gi0/0?
+       - **Prüfen:** Nach dem dritten Abriss ist R1 Gi0/1 `administratively down`, im Log steht die kritische Meldung. Gi0/0 bleibt in Betrieb. Schalte Gi0/1 danach wieder ein.
+       - **Denkfrage:** Warum ist ein Applet, das selbst in die Konfiguration eingreift, riskanter als eines, das nur Daten sammelt?
+    5. **Die Nummern-Falle.** Benenne in FLAPGUARD die Aktion `4.0` (`shutdown`) testweise in `10.0` um: `no action 4.0`, dann `action 10.0 cli command "shutdown"`. Sieh dir das Applet mit `show running-config | section FLAPGUARD` an.
+       - **Erst vorhersagen:** An welcher Stelle der Reihenfolge steht Aktion 10.0?
+       - **Prüfen:** Die Konfiguration zeigt die Reihenfolge 1.0, 10.0, 2.0, 3.0, 5.0, 6.0. `shutdown` käme direkt nach `enable` im EXEC-Modus an und würde abgelehnt. Stelle `action 4.0` wieder her und lösche `action 10.0`.
+       - **Denkfrage:** Wie nummerierst du, damit das nie passiert?
+    6. **Einen Befehl sperren.** Lege NO-DEBUG-ALL an: `event cli pattern "^debug all" sync no skip yes` und eine Syslog-Aktion. Gib danach `debug all` ein.
+       - **Erst vorhersagen:** Wird `debug all` ausgeführt?
+       - **Prüfen:** Im Log steht die EEM-Meldung, `show debugging` bleibt leer. Der Befehl wurde verworfen.
+       - **Denkfrage:** Was bedeuten `sync no` und `skip yes` genau? Und warum greift das Muster auch, wenn jemand nur `deb all` tippt?
+    7. **Vor dem Speichern sichern.** Lege BACKUP an: `event cli pattern "^write memory" sync yes`, Aktionen: `enable`, `copy running-config flash:backup.cfg`, eine Syslog-Meldung und zuletzt `action 4.0 set _exit_status "1"`. Gib `write memory` ein.
+       - **Erst vorhersagen:** Löst auch `copy running-config startup-config` das Applet aus?
+       - **Prüfen:** `dir flash:` zeigt `backup.cfg` mit aktuellem Zeitstempel, danach läuft das eigentliche `write memory` („Building configuration…“). `copy running-config startup-config` löst das Applet **nicht** aus.
+       - **Denkfrage:** Was passiert bei `sync yes`, wenn `_exit_status` am Ende 0 ist oder gar nicht gesetzt wird?
+    8. **Zeitgesteuert.** Lege HEARTBEAT an: `event timer watchdog time 300` und eine Syslog-Aktion. Setze die Zeit zum Testen kurz auf 30.
+       - **Prüfen:** Alle 30 Sekunden erscheint die Meldung. `show event manager policy registered` nennt den Timer. Stelle 300 wieder ein.
+       - **Denkfrage:** Worin unterscheiden sich `watchdog`, `countdown` und `cron`?
+    9. **Einordnen.** Entscheide für drei Aufgaben, ob EEM das richtige Werkzeug ist, bevor du die Antwort aufklappst: (a) Bei jedem BGP-Nachbarverlust sofort `show ip bgp summary` auf dem betroffenen Router sichern. (b) Auf 400 Switches eine neue NTP-Konfiguration ausrollen. (c) Einmal pro Nacht die Konfiguration aller Router auf einen zentralen Server kopieren.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show event manager policy registered
+    show event manager history events
+    show event manager statistics policy
+    event manager run REPORT
+    debug event manager action cli
+    dir flash:
+    more flash:ospf-down.txt
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show event manager policy registered` | sechs Applets mit den Ereignistypen none, syslog (2×), cli (2×), timer watchdog |
+    | `event manager run REPORT` | die OSPF-Nachbartabelle |
+    | `debug all` | Sperrmeldung im Log, `show debugging` bleibt leer |
+    | `write memory` | `flash:backup.cfg` entsteht, danach wird normal gespeichert |
+    | dreimal `clear ip ospf process` auf R2 | R1 Gi0/1 `administratively down`, kritische Meldung im Log |
+
+    ### Hinweis zum Image
+
+    Auf IOSv heißt das Dateisystem `flash0:`. `flash:` ist dort ein Alias und funktioniert in den meisten Versionen. Meldet dein Image einen Fehler, ersetze in den Applets `flash:` durch `flash0:`.
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -166,7 +257,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 36 – EEM-Applets: Ereignisse, Aktionen und die typischen Fallen'
+  text_content: Lab 36 – EEM · Ereignisse, Aktionen und Fehlersuche
   x1: 62
   y1: 40
   color: '#203653FF'
@@ -196,7 +287,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: 62
   y1: 99
   color: '#203653FF'

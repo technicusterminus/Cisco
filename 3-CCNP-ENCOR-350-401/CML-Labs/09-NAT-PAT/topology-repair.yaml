@@ -14,7 +14,53 @@ lab:
 
     **Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. Vergleiche in `show ip nat translations` bei der statischen Zuordnung Inside global mit dem Ziel des ISP und Inside local mit der tatsächlichen Serveradresse. Wiederhole denselben Ping nach der Korrektur.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+     PC1 ─┐                          ┌─ SRV (DMZ 172.16.0.10, HTTP)
+          ├─ SW ── R1 ──────────── ISP ── Lo0 8.8.8.8
+     PC2 ─┘  LAN   Gi0/0 Gi0/1 .2   (203.0.113.0/30)
+     192.168.10.0/24  R1 Gi0/2 = DMZ 172.16.0.0/24
+    ```
+
+    | Gerät | Interface | Adresse | NAT-Rolle |
+    |---|---|---|---|
+    | R1 | Gi0/0 | 192.168.10.1/24 | inside |
+    | R1 | Gi0/1 | 203.0.113.1/30 | outside |
+    | R1 | Gi0/2 | 172.16.0.1/24 | inside (DMZ) |
+    | ISP | Gi0/0 / Lo0 | 203.0.113.2/30 / 8.8.8.8/32 | – |
+    | PC1/PC2 | Gi0/0 | 192.168.10.11 / .12 | – |
+    | SRV | Gi0/0 | 172.16.0.10/24 (HTTP-Server an) | – |
+
+    Der ISP kennt das Supernetz 203.0.113.0/24 (via R1), daher sind alle Adressen des /24 für NAT nutzbar. R1 hat Default zum ISP.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip nat translations [verbose]
+    show ip nat statistics
+    show access-lists
+    debug ip nat
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip nat translations` | PC1 und PC2 als 203.0.113.1:Port (PAT) |
+    | | SRV statisch als 203.0.113.10 |
+    | | 203.0.113.1:8080 → 172.16.0.10:80 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -354,7 +400,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 12
   y1: -1
   color: '#203653FF'

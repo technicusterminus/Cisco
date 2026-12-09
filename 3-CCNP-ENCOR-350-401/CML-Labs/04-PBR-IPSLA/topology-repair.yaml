@@ -14,7 +14,53 @@ lab:
 
     **Ticket 4:** H1 hat Internet-Ausfall (Pings zu 8.8.8.8 scheitern), H2 funktioniert; der Pfad bis R3 steht.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+     H1 .11 ─┐                 ┌─ R2 (ISP1) ─┐
+             SW ── R1 (Branch) ┤             ├─ R4 (Internet: 8.8.8.8, 9.9.9.9)
+     H2 .12 ─┘   192.168.1.0/24└─ R3 (ISP2) ─┘
+    ```
+
+    | Link | Netz | Seiten |
+    |---|---|---|
+    | LAN | 192.168.1.0/24 | R1 .1, H1 .11, H2 .12 |
+    | R1–R2 (ISP1) | 10.0.12.0/30 | R1 .1 / R2 .2 |
+    | R1–R3 (ISP2) | 10.0.13.0/30 | R1 .1 / R3 .2 |
+    | R2–R4 | 10.0.24.0/30 | R2 .1 / R4 .2 |
+    | R3–R4 | 10.0.34.0/30 | R3 .1 / R4 .2 |
+
+    Statisches Routing ist vorgegeben: R1 hat Default via ISP1; R2/R3 haben Default zu R4 und Rückroute ins LAN; R4 kennt 192.168.1.11/32 via R3, den Rest des LANs via R2. R4 hat Lo0 8.8.8.8/32 und Lo1 9.9.9.9/32.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    traceroute 8.8.8.8               ! auf H1 und H2
+    show route-map PBR
+    show ip policy
+    show ip sla statistics 1
+    show track 1
+    show ip route 8.8.8.8
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `traceroute` auf H1 / H2 | H1 über 10.0.13.2, H2 über 10.0.12.2 |
+    | `show track 1` | State Up |
+    | `show ip sla statistics 1` | steigende Zahl erfolgreicher Messungen, Rückgabe OK |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -423,7 +469,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: -38
   y1: -1
   color: '#203653FF'

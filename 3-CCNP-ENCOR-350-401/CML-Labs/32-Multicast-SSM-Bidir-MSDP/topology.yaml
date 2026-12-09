@@ -23,6 +23,99 @@ lab:
     **Gegenprobe:** Zwei aufeinanderfolgende Gruppenversuche müssen getrennt bleiben. SSM ohne Quelle darf keinen erfolgreichen Zustelltest liefern. Prüfe nach Abschalten der Anycast-Loopback die neue ASM-Gruppe 239.1.1.77 am verbleibenden RP und am Empfänger. Ein vorhandener Quellbaum kann weiterleiten.
 
     **Wiederholung oder Transfer:** 12 als Vergleich, 33 als Methoden-Transfer
+
+    ### Topologie und Adressen
+
+    ```
+                        Lo1 10.255.0.100 (Anycast-RP)      Lo1 10.255.0.100 (Anycast-RP)
+                        Lo2 10.255.0.200 (Bidir-RP)
+      SRC ──── R1 ────────── R2 ═══════ MSDP (Lo0–Lo0) ═══════ R3 ────────── R4 ──── REC
+          Gi0/1  Gi0/0   Gi0/0  Gi0/1                      Gi0/0  Gi0/1   Gi0/0  Gi0/1
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2) |
+    | R3 Gi0/1 – R4 Gi0/0 | 10.0.34.0/30 (.1/.2) |
+    | R1 Gi0/1 – SRC | 192.168.1.0/24 (R1 .1, SRC .10) |
+    | R4 Gi0/1 – REC | 192.168.4.0/24 (R4 .1, REC .10) |
+
+    Loopback0: R1 10.255.0.1 bis R4 10.255.0.4 (/32). OSPF 1 (Area 0) ist als Unicast-Underlay **fertig konfiguriert**, mit fest gesetzter Router-ID. Die Loopbacks 1 und 2 legst du in Teil A selbst an.
+
+    | Gruppenbereich | Verfahren | RP |
+    |---|---|---|
+    | 232.0.0.0/8 | SSM | keiner |
+    | 239.1.0.0/16 | Sparse Mode (ASM) | 10.255.0.100, Anycast auf R2 und R3 |
+    | 239.2.0.0/16 | Bidir-PIM | 10.255.0.200 auf R2 |
+
+    Testgruppen: **232.1.1.1**, **239.1.1.1**, **239.2.1.1**. Quelle ist immer SRC (192.168.1.10), Empfänger REC.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Lag die Vorhersage daneben, hast du genau die Stelle gefunden, an der dein Modell noch nicht stimmt. Die Auflösung steht ebenfalls im README.
+
+    1. **Grundlage.** Setze auf R1 bis R4 `ip multicast-routing` und `ip pim sparse-mode` auf allen Gi-Interfaces und auf Loopback0.
+       - **Prüfen:** `show ip pim neighbor` zeigt auf R2 und R3 je zwei Nachbarn. `show ip ospf neighbor` war schon vorher vollständig.
+       - **Denkfrage:** PIM selbst tauscht keine Routen aus. Woher nimmt ein Router die Information für den RPF-Check?
+    2. **SSM einschalten.** Setze auf allen vier Routern `ip pim ssm default`. Stelle R4 Gi0/1 und REC Gi0/0 auf `ip igmp version 3`. REC tritt bei: `ip igmp join-group 232.1.1.1 source 192.168.1.10`.
+       - **Erst vorhersagen:** SRC sendet noch nichts. Welche Einträge stehen jetzt schon in `show ip mroute 232.1.1.1` auf R2: `(*,G)`, `(S,G)`, beide oder keiner?
+       - **Prüfen:** `show ip igmp groups 232.1.1.1 detail` auf R4 nennt die Quelle 192.168.1.10 im Modus INCLUDE. `show ip mroute 232.1.1.1` zeigt auf R4, R3, R2 und R1 genau einen `(192.168.1.10, 232.1.1.1)`-Eintrag mit Flag `s`, kein `(*,G)`. `ping 232.1.1.1 repeat 5` auf SRC wird von 192.168.4.10 beantwortet.
+       - **Denkfrage:** Der Baum steht, bevor die Quelle ein Paket sendet. Warum geht das bei SSM, bei Sparse Mode aber nicht?
+    3. **SSM-Falle: Beitritt ohne Quelle.** REC tritt zusätzlich `ip igmp join-group 232.2.2.2` bei, also ohne `source`.
+       - **Erst vorhersagen:** Entsteht auf R4 ein Multicast-Zustand für 232.2.2.2?
+       - **Prüfen:** `show ip mroute 232.2.2.2` auf R4 bleibt leer, ein Ping von SRC an 232.2.2.2 bleibt unbeantwortet. Entferne den Beitritt danach wieder.
+       - **Denkfrage:** Was würde passieren, wenn R4 Gi0/1 noch auf IGMPv2 stünde und REC den Beitritt *mit* Quelle sendet?
+    4. **Bidir-PIM.** Lege auf R2 `interface Loopback2` mit 10.255.0.200/32 und `ip pim sparse-mode` an und nimm die Adresse in OSPF auf. Setze auf allen Routern `ip pim bidir-enable`, `access-list 20 permit 239.2.0.0 0.0.255.255` und `ip pim rp-address 10.255.0.200 20 bidir`. REC tritt `239.2.1.1` bei, SRC sendet `ping 239.2.1.1 repeat 20`.
+       - **Erst vorhersagen:** Wie viele `(S,G)`-Einträge für 239.2.1.1 findest du nach dem Ping im ganzen Netz?
+       - **Prüfen:** `show ip pim rp mapping` nennt 10.255.0.200 mit dem Zusatz `bidir`. `show ip mroute 239.2.1.1` zeigt überall nur `(*, 239.2.1.1)` mit Flag `B`, auch auf R1 direkt an der Quelle. `show ip pim interface df` listet pro Interface den DF für den RP 10.255.0.200.
+       - **Denkfrage:** Bei Bidir gibt es keine Register-Nachricht und keinen RPF-Check gegen die Quelle. Was verhindert dann Schleifen?
+    5. **Anycast-RP ohne MSDP.** Lege auf R2 **und** R3 `interface Loopback1` mit derselben Adresse 10.255.0.100/32 und `ip pim sparse-mode` an und nimm sie auf beiden in OSPF auf. Setze auf allen Routern `access-list 10 permit 239.1.0.0 0.0.255.255` und `ip pim rp-address 10.255.0.100 10`. REC tritt `239.1.1.1` bei, SRC sendet `ping 239.1.1.1 repeat 10`.
+       - **Erst vorhersagen:** Zu welchem der beiden RPs schickt R1 sein Register, zu welchem R4 seinen Join? Antwortet REC auf den Ping?
+       - **Prüfen:** `show ip route 10.255.0.100` zeigt auf R1 den Weg über R2, auf R4 den Weg über R3. Der Ping bleibt **unbeantwortet**. R2 kennt `(192.168.1.10, 239.1.1.1)` ohne Empfänger, R3 kennt `(*, 239.1.1.1)` ohne Quelle.
+       - **Denkfrage:** Warum ist die Router-ID in OSPF hier fest gesetzt? Was wäre passiert, wenn R2 und R3 sie automatisch gewählt hätten?
+    6. **MSDP verbindet die RPs.** R2: `ip msdp peer 10.255.0.3 connect-source Loopback0` und `ip msdp originator-id Loopback0`. R3 spiegelbildlich mit Peer 10.255.0.2. Wiederhole den Ping.
+       - **Prüfen:** `show ip msdp summary` zeigt den Peer im Zustand `Up`. Während SRC sendet, steht in `show ip msdp sa-cache` auf R3 der Eintrag `(192.168.1.10, 239.1.1.1), RP 10.255.0.2`. Der Ping wird jetzt beantwortet, und R3 hat einen `(S,G)`-Eintrag mit Flag `M`.
+       - **Denkfrage:** Wozu dient `originator-id`, und warum zeigt `connect-source` auf Loopback0 und nicht auf die Anycast-Adresse?
+    7. **RP-Ausfall.** Starte auf SRC `ping 239.1.1.1 repeat 200` und schalte währenddessen auf R3 `interface Loopback1` ab.
+       - **Erst vorhersagen:** Welcher RP übernimmt neue Gruppen, und was erwartest du für einen bereits aufgebauten Quellbaum?
+       - **Prüfen:** `show ip route 10.255.0.100` auf R4 zeigt nach der OSPF-Konvergenz den Weg über R3 zu R2. Ein bestehender Quellbaum kann ohne Verlust weiterleiten. Vergleiche auf R4 die Router-LSAs von R2 und R3 für die Anycast-/32 vor und nach dem Abschalten. Tritt auf REC jetzt erstmals 239.1.1.77 bei. Prüfe vor dem Senden auf R2 den (*,G)-Zustand mit Ausgang Richtung R3, sende dann von SRC zur neuen Gruppe und belege den Empfang. Entferne den zusätzlichen Beitritt. Schalte Loopback1 danach wieder ein.
+       - **Denkfrage:** An welcher Stelle unterscheidet sich das von einem RP-Wechsel per BSR oder Auto-RP?
+    8. **Vergleichen.** Fülle die Tabelle aus dem Gedächtnis aus, bevor du die Antwort aufklappst: Für **Sparse Mode (ASM)**, **SSM**, **Bidir** jeweils: RP nötig? Welche Einträge (`(*,G)`, `(S,G)`)? Welche IGMP-Version am Empfänger? Typischer Einsatz?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip pim neighbor
+    show ip pim rp mapping
+    show ip igmp groups 232.1.1.1 detail      ! auf R4
+    show ip mroute 232.1.1.1
+    show ip mroute 239.2.1.1
+    show ip pim interface df
+    show ip msdp summary
+    show ip msdp sa-cache
+    show ip mroute 239.1.1.1
+    ping 239.1.1.1 repeat 10                  ! auf SRC
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip mroute 232.1.1.1` auf R2 | nur `(192.168.1.10, 232.1.1.1)`, Flag `s`, kein `(*,G)` |
+    | `show ip mroute 239.2.1.1` auf R1 | nur `(*, 239.2.1.1)`, Flag `B` |
+    | `show ip pim rp mapping` | 10.255.0.100 für ACL 10, 10.255.0.200 für ACL 20 mit `bidir` |
+    | `show ip msdp summary` auf R2 und R3 | ein Peer, Zustand `Up` |
+    | `show ip msdp sa-cache` auf R3, während SRC sendet | `(192.168.1.10, 239.1.1.1), RP 10.255.0.2` |
+    | Pings von SRC an 232.1.1.1, 239.1.1.1 und 239.2.1.1 | jeweils Antwort von 192.168.4.10 |
+
+    ### Hinweis zum Image
+
+    Die Flags und Zustandsnamen stammen aus der IOS-15-Dokumentation. Zeigt dein IOSv-Image bei Ticket 4 ein anderes Detail (etwa eine andere Debug-Meldung), zählt der Befund: Loopback1 fehlt in `show ip pim interface`. Bidir-PIM läuft in IOSv in Software und reagiert nach einer Änderung manchmal erst nach `clear ip mroute *`.
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -319,9 +412,9 @@ links:
 annotations:
 - type: rectangle
   x1: -54
-  y1: -10
+  y1: 10
   x2: 1008
-  y2: 140
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -332,7 +425,7 @@ annotations:
 - type: text
   text_content: Teil A · Bauen
   x1: -38
-  y1: -1
+  y1: 19
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -345,11 +438,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 32 – Multicast vertieft: IGMPv3 und SSM, Bidir-PIM, Anycast-RP
-
-    mit MSDP'
+  text_content: Lab 32 – Multicast · SSM, Bidir-PIM und Anycast-RP
   x1: -38
-  y1: 20
+  y1: 40
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -377,7 +468,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: -38
   y1: 99
   color: '#203653FF'

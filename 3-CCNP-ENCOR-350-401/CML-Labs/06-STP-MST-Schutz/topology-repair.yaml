@@ -12,7 +12,62 @@ lab:
 
     **Ticket 3:** Nachdem jemand an Gi1/1 einen kleinen Switch angeschlossen hat, wechselt die Root und das Netz flattert. SW3 zeigt eine neue Root über Gi1/1.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+            SW1 ───── SW2          Distribution (Root-Kandidaten)
+            │ ╲     ╱ │
+            │   ╲ ╱   │
+            │   ╱ ╲   │
+            SW3 ───── SW4          Access
+            │         │
+       H1 ──┤         └── H2      (beide VLAN 10)
+       SW5 (Rogue, BPDU-Quelle) am Port Gi1/1 von SW3
+    ```
+
+    | Link | Ports |
+    |---|---|
+    | SW1–SW2 | Gi0/0 ↔ Gi0/0 |
+    | SW1–SW3 | Gi0/1 ↔ Gi0/0 |
+    | SW1–SW4 | Gi0/2 ↔ Gi0/0 |
+    | SW2–SW3 | Gi0/1 ↔ Gi0/1 |
+    | SW2–SW4 | Gi0/2 ↔ Gi0/1 |
+    | SW3–SW4 | Gi0/2 ↔ Gi0/2 |
+    | H1 / H2 | SW3 Gi1/0 / SW4 Gi1/0 (VLAN 10) |
+    | SW5 | SW3 Gi1/1 ↔ SW5 Gi0/0 (SW5 ist ab Werk `shutdown`) |
+
+    VLANs 10 und 20 sind angelegt, die sechs Verbindungen zwischen SW1 bis SW4 sind als Trunks vorkonfiguriert. Hosts: H1 10.10.10.11, H2 10.10.10.12 (/24).
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show spanning-tree
+    show spanning-tree mst configuration
+    show spanning-tree mst 1
+    show spanning-tree inconsistentports
+    show spanning-tree summary
+    show errdisable recovery
+    show udld neighbors
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show spanning-tree mst` | SW1 Root für Instanz 0 und 1, SW2 Root für Instanz 2 |
+    | `show spanning-tree mst 1` auf SW3 und SW4 | mindestens ein Alternate-Port, keine Boundary-Ports |
+    | `show interfaces status err-disabled` auf SW3 | der Port zu SW5, ausgelöst durch BPDU Guard |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -761,7 +816,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: -38
   y1: -1
   color: '#203653FF'

@@ -14,7 +14,51 @@ lab:
 
     **Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. Pinge von R2 mit Quelle Loopback0 die R3-Loopback 2001:db8:ff::3. Halte auch bei erfolgreichem Ping das Ausgangsinterface und die OSPF-Metrik der /128-Route vor und nach der Reparatur fest. Prüfe den IPv4-EIGRP-Zustand separat, da weitere Tickets gleichzeitig aktiv sind.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+            R2
+          /    \        Gi0/0 R1-R2  10.0.12.0/30   2001:db8:12::/64   BW 10 Mbit
+        R1 ---- R3      Gi0/1 R2-R3  10.0.23.0/30   2001:db8:23::/64   BW 10 Mbit
+                        Gi0/1 R1-R3  10.0.13.0/30   2001:db8:13::/64   BW  2 Mbit (langsamer Direktlink)
+    ```
+
+    | Gerät | Lo0 | Links | Zusatz |
+    |---|---|---|---|
+    | R1 | 1.1.1.1/32, 2001:db8:ff::1/128 | Gi0/0 → R2 (.1), Gi0/1 → R3 (.1) | – |
+    | R2 | 2.2.2.2/32, 2001:db8:ff::2/128 | Gi0/0 → R1 (.2), Gi0/1 → R3 (.1) | – |
+    | R3 | 3.3.3.3/32, 2001:db8:ff::3/128 | Gi0/0 → R2 (.2), Gi0/1 → R1 (.2) | Lo10–13 = 10.3.0.0–3.0/24 |
+    IPv6-Hosts-Teil jeweils `::1`, `::2` bzw. `::3` im jeweiligen /64.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip eigrp neighbors
+    show ip eigrp topology
+    show ip route eigrp
+    show ospfv3 neighbor
+    show ipv6 route ospf
+    show ospfv3 interface brief
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip route eigrp` auf R1 | 10.3.0.0/22 über zwei Pfade (nach Schritt 3 und 4) |
+    | `show ospfv3 neighbor` | alle Nachbarn FULL |
+    | `ping ipv6 2001:db8:ff::3 source lo0` auf R1 | Antwort von R3 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -340,7 +384,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 62
   y1: -41
   color: '#203653FF'

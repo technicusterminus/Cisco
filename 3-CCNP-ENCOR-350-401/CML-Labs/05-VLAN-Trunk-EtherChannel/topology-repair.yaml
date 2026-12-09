@@ -14,7 +14,53 @@ lab:
 
     **Ticket 4:** H3 (10.10.10.13) erreicht weder H1 noch das Gateway.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+                          ┌── Po1 (LACP, 2 Links) ── SW2 ── H1 (VLAN10)
+     R1 ══trunk══ SW1 ════┤
+                          └── Po2 (PAgP, 2 Links) ── SW3 ──┬── H2 (VLAN20)
+                                                           └── H3 (VLAN10)
+    ```
+
+    | VLAN | Name | Subnetz | Gateway (R1 Subinterface) |
+    |---|---|---|---|
+    | 10 | USERS | 10.10.10.0/24 | .1 (`Gi0/0.10`) |
+    | 20 | SERVERS | 10.10.20.0/24 | .1 (`Gi0/0.20`) |
+    | 99 | NATIVE | – | ungenutzt |
+
+    H1 10.10.10.11 (SW2 Gi1/0), H2 10.10.20.12 (SW3 Gi1/0), H3 10.10.10.13 (SW3 Gi1/1). Verkabelung: SW1 Gi0/0–0/1 ↔ SW2 Gi0/0–0/1, SW1 Gi0/2–0/3 ↔ SW3 Gi0/0–0/1, SW1 Gi1/0 ↔ R1 Gi0/0.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show vlan brief
+    show interfaces trunk
+    show etherchannel summary
+    show etherchannel load-balance
+    show lacp neighbor
+    show pagp neighbor
+    show vtp status
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show etherchannel summary` auf SW1 | `Po1(SU)` mit `Gi0/0(P) Gi0/1(P)` (LACP), `Po2(SU)` mit PAgP |
+    | Ping von jedem Host | jeder Host erreicht sein Gateway, H1 erreicht H2 über R1 |
+    | `show interfaces trunk` | Native VLAN 99 auf allen Trunks |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -585,7 +631,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: -38
   y1: -51
   color: '#203653FF'

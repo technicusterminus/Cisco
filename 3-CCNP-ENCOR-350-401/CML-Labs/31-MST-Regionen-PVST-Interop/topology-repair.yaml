@@ -14,7 +14,84 @@ lab:
 
     **Ticket 4:** H3 erreicht weder sein Gateway noch H1. AS2 und DS2 haben Ports im Zustand `BKN*`.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+            DS1 ──────────── DS2 ──────────┐ Gi0/3
+             │  ╲          ╱  │            │
+             │    ╲      ╱    │            │
+             │      ╲  ╱      │            │
+             │      ╱  ╲      │            │
+             │    ╱      ╲    │            │
+            AS1            AS2 ────────── LEG1      Rapid-PVST (Legacy)
+             │              │   Gi0/2      │
+            H1 (VLAN 10)   H2 (VLAN 20)   H3 (VLAN 10)
+
+            DS1, DS2, AS1, AS2: Region CAMPUS (nach Teil A)
+    ```
+
+    | Link | Ports |
+    |---|---|
+    | DS1–DS2 | Gi0/0 ↔ Gi0/0 |
+    | DS1–AS1 | Gi0/1 ↔ Gi0/0 |
+    | DS1–AS2 | Gi0/2 ↔ Gi0/0 |
+    | DS2–AS1 | Gi0/1 ↔ Gi0/1 |
+    | DS2–AS2 | Gi0/2 ↔ Gi0/1 |
+    | AS2–LEG1 | Gi0/2 ↔ Gi0/0 |
+    | DS2–LEG1 | Gi0/3 ↔ Gi0/1 |
+    | H1 / H2 / H3 | AS1 Gi1/0 (VLAN 10) / AS2 Gi1/0 (VLAN 20) / LEG1 Gi1/0 (VLAN 10) |
+
+    Alle Links zwischen Switches sind 802.1Q-Trunks (alle VLANs erlaubt, Native VLAN 1). VLANs 10 (USERS), 20 (SERVERS) und 30 (VOICE) sind überall angelegt. DS1 routet zwischen den VLANs (SVIs .1). Hosts: H1 10.10.10.11, H2 10.10.20.12, H3 10.10.10.13 (/24). Alle Switches starten mit Rapid-PVST.
+
+    **Zielbild:**
+
+    | Instanz | VLANs | Root | Backup-Root |
+    |---|---|---|---|
+    | 0 (IST) | alle nicht zugeordneten, u. a. 1 | DS1 (4096) | DS2 (8192) |
+    | 1 | 10, 30 | DS1 (4096) | DS2 (8192) |
+    | 2 | 20 | DS2 (4096) | DS1 (8192) |
+
+    Region: Name `CAMPUS`, Revision 1. LEG1 bleibt bei Rapid-PVST mit Standardprioritäten.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show spanning-tree mst configuration
+    show spanning-tree mst configuration digest
+    show spanning-tree mst
+    show spanning-tree mst 1
+    show spanning-tree mst 2 detail
+    show spanning-tree mst interface GigabitEthernet0/2
+    show spanning-tree inconsistentports
+    show spanning-tree vlan 10        (auf LEG1)
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show spanning-tree mst configuration digest` | auf DS1, DS2, AS1, AS2 derselbe Digest |
+    | `show spanning-tree mst` | DS1 Root für Instanz 0 und 1, DS2 Root für Instanz 2 |
+    | `show spanning-tree mst 1` auf AS1 | Root-Port Gi0/0, Gi0/1 Alternate |
+    | `show spanning-tree mst 2` auf AS1 | Root-Port Gi0/1, Gi0/0 Alternate |
+    | `show spanning-tree mst` auf AS2 | nur Gi0/2 (zu LEG1) als Boundary-Port |
+    | `show spanning-tree inconsistentports` | leer |
+    | `show spanning-tree vlan 10` auf LEG1 | Root ist DS1, ein Uplink Alternate |
+
+    ### Hinweis zur Plattform
+
+    Die Topologien sind als CML-Import geschrieben (IOSv und IOSvL2) und auf gültiges YAML sowie konsistente Links geprüft, aber nicht in einer laufenden CML-Instanz durchgespielt. Meldungstexte wie `PVSTSIM_FAIL` und die Type-Spalte (`Bound(PVST)`, `PVST_Inc`) können je nach IOSvL2-Version leicht abweichen. Das Verhalten (Port blockiert, `show spanning-tree inconsistentports`) ist dasselbe.
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -734,9 +811,9 @@ links:
 annotations:
 - type: rectangle
   x1: 46
-  y1: -210
+  y1: -190
   x2: 800
-  y2: 140
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -747,7 +824,7 @@ annotations:
 - type: text
   text_content: Teil B · Reparieren
   x1: 62
-  y1: -201
+  y1: -181
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -760,11 +837,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 31 – MST vertieft: Regionen, Instanzen, Pfadkosten und PVST-
-
-    Interop (Reparatur)'
+  text_content: Lab 31 – MST · Regionen, Pfadkosten und PVST-Interop
   x1: 62
-  y1: -180
+  y1: -160
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -792,7 +867,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 62
   y1: -101
   color: '#203653FF'

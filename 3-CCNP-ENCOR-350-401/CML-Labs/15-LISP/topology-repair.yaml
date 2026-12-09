@@ -14,7 +14,55 @@ lab:
 
     **Ticket 4:** Prüfe von H1 zuerst das lokale Gateway 192.168.1.1 und von xTR1 den MSMR 10.0.99.1 über das Transportnetz. Falls der MSMR-Ping ausfällt, prüfe auf xTR1 den Weg zu 10.0.99.1 und auf dem MSMR den Rückweg zu 10.0.1.1. Beide Wege müssen über CORE führen. Dokumentiere zuerst diesen Transportbefund, dann den LISP-Zustand. Notiere `show ip lisp map-cache` auf xTR1, löse von H1 einen Ping auf 192.168.2.10 aus und lies denselben Cache erneut. Unterscheide das vollständige Mapping für 192.168.2.0/24 mit Locator, einen vorläufigen Hosteintrag für 192.168.2.10/32 mit `incomplete` und eine negative Antwort. Beim Hosteintrag ist die Auflösung noch offen. Ein statischer Standardeintrag für 0.0.0.0/0 zählt nicht als Mapping für SITE2. Vergleiche mit der SITE2-Registrierung auf dem MSMR.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    **Ticket 5:** Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2 sind registriert, aber `show ip lisp map-cache` bleibt leer und H1 erreicht H2 nicht. Prüfe, welche Rolle der MSMR tatsächlich spielt.
+
+    ### Topologie und Adressen
+
+    ```
+     H1 ─ xTR1 ═══════ CORE ═══════ xTR2 ─ H2
+     192.168.1.10   RLOC 10.0.1.1   │ 10.0.2.1   192.168.2.10
+                                    └── MSMR (10.0.99.1)
+    ```
+
+    | Gerät | Interface | Adresse |
+    |---|---|---|
+    | xTR1 | Gi0/0 (LAN) / Gi0/1 (WAN, RLOC) | 192.168.1.1/24 / 10.0.1.1/30 |
+    | xTR2 | Gi0/0 (LAN) / Gi0/1 (WAN, RLOC) | 192.168.2.1/24 / 10.0.2.1/30 |
+    | CORE | Gi0/0 / Gi0/1 / Gi0/2 | 10.0.1.2/30 / 10.0.2.2/30 / 10.0.99.2/30 |
+    | MSMR | Gi0/0 | 10.0.99.1/30 |
+    | H1 / H2 | Gi0/0 | 192.168.1.10 / 192.168.2.10 |
+
+    Der CORE kennt nur die drei /30-Netze (RLOC-Space). Die EID-Netze 192.168.x.0/24 sind dort **nicht** geroutet. xTRs haben eine Default-Route zum CORE, der MSMR ebenfalls.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show lisp site                   ! auf MSMR
+    show ip lisp                     ! auf xTR
+    show ip lisp database
+    show ip lisp map-cache
+    show ip lisp forwarding eid remote
+    debug lisp control-plane all     ! kurz
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show lisp site` auf dem MSMR | SITE1 und SITE2 registriert (yes) |
+    | `show ip lisp map-cache` auf xTR1 | 192.168.2.0/24 mit RLOC 10.0.2.1 |
+    | Ping H1 → H2 | nach dem ersten Verlust erfolgreich |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -373,7 +421,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 12
   y1: 99
   color: '#203653FF'

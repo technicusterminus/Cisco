@@ -14,7 +14,54 @@ lab:
 
     **Ticket 4:** Auf R2 fehlt der Eintrag für 239.1.1.1. Vergleiche die Unicast-Nachbarn, die PIM-Nachbarn und den globalen Multicast-Routing-Status. Auf IOSv können PIM-Nachbarn auch bei ausgeschaltetem Multicast-Routing sichtbar sein. Isoliere nach der Korrektur die RP-Funktion von den offenen Empfänger-Tickets: Melde Loopback0 auf R2 vorübergehend mit `ip igmp join-group 239.1.1.1` an. Prüfe `show ip igmp groups 239.1.1.1` und `show ip mroute 239.1.1.1` auf dieselbe Gruppe und denselben Ausgang. Entferne danach den Testbeitritt mit `no ip igmp join-group 239.1.1.1`. Die Zustellung an REC1 und REC2 prüfst du nach den weiteren Reparaturen.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+      SRC ── R1 ──── R2 (RP, Lo0 10.255.0.2) ──── R3 ── REC1
+            .1 Gi0/0   │  Gi0/1      Gi0/0
+                       └── Gi0/2 ── R4 ── REC2
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2) |
+    | R2 Gi0/2 – R4 Gi0/0 | 10.0.24.0/30 (.1/.2) |
+    | R1 Gi0/1 – SRC | 192.168.1.0/24 (R1 .1, SRC .10) |
+    | R3 Gi0/1 – REC1 | 192.168.3.0/24 (R3 .1, REC1 .10) |
+    | R4 Gi0/1 – REC2 | 192.168.4.0/24 (R4 .1, REC2 .10) |
+
+    Loopbacks: R1 10.255.0.1, R2 10.255.0.2 (RP), R3 10.255.0.3, R4 10.255.0.4 (jeweils /32). OSPF 1 (Area 0) als Unicast-Underlay ist vorhanden. Multicast-Gruppe für Tests: **239.1.1.1**. Pinge vor Schritt 1 von SRC aus 192.168.3.10 und 192.168.4.10. Auf R2 zeigt `show ip ospf neighbor` drei Nachbarn. Erst danach kommt PIM dazu.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip pim neighbor
+    show ip pim rp mapping
+    show ip igmp groups
+    show ip mroute [239.1.1.1]
+    show ip rpf 192.168.1.10
+    show ip mfib
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip mroute 239.1.1.1` auf R2 | `(*, 239.1.1.1)` mit RP 10.255.0.2 und `(192.168.1.10, 239.1.1.1)` |
+    | Ping von SRC an 239.1.1.1 | Antworten von REC1 und REC2 |
+    | `show ip rpf 192.168.1.10` auf R3 | RPF-Interface = Uplink zu R2 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -450,7 +497,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: -38
   y1: -1
   color: '#203653FF'

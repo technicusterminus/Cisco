@@ -18,7 +18,54 @@ lab:
 
     **Ticket 6:** R3 trägt trotz Stub-Area alle Inter-Area-Routen (O IA) statt nur der Default-Route.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+       R1 (Area 0, Lo10 10.1.0.0/24)
+          │ Gi0/0 ↔ R2 Gi0/0 (10.0.12.0/30, MD5)
+         R2 (ABR)
+       Gi0/1 /      \ Gi0/2
+     10.0.23.0/30   10.0.24.0/30
+       R3 (Area 1, stub)   R4 (Area 2, NSSA, ASBR 172.31.0.0/24)
+       Lo10-13 192.168.0-3.0/24
+    ```
+
+    | Link | Netz | Area |
+    |---|---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) | 0 |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2) | 1 |
+    | R2 Gi0/2 – R4 Gi0/0 | 10.0.24.0/30 (.1/.2) | 2 |
+
+    Loopback0: R1 10.255.0.1, R2 10.255.0.2 (Area 0), R3 10.255.0.3 (Area 1), R4 10.255.0.4 (Area 2). R1 Lo10 10.1.0.1/24, R3 Lo10–13 192.168.0.1 bis 192.168.3.1 (je /24), R4 hat eine statische Route 172.31.0.0/24 nach Null0 (wird als extern eingespeist). OSPF-Passwort: `OspfKey` (Key 1).
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip ospf neighbor
+    show ip route ospf
+    show ip ospf database summary / external / nssa-external
+    show ip ospf interface Gi0/0       ! Authentisierung
+    show ip protocols
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip route` auf R3 | nur die Default-Route `O*IA` und eigene Netze |
+    | `show ip route ospf` auf R1 | `O IA 192.168.0.0/22` und `O E2 172.31.0.0/24` |
+    | `show ip route ospf` auf R2 | `O N2 172.31.0.0/24` |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -267,9 +314,9 @@ links:
 annotations:
 - type: rectangle
   x1: 66
-  y1: -160
+  y1: -140
   x2: 800
-  y2: 140
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -280,7 +327,7 @@ annotations:
 - type: text
   text_content: Teil B · Reparieren
   x1: 82
-  y1: -151
+  y1: -131
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -293,11 +340,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 28 – OSPF vertieft: Area-Typen, Summarisierung und
-
-    Authentifizierung'
+  text_content: Lab 28 – OSPF · Area-Typen, Summary und Authentisierung
   x1: 82
-  y1: -130
+  y1: -110
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -325,7 +370,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 82
   y1: -51
   color: '#203653FF'

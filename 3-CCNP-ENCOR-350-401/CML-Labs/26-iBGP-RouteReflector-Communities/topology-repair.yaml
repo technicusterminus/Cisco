@@ -18,7 +18,55 @@ lab:
 
     **Ticket 6:** R1 und R3 erreichen 10.255.0.2 nicht, die iBGP-Session zu R2 bleibt unten, obwohl der Link steht.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+                    R1 (RR, AS 65001)
+              Gi0/0 /          \ Gi0/1
+         10.0.12.0/30        10.0.13.0/30
+                R2              R3
+           Gi0/1 │              │ Gi0/1
+        192.0.2.0/30         192.0.2.4/30
+              ISP1 (65100)    ISP2 (65200)
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R1 Gi0/1 – R3 Gi0/0 | 10.0.13.0/30 (.1/.2) |
+    | R2 Gi0/1 – ISP1 Gi0/0 | 192.0.2.0/30 (.1/.2) |
+    | R3 Gi0/1 – ISP2 Gi0/0 | 192.0.2.4/30 (.5/.6) |
+
+    Loopback0 (/32): R1 10.255.0.1, R2 10.255.0.2, R3 10.255.0.3. OSPF 1 Area 0 trägt die internen Netze (nicht die Provider-Links). Provider-Prefixe: ISP1 kündigt 203.0.113.0/24 und 198.51.100.0/24 an, ISP2 kündigt 203.0.113.0/24 und 198.18.0.0/24 an (gleicher Prefix von zwei Providern!).
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip bgp summary
+    show ip bgp
+    show ip bgp 203.0.113.0
+    show ip bgp community 65001:100
+    show ip route bgp
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip bgp summary` auf R1 | zwei iBGP-Peers (die Clients) |
+    | `show ip bgp 203.0.113.0` auf R3 | bester Pfad über R2, Next-Hop 10.255.0.2, LocPrf 200 |
+    | `show ip route bgp` auf R3 | 198.18.0.0/24 direkt über ISP2 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -332,7 +380,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Lab 26 – iBGP mit Route Reflector, Local Preference und Communities
+  text_content: Lab 26 – iBGP · Route Reflector und Communities
   x1: 82
   y1: -100
   color: '#203653FF'
@@ -362,7 +410,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 82
   y1: -41
   color: '#203653FF'

@@ -23,6 +23,81 @@ lab:
     **Gegenprobe:** Weise einen funktionsfähigen Kontrollfluss nach und zeige, dass ein unzulässiger Verkehrsfluss weiterhin blockiert ist.
 
     **Wiederholung oder Transfer:** 24 als Gegenprobe mit anderer Architektur
+
+    ### Topologie und Adressen
+
+    ```
+                              ISP (8.8.8.8)
+                                 │ 203.0.113.0/30
+                               EDGE (NAT, NTP-Master, Lo0 10.255.0.3)
+                         Gi0/0 /          \ Gi0/1
+                    10.0.13.0/30          10.0.23.0/30
+                         R1 ──────────── R2        R1/R2 Gi0/1 ↔ Gi0/1 (10.0.12.0/30)
+                      Gi0/0 \            / Gi0/0    HSRP v2, V10 + V20
+                              SW1 (Root)
+                           Gi0/2-3 ║ Po1 (LACP)
+                              SW2 (Access)
+                          Gi1/0 │      │ Gi1/1
+                           H10 (V10)  H20 (V20)
+    ```
+
+    | Netz | Verwendung |
+    |---|---|
+    | 10.10.10.0/24 | VLAN 10, VIP .1, R1 .2, R2 .3, H10 .11 |
+    | 10.10.20.0/24 | VLAN 20, VIP .1, R1 .2, R2 .3, H20 .12 |
+    | 10.0.12.0/30 | R1 .1 – R2 .2 |
+    | 10.0.13.0/30 | R1 .1 – EDGE .2 |
+    | 10.0.23.0/30 | R2 .1 – EDGE .2 |
+    | 203.0.113.0/30 | ISP .1 – EDGE .2 |
+    | Loopbacks | R1 10.255.0.1, R2 10.255.0.2, EDGE 10.255.0.3 (NTP-Server), ISP 8.8.8.8 |
+
+    **Design-Vorgaben:** SW1 ist STP-Root für VLAN 10 und 20 (Priorität 4096), SW2 hat 61440. Po1 ist ein LACP-Trunk (nur VLAN 10, 20). R1 ist HSRP-Active (Priorität 110, preempt) für beide VLANs, R2 Standby. OSPF 1 Area 0 mit `passive-interface default`. EDGE originiert die Default-Route per OSPF und macht PAT (Quell-Netz 10.10.0.0/16) auf Gi0/2. VLAN 20 darf VLAN 10 nicht erreichen (ACL auf R1/R2, eingehend am VLAN-20-Subinterface). NTP-Quelle ist EDGE. Verwaltung nur per SSH (Benutzer `admin`, Passwort `Lab-Passw0rd!`).
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+
+    Dieses Lab ist vor allem zum Reparieren gedacht (Teil B). Wenn du es selbst bauen willst, gehe Schicht für Schicht vor und prüfe nach jeder Stufe, bevor du weitermachst.
+
+    1. **Layer 2.** Lege VLAN 10 und 20 auf SW1 und SW2 an. Bündle die Links zu Po1 mit LACP (SW1 `active`, SW2 `passive`). Die Ports zu R1 und R2 werden feste Trunks (`switchport trunk encapsulation dot1q`, `switchport mode trunk`, `nonegotiate`, erlaubt 10 und 20). Die Ports von H10 und H20 sind Access-Ports mit PortFast. SW1 bekommt `spanning-tree vlan 10,20 priority 4096`, SW2 61440.
+       - **Prüfen:** `show etherchannel summary` zeigt `Po1(SU)`. `show spanning-tree root` zeigt SW1 als Root für beide VLANs.
+       - **Denkfrage:** Warum bekommt SW2 bewusst die schlechteste Priorität 61440?
+    2. **Gateway-Redundanz.** Lege auf R1 und R2 die Subinterfaces `Gi0/0.10` und `.20` an. Konfiguriere HSRP Version 2 mit den Gruppen 10 und 20. R1 bekommt Priorität 110 und `preempt`.
+       - **Prüfen:** `show standby brief` zeigt R1 Active in beiden Gruppen. H10 und H20 pingen ihr Gateway.
+    3. **Routing.** Starte OSPF 1 mit `passive-interface default` und `network 10.0.0.0 0.255.255.255 area 0`. Nimm die Uplinks mit `no passive-interface` heraus: auf R1 und R2 Gi0/1 und Gi0/2, auf EDGE Gi0/0 und Gi0/1. EDGE bekommt eine Default-Route zum ISP und `default-information originate`.
+       - **Prüfen:** `show ip ospf neighbor` auf EDGE zeigt R1 und R2. R1 und R2 haben eine Route `O*E2 0.0.0.0/0`.
+    4. **NAT.** Auf EDGE: `access-list 1 permit 10.10.0.0 0.0.255.255`, `ip nat inside` an Gi0/0 und Gi0/1, `ip nat outside` an Gi0/2 und `ip nat inside source list 1 interface GigabitEthernet0/2 overload`.
+       - **Prüfen:** H10 und H20 pingen 8.8.8.8. `show ip nat translations` zeigt Einträge aus beiden VLANs.
+    5. **Segmente trennen.** Lege `ip access-list extended V20-IN` an: zuerst `deny ip 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255`, dann `permit ip any any`. Binde sie eingehend an `.20` auf R1 und R2.
+       - **Prüfen:** H20 erreicht H10 nicht mehr, das Internet schon. `show access-lists` zählt Treffer auf der Deny-Zeile.
+       - **Denkfrage:** Warum muss die ACL auf beiden Routern stehen?
+    6. **Zeit und Verwaltung.** EDGE bekommt `ntp master 3`, R1 und R2 `ntp server 10.255.0.3`. Auf allen Routern: `ip domain-name lab.local`, ein lokaler Benutzer, `crypto key generate rsa modulus 2048` (von Hand, steht nicht in der Startkonfiguration), `ip ssh version 2` und an den vty-Lines `login local` und `transport input ssh`.
+       - **Prüfen:** `show ntp status` auf R1 und R2 meldet synchronisiert. SSH von R1 auf R2 klappt.
+    7. **Abnahme.** Prüfe alles zusammen: H10 und H20 pingen 8.8.8.8, H20 pingt H10 nicht. Schalte R1 ab: H10 und H20 kommen über R2 weiter ins Internet.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show etherchannel summary          show spanning-tree root
+    show standby brief                 show ip ospf neighbor
+    show ip route ospf | include O\*   show ip nat translations
+    show access-lists                  show ntp status
+    show ip ssh                        ping 8.8.8.8 source 10.10.10.2
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show etherchannel summary` | Po1 `SU` mit `Gi0/2(P) Gi0/3(P)` |
+    | `show spanning-tree root` / `show standby brief` | SW1 Root, R1 Active für beide VLANs |
+    | `show ip ospf neighbor` auf EDGE | zwei Nachbarn (R1, R2) |
+    | `show ip route` auf R1 und R2 | `O*E2 0.0.0.0/0` |
+    | `show ip nat translations` | Einträge für 10.10.x.x |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -521,7 +596,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 23 – Capstone: Campus und Edge, Fehlersuche im Gesamtnetz'
+  text_content: Lab 23 – Campus und Edge · Fehlersuche
   x1: 112
   y1: -390
   color: '#203653FF'
@@ -551,7 +626,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: 112
   y1: -331
   color: '#203653FF'

@@ -23,6 +23,75 @@ lab:
     **Gegenprobe:** Ein erreichbarer, aber nicht akzeptierter Zeitserver darf nicht als synchronisiert gelten.
 
     **Wiederholung oder Transfer:** 33 und 23
+
+    ### Topologie und Adressen
+
+    ```
+     R1 (NTP Master, Stratum 3) ──── R2 (Client, Stratum 4) ──── R3 (Client, Stratum 5)
+       10.0.12.0/30                       10.0.23.0/30
+    ```
+
+    | Gerät | Lo0 | Links |
+    |---|---|---|
+    | R1 | 1.1.1.1/32 | Gi0/0 10.0.12.1/30 |
+    | R2 | 2.2.2.2/32 | Gi0/0 10.0.12.2/30, Gi0/1 10.0.23.1/30 |
+    | R3 | 3.3.3.3/32 | Gi0/0 10.0.23.2/30 |
+
+    Routing: statisch vorgegeben (jeder Router kennt alle Loopbacks). NTP-Synchronisation dauert einige Minuten, geduldig prüfen mit `show ntp associations`.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+
+    1. **Uhr und Zeitzone.** Setze auf R1 die Uhr mit `clock set`, dazu `clock timezone CET 1` und `clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00`.
+       - **Prüfen:** `show clock detail` zeigt Datum, Uhrzeit und Zeitzone.
+       - **Denkfrage:** Warum ist eine korrekte Uhrzeit für Syslog, Zertifikate und Forensik so wichtig?
+    2. **NTP-Master.** Mache R1 mit `ntp master 3` zur Zeitquelle mit Stratum 3.
+       - **Denkfrage:** Wann ist `ntp master` sinnvoll, wann gefährlich? Was ist der Unterschied zwischen `ntp server` und `ntp peer`?
+    3. **Hierarchie aufbauen.** Warte auf R1 in `show ntp status` auf `Clock is synchronized` mit Stratum 3. Richte auf R2 `ntp server 10.0.12.1` ein. Sobald R2 selbst synchronisiert ist, richte auf R3 `ntp server 10.0.23.1` ein. In CML dauerte die Driftmessung aufeinanderfolgender Router deutlich länger als ein einzelnes Abfrageintervall. Notiere je Router Referenz, lokales Stratum und Status. Ein Stern neben der Quelle kann bereits während der Driftmessung erscheinen.
+       - **Prüfen:** `show ntp associations detail` zeigt Stratum, Reach, Delay, Offset und Jitter. In der Liste trägt die gewählte Quelle ein `*`.
+       - **Denkfrage:** Welches Stratum erwartest du auf R2 und R3?
+    4. **Authentisierung.** Setze auf allen Routern `ntp authenticate`, `ntp authentication-key 1 md5 NtpKey123` und `ntp trusted-key 1`. Die Clients bekommen `ntp server … key 1`. Teste danach einen falschen Schlüssel.
+       - **Prüfen:** Halte zuerst R2s und R3s gewählte Quelle (`*` in `show ntp associations`) und den lokalen Status aus `show ntp status` fest. Ändere dann nur auf R3 den Schlüssel der Verbindung zu R2. Pinge R2 erneut und beobachte mehrere Abfragen mit `show ntp associations detail`. Auf IOSv kann auch eine abgelehnte Verbindung als `authenticated` erscheinen. Vergleiche deshalb Reach, Fehlerzähler und die NTP-Meldungen in `show logging`. Stelle denselben Schlüssel wieder her und prüfe erneut Quelle und lokalen Status.
+       - **Denkfrage:** Wogegen schützt die Authentisierung?
+    5. **Quell-Interface.** Setze auf R2 und R3 `ntp source Loopback0`.
+       - **Denkfrage:** Warum ist eine Loopback als Absender stabiler?
+    6. **Syslog.** Aktiviere `logging buffered 16384 informational`, `logging source-interface Loopback0` und `logging host 10.0.23.99` (nur zur Übung, dort läuft kein Server).
+       - **Prüfen:** Schalte ein Interface kurz aus und an. `show logging` zeigt die Meldungen.
+       - **Denkfrage:** Wie ist eine Meldung wie `%LINK-3-UPDOWN` aufgebaut, und welches Level hat sie?
+    7. **SNMPv3.** Lege eine Gruppe `MON` mit Sicherheitsstufe `priv` an und einen Benutzer `monitor` mit `auth sha` und `priv aes 128`. Die View erlaubt nur `iso`.
+       - **Prüfen:** `show snmp user` und `show snmp group` zeigen Benutzer und Gruppe.
+       - **Denkfrage:** Was macht SNMPv3 anders als v1 und v2c?
+    8. **Zeitstempel.** Setze `service timestamps log datetime msec localtime show-timezone year`.
+       - **Prüfen:** Neue Log-Meldungen tragen Datum, Millisekunden und Zeitzone.
+       - **Denkfrage:** Warum gibt es für Debug-Meldungen eine eigene Einstellung?
+    9. **PTP verstehen.** Beschreibe ohne Konfiguration die Rollen Grandmaster, Boundary Clock und Transparent Clock sowie die Nachrichten Sync, Follow_Up und Delay_Req.
+       - **Denkfrage:** Wovon hängt die Genauigkeit von PTP und NTP ab?
+       - **PTP-Konfiguration lesen (Papier):** Auf dem vorgelagerten Taktgeber steht `ptp domain 24`. Der benachbarte Switch nutzt bei gleichem PTP-Profil und Transport `ptp domain 25`. Sage voraus, ob der Switch über diese Verbindung synchronisiert. Welche Einstellung vergleichst du zuerst?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show clock detail
+    show ntp status
+    show ntp associations detail
+    show logging
+    show snmp user
+    show snmp group
+    show running-config | include ntp|logging|snmp
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ntp status` auf R2 | „Clock is synchronized, stratum 4“ |
+    | `show ntp status` auf R3 | „Clock is synchronized, stratum 5“ |
+    | `show ntp associations` | `*` vor der gewählten Quelle, `~` vor jedem konfigurierten Server |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -223,7 +292,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: 62
   y1: 99
   color: '#203653FF'

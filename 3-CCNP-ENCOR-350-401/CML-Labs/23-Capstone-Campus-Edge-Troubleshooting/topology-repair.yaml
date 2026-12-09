@@ -48,7 +48,65 @@ lab:
 
     **Ticket 10:** H10/H20 erreichen 8.8.8.8 nicht. EDGE erreicht den ISP, R1 und R2 haben aber keine Default-Route (`show ip route 0.0.0.0` → `Network not in table`).
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+                              ISP (8.8.8.8)
+                                 │ 203.0.113.0/30
+                               EDGE (NAT, NTP-Master, Lo0 10.255.0.3)
+                         Gi0/0 /          \ Gi0/1
+                    10.0.13.0/30          10.0.23.0/30
+                         R1 ──────────── R2        R1/R2 Gi0/1 ↔ Gi0/1 (10.0.12.0/30)
+                      Gi0/0 \            / Gi0/0    HSRP v2, V10 + V20
+                              SW1 (Root)
+                           Gi0/2-3 ║ Po1 (LACP)
+                              SW2 (Access)
+                          Gi1/0 │      │ Gi1/1
+                           H10 (V10)  H20 (V20)
+    ```
+
+    | Netz | Verwendung |
+    |---|---|
+    | 10.10.10.0/24 | VLAN 10, VIP .1, R1 .2, R2 .3, H10 .11 |
+    | 10.10.20.0/24 | VLAN 20, VIP .1, R1 .2, R2 .3, H20 .12 |
+    | 10.0.12.0/30 | R1 .1 – R2 .2 |
+    | 10.0.13.0/30 | R1 .1 – EDGE .2 |
+    | 10.0.23.0/30 | R2 .1 – EDGE .2 |
+    | 203.0.113.0/30 | ISP .1 – EDGE .2 |
+    | Loopbacks | R1 10.255.0.1, R2 10.255.0.2, EDGE 10.255.0.3 (NTP-Server), ISP 8.8.8.8 |
+
+    **Design-Vorgaben:** SW1 ist STP-Root für VLAN 10 und 20 (Priorität 4096), SW2 hat 61440. Po1 ist ein LACP-Trunk (nur VLAN 10, 20). R1 ist HSRP-Active (Priorität 110, preempt) für beide VLANs, R2 Standby. OSPF 1 Area 0 mit `passive-interface default`. EDGE originiert die Default-Route per OSPF und macht PAT (Quell-Netz 10.10.0.0/16) auf Gi0/2. VLAN 20 darf VLAN 10 nicht erreichen (ACL auf R1/R2, eingehend am VLAN-20-Subinterface). NTP-Quelle ist EDGE. Verwaltung nur per SSH (Benutzer `admin`, Passwort `Lab-Passw0rd!`).
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show etherchannel summary          show spanning-tree root
+    show standby brief                 show ip ospf neighbor
+    show ip route ospf | include O\*   show ip nat translations
+    show access-lists                  show ntp status
+    show ip ssh                        ping 8.8.8.8 source 10.10.10.2
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show etherchannel summary` | Po1 `SU` mit `Gi0/2(P) Gi0/3(P)` |
+    | `show spanning-tree root` / `show standby brief` | SW1 Root, R1 Active für beide VLANs |
+    | `show ip ospf neighbor` auf EDGE | zwei Nachbarn (R1, R2) |
+    | `show ip route` auf R1 und R2 | `O*E2 0.0.0.0/0` |
+    | `show ip nat translations` | Einträge für 10.10.x.x |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -667,7 +725,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 23 – Capstone: Campus und Edge, Fehlersuche im Gesamtnetz'
+  text_content: Lab 23 – Campus und Edge · Fehlersuche
   x1: 112
   y1: -390
   color: '#203653FF'
@@ -697,7 +755,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 112
   y1: -331
   color: '#203653FF'

@@ -23,6 +23,100 @@ lab:
     **Gegenprobe:** Beweise die Abwesenheit genau der ausgeschlossenen Route, während ein erlaubtes Kontrollpräfix weiter vorhanden ist.
 
     **Wiederholung oder Transfer:** 30
+
+    ### Topologie und Adressen
+
+    ```
+            Area 1                    Area 0                    Area 2
+      R3 ──────────────── R2 ──────────────── R1 ──────────────── R4
+         Gi0/0      Gi0/1    Gi0/0      Gi0/0    Gi0/1      Gi0/0
+      Lo16–19                (ABR)             (ABR)           Lo20, Lo21
+      10.1.16–19.0/24                                          10.2.20.0/24, 10.2.21.0/24
+                                                               statisch: 198.51.100.0/24, 203.0.113.0/24 (ASBR)
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2), Area 0 |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2), Area 1 |
+    | R1 Gi0/1 – R4 Gi0/0 | 10.0.14.0/30 (.1/.2), Area 2 |
+    | R3 Loopback16 bis 19 | 10.1.16.1/24 bis 10.1.19.1/24, Area 1 |
+    | R4 Loopback20, 21 | 10.2.20.1/24, 10.2.21.1/24, Area 2 |
+    | R4 statisch auf Null0 | 198.51.100.0/24 und 203.0.113.0/24 |
+
+    Loopback0: R1 10.255.0.1 bis R4 10.255.0.4 (/32), jeweils in der Area des Routers (R1 und R2 in Area 0). Adressen und die beiden statischen Routen auf R4 sind vorhanden, OSPF baust du selbst.
+
+    **Vorgaben, die am Ende gelten sollen:**
+
+    1. Area 1 erscheint außerhalb als 10.1.16.0/23 plus 10.1.18.0/24.
+    2. 10.1.19.0/24 verlässt Area 1 nie.
+    3. Area 2 kennt 10.1.18.0/24 nicht, Area 0 schon.
+    4. R3 trägt 10.2.21.0/24 nicht in seine Routing-Tabelle ein.
+    5. Von den statischen Routen auf R4 gelangt nur 198.51.100.0/24 ins OSPF.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Lag die Vorhersage daneben, hast du genau die Stelle gefunden, an der dein Modell noch nicht stimmt. Die Auflösung steht ebenfalls im README.
+
+    1. **OSPF aufbauen.** Starte auf allen Routern `router ospf 1` mit der Loopback0-Adresse als Router-ID. Aktiviere OSPF am Interface (`ip ospf 1 area X`) laut Skizze. Setze auf allen Gi-Links und allen Loopbacks außer Loopback0 `ip ospf network point-to-point`.
+       - **Prüfen:** `show ip ospf neighbor` zeigt überall `FULL/  -`. R4 sieht 10.1.16.0/24 bis 10.1.19.0/24 als `O IA` mit Maske /24.
+       - **Denkfrage:** Warum steht bei den Nachbarn kein DR? Und wozu der Netztyp an den Loopbacks?
+    2. **Netztyp-Konflikt.** Entferne auf R1 Gi0/0 `ip ospf network point-to-point`, R2 bleibt unverändert. Warte eine Minute.
+       - **Erst vorhersagen:** Bleibt die Nachbarschaft R1–R2 bestehen? Und was steht danach in `show ip route ospf` auf R1?
+       - **Prüfen:** `show ip ospf neighbor` zeigt auf beiden Seiten wieder `FULL`. `show ip route ospf` auf R1 enthält trotzdem keine Route mehr, die über R2 führt. `show ip ospf interface Gi0/0 | include Network Type` nennt auf R1 BROADCAST, auf R2 POINT_TO_POINT. Stelle den Netztyp danach wieder her.
+       - **Denkfrage:** Die Hello-Timer passen (10/40), deshalb kommt die Nachbarschaft zustande. Warum rechnet SPF den Link dann nicht ein?
+    3. **MTU-Konflikt.** Setze auf R3 Gi0/0 `ip mtu 1400` und führe dort `clear ip ospf process` aus.
+       - **Erst vorhersagen:** In welchem Zustand bleibt die Nachbarschaft R2–R3 stehen?
+       - **Prüfen:** `show ip ospf neighbor` auf R2 zeigt R3 dauerhaft in `EXSTART`. `debug ip ospf adj` meldet, dass der Nachbar eine größere bzw. kleinere Interface-MTU hat. Entferne `ip mtu 1400` wieder.
+       - **Denkfrage:** `ip ospf mtu-ignore` würde die Nachbarschaft herstellen. Warum ist das meist die falsche Lösung?
+    4. **Zusammenfassen.** Setze auf R2 `area 1 range 10.1.16.0 255.255.254.0`.
+       - **Erst vorhersagen:** Welche Routen aus Area 1 sieht R1 jetzt, und welche neue Route erscheint auf R2 selbst?
+       - **Prüfen:** R1: 10.1.16.0/23, 10.1.18.0/24, 10.1.19.0/24 als `O IA`. R2: zusätzlich `O 10.1.16.0/23 is a summary, Null0`.
+    5. **Filtern beim Verlassen einer Area.** Vorgabe 2. Lege auf R2 die Prefix-Liste `A1-OUT` an (`deny 10.1.19.0/24`, dann `permit 0.0.0.0/0 le 32`) und setze `area 1 filter-list prefix A1-OUT out`.
+       - **Erst vorhersagen:** Auf welchen Routern verschwindet 10.1.19.0/24: R1, R2, R4?
+       - **Prüfen:** R1 und R4 kennen das Netz nicht mehr, `show ip ospf database summary 10.1.19.0` ist dort leer. R2 hat es weiter als `O` (Intra-Area).
+       - **Denkfrage:** Was wäre passiert, wenn du die Zeile `permit 0.0.0.0/0 le 32` vergessen hättest?
+    6. **Filtern beim Eintritt in eine Area.** Vorgabe 3. Lege auf R1 die Prefix-Liste `A2-IN` an (`deny 10.1.18.0/24`, dann alles erlauben) und setze `area 2 filter-list prefix A2-IN in`.
+       - **Erst vorhersagen:** Hat R1 selbst die Route 10.1.18.0/24 noch?
+       - **Prüfen:** R1: ja, als `O IA`. R4: nein. 10.1.16.0/23 ist auf R4 weiter vorhanden.
+       - **Denkfrage:** `in` und `out` beziehen sich auf die genannte Area, nicht auf ein Interface. Formuliere beide Richtungen in einem Satz.
+    7. **`not-advertise` zum Vergleich.** Ändere auf R2 testweise die Zeile zu `area 1 range 10.1.16.0 255.255.254.0 not-advertise`.
+       - **Erst vorhersagen:** Was sieht R1 jetzt von 10.1.16.0/24 und 10.1.17.0/24?
+       - **Prüfen:** Weder die Summary noch die beiden Einzelnetze erscheinen auf R1. Stelle danach die Zeile ohne `not-advertise` wieder her.
+    8. **Lokal filtern.** Vorgabe 4. Lege auf R3 die Prefix-Liste `NO-21` an (`deny 10.2.21.0/24`, dann alles erlauben) und setze unter `router ospf 1` den Befehl `distribute-list prefix NO-21 in`.
+       - **Erst vorhersagen:** Zwei Fragen: Steht 10.2.21.0/24 noch in `show ip route` auf R3? Steht es noch in `show ip ospf database summary 10.2.21.0` auf R3?
+       - **Prüfen:** Routing-Tabelle: nein. LSDB: ja, unverändert.
+       - **Denkfrage:** Warum kann OSPF innerhalb einer Area keine LSAs filtern? Und wann erzeugt `distribute-list in` ein schwarzes Loch?
+    9. **Am ASBR filtern.** Vorgabe 5. Lege auf R4 die Prefix-Liste `EXT-OK` (`permit 198.51.100.0/24`) und die Route-Map `EXT` an, die nur diese Liste erlaubt. Verteile mit `redistribute static subnets route-map EXT`.
+       - **Prüfen:** R3 hat `O E2 198.51.100.0/24`. 203.0.113.0/24 fehlt überall außer auf R4. `show ip ospf database external` zeigt genau ein Type-5-LSA.
+       - **Denkfrage:** Welche Alternative gibt es am ASBR, um eine externe Route zu unterdrücken, ohne die Route-Map anzufassen?
+    10. **Zuordnen.** Fülle aus dem Gedächtnis aus: Für **`area filter-list`**, **`area range not-advertise`**, **`distribute-list in`**, **Route-Map an `redistribute`** und **`summary-address not-advertise`** jeweils: Auf welchem Router? Welcher LSA-Typ ist betroffen? Wirkt es auf andere Router?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip ospf neighbor
+    show ip ospf interface brief
+    show ip route ospf
+    show ip ospf database summary               ! Type 3
+    show ip ospf database external              ! Type 5
+    show ip prefix-list
+    show route-map EXT                          ! auf R4
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip route ospf` auf R1 | 10.1.16.0/23 und 10.1.18.0/24 als `O IA`, kein 10.1.19.0/24 |
+    | `show ip route ospf` auf R4 | 10.1.16.0/23 als `O IA`, weder 10.1.18.0/24 noch 10.1.19.0/24 |
+    | `show ip route 10.2.21.0` auf R3 | kein Treffer (oder nur eine Default-Route), 10.2.20.0/24 ist vorhanden |
+    | `show ip route ospf` auf R3 | `O E2 198.51.100.0/24`, kein 203.0.113.0/24 |
+    | `show ip ospf neighbor` überall | `FULL/  -` |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -219,9 +313,9 @@ links:
 annotations:
 - type: rectangle
   x1: -54
-  y1: -10
+  y1: 10
   x2: 800
-  y2: 140
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -232,7 +326,7 @@ annotations:
 - type: text
   text_content: Teil A · Bauen
   x1: -38
-  y1: -1
+  y1: 19
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -245,11 +339,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 34 – OSPF: Routen filtern (ABR, ASBR, lokal) und Nachbarschaften
-
-    mit Netztyp- und MTU-Fehlern'
+  text_content: Lab 34 – OSPF · Routenfilter, Netztyp und MTU
   x1: -38
-  y1: 20
+  y1: 40
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -277,7 +369,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: -38
   y1: 99
   color: '#203653FF'

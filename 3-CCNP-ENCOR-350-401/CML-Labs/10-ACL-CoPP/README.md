@@ -90,8 +90,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 4:** Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz liegen soll.
 
-
 **Ticket 5:** Die CoPP-Policy ist definiert und die Klassen zählen in `show policy-map` nichts, `show policy-map control-plane` meldet aber keine angewendete Policy. Ein Ping-Flut-Test gegen R1 wird nicht begrenzt. Prüfe, wo die Policy hängt.
+
 ## Verifikation
 ```
 show access-lists

@@ -18,7 +18,54 @@ lab:
 
     **Ticket 6:** R1 und R3 bilden keine OSPF-Nachbarschaft. Prüfe, ob der Nachbar in `show ip ospf neighbor` überhaupt erscheint. Pinge die Transitadresse und vergleiche auf beiden Seiten den Eintrag für diesen Link in `show ip ospf interface brief`. Belege nach der Reparatur auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback und den Zustand der bisherigen Nachbarschaft zu R2.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+            R1 (Lo10 10.1.0.0/24)           OSPF 1 (Area 0)
+          Gi0/0 /        \ Gi0/1
+            R2              R3            R2/R3 = ASBR (OSPF <-> EIGRP)
+          Gi0/1 \        / Gi0/1
+                R4 (Lo10 10.4.0.0/24, Lo11 10.4.1.0/24)   EIGRP 100
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2), OSPF |
+    | R1 Gi0/1 – R3 Gi0/0 | 10.0.13.0/30 (.1/.2), OSPF |
+    | R2 Gi0/1 – R4 Gi0/0 | 10.0.24.0/30 (.1/.2), EIGRP |
+    | R3 Gi0/1 – R4 Gi0/1 | 10.0.34.0/30 (.1/.2), EIGRP |
+
+    Loopback0: R1 10.255.0.1, R2 .2, R3 .3, R4 .4. R1 Lo10 10.1.0.1/24 (OSPF-LAN), R4 Lo10 10.4.0.1/24 und Lo11 10.4.1.1/24 (EIGRP-LANs). **Vorgabe:** 10.4.1.0/24 ist lokal und darf nicht nach OSPF gelangen. Der Weg über R2 soll bevorzugt werden (R2 Metrik 20, R3 Metrik 100).
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip route ospf / eigrp
+    show ip route 10.4.0.0           ! Tag, Typ, Metrik
+    show ip ospf database external
+    show ip eigrp topology
+    show route-map
+    show ip prefix-list
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip route 10.4.0.0` auf R1 | `O E2` mit Tag 2 über R2, Metrik 20 |
+    | `show ip route 10.4.1.0` auf R1 | nicht vorhanden |
+    | `show ip route 10.1.0.0` auf R4 | `D EX` mit Tag 1, keine Routen mit Tag 2 zurück |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -304,7 +351,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Lab 27 – Redistribution zwischen OSPF und EIGRP mit Tags und Filtern
+  text_content: Lab 27 – Redistribution und Routenfilter
   x1: 82
   y1: -110
   color: '#203653FF'
@@ -334,7 +381,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 82
   y1: -51
   color: '#203653FF'

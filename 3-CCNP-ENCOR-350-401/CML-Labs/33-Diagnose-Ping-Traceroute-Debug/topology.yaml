@@ -23,6 +23,91 @@ lab:
     **Gegenprobe:** Wiederhole den Test mit kleinem und großem Paket; Debugs werden beendet und Filter entfernt.
 
     **Wiederholung oder Transfer:** 23 und 30
+
+    ### Topologie und Adressen
+
+    ```
+                                        MTU 1400
+      H1 ──── R1 ──────────── R2 ════════════════ R3 ──── SRV
+         Gi0/0   Gi0/1    Gi0/0   Gi0/1       Gi0/0   Gi0/1
+      .10      .1                                    .1      .10
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | H1 – R1 Gi0/0 | 192.168.1.0/24 (H1 .10, R1 .1) |
+    | R1 Gi0/1 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2), `ip mtu 1400` auf beiden Seiten |
+    | R3 Gi0/1 – SRV | 192.168.3.0/24 (R3 .1, SRV .10) |
+
+    Loopback0: R1 10.255.0.1, R2 10.255.0.2, R3 10.255.0.3 (/32). OSPF 1 (Area 0) ist **fertig konfiguriert**. Der Link R2–R3 steht für eine Strecke mit kleinerer MTU, etwa einen Tunnel oder eine Provider-Leitung. H1 und SRV sind IOS-Geräte mit `no ip routing`.
+
+    **Regel für dieses Lab:** Jedes Debug endet mit `undebug all`. Prüfe mit `show debugging`, dass nichts mehr läuft, bevor du den nächsten Schritt beginnst.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Lag die Vorhersage daneben, hast du genau die Stelle gefunden, an der dein Modell noch nicht stimmt. Die Auflösung steht ebenfalls im README.
+
+    1. **Ping-Zeichen lesen.** Sende von H1 drei Pings: an SRV (`ping 192.168.3.10`), an einen Host, den es im Server-Netz nicht gibt (`ping 192.168.3.99`), und an ein Netz, das niemand kennt (`ping 10.99.99.99`).
+       - **Erst vorhersagen:** Welche Zeichen erwartest du beim zweiten und beim dritten Ping, `.` oder `U`? Und welches Gerät erzeugt sie?
+       - **Prüfen:** Erster Ping `!!!!!`. Zweiter Ping `.....`. Dritter Ping `U.U.U`.
+       - **Denkfrage:** Warum wechseln sich beim dritten Ping `U` und `.` ab, statt fünfmal `U` zu zeigen?
+    2. **Pfad-MTU ausmessen.** Sende von R1 `ping 192.168.3.10 source Loopback0 size 1500 df-bit`. Starte danach den erweiterten Ping (nur `ping` eingeben) mit DF-Bit und einem Sweep von 1390 bis 1410 in Einerschritten.
+       - **Erst vorhersagen:** Welches Zeichen zeigt der erste Ping, und von welcher Adresse kommt die Meldung dazu?
+       - **Prüfen:** Der erste Ping zeigt `M.M.M`. Im Sweep sind die Größen bis 1400 erfolgreich, ab 1401 erscheint `M`. `debug ip icmp` auf R1 zeigt während des Pings die Meldung „frag. needed and DF set“ von 10.0.12.2.
+       - **Denkfrage:** Was steht in der ICMP-Meldung, damit der Absender seine Paketgröße anpassen kann? Was passiert mit TCP-Verbindungen, wenn ein Gerät auf dem Weg diese Meldung unterdrückt?
+    3. **Traceroute lesen.** Führe auf H1 `traceroute 192.168.3.10` aus.
+       - **Erst vorhersagen:** Wie viele Zeilen erscheinen, und warum zeigt die letzte Zeile meist `x msec * y msec` mit einem Stern in der Mitte?
+       - **Prüfen:** Vier Zeilen: 192.168.1.1, 10.0.12.2, 10.0.23.2, 192.168.3.10. Die letzte Zeile enthält einen Stern.
+       - **Denkfrage:** Welche Pakete sendet IOS bei Traceroute, und mit welcher ICMP-Meldung antworten die Router unterwegs, mit welcher das Ziel?
+    4. **Ping geht, Traceroute nicht.** Lege auf R3 die ACL `TRANSIT` an und binde sie auf Gi0/0 eingehend: `permit ospf any any`, `permit icmp any any`, `permit tcp any any`, `deny ip any any log`. Wiederhole Ping und Traceroute von H1 zu SRV.
+       - **Erst vorhersagen:** Bis zu welchem Hop kommt Traceroute, und welches Zeichen steht dort?
+       - **Prüfen:** Der Ping geht durch. Traceroute zeigt die Hops 1 und 2 und in Zeile 3 `!A` von 10.0.23.2. `show access-lists TRANSIT` zählt Treffer auf der `deny`-Zeile. Füge danach mit einer Sequenznummer **vor** dem `deny` die Zeile `permit udp any any range 33434 33534` ein und prüfe, dass Traceroute wieder vier Zeilen zeigt.
+       - **Denkfrage:** Windows sendet bei `tracert` ICMP Echo statt UDP. Was hätte ein Windows-Client mit der ersten Fassung der ACL gesehen?
+    5. **Debug sicher einschalten.** Setze auf R1 bis R3 `service timestamps debug datetime msec`, `logging buffered 16384 debugging` und `logging console informational`. Schalte auf R3 `debug ip icmp` ein und pinge von R1 die 10.255.0.3. Lies das Ergebnis mit `show logging`, dann `undebug all`.
+       - **Erst vorhersagen:** Erscheinen die Debug-Zeilen jetzt noch auf der Konsole von R3?
+       - **Prüfen:** Auf der Konsole erscheint nichts. `show logging` zeigt die Zeilen „ICMP: echo reply sent“ mit Zeitstempel in Millisekunden. `show debugging` ist nach `undebug all` leer.
+       - **Denkfrage:** Warum ist die Konsole der gefährlichste Ort für Debug-Ausgaben? Auf welchem Weg siehst du Debugs in einer SSH-Sitzung?
+    6. **Debug per ACL filtern.** Lege auf R3 `access-list 199 permit icmp host 192.168.1.10 host 10.255.0.3` an und schalte `debug ip packet 199 detail` ein. Pinge von H1 zuerst die 10.255.0.3, dann SRV (192.168.3.10). Danach `undebug all`.
+       - **Erst vorhersagen:** Für welchen der beiden Pings zeigt R3 Debug-Zeilen?
+       - **Prüfen:** Nur der Ping an 10.255.0.3 erscheint in `show logging`, mit ICMP-Typ 8. Der Ping an SRV läuft durch R3 hindurch und taucht nicht auf.
+       - **Denkfrage:** Die ACL hätte den zweiten Ping ohnehin nicht erfasst. Aber selbst mit `debug ip packet` ohne ACL wäre er nicht erschienen. Warum?
+    7. **Conditional Debug.** R2 hat zwei OSPF-Nachbarn. Setze auf R2 zuerst die Bedingung `debug condition interface GigabitEthernet0/0`, prüfe sie mit `show debug condition` und schalte erst dann `debug ip ospf hello` ein. Lies nach 30 Sekunden `show logging`. Räume auf mit `undebug all` und `no debug condition all`.
+       - **Erst vorhersagen:** Von welchen Nachbarn siehst du Hello-Meldungen, und was fragt der Router beim Löschen der Bedingung?
+       - **Prüfen:** `show debug condition` listet „Condition 1: interface Gi0/0“. Im Puffer stehen nur Hellos auf Gi0/0. Beim Löschen warnt der Router, dass ohne Bedingung eine Flut von Meldungen folgen kann, und verlangt eine Bestätigung.
+       - **Denkfrage:** Warum setzt du die Bedingung vor dem Debug und nimmst sie erst nach `undebug all` wieder weg?
+    8. **Werkzeug wählen.** Ordne jedem Symptom das Werkzeug zu, mit dem du anfängst, bevor du die Antwort aufklappst: (a) „Kleine Dateien gehen, große Downloads hängen.“ (b) „Seit heute Morgen ist der Standort langsam.“ (c) „Der OSPF-Nachbar kommt nicht hoch.“ (d) „Ein Server ist von einem VLAN aus erreichbar, vom anderen nicht.“ (e) „Die CPU des Routers steht auf 99 %.“
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    ping 192.168.3.10                        ! auf H1
+    ping 192.168.3.10 size 1500 df-bit       ! auf H1
+    traceroute 192.168.3.10                  ! auf H1
+    show access-lists TRANSIT                ! auf R3
+    show ip interface Gi0/0 | include unreach
+    show logging
+    show debugging
+    show debug condition
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | Ping H1 → SRV | `!!!!!` |
+    | Ping H1 → SRV mit 1500 Byte und DF-Bit | `M.M.M`, Meldung von 10.0.12.2 |
+    | Traceroute H1 → SRV | vier Zeilen, kein `!A` |
+    | `show logging` auf R1 bis R3 | „Buffer logging: level debugging“, „Console logging: level informational“ |
+    | `show debugging` am Ende | leer |
+
+    ### Hinweis zum Image
+
+    Welche Debugs eine Bedingung aus `debug condition` beachten, hängt vom Image ab. Zeigt dein IOSv in Schritt 7 trotz Bedingung Hellos beider Nachbarn, dann ist der Ablauf (Bedingung setzen, prüfen, Debug, aufräumen) trotzdem das, was die Prüfung abfragt. Die Filterung per ACL aus Schritt 6 funktioniert in jedem Image. Auf IOS XE heißt das neuere Verfahren `debug platform condition`.
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -269,9 +354,9 @@ links:
 annotations:
 - type: rectangle
   x1: -54
-  y1: -10
+  y1: 10
   x2: 908
-  y2: 140
+  y2: 120
   color: '#EAF2FFFA'
   border_color: '#2563EBFF'
   border_style: ''
@@ -282,7 +367,7 @@ annotations:
 - type: text
   text_content: Teil A · Bauen
   x1: -38
-  y1: -1
+  y1: 19
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -295,11 +380,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 33 – Diagnose: Ping und Traceroute lesen, Debug und Conditional
-
-    Debug sicher einsetzen'
+  text_content: Lab 33 – Diagnose · Ping, Traceroute und Debug
   x1: -38
-  y1: 20
+  y1: 40
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -327,7 +410,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
   x1: -38
   y1: 99
   color: '#203653FF'

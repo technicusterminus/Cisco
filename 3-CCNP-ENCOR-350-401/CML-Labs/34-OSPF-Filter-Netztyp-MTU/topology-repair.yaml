@@ -16,7 +16,68 @@ lab:
 
     **Ticket 5:** 198.51.100.0/24 fehlt im ganzen Netz als externe Route. Auf R4 ist die statische Route vorhanden.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+            Area 1                    Area 0                    Area 2
+      R3 ──────────────── R2 ──────────────── R1 ──────────────── R4
+         Gi0/0      Gi0/1    Gi0/0      Gi0/0    Gi0/1      Gi0/0
+      Lo16–19                (ABR)             (ABR)           Lo20, Lo21
+      10.1.16–19.0/24                                          10.2.20.0/24, 10.2.21.0/24
+                                                               statisch: 198.51.100.0/24, 203.0.113.0/24 (ASBR)
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2), Area 0 |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2), Area 1 |
+    | R1 Gi0/1 – R4 Gi0/0 | 10.0.14.0/30 (.1/.2), Area 2 |
+    | R3 Loopback16 bis 19 | 10.1.16.1/24 bis 10.1.19.1/24, Area 1 |
+    | R4 Loopback20, 21 | 10.2.20.1/24, 10.2.21.1/24, Area 2 |
+    | R4 statisch auf Null0 | 198.51.100.0/24 und 203.0.113.0/24 |
+
+    Loopback0: R1 10.255.0.1 bis R4 10.255.0.4 (/32), jeweils in der Area des Routers (R1 und R2 in Area 0). Adressen und die beiden statischen Routen auf R4 sind vorhanden, OSPF baust du selbst.
+
+    **Vorgaben, die am Ende gelten sollen:**
+
+    1. Area 1 erscheint außerhalb als 10.1.16.0/23 plus 10.1.18.0/24.
+    2. 10.1.19.0/24 verlässt Area 1 nie.
+    3. Area 2 kennt 10.1.18.0/24 nicht, Area 0 schon.
+    4. R3 trägt 10.2.21.0/24 nicht in seine Routing-Tabelle ein.
+    5. Von den statischen Routen auf R4 gelangt nur 198.51.100.0/24 ins OSPF.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip ospf neighbor
+    show ip ospf interface brief
+    show ip route ospf
+    show ip ospf database summary               ! Type 3
+    show ip ospf database external              ! Type 5
+    show ip prefix-list
+    show route-map EXT                          ! auf R4
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip route ospf` auf R1 | 10.1.16.0/23 und 10.1.18.0/24 als `O IA`, kein 10.1.19.0/24 |
+    | `show ip route ospf` auf R4 | 10.1.16.0/23 als `O IA`, weder 10.1.18.0/24 noch 10.1.19.0/24 |
+    | `show ip route 10.2.21.0` auf R3 | kein Treffer (oder nur eine Default-Route), 10.2.20.0/24 ist vorhanden |
+    | `show ip route ospf` auf R3 | `O E2 198.51.100.0/24`, kein 203.0.113.0/24 |
+    | `show ip ospf neighbor` überall | `FULL/  -` |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -278,9 +339,9 @@ links:
 annotations:
 - type: rectangle
   x1: -54
-  y1: -10
+  y1: 10
   x2: 800
-  y2: 140
+  y2: 120
   color: '#FFF4DEFA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -291,7 +352,7 @@ annotations:
 - type: text
   text_content: Teil B · Reparieren
   x1: -38
-  y1: -1
+  y1: 19
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -304,11 +365,9 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 34 – OSPF: Routen filtern (ABR, ASBR, lokal) und Nachbarschaften
-
-    mit Netztyp- und MTU-Fehlern'
+  text_content: Lab 34 – OSPF · Routenfilter, Netztyp und MTU
   x1: -38
-  y1: 20
+  y1: 40
   color: '#203653FF'
   border_color: '#00000000'
   border_style: ''
@@ -336,7 +395,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: -38
   y1: 99
   color: '#203653FF'

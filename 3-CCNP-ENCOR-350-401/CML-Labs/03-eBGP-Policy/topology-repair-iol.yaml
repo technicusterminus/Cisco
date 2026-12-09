@@ -16,7 +16,56 @@ lab:
 
     **Ticket 5:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. Prüfe BGP und die exakte Route auf R1. Der Null0-Anker muss exakt /24 sein. Nach Wiederherstellung beider Ankündigungen ist 203.0.113.10 auf R1 ein erreichbares Testziel.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Topologie und Adressen
+
+    ```
+              AS 65010                 AS 65100
+            ┌── R2 ──────────┐
+     AS 65001│  Et0/0   Et0/1│
+       R1 ───┤               ├── R4  (Internet, 198.51.100.0/24)
+            │  Et0/0   Et0/1│
+            └── R3 ──────────┘
+              AS 65020
+    ```
+
+    | Link | Netz | Seiten |
+    |---|---|---|
+    | R1–R2 | 10.12.0.0/30 | R1 .1 / R2 .2 |
+    | R1–R3 | 10.13.0.0/30 | R1 .1 / R3 .2 |
+    | R2–R4 | 10.24.0.0/30 | R2 .1 / R4 .2 |
+    | R3–R4 | 10.34.0.0/30 | R3 .1 / R4 .2 |
+
+    R1 = Kunde (AS 65001) mit **203.0.113.0/24** (statisch Null0, darin Lo10 203.0.113.10/32 als Testendpunkt). R2 = ISP-A (AS 65010), R3 = ISP-B (AS 65020), R4 = Internet (AS 65100) mit **198.51.100.0/24** (Lo1). Router-IDs: R1 1.1.1.1, R2 **20.20.20.20**, R3 3.3.3.3, R4 4.4.4.4. Die Absicht: Ohne Policy herrscht Gleichstand bis zu den letzten Tie-Breakern (ältester eBGP-Pfad, dann niedrigere Router-ID). Dabei gewinnt leicht ISP-B, also das Gegenteil des Ziels. Notiere den tatsächlichen Gewinner vor jeder Policy-Änderung.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip bgp summary
+    show ip bgp
+    show ip bgp 198.51.100.0/24
+    show ip bgp neighbors 10.12.0.2 advertised-routes
+    show route-map
+    show ip bgp regexp ^65010
+    ```
+
+    | Nach Schritt | Das solltest du sehen |
+    |---|---|
+    | 3 | R1 wählt zu 198.51.100.0/24 den Next-Hop 10.12.0.2 mit LocPrf 200 |
+    | 4 | R4 wählt zu 203.0.113.0/24 den Pfad über R2 |
+    | 6 | R2 und R3 bekommen von R1 nur 203.0.113.0/24 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -304,7 +353,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
   x1: 62
   y1: -1
   color: '#203653FF'
