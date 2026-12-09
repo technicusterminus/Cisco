@@ -95,13 +95,13 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 1.2.b | SD-WAN-Nutzen und Grenzen erklären | T · 21, Netzanforderung und Ausschlusskriterium nennen. | Fall/Offline | Offen |
 | 1.3.a | SD-Access-Ebenen erklären | T · 21, Fabric-Rollen und Paketpfad; 15/16 illustrieren Teilkonzepte. | Fall/Offline | Offen |
 | 1.3.b | Campus-Interop erklären | T · 21, Fabric-Grenze und Übergabe begründen. | Fall/Offline | Offen |
-| 1.4 | QoS-Konfiguration interpretieren | S/G · 17, Klassifizierung und Capture; Feature-Support imageabhängig. | Offen | Offen |
+| 1.4 | QoS-Konfiguration interpretieren | S · 17, Klassifizierung, LLQ, Shaper und Policer an `show policy-map interface` deuten; Capture für DSCP. | Autortest 09.12.2026 bestanden (Lab 17) | Offen |
 | 2.1.a | Hypervisor-Typen beschreiben | T · 21, passende Ausführungsarchitektur begründen. | Fall/Offline | Offen |
 | 2.1.b | Virtuelle Maschinen beschreiben | T · 21, Ressourcen- und Durchsatzannahmen bewerten. | Fall/Offline | Offen |
 | 2.1.c | Virtual Switching beschreiben | T · 21, Portgruppen, VLANs und Uplinks im Fall erklären. | Fall/Offline | Offen |
 | 2.2.a | VRF konfigurieren und verifizieren | S · 13/24, Routingtabelle je VRF und Isolationsprobe. | Offen | Offen |
 | 2.2.b | GRE/IPsec konfigurieren und verifizieren | S · 14/24, Tunnelpfad und IPsec-Zähler. | Offen | Offen |
-| 2.3.a | LISP beschreiben | S/T · 15, EID→RLOC am Mapping oder am Ersatz-Exhibit. | Offen | Offen |
+| 2.3.a | LISP beschreiben | S/T · 15, EID→RLOC am Mapping oder am Ersatz-Exhibit. | Autortest 09.12.2026 bestanden (Lab 15) | Offen |
 | 2.3.b | VXLAN beschreiben | S · 16, VLAN/VNI/NVE und Paketpfad erklären. | Offen | Offen |
 | 3.1.a | Trunks diagnostizieren | S · 05/23 statische Trunks; Ticket 5 in 05 für DTP (`dynamic auto` gegen einen Router). | Offen | Offen |
 | 3.1.b | EtherChannel diagnostizieren | S · 05/23 LACP/PAgP und Member/Textbefund; Ticket 1 in 05 (statisch gegen LACP), Ticket 6 in 05 (Mitgliedsparameter). | Offen | Offen |
@@ -115,15 +115,15 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 3.3.c | HSRP/VRRP konfigurieren | S · 07, Failover je Instanz; 23 wiederholt HSRP. | Offen | Offen |
 | 3.3.d | Multicast-Verfahren beschreiben | S · 12/32, Zustände für ASM/SSM/Bidir/MSDP, IGMP und RPF erklären. | Offen | Offen |
 | 4.1 | Mit Diagnosewerkzeugen eingrenzen | S · 08/33, Hypothese mit Gegenprobe; Schichtdiagnose in 23/30. | Offen | Offen |
-| 4.2 | Flexible NetFlow konfigurieren/verifizieren | S · 18, getrennte Nachweise für Cache und Export. | Offen | Offen |
+| 4.2 | Flexible NetFlow konfigurieren/verifizieren | S · 18, getrennte Nachweise für Cache und Export. | Autortest 09.12.2026 bestanden (Lab 18) | Offen |
 | 4.3 | SPAN/RSPAN/ERSPAN konfigurieren | S · 18, `topology-span.yaml`: SPAN und RSPAN auf IOL-L2, ERSPAN-Quelle auf CSR1000v, Nachweis per Mitschnitt. | Offen | Offen |
 | 4.4 | IP SLA konfigurieren/verifizieren | S · 04/35, SLA, Track, Pfad und simulierte Störung getrennt belegen. | Offen | Offen |
 | 4.5 | Catalyst Center inkl. KI-Workflows beschreiben | T · 21, Betriebsaufgaben und KI-gestützte Diagnose anhand des Falls erklären. | Fall/Offline | Offen |
 | 4.6 | NETCONF und RESTCONF konfigurieren/verifizieren | S · 19, HTTPS und RPC sowie für RESTCONF einen Write nachweisen. | Offen | Offen |
-| 5.1.a | Lines/lokale Anmeldung konfigurieren/verifizieren | S · 11/23, Benutzer, Zugangsweg und effektive Berechtigung getrennt testen. | Offen | Offen |
-| 5.1.b | AAA-Authentisierung/-Autorisierung konfigurieren/verifizieren | S · 11 lokal und Fallback; `topology-tacacs.yaml` mit echtem TACACS+-Server: Zulassen mit `priv-lvl`, serverseitiger Reject ohne Fallback, Serverausfall mit Fallback, Accounting. | Offen | Offen |
-| 5.2.a | ACLs konfigurieren/verifizieren | S · 10/23, zulässigen und abgelehnten Fluss verifizieren. | Offen | Offen |
-| 5.2.b | CoPP konfigurieren/verifizieren | S/G · 10, Zähler für Geräteverkehr und Kontrollfluss. Live-Parser und Zähler offen. | Offen | Offen |
+| 5.1.a | Lines/lokale Anmeldung konfigurieren/verifizieren | S · 11/23, Benutzer, Zugangsweg und effektive Berechtigung getrennt testen. | Autortest 09.12.2026 bestanden (Lab 11) | Offen |
+| 5.1.b | AAA-Authentisierung/-Autorisierung konfigurieren/verifizieren | S · 11 lokal und Fallback; `topology-tacacs.yaml` mit echtem TACACS+-Server: Zulassen mit `priv-lvl`, serverseitiger Reject ohne Fallback, Serverausfall mit Fallback, Accounting. | Autortest 09.12.2026 bestanden (Lab 11) | Offen |
+| 5.2.a | ACLs konfigurieren/verifizieren | S · 10/23, zulässigen und abgelehnten Fluss verifizieren. | Autortest 09.12.2026 bestanden (Lab 10) | Offen |
+| 5.2.b | CoPP konfigurieren/verifizieren | S · 10, Zähler für Geräteverkehr und Kontrollfluss; Bindung an `control-plane` als eigenes Ticket. | Autortest 09.12.2026 bestanden (Lab 10) | Offen |
 | 5.3 | REST-API-Sicherheit beschreiben | T · 22; 20 lokaler Token-/Statuscode-Drill als Ergänzung. | Fall/Offline | Offen |
 | 5.4.a | Threat Defense beschreiben | T · 22, Erkennung und Durchsetzung im Fall zuordnen. | Fall/Offline | Offen |
 | 5.4.b | Endpoint Security beschreiben | T · 22, Posture- und Zugangsentscheidung begründen. | Fall/Offline | Offen |
@@ -139,7 +139,7 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 
 ## Technische und persönliche Abnahme
 
-Die 66 CML-Dateien wurden statisch auf YAML, referenzierte Ports, einheitliche Verkabelung der Varianten und Guide-Zuordnung geprüft. Bei zugewiesenen IPv4-Adressen an beiden Enden gerouteter Direktverbindungen wurde zusätzlich die Subnetzzugehörigkeit verglichen. Für Cisco IOSv, IOSvL2 und die Spezial-Images gilt der dokumentierte Umfang der tatsächlich installierten Image-Version. Bei IOSv sind insbesondere QoS und LISP als imageabhängig einzuplanen. CML-Import und Laufzeit stehen für den Bestand offen. [CML-Imageübersicht](https://developer.cisco.com/docs/modeling-labs/vm-images-for-cml-labs/) · [IOSv-Featureliste](https://developer.cisco.com/docs/modeling-labs/iosv/)
+Die CML-Dateien wurden statisch auf YAML, referenzierte Ports, einheitliche Verkabelung der Varianten und Guide-Zuordnung geprüft. Bei zugewiesenen IPv4-Adressen an beiden Enden gerouteter Direktverbindungen wurde zusätzlich die Subnetzzugehörigkeit verglichen. Für Cisco IOSv, IOSvL2 und die Spezial-Images gilt der dokumentierte Umfang der tatsächlich installierten Image-Version. Bei IOSv sind insbesondere QoS und LISP als imageabhängig einzuplanen. CML-Import und Laufzeit stehen für den Bestand offen. [CML-Imageübersicht](https://developer.cisco.com/docs/modeling-labs/vm-images-for-cml-labs/) · [IOSv-Featureliste](https://developer.cisco.com/docs/modeling-labs/iosv/)
 
 ### Start und Reset
 
