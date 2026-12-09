@@ -49,7 +49,7 @@ python Labs-Quelle/pruefe_lab.py stand       # Punkte, Tipps und Zeit aller Labs
 python Labs-Quelle/pruefe_lab.py neu 35      # Stand löschen, für einen zweiten Durchgang
 ```
 
-- **CML-Zugang:** Das Skript sucht über die REST-API ein gestartetes Lab mit dem Titel `Lab NN – …`. Danach öffnet es per SSH auf Port 22 die Konsolen über den Konsolenserver (`open /<Lab-Id>/<Node>/0`). Das Kennwort kommt aus `CML_PASSWORD` oder wird abgefragt. Laufen mehrere passende Labs, nennt das Skript ihre Ids für `--lab-id`.
+- **CML-Zugang:** Das Skript sucht über die REST-API ein gestartetes Lab mit dem Titel `Lab NN – …`. Danach öffnet es per SSH auf Port 22 die Konsolen über den Konsolenserver (`open /<Lab-Id>/<Node>/0`). Das Kennwort kommt aus `CML_PASSWORD` oder wird abgefragt. Die verdeckte Abfrage nimmt in manchen eingebetteten Terminals keine Eingabe an; dann `CML_PASSWORD` in der Sitzung setzen. `--debug` schreibt die Rohdaten der Konsole nach stderr, falls ein Node nicht antwortet. Laufen mehrere passende Labs, nennt das Skript ihre Ids für `--lab-id`.
 - **Tipps:** Für jedes Ticket gibt es drei Stufen. Sie stammen aus der Fehlerliste: zuerst der Weg („So findest du es“), dann die Ursache, zuletzt der Fix.
 - **Punkte:** Jedes Ticket zählt 10 Punkte, jede genutzte Tippstufe kostet 3. Ein gelöstes Ticket bringt mindestens 1 Punkt. Die Zeit läuft ab der ersten Prüfung von Teil B. Der Stand liegt in `~/.encor-labs/fortschritt.json`, ein anderer Ort lässt sich mit `ENCOR_FORTSCHRITT` festlegen.
 - **Auslöser:** Lab 36, Ticket 1, prüft ein Applet, das beim Speichern eine Sicherung schreibt. Dafür führt das Skript `delete /force flash:backup.cfg` und `write memory` aus und zeigt das vorher an. Mit `--nur-lesen` unterbleibt das, und das Ticket gilt als ungeprüft.

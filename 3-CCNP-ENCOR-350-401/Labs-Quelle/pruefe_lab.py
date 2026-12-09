@@ -272,7 +272,8 @@ def bericht_a(lab, ergebnisse, stand, log=print):
 
 def bericht_b(lab, ergebnisse, stand, log=print):
     ls = stand.setdefault(lab["num"], {})
-    ls.setdefault("start", jetzt())
+    if any(st != "keine Antwort" for _, st, _ in ergebnisse):  # die Zeit läuft erst ab einer echten Prüfung
+        ls.setdefault("start", jetzt())
     tickets = ls.setdefault("tickets", {})
     log(f"\nLab {lab['num']} – {lab['title']} · Teil B (Reparieren)\n")
     for k, status, _ in ergebnisse:

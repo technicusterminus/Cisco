@@ -237,6 +237,14 @@ class CmlZugang(unittest.TestCase):
         self.assertTrue(text.rstrip().endswith("R1#"), repr(text))
         self.assertNotIn("\x1b", text)
 
+    def test_zeit_startet_erst_bei_echter_pruefung(self):
+        lab = pruefe_lab.lab_holen("35")
+        stand = {}
+        pruefe_lab.bericht_b(lab, [(k, "keine Antwort", "") for k in range(1, 5)], stand, log=lambda *_: None)
+        self.assertNotIn("start", stand["35"])
+        pruefe_lab.bericht_b(lab, [(1, "offen", "")], stand, log=lambda *_: None)
+        self.assertIn("start", stand["35"])
+
     def test_fremde_antwort_zaehlt_nicht_als_geloest(self):
         """Ticket 2 prüft auf *Fehlen* eines Musters; eine Fehlermeldung darf es nicht als gelöst werten."""
         lab = pruefe_lab.lab_holen("35")
