@@ -136,7 +136,7 @@ def ein_lab(cml, num, url, user, insecure, log, behalten_lab=False, debug=False)
                     print(e.code)
         text = puffer.getvalue()
         if debug and len(text) > 200000:  # die Rohdaten sind lang: Anfang und Ende genügen
-            text = text[:15000] + "\n[… gekürzt …]\n" + text[-15000:]
+            text = text[:100000] + "\n[… gekürzt …]\n" + text[-100000:]
         return code, text
     except urllib.error.HTTPError as e:
         return 2, f"CML meldet {e.code} bei {e.url}: {e.read().decode(errors='replace')[:300]}"
