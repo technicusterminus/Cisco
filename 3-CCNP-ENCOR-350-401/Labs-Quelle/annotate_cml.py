@@ -247,7 +247,7 @@ def verweise_anpassen(text):
 
 def klartext(text):
     """Markdown-Auszeichnung für den Canvas entfernen, dort wird nichts gerendert."""
-    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", lambda m: m.group(1), text)
     return text.replace("**", "").replace("`", "").replace("*", "")
 
 
