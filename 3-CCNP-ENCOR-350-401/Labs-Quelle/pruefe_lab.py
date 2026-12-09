@@ -276,7 +276,7 @@ def bericht_b(lab, ergebnisse, stand, log=print):
         ls.setdefault("start", jetzt())
     tickets = ls.setdefault("tickets", {})
     log(f"\nLab {lab['num']} – {lab['title']} · Teil B (Reparieren)\n")
-    for k, status, _ in ergebnisse:
+    for k, status, text in ergebnisse:
         f = lab["faults"][k - 1]
         t = tickets.setdefault(str(k), {"tipps": 0})
         if status == "gelöst":
@@ -291,6 +291,9 @@ def bericht_b(lab, ergebnisse, stand, log=print):
             t.pop("gelöst", None)
             log(f"  [✗] Ticket {k} ({f['node']}) offen: {kurz(lab['tickets'][k - 1])}")
             log(f"      Kontrolle: {f['probe'][0]}: `{f['probe'][1]}` {erwartung(f['probe'])}")
+            if re.search(r"delayed (Up|Down)", text):
+                log("      Hinweis: Das Track-Objekt wartet noch auf seine Verzögerung (delay). "
+                    "Eine halbe Minute warten und noch einmal prüfen.")
     n = len(lab["faults"])
     geloest = sum(1 for k in range(1, n + 1) if tickets.get(str(k), {}).get("gelöst"))
     if geloest == n:

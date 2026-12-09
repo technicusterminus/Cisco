@@ -237,6 +237,17 @@ class CmlZugang(unittest.TestCase):
         self.assertTrue(text.rstrip().endswith("R1#"), repr(text))
         self.assertNotIn("\x1b", text)
 
+    def test_track_verzoegerung_wird_erklaert(self):
+        lab = pruefe_lab.lab_holen("35")
+        kurz = {**GESUND_35, ("R1", "show track 1"): "Reachability is Down, delayed Up (17 secs remaining)"}
+        erg = pruefe_lab.pruefe_teil_b(lab, Geraet(kurz), log=lambda *_: None)
+        zeilen = []
+        pruefe_lab.bericht_b(lab, erg, {}, log=zeilen.append)
+        text = "
+".join(zeilen)
+        self.assertIn("[✗] Ticket 1", text)
+        self.assertEqual(text.count("wartet noch auf seine Verzögerung"), 1)
+
     def test_zeit_startet_erst_bei_echter_pruefung(self):
         lab = pruefe_lab.lab_holen("35")
         stand = {}
