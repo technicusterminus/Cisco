@@ -243,8 +243,7 @@ class CmlZugang(unittest.TestCase):
         erg = pruefe_lab.pruefe_teil_b(lab, Geraet(kurz), log=lambda *_: None)
         zeilen = []
         pruefe_lab.bericht_b(lab, erg, {}, log=zeilen.append)
-        text = "
-".join(zeilen)
+        text = " ".join(zeilen)
         self.assertIn("[✗] Ticket 1", text)
         self.assertEqual(text.count("wartet noch auf seine Verzögerung"), 1)
 
