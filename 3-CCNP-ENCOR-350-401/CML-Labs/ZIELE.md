@@ -196,6 +196,10 @@ Karten im Deck: 45 (`tag:Ziel::3.2.a`)
   - Aufgaben: [Teil A Bauen](30-Capstone-Routing-Troubleshooting/README.md#teil-a--bauen) · [Teil B Reparieren](30-Capstone-Routing-Troubleshooting/README.md#teil-b--reparieren) · [Teil C Üben](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](30-Capstone-Routing-Troubleshooting/solutions/) · [`FAULTS.md`](30-Capstone-Routing-Troubleshooting/solutions/FAULTS.md) · [Antworten Teil C](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](30-Capstone-Routing-Troubleshooting/topology.yaml) (bauen) · [`topology-repair.yaml`](30-Capstone-Routing-Troubleshooting/topology-repair.yaml) (reparieren)
+- **Lab 37 – Routenfilter: Prefix-Lists, AS-Path-Filter, Route-Maps und Distribute-Lists an einem Standort mit zwei Providern** (6 Fehler zum Reparieren, 110 min)
+  - Aufgaben: [Teil A Bauen](37-Routenfilter-RouteMap-ASPath/README.md#teil-a--bauen) · [Teil B Reparieren](37-Routenfilter-RouteMap-ASPath/README.md#teil-b--reparieren) · [Teil C Üben](37-Routenfilter-RouteMap-ASPath/README.md#teil-c--üben)
+  - Lösungen: [`solutions/`](37-Routenfilter-RouteMap-ASPath/solutions/) · [`FAULTS.md`](37-Routenfilter-RouteMap-ASPath/solutions/FAULTS.md) · [Antworten Teil C](37-Routenfilter-RouteMap-ASPath/README.md#teil-c--üben)
+  - Topologien: [`topology.yaml`](37-Routenfilter-RouteMap-ASPath/topology.yaml) (bauen) · [`topology-repair.yaml`](37-Routenfilter-RouteMap-ASPath/topology-repair.yaml) (reparieren)
 
 ## 3.2.b – OSPFv2 und OSPFv3
 
@@ -254,6 +258,10 @@ Karten im Deck: 61 (`tag:Ziel::3.2.c`)
   - Aufgaben: [Teil A Bauen](30-Capstone-Routing-Troubleshooting/README.md#teil-a--bauen) · [Teil B Reparieren](30-Capstone-Routing-Troubleshooting/README.md#teil-b--reparieren) · [Teil C Üben](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](30-Capstone-Routing-Troubleshooting/solutions/) · [`FAULTS.md`](30-Capstone-Routing-Troubleshooting/solutions/FAULTS.md) · [Antworten Teil C](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](30-Capstone-Routing-Troubleshooting/topology.yaml) (bauen) · [`topology-repair.yaml`](30-Capstone-Routing-Troubleshooting/topology-repair.yaml) (reparieren)
+- **Lab 37 – Routenfilter: Prefix-Lists, AS-Path-Filter, Route-Maps und Distribute-Lists an einem Standort mit zwei Providern** (6 Fehler zum Reparieren, 110 min)
+  - Aufgaben: [Teil A Bauen](37-Routenfilter-RouteMap-ASPath/README.md#teil-a--bauen) · [Teil B Reparieren](37-Routenfilter-RouteMap-ASPath/README.md#teil-b--reparieren) · [Teil C Üben](37-Routenfilter-RouteMap-ASPath/README.md#teil-c--üben)
+  - Lösungen: [`solutions/`](37-Routenfilter-RouteMap-ASPath/solutions/) · [`FAULTS.md`](37-Routenfilter-RouteMap-ASPath/solutions/FAULTS.md) · [Antworten Teil C](37-Routenfilter-RouteMap-ASPath/README.md#teil-c--üben)
+  - Topologien: [`topology.yaml`](37-Routenfilter-RouteMap-ASPath/topology.yaml) (bauen) · [`topology-repair.yaml`](37-Routenfilter-RouteMap-ASPath/topology-repair.yaml) (reparieren)
 
 ## 3.2.d – Policy-based Routing
 

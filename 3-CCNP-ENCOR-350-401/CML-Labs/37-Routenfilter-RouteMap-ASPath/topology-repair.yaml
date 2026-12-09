@@ -1,0 +1,574 @@
+lab:
+  title: Lab 37 – Routenfilter · Prefix-List, AS-Path, Route-Map, Distribute-List (Repair)
+  description: 'Ein Standort-Router hängt an zwei Providern und an einem internen EIGRP-Router. Jedes Filterwerkzeug sitzt dort, wo es im Betrieb hingehört: Prefix-Lists gegen Bogons und zu lange Präfixe, AS-Path-Filter mit regulären Ausdrücken, Route-Maps, die nach AS-Pfad Attribute setzen, ein Filter gegen Transit und Distribute-Lists, die festlegen, was in EIGRP hinein und hinaus darf. Lab 03, 27 und 34 zeigen einzelne dieser Werkzeuge, hier arbeiten sie zusammen.'
+  notes: |-
+    ## Reparieren
+
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+
+    **Ticket 1:** Die Session zu ISP-A ist Established, aber R1 lernt von ISP-A kein einziges Präfix, auch keine Default-Route.
+
+    **Ticket 2:** Das Kundennetz 200.2.1.0/24 hinter ISP-B fehlt auf R1, 200.2.0.0/24 von ISP-B ist vorhanden.
+
+    **Ticket 3:** Nach der Reparatur von Ticket 1 kommen von ISP-A nur zwei Netze an, beide mit Ursprung AS 65300. Die Default-Route fehlt weiter.
+
+    **Ticket 4:** ISP-A meldet, dass dein AS ihm Netze von ISP-B anbietet.
+
+    **Ticket 5:** R4 kennt neben der Default-Route plötzlich zahlreiche externe Netze aus dem Internet.
+
+    **Ticket 6:** Die EIGRP-Nachbarschaft zu R4 steht, trotzdem kennt R1 keine einzige Route mehr zu den Netzen hinter R4.
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Eingehende BGP-Routen mit einer Prefix-List nach Präfix und Länge filtern (`ge`/`le`).
+    - AS-Pfade mit regulären Ausdrücken (`^`, `$`, `_`, `[0-9]+`) beschreiben und mit `filter-list` filtern.
+    - Mit einer Route-Map nach AS-Pfad auswählen und Local Preference setzen, ohne andere Routen zu verlieren.
+    - Mit `^$` verhindern, dass der eigene Standort zum Transit wird, und Prepending nach außen setzen.
+    - In EIGRP mit `distribute-list` steuern, was ein Nachbar bekommt und was der Router selbst übernimmt.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
+    - **3.2.a** · EIGRP und OSPF vergleichen. Die Prüfung verlangt: EIGRP und OSPF vergleichen.
+
+    ### Topologie und Adressen
+
+    ```
+                ISP-A (R2, AS 65100)                 ISP-B (R3, AS 65200)
+       100.1.0.0/24, 100.1.1-2.0/24 (AS 65300)   200.2.0.0/24, 200.2.1.0/24 (AS 65201)
+       192.168.50.0/24, 100.1.128.0/25, Default   203.0.113.0/24 (AS 65201 65202)
+                        Gi0/0 \                     / Gi0/0
+                  10.0.12.0/30 \                   / 10.0.13.0/30
+                          Gi0/0  R1 (AS 65001)  Gi0/1
+                                   Gi0/2 | 10.0.14.0/30, EIGRP 100
+                                   Gi0/0 | R4 (intern)
+                         10.4.0.0/24 bis 10.4.3.0/24, Management 10.4.10.0/24
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2), eBGP 65001–65100 |
+    | R1 Gi0/1 – R3 Gi0/0 | 10.0.13.0/30 (.1/.2), eBGP 65001–65200 |
+    | R1 Gi0/2 – R4 Gi0/0 | 10.0.14.0/30 (.1/.2), EIGRP 100 |
+    | R1 eigenes Präfix | 10.4.0.0/22, statisch auf Null0 verankert |
+    | R4 Loopbacks | 10.4.0.1/24 bis 10.4.3.1/24, Management 10.4.10.1/24 |
+    | Loopback0 | R1 10.255.0.1 bis R4 10.255.0.4 (/32), Router-IDs |
+
+    R2, R3 und R4 sind fertig konfiguriert. R2 schickt eine Default-Route, eigene Netze, zwei Netze mit Ursprung AS 65300, ein privates Netz und ein /25. R3 schickt eigene Netze, ein Kundennetz und ein Netz, das zwei AS weiter entfernt liegt. R1 hat nur Adressen und die statische Route für das eigene Präfix, die Richtlinien baust du selbst.
+
+    **Vorgaben, die am Ende gelten sollen:**
+
+    1. Von ISP-A kommen keine privaten Netze (10/8, 192.168/16) und nichts Längeres als /24.
+    2. Von ISP-B nimmt R1 nur Netze an, die ISP-B selbst oder ein direkter Kunde von ISP-B erzeugt.
+    3. Netze mit Ursprung AS 65300 bevorzugt R1 über ISP-A (Local Preference 200), alle anderen Netze von ISP-A bleiben erhalten.
+    4. R1 ist kein Transit: Beide Provider bekommen nur 10.4.0.0/22, ISP-B mit zweifachem Prepending.
+    5. R4 bekommt aus BGP nur die Default-Route.
+    6. Das Management-Netz 10.4.10.0/24 übernimmt R1 nicht in seine Routing-Tabelle.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip bgp summary
+    show ip bgp
+    show ip bgp regexp ^65200_[0-9]+$
+    show ip bgp filter-list 10
+    show ip prefix-list detail
+    show route-map
+    show ip bgp neighbors 10.0.12.2 advertised-routes
+    show ip route eigrp                         ! auf R4
+    show ip route 10.4.10.0
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip bgp` auf R1 | kein 192.168.50.0/24, kein 100.1.128.0/25, kein 203.0.113.0/24; Default, 100.1.0.0/24, 200.2.0.0/24, 200.2.1.0/24 vorhanden |
+    | `show ip bgp 100.1.1.0` auf R1 | `localpref 200` |
+    | `show ip bgp` auf R2 | von R1 nur 10.4.0.0/22 |
+    | `show ip bgp 10.4.0.0` auf R3 | Pfad `65001 65001 65001` |
+    | `show ip route eigrp` auf R4 | nur `D*EX 0.0.0.0/0` |
+    | `show ip route 10.4.10.0` auf R1 | `Network not in table`, 10.4.1.0/24 vorhanden |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: R1
+  node_definition: iosv
+  x: 400
+  y: 250
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.1 255.255.255.255
+    interface GigabitEthernet0/0
+     ip address 10.0.12.1 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.13.1 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/2
+     ip address 10.0.14.1 255.255.255.252
+     no shutdown
+    ip route 10.4.0.0 255.255.252.0 Null0
+    ip prefix-list BOGON-IN seq 5 deny 10.0.0.0/8 le 32
+    ip prefix-list BOGON-IN seq 10 deny 192.168.0.0/16 le 32
+    ip as-path access-list 1 permit ^$
+    ip as-path access-list 10 permit ^65200$
+    ip as-path access-list 20 permit _65300$
+    route-map ISPA-IN permit 10
+     match as-path 20
+     set local-preference 200
+    route-map ISPB-OUT permit 10
+     set as-path prepend 65001 65001
+    ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0 le 32
+    ip prefix-list NO-MGMT seq 5 deny 10.4.10.0/24
+    router eigrp 100
+     eigrp router-id 10.255.0.1
+     network 10.0.14.0 0.0.0.3
+     redistribute bgp 65001 metric 10000 100 255 1 1500
+     distribute-list prefix DEFAULT-ONLY out GigabitEthernet0/2
+     distribute-list prefix NO-MGMT in GigabitEthernet0/2
+    router bgp 65001
+     bgp router-id 10.255.0.1
+     bgp log-neighbor-changes
+     network 10.4.0.0 mask 255.255.252.0
+     neighbor 10.0.12.2 remote-as 65100
+     neighbor 10.0.12.2 prefix-list BOGON-IN in
+     neighbor 10.0.12.2 route-map ISPA-IN in
+     neighbor 10.0.13.2 remote-as 65200
+     neighbor 10.0.13.2 filter-list 10 in
+     neighbor 10.0.13.2 filter-list 1 out
+     neighbor 10.0.13.2 route-map ISPB-OUT out
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n1
+  label: R2
+  node_definition: iosv
+  x: 150
+  y: 80
+  configuration: |
+    hostname R2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.2 255.255.255.255
+    interface GigabitEthernet0/0
+     ip address 10.0.12.2 255.255.255.252
+     no shutdown
+    interface Loopback1
+     ip address 100.1.0.1 255.255.255.0
+    interface Loopback2
+     ip address 100.1.1.1 255.255.255.0
+    interface Loopback3
+     ip address 100.1.2.1 255.255.255.0
+    interface Loopback4
+     ip address 192.168.50.1 255.255.255.0
+    interface Loopback5
+     ip address 100.1.128.1 255.255.255.128
+    ip prefix-list AS65300 seq 5 permit 100.1.1.0/24
+    ip prefix-list AS65300 seq 10 permit 100.1.2.0/24
+    route-map TO-CUST permit 10
+     match ip address prefix-list AS65300
+     set as-path prepend 65300
+    route-map TO-CUST permit 20
+    router bgp 65100
+     bgp router-id 10.255.0.2
+     bgp log-neighbor-changes
+     network 100.1.0.0 mask 255.255.255.0
+     network 100.1.1.0 mask 255.255.255.0
+     network 100.1.2.0 mask 255.255.255.0
+     network 192.168.50.0
+     network 100.1.128.0 mask 255.255.255.128
+     neighbor 10.0.12.1 remote-as 65001
+     neighbor 10.0.12.1 default-originate
+     neighbor 10.0.12.1 route-map TO-CUST out
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: R3
+  node_definition: iosv
+  x: 650
+  y: 80
+  configuration: |
+    hostname R3
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.3 255.255.255.255
+    interface GigabitEthernet0/0
+     ip address 10.0.13.2 255.255.255.252
+     no shutdown
+    interface Loopback1
+     ip address 200.2.0.1 255.255.255.0
+    interface Loopback2
+     ip address 200.2.1.1 255.255.255.0
+    interface Loopback3
+     ip address 203.0.113.1 255.255.255.0
+    ip prefix-list KUNDE seq 5 permit 200.2.1.0/24
+    ip prefix-list WEIT seq 5 permit 203.0.113.0/24
+    route-map TO-CUST permit 10
+     match ip address prefix-list KUNDE
+     set as-path prepend 65201
+    route-map TO-CUST permit 20
+     match ip address prefix-list WEIT
+     set as-path prepend 65201 65202
+    route-map TO-CUST permit 30
+    router bgp 65200
+     bgp router-id 10.255.0.3
+     bgp log-neighbor-changes
+     network 200.2.0.0
+     network 200.2.1.0
+     network 203.0.113.0
+     neighbor 10.0.13.1 remote-as 65001
+     neighbor 10.0.13.1 route-map TO-CUST out
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n3
+  label: R4
+  node_definition: iosv
+  x: 400
+  y: 450
+  configuration: |
+    hostname R4
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.4 255.255.255.255
+    interface GigabitEthernet0/0
+     ip address 10.0.14.2 255.255.255.252
+     no shutdown
+    interface Loopback1
+     ip address 10.4.0.1 255.255.255.0
+    interface Loopback2
+     ip address 10.4.1.1 255.255.255.0
+    interface Loopback3
+     ip address 10.4.2.1 255.255.255.0
+    interface Loopback4
+     ip address 10.4.3.1 255.255.255.0
+    interface Loopback10
+     ip address 10.4.10.1 255.255.255.0
+    router eigrp 100
+     eigrp router-id 10.255.0.4
+     network 10.0.0.0
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n0
+  n2: n1
+  i1: i1
+  i2: i1
+  label: R1-GigabitEthernet0/0<->R2-GigabitEthernet0/0
+- id: l1
+  n1: n0
+  n2: n2
+  i1: i2
+  i2: i1
+  label: R1-GigabitEthernet0/1<->R3-GigabitEthernet0/0
+- id: l2
+  n1: n0
+  n2: n3
+  i1: i3
+  i2: i1
+  label: R1-GigabitEthernet0/2<->R4-GigabitEthernet0/0
+annotations:
+- type: rectangle
+  x1: 96
+  y1: -130
+  x2: 800
+  y2: 140
+  color: '#FFF4DEFA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Teil B · Reparieren
+  x1: 112
+  y1: -121
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: 'Lab 37 – Routenfilter · Prefix-List, AS-Path, Route-Map, Distribute-
+
+    List'
+  x1: 112
+  y1: -100
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 14
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Jedes Filterwerkzeug dort einsetzen, wo es hingehört, und seine Wirkung am Nachbarn belegen.
+  x1: 112
+  y1: -48
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
+  x1: 112
+  y1: -21
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 104
+  y1: 24
+  x2: 92
+  y2: 98
+  color: '#60A5FA28'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: ISP-A
+  x1: 113
+  y1: 31
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 604
+  y1: 24
+  x2: 92
+  y2: 98
+  color: '#2DD4BF28'
+  border_color: '#0F766EFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: ISP-B
+  x1: 613
+  y1: 31
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 354
+  y1: 194
+  x2: 92
+  y2: 298
+  color: '#FBBF2428'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Standort
+  x1: 363
+  y1: 201
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 926
+  y1: -130
+  x2: 640
+  y2: 316
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 942
+  y1: -120
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Die Session zu ISP-A ist Established, aber R1 lernt von ISP-A kein\n    einziges Präfix, auch keine Default-Route.\nTicket 2: Das Kundennetz 200.2.1.0/24 hinter ISP-B fehlt auf R1, 200.2.0.0/24 von\n    ISP-B ist vorhanden.\nTicket 3: Nach der Reparatur von Ticket 1 kommen von ISP-A nur zwei Netze an, beide\n    mit Ursprung AS 65300. Die Default-Route fehlt weiter.\nTicket 4: ISP-A meldet, dass dein AS ihm Netze von ISP-B anbietet.\nTicket 5: R4 kennt neben der Default-Route plötzlich zahlreiche externe Netze aus\n    dem Internet.\nTicket 6: Die EIGRP-Nachbarschaft zu R4 steht, trotzdem kennt R1 keine einzige Route\n    mehr zu den Netzen hinter R4.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 942
+  y1: -96
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1

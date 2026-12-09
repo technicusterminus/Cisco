@@ -106,9 +106,9 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 3.1.a | Trunks diagnostizieren | S · 05/23 statische Trunks; Ticket 5 in 05 für DTP (`dynamic auto` gegen einen Router). | Offen | Offen |
 | 3.1.b | EtherChannel diagnostizieren | S · 05/23 LACP/PAgP und Member/Textbefund; Ticket 1 in 05 (statisch gegen LACP), Ticket 6 in 05 (Mitglied in falscher Gruppe). | Offen | Offen |
 | 3.1.c | RSTP/MST und Guards konfigurieren/verifizieren | S · 06/31/23, Root, Region und Guards mit Gegenprobe. | Offen | Offen |
-| 3.2.a | EIGRP und OSPF vergleichen | S · 02/25/01, Metriken, Pfade und Areas auf konkreten Routen vergleichen. | Offen | Offen |
+| 3.2.a | EIGRP und OSPF vergleichen | S · 02/25/01, Metriken, Pfade und Areas auf konkreten Routen vergleichen; 37 Distribute-Lists in EIGRP (Default nach innen, Netz lokal ausblenden). | Offen | Offen |
 | 3.2.b | OSPFv2/v3 konfigurieren | S für IPv4 · 01/34/23/24/30; 02 für IPv6 mit eigenständigem ABR-Auftrag, LSDB-, RIB- und Datenpfad-Gegenproben. | Offen | Offen |
-| 3.2.c | Direktes eBGP konfigurieren/verifizieren | S · 03/24/30, Session, Präfix und Best Path. 26 ist iBGP-Vertiefung. | Offen | Offen |
+| 3.2.c | Direktes eBGP konfigurieren/verifizieren | S · 03/24/30, Session, Präfix und Best Path. 26 ist iBGP-Vertiefung; 37 Prefix-Lists, AS-Path-Filter mit Regex, Route-Maps und Transit-Schutz. | Offen | Offen |
 | 3.2.d | PBR beschreiben | S · 29/04, RIB und Policy-Pfad getrennt erklären. | Offen | Offen |
 | 3.3.a | NTP und PTP interpretieren | S · 08/23 NTP live; 08 Schritt 10 interpretiert NTP- und PTP-Auszüge (Vertrauensschlüssel, Stratum, Boundary Clock, Portzustände, Domäne, BMCA). | Offen; PTP als Auszug, weil IOSv kein PTP kann | Offen |
 | 3.3.b | NAT/PAT konfigurieren | S · 09/23, Adressübersetzung und kontrollierter Fluss. | Offen | Offen |

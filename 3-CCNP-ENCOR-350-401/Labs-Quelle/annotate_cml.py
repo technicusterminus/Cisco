@@ -76,6 +76,8 @@ CANVAS = {
            ("Client", "H1"), ("Messrouter", "R1"), ("Provider", "R2 R3"), ("Messziele", "R4")),
     "36": ("EEM-Applets auslösen und an Konsole, Syslog und Dateisystem verifizieren.",
            ("Applet-Router", "R1"), ("Testpartner", "R2")),
+    "37": ("Jedes Filterwerkzeug dort einsetzen, wo es hingehört, und seine Wirkung am Nachbarn belegen.",
+           ("ISP-A", "R2"), ("ISP-B", "R3"), ("Standort", "R1 R4")),
 }
 
 PALETTE = (

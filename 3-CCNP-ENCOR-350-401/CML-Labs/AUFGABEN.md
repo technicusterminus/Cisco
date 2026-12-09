@@ -803,3 +803,25 @@ Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#202
 5. Erkläre den Unterschied zwischen einer registrierten Policy, einem ausgelösten Lauf und einer erfolgreichen Aktion.
 
 **Transfer:** Öffne anschließend `topology-repair.yaml` als separates Lab. Diagnostiziere zwei Applets mit unterschiedlichen Fehlerbildern und belege jede Reparatur mit einem gezielten Ereignis sowie einem unabhängigen Wirkungsnachweis. Orientiere dich an den Symptomen im Guide.
+
+## Lab 37 — Routenfilter am Standort mit zwei Providern
+
+**Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Prüfe auf R1 mit `ping 10.0.12.2`, `ping 10.0.13.2` und `ping 10.0.14.2` die drei Direktverbindungen. Lies danach auf R2 und R3 mit `show ip bgp`, welche Netze die Provider anbieten.
+
+**Stufe:** Selbstständig · **Zeitbox:** 75 Minuten
+
+**Blueprint:** 3.2.c, 3.2.a.
+
+**Voraussetzung:** 03, 27 und 34
+
+**Start:** R2, R3 und R4 sind fertig konfiguriert. R1 hat nur Adressen und die statische Route für das eigene Präfix.
+
+**Auftrag:** Setze die sechs Vorgaben aus dem Abschnitt „Topologie und Adressen“ mit Prefix-Lists, AS-Path-Filtern, Route-Maps und Distribute-Lists um. Belege jede Vorgabe am Router, der die Wirkung sieht.
+
+**Grenzen:** Ändere nur R1. Behalte Adressplan und AS-Nummern bei. Wende Richtlinien mit `soft`-Reset an, nicht mit einem harten Neustart der Sessions.
+
+**Erfolgskriterium:** Für jede Vorgabe gibt es einen Beleg mit Befehl und Ausgabe, und ein erlaubtes Kontrollnetz ist weiter vorhanden.
+
+**Gegenprobe:** Zeige für mindestens zwei Filter, dass das ausgeschlossene Netz fehlt, während ein Netz desselben Nachbarn bleibt.
+
+**Wiederholung oder Transfer:** 26, 30
