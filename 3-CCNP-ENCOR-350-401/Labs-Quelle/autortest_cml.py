@@ -52,10 +52,34 @@ class Cml:
         return self.rufen("GET", f"/api/v0/labs/{lab_id}")["state"]
 
 
-def warten(bedingung, grenze_s, was, log, takt=10):
+class Mitschnitt(io.StringIO):
+    """Sammelt die Ausgabe für den Bericht und zeigt sie zugleich live (ohne die langen Debugzeilen)."""
+
+    def __init__(self, zeige):
+        super().__init__()
+        self.zeige, self.rest = zeige, ""
+
+    def write(self, text):
+        n = super().write(text)
+        self.rest += text
+        *zeilen, self.rest = self.rest.split(chr(10))
+        for z in zeilen:
+            if not z.startswith("[debug"):
+                self.zeige("     " + z)
+        return n
+
+
+def warten(bedingung, grenze_s, was, log, takt=10, status=None):
     """Wartet auf die Bedingung. Antwortet CML nur kurz nicht (Last beim Booten), wird weiter versucht."""
     ende = time.time() + grenze_s
+    letzte = 0
     while time.time() < ende:
+        if status and time.time() - letzte > 30:
+            letzte = time.time()
+            try:
+                log(f"     {status()}")
+            except (urllib.error.URLError, OSError, TimeoutError):
+                pass
         try:
             if bedingung():
                 return True
@@ -81,13 +105,19 @@ def ein_lab(cml, num, url, user, insecure, log, behalten_lab=False, debug=False)
         cml.rufen("PUT", f"/api/v0/labs/{lab_id}/start", timeout=300)
         log("  Starte die Nodes, warte auf BOOTED …")
         gestartet = lambda: all(n.get("state") == "BOOTED" for n in cml.knoten(lab_id) if isinstance(n, dict))
-        if not warten(gestartet, 20 * 60, "Nodes werden nicht BOOTED", log):
+        def stand():
+            return "Stand: " + ", ".join(f"{n.get('label', '?')} {n.get('state')}"
+                                         for n in cml.knoten(lab_id) if isinstance(n, dict))
+        if not warten(gestartet, 20 * 60, "Nodes werden nicht BOOTED", log, status=stand):
             return 2, "Die Nodes sind nach 20 Minuten nicht bereit."
         nachlauf = 240 if num in NX_LABS else 90
         log(f"  Nodes bereit, weitere {nachlauf} s, bis die Konsolen antworten …")
-        time.sleep(nachlauf)
+        for _ in range(nachlauf // 30):
+            time.sleep(30)
+            log("     … noch warten")
+        time.sleep(nachlauf % 30)
         log("  Autorentest läuft …")
-        puffer = io.StringIO()
+        puffer = Mitschnitt(log)
         code = 2
         argv = ["cml", num, url, "--user", user, "--autortest", "--ausgabe", "--lab-id", lab_id]
         if insecure:
@@ -146,7 +176,7 @@ def main():
     ergebnis = {}
 
     def log(t):
-        print(t, flush=True)
+        print(t, file=sys.__stdout__, flush=True)
 
     for nr in a.labs:
         num = str(nr).zfill(2)
