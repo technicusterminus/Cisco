@@ -358,6 +358,81 @@ class AutorTest(unittest.TestCase):
         self.assertIn("Ticket 1: vor der Reparatur `gelöst`", " ".join(t for t, _ in probleme))
 
 
+class Fragen(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = mock.patch.dict(os.environ, {"ENCOR_FORTSCHRITT": os.path.join(self.tmp.name, "f.json")})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def sage(self, *argv):
+        with redirect_stdout(io.StringIO()) as aus:
+            pruefe_lab.main(list(argv))
+        return aus.getvalue()
+
+    def test_alle_readmes_liefern_fragen_mit_brauchbaren_begriffen(self):
+        import fragen, glob
+        nummern = sorted(os.path.basename(p)[:2] for p in glob.glob(os.path.join(fragen.CML, "[0-9][0-9]-*")))
+        for num in nummern:
+            qs = fragen.lade(num)
+            if num in ("20", "21", "22"):  # Drill-Paket und Fallstudien haben ein eigenes Format
+                continue
+            with self.subTest(lab=num):
+                self.assertGreaterEqual(len([q for q in qs if q["id"][0] == "C"]), 3)
+                nicht = [q["id"] for q in qs if not fragen.bewertbar(q["frage"], q["antwort"])]
+                self.assertLessEqual(len(nicht), 1, f"zu viele Fragen ohne Schlüsselbegriffe: {nicht}")
+                for q in qs:
+                    if q["id"] not in nicht:  # die Musterantwort selbst muss voll bewertet werden
+                        self.assertEqual(fragen.bewerte(q["frage"], q["antwort"], q["antwort"])[0], 1.0, (num, q["id"]))
+
+    def test_musterantwort_wird_nicht_ueber_die_frage_erreicht(self):
+        import fragen
+        for q in fragen.lade("35"):
+            abdeckung, _ = fragen.bewerte(q["frage"], q["antwort"], q["frage"])
+            self.assertLess(abdeckung, fragen.SCHWELLE_TEIL, (q["id"], q["frage"]))
+
+    def test_bewerten_und_punkte(self):
+        aus = self.sage("antwort", "35", "C1", "Ich prüfe die Quelle der Messung, source-interface, und ob die "
+                                              "Gegenseite eine Rückroute hat.")
+        self.assertIn("Frage C1: voll", aus)
+        self.assertIn("5 von 5 Punkten", aus)
+        aus = self.sage("antwort", "35", "C2", "Das weiß ich wirklich nicht so genau")
+        self.assertIn("Frage C2: noch nicht", aus)
+        self.assertIn("Es fehlen noch Begriffe", aus)
+        self.assertIn("Fragen: 5 von 60 Punkten", self.sage("frage", "35"))
+
+    def test_zu_kurze_antwort_wird_abgelehnt(self):
+        with self.assertRaises(SystemExit) as e:
+            self.sage("antwort", "35", "C1", "Quelle")
+        self.assertIn("mindestens", str(e.exception))
+
+    def test_loesung_vor_der_antwort_kostet_punkte(self):
+        self.sage("loesung", "35", "C2")
+        aus = self.sage("antwort", "35", "C2", "Weil ihre Parameter mit dem Start festgeschrieben werden, erst "
+                                              "no ip sla schedule, dann ändern, dann neu starten.")
+        self.assertIn("Frage C2: voll", aus)
+        self.assertIn("1 von 5 Punkten", aus)
+
+    def test_loesung_nach_voller_antwort_kostet_nichts(self):
+        self.sage("antwort", "35", "C2", "Weil ihre Parameter mit dem Start festgeschrieben werden, erst "
+                                         "no ip sla schedule, dann ändern, dann neu starten.")
+        self.sage("loesung", "35", "C2")
+        self.assertIn("(5/5)", self.sage("frage", "35"))
+
+    def test_unbekannte_frage(self):
+        with self.assertRaises(SystemExit) as e:
+            self.sage("frage", "35", "C9")
+        self.assertIn("Vorhanden:", str(e.exception))
+
+    def test_stand_zeigt_fragen(self):
+        self.sage("antwort", "35", "C1", "Ich prüfe die Quelle der Messung, source-interface, und ob die "
+                                         "Gegenseite eine Rückroute hat.")
+        self.assertIn("Fragen: 1/12 voll beantwortet · 5/60 Punkte", self.sage("stand", "35"))
+
+
 class Definitionen(unittest.TestCase):
     """Jede Prüfung muss auf einen vorhandenen Node zielen, ein gültiges Muster haben und Tipps liefern."""
 

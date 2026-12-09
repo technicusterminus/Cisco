@@ -24,6 +24,7 @@ Punkte: Jedes Ticket zählt 10, jede genutzte Tippstufe kostet 3 (mindestens 1 P
 Die Zeit läuft ab der ersten Prüfung von Teil B. Der Stand liegt in ~/.encor-labs/fortschritt.json
 (anderer Ort: Umgebungsvariable ENCOR_FORTSCHRITT).
 """
+import fragen
 import argparse, datetime, getpass, json, os, re, ssl, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
@@ -232,6 +233,12 @@ def pruefe_teil_b(lab, dev, ausloesen=True, log=print):
             out.append((k, "keine Antwort", text))
             continue
         out.append((k, "gelöst" if healthy(f["probe"], text) else "offen", text))
+    # Ein Ticket mit Voraussetzungen (`needs`) ist erst beurteilbar, wenn diese gelöst sind. Vorher kann sein
+    # Symptom verdeckt sein, und eine gesunde Ausgabe wäre kein Beweis.
+    roh = {k: s for k, s, _ in out}
+    for i, (k, status, text) in enumerate(out):
+        if status in ("gelöst", "offen") and any(roh.get(n) != "gelöst" for n in lab["faults"][k - 1].get("needs", [])):
+            out[i] = (k, "wartet", text)
     return out
 
 
@@ -276,12 +283,19 @@ def bericht_b(lab, ergebnisse, stand, log=print):
         ls.setdefault("start", jetzt())
     tickets = ls.setdefault("tickets", {})
     log(f"\nLab {lab['num']} – {lab['title']} · Teil B (Reparieren)\n")
+    status_von = {k: s for k, s, _ in ergebnisse}
     for k, status, text in ergebnisse:
         f = lab["faults"][k - 1]
         t = tickets.setdefault(str(k), {"tipps": 0})
         if status == "gelöst":
             t.setdefault("gelöst", jetzt())
             log(f"  [✓] Ticket {k} ({f['node']}) gelöst")
+        elif status == "wartet":
+            t.pop("gelöst", None)
+            fehlt = [n for n in f["needs"] if status_von.get(n) != "gelöst"]
+            nenner = " und ".join(f"Ticket {n}" for n in fehlt)
+            log(f"  […] Ticket {k} ({f['node']}) wartet: Das Symptom zeigt sich erst, wenn {nenner} gelöst "
+                f"{'ist' if len(fehlt) == 1 else 'sind'}. Bis dahin lässt sich dieses Ticket nicht beurteilen.")
         elif status == "ungeprüft":
             log(f"  [?] Ticket {k} ({f['node']}) nicht geprüft (braucht einen Auslöser, ohne --nur-lesen prüfen)")
         elif status == "keine Antwort":
@@ -304,6 +318,7 @@ def bericht_b(lab, ergebnisse, stand, log=print):
     offen = [k for k, s, _ in ergebnisse if s == "offen"]
     if offen:
         log(f"Hängst du fest? python pruefe_lab.py tipp {lab['num']} {offen[0]}")
+    if offen or any(s == "wartet" for _, s, _ in ergebnisse):
         log("Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist.")
 
 
@@ -319,8 +334,9 @@ def autortest(lab, dev, behalten=False, log=print):
     still = lambda *_: None
     log("1/4  Zustand vor der Reparatur (alle Tickets sollen offen sein) …")
     for k, status, text in pruefe_teil_b(lab, dev, log=still):
-        if status != "offen":
-            probleme.append((f"Ticket {k}: vor der Reparatur `{status}`, erwartet `offen`", text))
+        erwartet = "wartet" if lab["faults"][k - 1].get("needs") else "offen"
+        if status != erwartet:
+            probleme.append((f"Ticket {k}: vor der Reparatur `{status}`, erwartet `{erwartet}`", text))
     log("2/4  Rücknahmen einspielen …")
     wartezeit = 0
     for k, f in enumerate(lab["faults"], 1):
@@ -375,8 +391,82 @@ def tipp(lab, k, stand, log=print):
         log(f"\nNächste Stufe ({TIPPSTUFEN[stufe][0]}) mit demselben Befehl. Jede Stufe kostet {ABZUG} Punkte.")
 
 
+def fragen_holen(num):
+    qs = fragen.lade(num)
+    if not qs:
+        sys.exit(f"Lab {num.zfill(2)} hat keine Fragen im README (Teil A Denkfragen, Teil C).")
+    return num.zfill(2), qs
+
+
+def frage_finden(qs, fid):
+    for q in qs:
+        if q["id"].upper() == fid.upper():
+            return q
+    sys.exit(f"Keine Frage {fid}. Vorhanden: " + ", ".join(q["id"] for q in qs))
+
+
+def fragen_punkte(fs):
+    return sum(fragen.punkte_fuer(f.get("beste", 0), f.get("loesung_vor", False)) for f in fs.values())
+
+
+def zeige_fragen(num, qs, stand, fid=None, log=print):
+    fs = stand.get(num, {}).get("fragen", {})
+    if fid:
+        q = frage_finden(qs, fid)
+        log(f"Frage {q['id']} (Lab {num}):\n\n{q['frage']}\n")
+        log(f"Antworten mit:  python pruefe_lab.py antwort {int(num)} {q['id']} \"deine Antwort\"")
+        return
+    log(f"Lab {num}: {len(qs)} Fragen · A = Denkfrage aus Teil A, C = Teil C\n")
+    for q in qs:
+        f = fs.get(q["id"], {})
+        if not fragen.bewertbar(q["frage"], q["antwort"]):
+            log(f"  [s]  {q['id']:<4} {kurz(q['frage'])[:88]}  (selbst prüfen)")
+            continue
+        zeichen = {"voll": "✓", "teilweise": "~"}.get(fragen.urteil(f["beste"]) if f else "", "·")
+        punkte_q = fragen.punkte_fuer(f.get("beste", 0), f.get("loesung_vor", False)) if f else 0
+        log(f"  [{zeichen}] {q['id']:<4} {kurz(q['frage'])[:88]}  ({punkte_q}/{fragen.PUNKTE_FRAGE})")
+    log(f"\nFragen: {fragen_punkte(fs)} von {fragen.gesamtpunkte(qs)} Punkten. "
+        "[s] = die Musterantwort besteht aus Zahlen und Fakten; vergleiche selbst mit `loesung`.")
+
+
+def antworte(num, qs, fid, text, stand, log=print):
+    q = frage_finden(qs, fid)
+    if not fragen.bewertbar(q["frage"], q["antwort"]):
+        sys.exit(f"Frage {q['id']} lässt sich nicht automatisch bewerten, denn die Musterantwort besteht aus "
+                 f"Zahlen und Fakten. Antworte für dich und vergleiche mit: python pruefe_lab.py loesung {int(num)} {q['id']}")
+    if len(fragen.woerter(text)) < fragen.MIN_WOERTER:
+        sys.exit(f"Bitte mindestens {fragen.MIN_WOERTER} Wörter. Eine Antwort braucht Begründung, kein Stichwort.")
+    f = stand.setdefault(num, {}).setdefault("fragen", {}).setdefault(q["id"], {"versuche": 0})
+    abdeckung, fehlt = fragen.bewerte(q["frage"], q["antwort"], text)
+    f["versuche"] += 1
+    f["beste"] = max(f.get("beste", 0), abdeckung)
+    f["zuletzt"] = jetzt()
+    urteil = fragen.urteil(abdeckung)
+    punkte_q = fragen.punkte_fuer(f["beste"], f.get("loesung_vor", False))
+    log(f"Frage {q['id']}: {urteil} ({round(abdeckung * 100)} % der Schlüsselbegriffe) · {punkte_q} von "
+        f"{fragen.PUNKTE_FRAGE} Punkten")
+    if urteil == "voll":
+        log("Gut. Vergleiche trotzdem mit der Musterantwort: python pruefe_lab.py loesung "
+            f"{int(num)} {q['id']}")
+    else:
+        log("Es fehlen noch Begriffe aus der Musterantwort, zum Beispiel: " + ", ".join(fehlt[:3]) + ".")
+        log("Ergänze deine Antwort und gib sie noch einmal ab. Die Musterantwort kostet Punkte, solange die "
+            f"Frage nicht voll beantwortet ist.")
+    log("Hinweis: Das ist ein Abgleich von Schlüsselbegriffen, kein Verständnistest.")
+
+
+def zeige_loesung(num, qs, fid, stand, log=print):
+    q = frage_finden(qs, fid)
+    f = stand.setdefault(num, {}).setdefault("fragen", {}).setdefault(q["id"], {"versuche": 0})
+    if fragen.urteil(f.get("beste", 0)) != "voll":
+        f["loesung_vor"] = True
+    log(f"Musterantwort zu {q['id']}:\n\n{q['antwort']}")
+    if f.get("loesung_vor"):
+        log(f"\nDa die Frage vorher nicht voll beantwortet war, zählt sie höchstens 1 Punkt.")
+
+
 def zeige_stand(stand, nur=None, log=print):
-    labs = {l["num"]: l for l in load_labs([])}
+    labs = {l["num"]: l for l in load_labs([], alt=True)}
     zeilen = 0
     for num in sorted(stand):
         if nur and num != nur or num not in labs:
@@ -391,6 +481,12 @@ def zeige_stand(stand, nur=None, log=print):
                              if a else "noch nicht geprüft"))
         log(f"  Teil B: {geloest}/{n} Tickets · {punkte(ls, n)}/{n * PUNKTE} Punkte · {tipps} {'Tipp' if tipps == 1 else 'Tipps'}"
             + (f" · {dauer(ls)}" if ls.get("start") else ""))
+        qs = fragen.lade(num)
+        if qs:
+            fs = ls.get("fragen", {})
+            voll = sum(1 for f in fs.values() if fragen.urteil(f.get("beste", 0)) == "voll")
+            bewertbar = sum(1 for q in qs if fragen.bewertbar(q["frage"], q["antwort"]))
+            log(f"  Fragen: {voll}/{bewertbar} voll beantwortet · {fragen_punkte(fs)}/{fragen.gesamtpunkte(qs)} Punkte")
         zeilen += 1
     if not zeilen:
         log("Noch kein Stand gespeichert." if not nur else f"Für Lab {nur} ist noch nichts gespeichert.")
@@ -423,6 +519,16 @@ def main(argv=None):
             p.add_argument("--debug", action="store_true", help="Rohdaten der Konsole nach stderr schreiben")
         else:
             p.add_argument("--ports", nargs="+", required=True, help="Node=Telnet-Port …")
+    p = sub.add_parser("frage", help="Fragen eines Labs auflisten oder eine anzeigen")
+    p.add_argument("lab")
+    p.add_argument("id", nargs="?", help="z. B. C1 (Teil C) oder A4 (Denkfrage in Schritt 4)")
+    p = sub.add_parser("antwort", help="eine Frage beantworten und bewerten lassen")
+    p.add_argument("lab")
+    p.add_argument("id")
+    p.add_argument("text", nargs="+", help="deine Antwort")
+    p = sub.add_parser("loesung", help="Musterantwort zeigen (kostet Punkte, solange die Frage offen ist)")
+    p.add_argument("lab")
+    p.add_argument("id")
     p = sub.add_parser("tipp", help="nächste Tippstufe zu einem Ticket")
     p.add_argument("lab")
     p.add_argument("ticket", type=int)
@@ -435,6 +541,16 @@ def main(argv=None):
     stand = lade_stand()
     if a.aktion == "stand":
         zeige_stand(stand, a.lab and a.lab.zfill(2))
+        return 0
+    if a.aktion in ("frage", "antwort", "loesung"):  # Fragen brauchen keine Prüfdefinition, nur das README
+        num, qs = fragen_holen(a.lab)
+        if a.aktion == "frage":
+            zeige_fragen(num, qs, stand, a.id)
+        elif a.aktion == "antwort":
+            antworte(num, qs, a.id, " ".join(a.text), stand)
+        else:
+            zeige_loesung(num, qs, a.id, stand)
+        speichere_stand(stand)
         return 0
     lab = lab_holen(a.lab)
     if a.aktion == "tipp":
