@@ -497,6 +497,9 @@ Karten im Deck: 27 (`tag:Ziel::6.4`)
 - **Lab 20 – Python-Drills, ex03_rest**: REST-Client gegen Mock-Controller
   - Aufgabe: [`20-Python-REST-Drills/ex03_rest/`](20-Python-REST-Drills/ex03_rest/) (Anleitung: [README](20-Python-REST-Drills/README.md))
   - Lösung: `20-Python-REST-Drills/solutions/ex03_rest_client.py`
+- **Lab 20 – Python-Drills, ex07_sdwan**: Client gegen den SD-WAN-Manager-Mock und Vergleich der beiden Controller-APIs
+  - Aufgabe: [`20-Python-REST-Drills/ex07_sdwan/`](20-Python-REST-Drills/ex07_sdwan/) mit [`VERGLEICH.md`](20-Python-REST-Drills/ex07_sdwan/VERGLEICH.md)
+  - Lösung: `20-Python-REST-Drills/solutions/ex07_sdwan_client.py` und `solutions/ex07_vergleich.md`
 
 ## 6.5 – HTTP-Codes und API-Payloads
 

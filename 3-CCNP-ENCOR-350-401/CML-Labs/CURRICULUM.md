@@ -132,7 +132,7 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 6.1 | Python interpretieren | S · 20, Ausgabe vorhersagen und am Skript erklären. | Fall/Offline | Offen |
 | 6.2 | JSON erstellen | S · 20, Payload erstellen und gegen Tests validieren. | Fall/Offline | Offen |
 | 6.3 | YANG-Prinzipien beschreiben | S/T · 20/19, Modell, Schlüssel und Instanzdaten unterscheiden. | Offen | Offen |
-| 6.4 | Catalyst-Center-/SD-WAN-Manager-APIs beschreiben | G/T · 20 und 21, Catalyst-Center-naher Mock; N für eigenen SD-WAN-Manager-Vergleichsdrill. | Fall/Offline | Offen |
+| 6.4 | Catalyst-Center-/SD-WAN-Manager-APIs beschreiben | S · 20, Client gegen beide Mocks (Aufgaben 3 und 7) mit Tests und Vergleichsblatt; 21 für die Einordnung. | Fall/Offline | Offen |
 | 6.5 | REST-Antwortcodes und Payloads interpretieren | S · 19/20, Status und Nutzdaten getrennt prüfen. | Offen | Offen |
 | 6.6 | EEM-Applet konstruieren | S · 36, eigene Policy, Registrierung, Auslösung, Datei und Negativfall. | Offen | Offen |
 | 6.7 | Agentenbasiert/agentenlos vergleichen | S/T · 20, anhand von Zielgerät, Transport und Zustandspflege vergleichen. | Fall/Offline | Offen |
