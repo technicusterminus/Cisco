@@ -375,7 +375,7 @@ def autortest(lab, dev, behalten=False, log=print):
             probleme.append((f"Ticket {k}: nach der Reparatur `{status}`, erwartet `gelöst` "
                              f"(Prüfung: {lab['faults'][k - 1]['probe'][1]})", text))
     for probe, ok, text in pruefe_teil_a(lab, dev):
-        if ok is not True:
+        if ok is not True and tuple(probe[:2]) not in map(tuple, lab.get("nur_bau", [])):
             probleme.append((f"Teil A: {probe[0]} `{probe[1]}` {erwartung(probe)} im reparierten Lab nicht erfüllt", text))
     if behalten:
         log("4/4  Fehler bleiben behoben (--behalten).")

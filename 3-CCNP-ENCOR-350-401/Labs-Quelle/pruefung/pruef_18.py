@@ -22,9 +22,11 @@ LAB = dict(
     checks=[
         ("R1", "show running-config interface GigabitEthernet0/0", r"ip flow monitor MON input"),
         ("R1", "show flow record REC", r"match transport source-port"),
-        ("R1", "show flow exporter EXP", r"Destination IP address: 10\.20\.20\.10"),
+        ("R1", "show running-config | section flow exporter", r"destination 10\.20\.20\.10\b"),
         ("SW1", "show monitor session 1", r"Gi1/2"),
     ],
+    # Das SPAN-Ziel gehört nur zu Teil A. Im Repair-Lab steckt SPAN nur als Papier-Ticket, dort ist nichts konfiguriert.
+    nur_bau=[("SW1", "show monitor session 1")],
     faults=[
         # Ticket 1: der Flow-Monitor hängt nicht an Gi0/0.
         dict(probe=("R1", "show running-config interface GigabitEthernet0/0", r"ip flow monitor MON input"),
@@ -36,7 +38,7 @@ LAB = dict(
              inject=_record(["no match transport source-port", "no match transport destination-port"]),
              revert=_record(["match transport source-port", "match transport destination-port"]), settle=10),
         # Ticket 3: der Exporter schickt an 10.20.20.11 statt an den Collector 10.20.20.10.
-        dict(probe=("R1", "show flow exporter EXP", r"Destination IP address: 10\.20\.20\.10"),
+        dict(probe=("R1", "show running-config | section flow exporter", r"destination 10\.20\.20\.10\b"),
              inject=_exporter("10.20.20.11"), revert=_exporter("10.20.20.10"), settle=10),
     ],
 )
