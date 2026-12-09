@@ -51,6 +51,8 @@ lab:
 
     Telnet wird für die Tests genutzt, weil sich vty-Verhalten damit am einfachsten prüfen lässt. SSH baust du in Aufgabe 6 zusätzlich auf (RSA-Schlüssel erzeugst du selbst, sie sind nicht Teil der Konfigurationsdatei).
 
+    **Live-Variante mit Server:** In dieser Topologie antwortet TACACS+ absichtlich nie. Wie sich ein echter Server verhält (Zulassen, Ablehnen, Ausfall, Accounting), übst du anschließend mit `topology-tacacs.yaml`. Dort läuft ein TACACS+-Server auf einem Ubuntu-Knoten, ohne Internetzugang.
+
     ### Schritt für Schritt
 
     Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.

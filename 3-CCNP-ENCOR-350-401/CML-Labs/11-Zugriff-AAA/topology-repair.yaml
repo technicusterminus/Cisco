@@ -45,6 +45,8 @@ lab:
 
     Telnet wird für die Tests genutzt, weil sich vty-Verhalten damit am einfachsten prüfen lässt. SSH baust du in Aufgabe 6 zusätzlich auf (RSA-Schlüssel erzeugst du selbst, sie sind nicht Teil der Konfigurationsdatei).
 
+    **Live-Variante mit Server:** In dieser Topologie antwortet TACACS+ absichtlich nie. Wie sich ein echter Server verhält (Zulassen, Ablehnen, Ausfall, Accounting), übst du anschließend mit `topology-tacacs.yaml`. Dort läuft ein TACACS+-Server auf einem Ubuntu-Knoten, ohne Internetzugang.
+
     ### Vorgehen pro Ticket
 
     1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.

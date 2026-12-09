@@ -121,7 +121,7 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 4.5 | Catalyst Center inkl. KI-Workflows beschreiben | T · 21, Betriebsaufgaben und KI-gestützte Diagnose anhand des Falls erklären. | Fall/Offline | Offen |
 | 4.6 | NETCONF und RESTCONF konfigurieren/verifizieren | S · 19, HTTPS und RPC sowie für RESTCONF einen Write nachweisen. | Offen | Offen |
 | 5.1.a | Lines/lokale Anmeldung konfigurieren/verifizieren | S · 11/23, Benutzer, Zugangsweg und effektive Berechtigung getrennt testen. | Offen | Offen |
-| 5.1.b | AAA-Authentisierung/-Autorisierung konfigurieren/verifizieren | S/G · 11 lokal und Fallback; N für erfolgreichen externen TACACS+-Zugriff und serverseitigen Reject im Live-Lab. | Offen | Offen |
+| 5.1.b | AAA-Authentisierung/-Autorisierung konfigurieren/verifizieren | S · 11 lokal und Fallback; `topology-tacacs.yaml` mit echtem TACACS+-Server: Zulassen mit `priv-lvl`, serverseitiger Reject ohne Fallback, Serverausfall mit Fallback, Accounting. | Offen | Offen |
 | 5.2.a | ACLs konfigurieren/verifizieren | S · 10/23, zulässigen und abgelehnten Fluss verifizieren. | Offen | Offen |
 | 5.2.b | CoPP konfigurieren/verifizieren | S/G · 10, Zähler für Geräteverkehr und Kontrollfluss. Live-Parser und Zähler offen. | Offen | Offen |
 | 5.3 | REST-API-Sicherheit beschreiben | T · 22; 20 lokaler Token-/Statuscode-Drill als Ergänzung. | Fall/Offline | Offen |

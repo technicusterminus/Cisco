@@ -387,7 +387,7 @@ Karten im Deck: 27 (`tag:Ziel::5.1.a`)
 - **Lab 11 – Gerätezugriff und AAA** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](11-Zugriff-AAA/README.md#teil-a--bauen) · [Teil B Reparieren](11-Zugriff-AAA/README.md#teil-b--reparieren) · [Teil C Üben](11-Zugriff-AAA/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](11-Zugriff-AAA/solutions/) · [`FAULTS.md`](11-Zugriff-AAA/solutions/FAULTS.md) · [Antworten Teil C](11-Zugriff-AAA/README.md#teil-c--üben)
-  - Topologien: [`topology.yaml`](11-Zugriff-AAA/topology.yaml) (bauen) · [`topology-repair.yaml`](11-Zugriff-AAA/topology-repair.yaml) (reparieren)
+  - Topologien: [`topology.yaml`](11-Zugriff-AAA/topology.yaml) (bauen) · [`topology-repair.yaml`](11-Zugriff-AAA/topology-repair.yaml) (reparieren) · [`topology-tacacs.yaml`](11-Zugriff-AAA/topology-tacacs.yaml) (TACACS+ live)
 - **Lab 23 – Capstone: Campus und Edge, Fehlersuche im Gesamtnetz** (10 Fehler zum Reparieren, 150 min)
   - Aufgaben: [Teil A Bauen](23-Capstone-Campus-Edge-Troubleshooting/README.md#teil-a--bauen) · [Teil B Reparieren](23-Capstone-Campus-Edge-Troubleshooting/README.md#teil-b--reparieren) · [Teil C Üben](23-Capstone-Campus-Edge-Troubleshooting/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](23-Capstone-Campus-Edge-Troubleshooting/solutions/) · [`FAULTS.md`](23-Capstone-Campus-Edge-Troubleshooting/solutions/FAULTS.md) · [Antworten Teil C](23-Capstone-Campus-Edge-Troubleshooting/README.md#teil-c--üben)
@@ -400,7 +400,7 @@ Karten im Deck: 42 (`tag:Ziel::5.1.b`)
 - **Lab 11 – Gerätezugriff und AAA** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](11-Zugriff-AAA/README.md#teil-a--bauen) · [Teil B Reparieren](11-Zugriff-AAA/README.md#teil-b--reparieren) · [Teil C Üben](11-Zugriff-AAA/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](11-Zugriff-AAA/solutions/) · [`FAULTS.md`](11-Zugriff-AAA/solutions/FAULTS.md) · [Antworten Teil C](11-Zugriff-AAA/README.md#teil-c--üben)
-  - Topologien: [`topology.yaml`](11-Zugriff-AAA/topology.yaml) (bauen) · [`topology-repair.yaml`](11-Zugriff-AAA/topology-repair.yaml) (reparieren)
+  - Topologien: [`topology.yaml`](11-Zugriff-AAA/topology.yaml) (bauen) · [`topology-repair.yaml`](11-Zugriff-AAA/topology-repair.yaml) (reparieren) · [`topology-tacacs.yaml`](11-Zugriff-AAA/topology-tacacs.yaml) (TACACS+ live)
 
 ## 5.2.a – ACLs
 
