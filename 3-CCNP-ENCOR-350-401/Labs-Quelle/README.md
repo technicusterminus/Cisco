@@ -1,4 +1,4 @@
-# Quelle der ENCOR-Labs 32 bis 36 und Live-Test
+# Quelle der ENCOR-Labs 32 bis 36, Prüfe dein Lab und Live-Test
 
 Die Labs 01 bis 31 liegen nur als fertige Dateien vor. Ab Lab 32 entsteht jedes Lab aus einer Definition (`lab_NN.py`): Topologie, Aufgabentexte, Musterlösung und die Fehler für Teil B stehen an einer Stelle. Daraus werden die CML- und die EVE-NG-Fassung erzeugt, sie können also nicht auseinanderlaufen.
 
@@ -33,8 +33,11 @@ Nach einer Änderung an einem älteren CML-Lab den Guide und den Canvas mit `pyt
 
 | Teil | Was geprüft wird |
 |---|---|
-| A · Bauen | Die Endkontrollen des Labs (`checks` in `lab_NN.py`), jede mit Gerät, Befehl und erwartetem Ergebnis |
+| A · Bauen | Die Endkontrollen des Labs (`checks`), jede mit Gerät, Befehl und erwartetem Ergebnis |
 | B · Reparieren | Ob das Symptom jedes Tickets verschwunden ist (`probe` des Fehlers). Ein Ticket, das schon gelöst war und wieder auftritt, gilt erneut als offen. |
+| Fragen | Die Denkfragen aus Teil A und die Fragen aus Teil C, abgeglichen mit den Schlüsselbegriffen der Musterantwort |
+
+**Abdeckung:** Alle 33 Labs mit Geräten (01 bis 19 und 23 bis 36). Lab 20 (Python-Drills), 21 (Design-Fallstudien) und 22 (Security-Szenarien) haben keine Geräte und damit nichts zu prüfen. Labs 32 bis 36 beschreibt `lab_NN.py`. Für 01 bis 19 und 23 bis 31 liefert `pruefung/pruef_NN.py` nur die Prüfungen und Fehlerdefinitionen. Titel, Ticket-Texte, Weg, Ursache und Fix liest `alt_labs.py` zur Laufzeit aus dem README und `solutions/FAULTS.md` des Labs, die Knoten aus `topology-repair.yaml`. So gibt es keine zweite Kopie, die auseinanderlaufen kann.
 
 ```bash
 # CML: Das Lab läuft bereits. Teil A oder B erkennt das Skript am Titel („(Repair)“).
@@ -47,12 +50,19 @@ python Labs-Quelle/pruefe_lab.py eve 35 192.168.1.50 --teil b --ports R1=32769 R
 python Labs-Quelle/pruefe_lab.py tipp 35 2   # nächste Tippstufe zu Ticket 2
 python Labs-Quelle/pruefe_lab.py stand       # Punkte, Tipps und Zeit aller Labs
 python Labs-Quelle/pruefe_lab.py neu 35      # Stand löschen, für einen zweiten Durchgang
+
+python Labs-Quelle/pruefe_lab.py frage 35         # Fragen des Labs mit Stand
+python Labs-Quelle/pruefe_lab.py antwort 35 C1 "Deine Antwort in ganzen Sätzen"
+python Labs-Quelle/pruefe_lab.py loesung 35 C1    # Musterantwort, danach höchstens 1 Punkt
 ```
 
 - **CML-Zugang:** Das Skript sucht über die REST-API ein gestartetes Lab mit dem Titel `Lab NN – …`. Danach öffnet es per SSH auf Port 22 die Konsolen über den Konsolenserver (`open /<Lab-Id>/<Node>/0`). Das Kennwort kommt aus `CML_PASSWORD` oder wird abgefragt. Die verdeckte Abfrage nimmt in manchen eingebetteten Terminals keine Eingabe an; dann `CML_PASSWORD` in der Sitzung setzen. `--debug` schreibt die Rohdaten der Konsole nach stderr, falls ein Node nicht antwortet. Laufen mehrere passende Labs, nennt das Skript ihre Ids für `--lab-id`.
 - **Tipps:** Für jedes Ticket gibt es drei Stufen. Sie stammen aus der Fehlerliste: zuerst der Weg („So findest du es“), dann die Ursache, zuletzt der Fix.
 - **Punkte:** Jedes Ticket zählt 10 Punkte, jede genutzte Tippstufe kostet 3. Ein gelöstes Ticket bringt mindestens 1 Punkt. Die Zeit läuft ab der ersten Prüfung von Teil B. Der Stand liegt in `~/.encor-labs/fortschritt.json`, ein anderer Ort lässt sich mit `ENCOR_FORTSCHRITT` festlegen.
 - **Auslöser:** Lab 36, Ticket 1, prüft ein Applet, das beim Speichern eine Sicherung schreibt. Dafür führt das Skript `delete /force flash:backup.cfg` und `write memory` aus und zeigt das vorher an. Mit `--nur-lesen` unterbleibt das, und das Ticket gilt als ungeprüft.
+- **Wartet:** Ein Ticket kann ein anderes verdecken, etwa wenn ohne Nachbarschaft keine Route entstehen kann. Solche Tickets tragen `needs=[…]` und zeigen `wartet`, bis die Voraussetzungen gelöst sind, statt dich mit einem falschen „offen“ zu verwirren. Ein Fehler, der auf mehreren Routern steckt, trägt `auch=[(Router, revert, inject)]`.
+- **Fragen:** `antwort` vergleicht deine Antwort mit den Schlüsselbegriffen der Musterantwort. Das ist ein Begriffsabgleich und kein Verständnistest: Ab 50 % gilt die Antwort als voll (5 Punkte), ab 25 % als teilweise (3 Punkte). Wer vorher die Lösung ansieht, bekommt höchstens 1 Punkt. Fragen, deren Musterantwort nur aus Zahlen und Fakten besteht, laufen mit `[s]` zum Selbstvergleich und geben keine Punkte.
+- **Autorentest:** `python Labs-Quelle/pruefe_lab.py cml <Nr> <CML-URL> --autortest` ändert die Geräte. Es prüft, ob vor den Reparaturen alle Tickets offen oder `wartet` sind, wendet die `revert`-Zeilen an und prüft, dass danach alles gelöst ist. Zuletzt setzt es die Fehler wieder ein (außer mit `--behalten`). Nur auf einem Repair-Lab nutzen, das du dafür gestartet hast.
 - `--ausgabe` zeigt zusätzlich die Geräteausgaben, mit denen bewertet wurde.
 
 Die Tests laufen ohne Geräte: `python Labs-Quelle/test_pruefe_lab.py`.

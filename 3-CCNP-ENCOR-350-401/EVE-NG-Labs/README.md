@@ -29,7 +29,7 @@ Jedes Lab gibt es als fertiges EVE-NG-Lab in zwei Varianten: **Bauen** (Ausgangs
 
 Die ZIP-Dateien erzeugt [`tools/build_eve_import.py`](tools/build_eve_import.py) aus den CML-Topologien und den Konfigurationsdateien. Wer eine Konfiguration ändert, baut sie im Paketordner neu: `python3 EVE-NG-Labs/tools/build_eve_import.py --paket ENCOR`.
 
-## Prüfe dein Lab (Labs 32 bis 36)
+## Prüfe dein Lab (Labs 01 bis 19 und 23 bis 36)
 
 Lies die Telnet-Ports der Nodes in EVE-NG ab. Dann prüft das Skript Teil A (`--teil a`) oder die Tickets von Teil B (`--teil b`):
 
