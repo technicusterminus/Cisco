@@ -1,5 +1,6 @@
 """Prüfdefinition Lab 16 – VXLAN mit statischer Ingress-Replication (NX-OS). Texte liest alt_labs aus den Lab-Dateien."""
 
+VLAN10 = "show running-config vlan 10"
 NVE_VNI = ["interface nve1", "member vni 10010", "ingress-replication protocol static"]
 
 LAB = dict(
@@ -11,12 +12,14 @@ LAB = dict(
         ("LEAF2", "show nve interface", r"State: Up"),
         ("LEAF2", "show ip route 10.255.0.1", r"ospf-1"),
         ("LEAF2", "show nve vni", r"nve1\s+10010\s"),
+        ("LEAF2", VLAN10, r"(?m)vn-segment 10010\s*$"),
     ],
     faults=[
         # Ticket 1: LEAF2 ordnet VLAN 10 der VNI 10011 zu.
-        dict(probe=("LEAF2", "show nve vni", r"nve1\s+10010\s"),
-             inject=["vlan 10", "vn-segment 10011"],
-             revert=["vlan 10", "vn-segment 10010"], settle=20),
+        # `show nve vni` zeigt die Member-VNI auch bei falschem Mapping, deshalb liest die Sonde das VLAN selbst.
+        dict(probe=("LEAF2", VLAN10, r"(?m)vn-segment 10010\s*$"),
+             inject=["vlan 10", "no vn-segment", "vn-segment 10011"],
+             revert=["vlan 10", "no vn-segment", "vn-segment 10010"], settle=20),
         # Ticket 2: LEAF1 trägt als Peer 10.255.0.22 statt 10.255.0.2 ein.
         dict(probe=("LEAF1", "show running-config interface nve1", r"(?m)peer-ip 10\.255\.0\.2\s*$"),
              inject=NVE_VNI + ["no peer-ip 10.255.0.2", "peer-ip 10.255.0.22"],
