@@ -14,7 +14,7 @@ Die nach Prüfungsverb und Übungsart bewertete Zuordnung steht im [Trainingscur
 Karten im Deck: 30 (`tag:Ziel::1.1.a`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.1.b – Redundanz, FHRP und SSO
 
@@ -25,35 +25,35 @@ Karten im Deck: 26 (`tag:Ziel::1.1.b`)
   - Lösungen: [`solutions/`](07-FHRP-HSRP-VRRP-GLBP/solutions/) · [`FAULTS.md`](07-FHRP-HSRP-VRRP-GLBP/solutions/FAULTS.md) · [Antworten Teil C](07-FHRP-HSRP-VRRP-GLBP/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](07-FHRP-HSRP-VRRP-GLBP/topology.yaml) (bauen) · [`topology-repair.yaml`](07-FHRP-HSRP-VRRP-GLBP/topology-repair.yaml) (reparieren)
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.2.a – SD-WAN: Ebenen und Komponenten
 
 Karten im Deck: 35 (`tag:Ziel::1.2.a`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.2.b – SD-WAN: Nutzen und Grenzen
 
 Karten im Deck: 22 (`tag:Ziel::1.2.b`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.3.a – SD-Access: Ebenen und Komponenten
 
 Karten im Deck: 31 (`tag:Ziel::1.3.a`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.3.b – Fabric und klassischer Campus
 
 Karten im Deck: 19 (`tag:Ziel::1.3.b`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.4 – QoS-Konfigurationen
 
@@ -69,21 +69,21 @@ Karten im Deck: 48 (`tag:Ziel::1.4`)
 Karten im Deck: 10 (`tag:Ziel::2.1.a`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 2.1.b – Virtuelle Maschinen
 
 Karten im Deck: 10 (`tag:Ziel::2.1.b`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 2.1.c – Virtuelles Switching
 
 Karten im Deck: 16 (`tag:Ziel::2.1.c`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 2.2.a – VRF
 
@@ -369,7 +369,7 @@ Karten im Deck: 22 (`tag:Ziel::4.4`)
 Karten im Deck: 22 (`tag:Ziel::4.5`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 4.6 – NETCONF und RESTCONF
 
@@ -429,35 +429,35 @@ Karten im Deck: 23 (`tag:Ziel::5.2.b`)
 Karten im Deck: 27 (`tag:Ziel::5.3`)
 
 - **Lab 22 – Security-Szenarien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`22-Security-Szenarien.md`](22-Security-Szenarien.md)
+  - Aufgaben in [`22-Security-Szenarien.md`](22-Security-Szenarien.md), Lösungen in [`22-Security-Szenarien-Loesungen.md`](22-Security-Szenarien-Loesungen.md)
 
 ## 5.4.a – Threat Defense
 
 Karten im Deck: 29 (`tag:Ziel::5.4.a`)
 
 - **Lab 22 – Security-Szenarien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`22-Security-Szenarien.md`](22-Security-Szenarien.md)
+  - Aufgaben in [`22-Security-Szenarien.md`](22-Security-Szenarien.md), Lösungen in [`22-Security-Szenarien-Loesungen.md`](22-Security-Szenarien-Loesungen.md)
 
 ## 5.4.b – Endpoint Security
 
 Karten im Deck: 29 (`tag:Ziel::5.4.b`)
 
 - **Lab 22 – Security-Szenarien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`22-Security-Szenarien.md`](22-Security-Szenarien.md)
+  - Aufgaben in [`22-Security-Szenarien.md`](22-Security-Szenarien.md), Lösungen in [`22-Security-Szenarien-Loesungen.md`](22-Security-Szenarien-Loesungen.md)
 
 ## 5.4.c – Next-Generation Firewall
 
 Karten im Deck: 25 (`tag:Ziel::5.4.c`)
 
 - **Lab 22 – Security-Szenarien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`22-Security-Szenarien.md`](22-Security-Szenarien.md)
+  - Aufgaben in [`22-Security-Szenarien.md`](22-Security-Szenarien.md), Lösungen in [`22-Security-Szenarien-Loesungen.md`](22-Security-Szenarien-Loesungen.md)
 
 ## 5.4.d – TrustSec und MACsec
 
 Karten im Deck: 28 (`tag:Ziel::5.4.d`)
 
 - **Lab 22 – Security-Szenarien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`22-Security-Szenarien.md`](22-Security-Szenarien.md)
+  - Aufgaben in [`22-Security-Szenarien.md`](22-Security-Szenarien.md), Lösungen in [`22-Security-Szenarien-Loesungen.md`](22-Security-Szenarien-Loesungen.md)
 
 ## 6.1 – Python lesen
 
