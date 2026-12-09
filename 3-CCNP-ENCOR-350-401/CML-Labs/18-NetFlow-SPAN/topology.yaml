@@ -1,6 +1,6 @@
 lab:
   title: Lab 18 – Flexible NetFlow, SPAN und RSPAN
-  description: Flexible NetFlow in CML, SPAN-Varianten als Konfigurationsübung im Guide.
+  description: Flexible NetFlow in CML, SPAN-Varianten als Konfigurationsübung in den Notizen.
   notes: |-
     ## Lab 18 — NetFlow messen und Spiegelung planen
 
@@ -23,6 +23,19 @@ lab:
     **Gegenprobe:** Erlaubtes Weiterleiten allein erzeugt ohne Monitorbindung keinen Nachweis im Flow-Cache.
 
     **Wiederholung oder Transfer:** 33 für methodische Diagnose
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Flexible NetFlow mit Record, Exporter und Monitor einrichten.
+    - SPAN, RSPAN und ERSPAN anhand von konkreten Vorgaben konfigurieren und die Prüfausgaben einordnen.
+    - Erklären, was NetFlow und SPAN zeigen und wo ihre Grenzen liegen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **4.2** · Flexible NetFlow. Die Prüfung verlangt: Flexible NetFlow konfigurieren/verifizieren.
+    - **4.3** · SPAN, RSPAN und ERSPAN. Die Prüfung verlangt: X/G · Lab 18.
 
     ### Topologie und Adressen
 

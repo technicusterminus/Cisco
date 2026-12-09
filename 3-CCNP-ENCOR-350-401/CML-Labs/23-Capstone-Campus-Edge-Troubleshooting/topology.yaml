@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 23 — Abschlusslab Campus und Edge
 
-    Bauvariante: Öffne Teil A im Lab-README für den geführten Aufbau. Für den eigenständigen Abschlussfall importiere topology-repair.yaml separat.
+    Bauvariante: Der geführte Aufbau steht weiter unten unter „Schritt für Schritt“. Für den eigenständigen Abschlussfall importiere topology-repair.yaml separat.
 
     **Stufe:** Transfer · **Zeitbox:** 110 Minuten
 
@@ -12,7 +12,7 @@ lab:
 
     **Voraussetzung:** 05–11, 01, 33 und idealerweise 31
 
-    **Start:** Für den Aufbau gelten die Basisadressen im Topologieabschnitt des README.
+    **Start:** Für den Aufbau gelten die Basisadressen im Abschnitt „Topologie und Adressen“ weiter unten.
 
     **Auftrag:** Bearbeite die Tickets schichtweise, priorisiere Abhängigkeiten und dokumentiere je Ursache die kleinste wirksame Änderung. Wähle deine Nachweise selbst.
 
@@ -23,6 +23,26 @@ lab:
     **Gegenprobe:** Weise einen funktionsfähigen Kontrollfluss nach und zeige, dass ein unzulässiger Verkehrsfluss weiterhin blockiert ist.
 
     **Wiederholung oder Transfer:** 24 als Gegenprobe mit anderer Architektur
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Ein Campus-Netz mit Layer 2, HSRP, OSPF, NAT und ACLs als Ganzes lesen.
+    - Fehler systematisch von unten nach oben eingrenzen: erst Layer 2, dann Gateway, dann Routing, dann Dienste.
+    - Mehrere Fehler lösen, bei denen einer den nächsten verdeckt.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.1.a** · 802.1Q und Trunks. Die Prüfung verlangt: Trunks diagnostizieren.
+    - **3.1.b** · EtherChannel. Die Prüfung verlangt: EtherChannel diagnostizieren.
+    - **3.1.c** · RSTP, MST und Schutzfunktionen. Die Prüfung verlangt: RSTP/MST und Guards konfigurieren/verifizieren.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+    - **3.3.a** · NTP und PTP. Die Prüfung verlangt: NTP und PTP interpretieren.
+    - **3.3.b** · NAT und PAT. Die Prüfung verlangt: NAT/PAT konfigurieren.
+    - **3.3.c** · HSRP und VRRP. Die Prüfung verlangt: HSRP/VRRP konfigurieren.
+    - **5.1.a** · Lines und lokale Anmeldung. Die Prüfung verlangt: Lines/lokale Anmeldung konfigurieren/verifizieren.
+    - **5.2.a** · ACLs. Die Prüfung verlangt: ACLs konfigurieren/verifizieren.
 
     ### Topologie und Adressen
 

@@ -14,6 +14,18 @@ lab:
 
     **Ticket 4:** Auf R2 fehlt der Eintrag für 239.1.1.1. Vergleiche die Unicast-Nachbarn, die PIM-Nachbarn und den globalen Multicast-Routing-Status. Auf IOSv können PIM-Nachbarn auch bei ausgeschaltetem Multicast-Routing sichtbar sein. Isoliere nach der Korrektur die RP-Funktion von den offenen Empfänger-Tickets: Melde Loopback0 auf R2 vorübergehend mit `ip igmp join-group 239.1.1.1` an. Prüfe `show ip igmp groups 239.1.1.1` und `show ip mroute 239.1.1.1` auf dieselbe Gruppe und denselben Ausgang. Entferne danach den Testbeitritt mit `no ip igmp join-group 239.1.1.1`. Die Zustellung an REC1 und REC2 prüfst du nach den weiteren Reparaturen.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Multicast mit IGMP und PIM Sparse Mode aufbauen.
+    - Die Rolle des Rendezvous Points und den Wechsel auf den Shortest Path Tree erklären.
+    - Multicast-Fehler mit `show ip mroute`, `show ip pim neighbor` und der RPF-Prüfung eingrenzen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.3.d** · Multicast-Verfahren. Die Prüfung verlangt: Multicast-Verfahren beschreiben.
+
     ### Topologie und Adressen
 
     ```

@@ -24,6 +24,18 @@ lab:
 
     **Wiederholung oder Transfer:** 24
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Einen GRE-Tunnel mit IPsec schützen und OSPF darüber laufen lassen.
+    - IKE Phase 1 und Phase 2 an ihren Zuständen unterscheiden.
+    - Rekursives Routing über den eigenen Tunnel erkennen und vermeiden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.2.b** · GRE und IPsec. Die Prüfung verlangt: GRE/IPsec konfigurieren und verifizieren.
+
     ### Topologie und Adressen
 
     ```

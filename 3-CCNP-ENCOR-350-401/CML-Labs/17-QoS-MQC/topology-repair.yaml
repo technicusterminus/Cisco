@@ -16,6 +16,18 @@ lab:
 
     **Ticket 5:** Unter Last schwankt die Verzögerung der Sprache, obwohl VOICE klassifiziert wird und Pakete zählt. Prüfe in `show policy-map interface Gi0/1`, wie die Klasse VOICE bedient wird.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Verkehr mit MQC klassifizieren und markieren.
+    - LLQ, Policing und Shaping konfigurieren und ihre Wirkung an den Zählern ablesen.
+    - Die Trust Boundary begründen und Fehler in Klassen und Bindungen finden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **1.4** · QoS-Konfigurationen. Die Prüfung verlangt: QoS-Konfiguration interpretieren.
+
     ### Topologie und Adressen
 
     ```

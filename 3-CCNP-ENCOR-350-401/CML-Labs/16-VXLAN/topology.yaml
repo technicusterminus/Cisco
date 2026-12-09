@@ -24,6 +24,18 @@ lab:
 
     **Wiederholung oder Transfer:** 21: Fabric-Fallstudie, 24: Underlay/Overlay-Diagnose
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Ein VXLAN-Segment mit VTEPs, VNI und Ingress Replication aufbauen.
+    - Den Overhead von VXLAN berechnen und die nötige Underlay-MTU begründen.
+    - Flood-and-Learn und EVPN als Control Plane unterscheiden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.3.b** · VXLAN. Die Prüfung verlangt: VXLAN beschreiben.
+
     ### Topologie und Adressen
 
     ```

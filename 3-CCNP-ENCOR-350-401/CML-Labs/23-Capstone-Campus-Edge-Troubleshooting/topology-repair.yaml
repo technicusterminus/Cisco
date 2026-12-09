@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 23 — Abschlusslab Campus und Edge
 
-    **Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne SW1 und führe `show etherchannel summary` aus. Notiere, welche Ports tatsächlich gebündelt sind. Beginne dann mit der Arbeitsfolge im Reparatur-Guide.
+    **Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne SW1 und führe `show etherchannel summary` aus. Notiere, welche Ports tatsächlich gebündelt sind. Beginne dann mit dem Vorgehen pro Ticket weiter unten.
 
     **Stufe:** Transfer · **Zeitbox:** 110 Minuten
 
@@ -47,6 +47,26 @@ lab:
     **Ticket 9:** SSH von R1 auf R2 wird abgewiesen (`Connection refused by remote host`), Telnet dagegen geht.
 
     **Ticket 10:** H10/H20 erreichen 8.8.8.8 nicht. EDGE erreicht den ISP, R1 und R2 haben aber keine Default-Route (`show ip route 0.0.0.0` → `Network not in table`).
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Ein Campus-Netz mit Layer 2, HSRP, OSPF, NAT und ACLs als Ganzes lesen.
+    - Fehler systematisch von unten nach oben eingrenzen: erst Layer 2, dann Gateway, dann Routing, dann Dienste.
+    - Mehrere Fehler lösen, bei denen einer den nächsten verdeckt.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.1.a** · 802.1Q und Trunks. Die Prüfung verlangt: Trunks diagnostizieren.
+    - **3.1.b** · EtherChannel. Die Prüfung verlangt: EtherChannel diagnostizieren.
+    - **3.1.c** · RSTP, MST und Schutzfunktionen. Die Prüfung verlangt: RSTP/MST und Guards konfigurieren/verifizieren.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+    - **3.3.a** · NTP und PTP. Die Prüfung verlangt: NTP und PTP interpretieren.
+    - **3.3.b** · NAT und PAT. Die Prüfung verlangt: NAT/PAT konfigurieren.
+    - **3.3.c** · HSRP und VRRP. Die Prüfung verlangt: HSRP/VRRP konfigurieren.
+    - **5.1.a** · Lines und lokale Anmeldung. Die Prüfung verlangt: Lines/lokale Anmeldung konfigurieren/verifizieren.
+    - **5.2.a** · ACLs. Die Prüfung verlangt: ACLs konfigurieren/verifizieren.
 
     ### Topologie und Adressen
 

@@ -18,6 +18,19 @@ lab:
 
     **Ticket 6:** R1 und R3 bilden keine OSPF-Nachbarschaft. Prüfe, ob der Nachbar in `show ip ospf neighbor` überhaupt erscheint. Pinge die Transitadresse und vergleiche auf beiden Seiten den Eintrag für diesen Link in `show ip ospf interface brief`. Belege nach der Reparatur auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback und den Zustand der bisherigen Nachbarschaft zu R2.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Routen zwischen OSPF und EIGRP gegenseitig redistribuieren.
+    - Seed-Metrik und `subnets` richtig setzen.
+    - Rückkopplungen an zwei Redistributionspunkten mit Route-Tags verhindern.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.a** · EIGRP und OSPF vergleichen. Die Prüfung verlangt: EIGRP und OSPF vergleichen.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+
     ### Topologie und Adressen
 
     ```

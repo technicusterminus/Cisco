@@ -24,6 +24,19 @@ lab:
 
     **Wiederholung oder Transfer:** 23 für Zugang, Server-AAA bleibt Ausbau
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Den Gerätezugang mit lokalen Benutzern, SSH und Line-Einstellungen absichern.
+    - AAA mit Methodenlisten für Anmeldung und Exec-Autorisierung aufbauen.
+    - Erklären, wann ein Fallback auf `local` greift und wann nicht.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **5.1.a** · Lines und lokale Anmeldung. Die Prüfung verlangt: Lines/lokale Anmeldung konfigurieren/verifizieren.
+    - **5.1.b** · AAA. Die Prüfung verlangt: AAA-Authentisierung/-Autorisierung konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

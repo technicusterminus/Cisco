@@ -14,6 +14,20 @@ lab:
 
     **Ticket 4:** Sobald Ticket 3 gelöst ist: `show track 2` bleibt `Down`, obwohl die Jitter-Messung Werte liefert.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Eine IP-SLA-Messung anlegen, starten und ihren Zustand in `show ip sla statistics` lesen.
+    - Eine statische Route per `track` an eine Messung binden und mit einer Floating Static Route absichern.
+    - Begründen, warum das Messziel fest über den überwachten Weg geroutet sein muss.
+    - UDP-Jitter mit `ip sla responder` einrichten und Jitter, Verlust und Laufzeit je Richtung ablesen.
+    - `reachability` und `state` beim Tracking unterscheiden und Schwellwerte (`threshold`, `timeout`, `frequency`) einordnen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **4.4** · IP SLA. Die Prüfung verlangt: IP SLA konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

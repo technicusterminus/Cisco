@@ -24,6 +24,18 @@ lab:
 
     **Wiederholung oder Transfer:** 30; iBGP/RR ist Vertiefung
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - iBGP mit Route Reflector und Loopback-Peering aufbauen.
+    - Next-Hop-Probleme in iBGP erkennen und mit `next-hop-self` lösen.
+    - Mit Local Preference und Communities den Ausgang des ganzen AS steuern.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

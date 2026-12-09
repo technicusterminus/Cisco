@@ -18,6 +18,18 @@ lab:
 
     **Ticket 6:** R3 trägt trotz Stub-Area alle Inter-Area-Routen (O IA) statt nur der Default-Route.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Stub, Totally Stubby und NSSA unterscheiden und konfigurieren.
+    - Inter-Area-Routen am ABR zusammenfassen.
+    - OSPF-Authentisierung einrichten und Fehler daran erkennen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+
     ### Topologie und Adressen
 
     ```

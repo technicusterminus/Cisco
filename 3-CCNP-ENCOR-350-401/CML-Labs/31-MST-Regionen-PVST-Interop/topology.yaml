@@ -24,6 +24,19 @@ lab:
 
     **Wiederholung oder Transfer:** 23
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - eine MST-Region so planen und einführen, dass sie nicht auseinanderfällt,
+    - Root, Pfadkosten und Port-Prioritäten pro Instanz unabhängig voneinander steuern,
+    - erklären, was die IST (Instanz 0) und die CIST sind und welche VLANs dort landen,
+    - Boundary-Ports erkennen und die Regeln der PVST-Simulation anwenden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.1.c** · RSTP, MST und Schutzfunktionen. Die Prüfung verlangt: RSTP/MST und Guards konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

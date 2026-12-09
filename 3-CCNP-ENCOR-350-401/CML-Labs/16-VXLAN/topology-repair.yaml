@@ -16,6 +16,18 @@ lab:
 
     **Ticket 5:** `show nve peers` und `show nve vni` sehen auf beiden Leafs gut aus, trotzdem erreicht H1 den H2 nicht. Prüfe, wie der Host-Port von LEAF2 angebunden ist.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Ein VXLAN-Segment mit VTEPs, VNI und Ingress Replication aufbauen.
+    - Den Overhead von VXLAN berechnen und die nötige Underlay-MTU begründen.
+    - Flood-and-Learn und EVPN als Control Plane unterscheiden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.3.b** · VXLAN. Die Prüfung verlangt: VXLAN beschreiben.
+
     ### Topologie und Adressen
 
     ```

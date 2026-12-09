@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 24 — WAN- und Overlay-Transfer
 
-    Bauvariante: Öffne Teil A im Lab-README für den geführten Aufbau. Für den eigenständigen Abschlussfall importiere topology-repair.yaml separat.
+    Bauvariante: Der geführte Aufbau steht weiter unten unter „Schritt für Schritt“. Für den eigenständigen Abschlussfall importiere topology-repair.yaml separat.
 
     **Stufe:** Transfer · **Zeitbox:** 100 Minuten
 
@@ -12,7 +12,7 @@ lab:
 
     **Voraussetzung:** 03, 13, 14 und 01
 
-    **Start:** Für den Aufbau gelten die Basisadressen im Topologieabschnitt des README.
+    **Start:** Für den Aufbau gelten die Basisadressen im Abschnitt „Topologie und Adressen“ weiter unten.
 
     **Auftrag:** Stelle die Startsymptome nach, sortiere Transport und Overlay und stelle die Site-Pfade wieder her. Begründe, warum jede Bedienhandlung den kleinstmöglichen Bereich betrifft.
 
@@ -23,6 +23,21 @@ lab:
     **Gegenprobe:** Ein Underlay-Ping darf keinen IPsec-Erfolg vortäuschen; Nachweis per SA-Zähler.
 
     **Wiederholung oder Transfer:** 30 für Routing unter geänderten Randbedingungen
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Underlay (eBGP), Overlay (GRE/IPsec) und Routing im Overlay (OSPF) getrennt prüfen.
+    - Die Reihenfolge der Fehlersuche begründen: Underlay vor IPsec vor OSPF.
+    - VRF-Lite zur Trennung eines Gastnetzes einsetzen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.2.a** · VRF. Die Prüfung verlangt: VRF konfigurieren und verifizieren.
+    - **2.2.b** · GRE und IPsec. Die Prüfung verlangt: GRE/IPsec konfigurieren und verifizieren.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
 
     ### Topologie und Adressen
 

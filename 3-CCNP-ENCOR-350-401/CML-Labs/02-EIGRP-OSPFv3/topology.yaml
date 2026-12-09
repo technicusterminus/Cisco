@@ -26,6 +26,19 @@ lab:
 
     Im heruntergeladenen Ordner 02-EIGRP-OSPFv3 findest du OSPFv3-ABR.md und ospfv3-abr.yaml. Öffne die Anleitung dort und importiere die YAML separat.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - EIGRP im Named Mode und OSPFv3 parallel betreiben.
+    - Feasible Successors mit der Feasibility Condition bestimmen.
+    - Nachbarschaftsfehler bei EIGRP (AS, Authentisierung, passive) und OSPFv3 (Area) unterscheiden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.a** · EIGRP und OSPF vergleichen. Die Prüfung verlangt: EIGRP und OSPF vergleichen.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+
     ### Topologie und Adressen
 
     ```

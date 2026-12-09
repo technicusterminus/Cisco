@@ -12,7 +12,7 @@ lab:
 
     **Voraussetzung:** 01, 28 und LSDB/RIB-Unterschied
 
-    **Start:** IPv4-Links und Zielpräfixe sind gesetzt. Der gewünschte Präfixzustand pro Area steht in der Aufgabentabelle des Lab-README.
+    **Start:** IPv4-Links und Zielpräfixe sind gesetzt. Der gewünschte Präfixzustand pro Area steht im Abschnitt „Kontrolle“ weiter unten.
 
     **Auftrag:** Stelle die beabsichtigte Sicht auf Präfixe pro Area her. Reproduziere danach einen Nachbarschafts- oder Netztypfehler aus der Reparaturvariante und grenze ihn ein.
 
@@ -23,6 +23,20 @@ lab:
     **Gegenprobe:** Beweise die Abwesenheit genau der ausgeschlossenen Route, während ein erlaubtes Kontrollpräfix weiter vorhanden ist.
 
     **Wiederholung oder Transfer:** 30
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Type-3-LSAs am ABR mit `area … filter-list` in beide Richtungen filtern und die Richtung begründen.
+    - `area range … not-advertise`, `distribute-list in` und eine Route-Map an der Redistribution voneinander abgrenzen.
+    - Erklären, warum `distribute-list in` die LSDB nicht verändert und wann das gefährlich wird.
+    - Einen Netztyp-Konflikt (Nachbar FULL, aber keine Routen) und einen MTU-Konflikt (EXSTART) erkennen.
+    - Zu einer Vorgabe („Area 2 darf Netz X nicht sehen“) das passende Werkzeug und den richtigen Router wählen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
 
     ### Topologie und Adressen
 

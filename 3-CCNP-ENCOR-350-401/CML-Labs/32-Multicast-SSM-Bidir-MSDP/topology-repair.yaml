@@ -14,6 +14,20 @@ lab:
 
     **Ticket 4:** Anycast-RP: Auch mit stehender MSDP-Sitzung antwortet REC nicht auf Pings an 239.1.1.1. Der SA-Cache auf R3 bleibt leer, während SRC sendet.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Für eine Gruppe aus dem Zustand in `show ip mroute` ablesen, ob sie als SSM, Bidir oder Sparse Mode läuft.
+    - SSM mit IGMPv3 aufbauen und erklären, warum ein Beitritt ohne Quelle im Bereich 232.0.0.0/8 nichts bewirkt.
+    - Bidir-PIM einrichten und die Rolle des Designated Forwarder (DF) am Ausgang von `show ip pim interface df` zeigen.
+    - Anycast-RP mit MSDP bauen und am SA-Cache nachweisen, wie ein RP von einer Quelle beim anderen RP erfährt.
+    - Die vier Verfahren (ASM, SSM, Bidir, Anycast-RP/MSDP) nach RP-Bedarf, Zustand und Einsatzfall einordnen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.3.d** · Multicast-Verfahren. Die Prüfung verlangt: Multicast-Verfahren beschreiben.
+
     ### Topologie und Adressen
 
     ```

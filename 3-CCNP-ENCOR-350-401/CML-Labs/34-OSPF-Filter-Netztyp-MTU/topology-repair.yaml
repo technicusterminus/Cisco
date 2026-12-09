@@ -16,6 +16,20 @@ lab:
 
     **Ticket 5:** 198.51.100.0/24 fehlt im ganzen Netz als externe Route. Auf R4 ist die statische Route vorhanden.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Type-3-LSAs am ABR mit `area … filter-list` in beide Richtungen filtern und die Richtung begründen.
+    - `area range … not-advertise`, `distribute-list in` und eine Route-Map an der Redistribution voneinander abgrenzen.
+    - Erklären, warum `distribute-list in` die LSDB nicht verändert und wann das gefährlich wird.
+    - Einen Netztyp-Konflikt (Nachbar FULL, aber keine Routen) und einen MTU-Konflikt (EXSTART) erkennen.
+    - Zu einer Vorgabe („Area 2 darf Netz X nicht sehen“) das passende Werkzeug und den richtigen Router wählen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+
     ### Topologie und Adressen
 
     ```

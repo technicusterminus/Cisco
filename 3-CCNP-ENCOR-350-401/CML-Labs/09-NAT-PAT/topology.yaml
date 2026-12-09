@@ -24,6 +24,18 @@ lab:
 
     **Wiederholung oder Transfer:** 23
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Statisches NAT, dynamisches NAT und PAT unterscheiden und konfigurieren.
+    - Inside, Outside und die NAT-ACL korrekt zuordnen.
+    - Mit `show ip nat translations` und `statistics` Übersetzungsprobleme eingrenzen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.3.b** · NAT und PAT. Die Prüfung verlangt: NAT/PAT konfigurieren.
+
     ### Topologie und Adressen
 
     ```

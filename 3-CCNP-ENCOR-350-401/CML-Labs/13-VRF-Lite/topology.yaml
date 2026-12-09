@@ -24,6 +24,18 @@ lab:
 
     **Wiederholung oder Transfer:** 24
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - VRF-Lite mit überlappenden Adressen aufbauen.
+    - Pro VRF ein eigenes OSPF betreiben und die Tabellen getrennt prüfen.
+    - Erklären, wofür Route Distinguisher in MPLS-VPNs nötig sind und warum VRF-Lite ohne sie auskommt.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.2.a** · VRF. Die Prüfung verlangt: VRF konfigurieren und verifizieren.
+
     ### Topologie und Adressen
 
     ```

@@ -12,6 +12,18 @@ lab:
 
     **Ticket 3:** Nachdem jemand an Gi1/1 einen kleinen Switch angeschlossen hat, wechselt die Root und das Netz flattert. SW3 zeigt eine neue Root über Gi1/1.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Die STP-Root-Wahl vorhersagen und gezielt steuern.
+    - MST mit Region, Instanzen und Prioritäten konfigurieren.
+    - PortFast, BPDU Guard und Root Guard sinnvoll einsetzen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.1.c** · RSTP, MST und Schutzfunktionen. Die Prüfung verlangt: RSTP/MST und Guards konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

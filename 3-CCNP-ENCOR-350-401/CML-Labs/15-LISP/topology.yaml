@@ -24,6 +24,18 @@ lab:
 
     **Wiederholung oder Transfer:** 21: SD-Access-Fallstudie
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - LISP mit Map-Server, Map-Resolver und xTRs aufbauen.
+    - Erklären, wie EID und RLOC zusammenhängen und wie ein Map-Request abläuft.
+    - Registrierungsfehler auf dem Map-Server finden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.3.a** · LISP. Die Prüfung verlangt: LISP beschreiben.
+
     ### Topologie und Adressen
 
     ```

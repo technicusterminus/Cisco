@@ -24,6 +24,19 @@ lab:
 
     **Wiederholung oder Transfer:** 35 und 24
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Policy-Based Routing für eine Quelle einrichten und an das richtige Interface binden.
+    - Mit IP SLA und Tracking einen Next-Hop überwachen.
+    - Mit `show route-map` und `show track` nachweisen, welchen Weg ein Paket nimmt.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.d** · Policy-based Routing. Die Prüfung verlangt: PBR beschreiben.
+    - **4.4** · IP SLA. Die Prüfung verlangt: IP SLA konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

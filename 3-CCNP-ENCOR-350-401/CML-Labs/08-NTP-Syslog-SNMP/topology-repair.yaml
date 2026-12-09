@@ -14,6 +14,19 @@ lab:
 
     **Ticket 4:** In `show logging` auf R2 fehlen Link-Up-Meldungen (`%LINEPROTO-5-UPDOWN`), obwohl der Link geflappt hat.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - NTP mit Authentisierung aufbauen und den Synchronisationszustand lesen.
+    - Syslog-Level gezielt einstellen.
+    - SNMPv3 mit authPriv einrichten.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.3.a** · NTP und PTP. Die Prüfung verlangt: NTP und PTP interpretieren.
+    - **4.1** · Diagnose, SNMP und Syslog. Die Prüfung verlangt: Mit Diagnosewerkzeugen eingrenzen.
+
     ### Topologie und Adressen
 
     ```

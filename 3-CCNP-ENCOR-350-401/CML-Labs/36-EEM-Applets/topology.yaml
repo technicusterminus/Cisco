@@ -24,7 +24,21 @@ lab:
     4. Nach Wiederherstellung von Gi0/1 stehen beide Nachbarschaften wieder. Die Rückkehr in den Zustand FULL erzeugt keinen zweiten Diagnose-Lauf.
     5. Erkläre den Unterschied zwischen einer registrierten Policy, einem ausgelösten Lauf und einer erfolgreichen Aktion.
 
-    **Transfer:** Öffne anschließend `topology-repair.yaml` als separates Lab. Diagnostiziere zwei Applets mit unterschiedlichen Fehlerbildern und belege jede Reparatur mit einem gezielten Ereignis sowie einem unabhängigen Wirkungsnachweis. Orientiere dich an den Symptomen im Guide.
+    **Transfer:** Öffne anschließend `topology-repair.yaml` als separates Lab. Diagnostiziere zwei Applets mit unterschiedlichen Fehlerbildern und belege jede Reparatur mit einem gezielten Ereignis sowie einem unabhängigen Wirkungsnachweis. Orientiere dich an den Symptomen der Tickets in der Reparatur-Variante.
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Ein Applet aus Ereignis (`event`) und nummerierten Aktionen (`action`) aufbauen und von Hand starten.
+    - Die Ereignistypen `none`, `syslog`, `cli` und `timer` passend zur Aufgabe wählen.
+    - Vorhersagen, in welcher Reihenfolge Aktionen laufen und in welchem Modus ein `cli command` ankommt.
+    - Bei `event cli` die Wirkung von `sync yes`, `sync no`, `skip` und `_exit_status` erklären.
+    - Ein Applet mit `show event manager …` und `debug event manager action cli` prüfen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **6.6** · EEM-Applets. Die Prüfung verlangt: S · Lab 36.
 
     ### Topologie und Adressen
 

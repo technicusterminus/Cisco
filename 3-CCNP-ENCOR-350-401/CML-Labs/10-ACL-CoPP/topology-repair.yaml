@@ -16,6 +16,19 @@ lab:
 
     **Ticket 5:** Die CoPP-Policy ist definiert und die Klassen zählen in `show policy-map` nichts, `show policy-map control-plane` meldet aber keine angewendete Policy. Ein Ping-Flut-Test gegen R1 wird nicht begrenzt. Prüfe, wo die Policy hängt.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Standard- und Extended-ACLs richtig aufbauen und platzieren.
+    - Die Richtung (in/out) einer ACL am Interface begründen.
+    - Control-Plane Policing einrichten und an den Zählern prüfen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **5.2.a** · ACLs. Die Prüfung verlangt: ACLs konfigurieren/verifizieren.
+    - **5.2.b** · CoPP. Die Prüfung verlangt: CoPP konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

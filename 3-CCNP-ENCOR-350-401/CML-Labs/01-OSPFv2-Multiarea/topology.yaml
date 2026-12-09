@@ -24,6 +24,19 @@ lab:
 
     **Wiederholung oder Transfer:** 28 und 34, anschließend 23
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - OSPFv2 über mehrere Areas aufbauen und die Rolle von ABR und Backbone erklären.
+    - Nachbarschaftsprobleme an ihrem Zustand erkennen (INIT, 2WAY, EXSTART) und gezielt beheben.
+    - Routen am ABR mit `area range` zusammenfassen und das Ergebnis in der LSDB nachweisen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.a** · EIGRP und OSPF vergleichen. Die Prüfung verlangt: EIGRP und OSPF vergleichen.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+
     ### Topologie und Adressen
 
     ```

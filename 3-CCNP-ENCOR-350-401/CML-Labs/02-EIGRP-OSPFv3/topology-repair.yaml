@@ -14,6 +14,19 @@ lab:
 
     **Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. Pinge von R2 mit Quelle Loopback0 die R3-Loopback 2001:db8:ff::3. Halte auch bei erfolgreichem Ping das Ausgangsinterface und die OSPF-Metrik der /128-Route vor und nach der Reparatur fest. Prüfe den IPv4-EIGRP-Zustand separat, da weitere Tickets gleichzeitig aktiv sind.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - EIGRP im Named Mode und OSPFv3 parallel betreiben.
+    - Feasible Successors mit der Feasibility Condition bestimmen.
+    - Nachbarschaftsfehler bei EIGRP (AS, Authentisierung, passive) und OSPFv3 (Area) unterscheiden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.a** · EIGRP und OSPF vergleichen. Die Prüfung verlangt: EIGRP und OSPF vergleichen.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+
     ### Topologie und Adressen
 
     ```

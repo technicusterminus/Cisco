@@ -24,6 +24,18 @@ lab:
 
     **Wiederholung oder Transfer:** 24 und 30
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Eine eBGP-Anbindung an zwei Provider aufbauen und Präfixe gezielt ankündigen.
+    - Mit Route-Maps und Local Preference den Ausgang steuern.
+    - Verhindern, dass das eigene AS zum Transit zwischen den Providern wird.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

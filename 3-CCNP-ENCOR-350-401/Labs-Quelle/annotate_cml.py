@@ -152,10 +152,37 @@ def ohne_antworten(text):
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
+def blueprint_faehigkeiten():
+    """Ziel -> verlangte Fähigkeit aus der Abdeckungsmatrix des Curriculums."""
+    pfad = CURRICULUM.with_name("CURRICULUM.md")
+    if not pfad.exists():
+        return {}
+    text = pfad.read_text(encoding="utf-8")
+    muster = r"^\| (\d\.\d(?:\.[a-z])?) \| ([^|]+) \| [^|]+ \| [^|]+ \| [^|]+ \|$"
+    return {m.group(1): m.group(2).strip() for m in re.finditer(muster, text, re.M)}
+
+
+def lernziele_abschnitt(readme):
+    """Lernziele und Blueprint-Bezug: Wozu dient die Aufgabe, und was verlangt die Prüfung dazu?"""
+    teile = []
+    ziele = re.search(r"\*\*Lernziele:\*\*[^\n]*\n\n((?:- .+\n?)+)", readme)
+    if ziele:
+        teile.append("**Am Ende kannst du:**\n\n" + ziele.group(1).strip())
+    faehig = blueprint_faehigkeiten()
+    zeilen = []
+    for m in re.finditer(r"^\| `Ziel::([\w.]+)` \| ([^|]+) \|", readme, re.M):
+        nr, thema = m.group(1), m.group(2).strip()
+        zusatz = f" Die Prüfung verlangt: {faehig[nr]}." if nr in faehig else ""
+        zeilen.append(f"- **{nr}** · {thema}.{zusatz}")
+    if zeilen:
+        teile.append("**Blueprint-Bezug (ENCOR 350-401):**\n\n" + "\n".join(zeilen))
+    return ["### Lernziele und Blueprint\n\n" + "\n\n".join(teile)] if teile else []
+
+
 def gemeinsame_abschnitte(readme):
-    """Topologie und Adressen gehören in beide Varianten ins Lab."""
+    """Lernziele, Topologie und Adressen gehören in beide Varianten ins Lab."""
     text = readme_section(readme, "Topologie")
-    return [f"### Topologie und Adressen\n\n{text}"] if text else []
+    return lernziele_abschnitt(readme) + ([f"### Topologie und Adressen\n\n{text}"] if text else [])
 
 
 def abschluss_abschnitte(readme):
@@ -185,6 +212,24 @@ VORGEHEN = ("### Vorgehen pro Ticket\n\n"
             "4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.")
 
 
+VERWEISE = (
+    # Die Teile stehen jetzt im Lab selbst, nicht mehr im README. Alte Verweise der Aufgabentexte werden umgebogen.
+    ("Bauvariante: Öffne Teil A im Lab-README für den geführten Aufbau.",
+     "Bauvariante: Der geführte Aufbau steht weiter unten unter „Schritt für Schritt“."),
+    ("im Topologieabschnitt des README", "im Abschnitt „Topologie und Adressen“ weiter unten"),
+    ("im Abschnitt Topologie des Lab-README", "im Abschnitt „Topologie und Adressen“ weiter unten"),
+    ("steht in der Aufgabentabelle des Lab-README", "steht im Abschnitt „Kontrolle“ weiter unten"),
+    ("Beginne dann mit der Arbeitsfolge im Reparatur-Guide.", "Beginne dann mit dem Vorgehen pro Ticket weiter unten."),
+    ("Orientiere dich an den Symptomen im Guide.", "Orientiere dich an den Symptomen der Tickets in der Reparatur-Variante."),
+)
+
+
+def verweise_anpassen(text):
+    for alt, neu in VERWEISE:
+        text = text.replace(alt, neu)
+    return text
+
+
 def learner_guide(readme, number, repair):
     curriculum = CURRICULUM.read_text(encoding="utf-8")
     task = re.search(rf"^## Lab {number} — [^\n]+\n[\s\S]*?(?=^## Lab |\Z)", curriculum, re.M)
@@ -207,7 +252,7 @@ def learner_guide(readme, number, repair):
         if access:
             bootstrap += access.group() + "\n\n"
         reset = sequence.group() if sequence else "Stelle den Testzustand nach jedem Versuch wieder her."
-        return (brief + "## Reparieren\n\n" + bootstrap + "Importiere diese Datei als separates Lab. Reproduziere pro "
+        return verweise_anpassen(brief + "## Reparieren\n\n" + bootstrap + "Importiere diese Datei als separates Lab. Reproduziere pro "
                 "Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. "
                 + reset + "\n\n"
                 + "\n\n".join(tickets) + "\n\n"
@@ -223,7 +268,7 @@ def learner_guide(readme, number, repair):
     if teil_a:
         teile.append("### Schritt für Schritt\n\n" + teil_a)
     teile += abschluss_abschnitte(readme) + [HILFE_BAU]
-    return "\n\n".join(teile)
+    return verweise_anpassen("\n\n".join(teile))
 
 
 def annotate(path):

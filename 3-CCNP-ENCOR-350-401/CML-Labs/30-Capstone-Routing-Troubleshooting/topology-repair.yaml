@@ -44,6 +44,20 @@ lab:
 
     **Ticket 8:** Pings aus den 10er-Netzen an 203.0.113.1 scheitern auf dem Rückweg, obwohl das Routing intern stimmt. Der Traceroute zeigt den Hinweg bis zum ISP.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Ein Netz mit BGP, OSPF (inklusive Stub-Area), EIGRP und Redistribution durchgängig verfolgen.
+    - Hinweg und Rückweg getrennt prüfen.
+    - Unter Zeitdruck Fehler in der richtigen Reihenfolge abarbeiten.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.a** · EIGRP und OSPF vergleichen. Die Prüfung verlangt: EIGRP und OSPF vergleichen.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

@@ -14,6 +14,19 @@ lab:
 
     **Ticket 4:** Nach dem Wiederanschalten von R1 Gi0/2 bleibt R2 Active, obwohl R1 höhere Priorität hat.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - HSRP, VRRP und GLBP konfigurieren und ihre Unterschiede erklären.
+    - Mit Tracking und Preemption steuern, wann die Rolle wechselt.
+    - Redundanz auf Link-, Geräte- und Chassis-Ebene (SSO/NSF) einordnen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.3.c** · HSRP und VRRP. Die Prüfung verlangt: HSRP/VRRP konfigurieren.
+    - **1.1.b** · Redundanz, FHRP und SSO. Die Prüfung verlangt: Verfügbarkeit erklären.
+
     ### Topologie und Adressen
 
     ```

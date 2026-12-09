@@ -24,6 +24,18 @@ lab:
 
     **Wiederholung oder Transfer:** 27 und 30
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Klassisches EIGRP mit Authentisierung aufbauen.
+    - Mit Summary und Stub die Query-Reichweite begrenzen.
+    - Nachbarschaftsfehler (AS, K-Werte, Key, passive) an ihren Meldungen unterscheiden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.a** · EIGRP und OSPF vergleichen. Die Prüfung verlangt: EIGRP und OSPF vergleichen.
+
     ### Topologie und Adressen
 
     ```

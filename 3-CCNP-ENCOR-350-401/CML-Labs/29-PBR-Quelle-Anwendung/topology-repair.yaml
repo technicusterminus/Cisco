@@ -16,6 +16,18 @@ lab:
 
     **Ticket 5:** H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei R3.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Verkehr nach Quelle und nach Anwendung (Port) auf verschiedene Provider lenken.
+    - Die Wirkung von `permit` und `deny` in einer PBR-Route-Map erklären.
+    - Mit `show route-map` und `show access-lists` nachweisen, welche Sequenz greift.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.d** · Policy-based Routing. Die Prüfung verlangt: PBR beschreiben.
+
     ### Topologie und Adressen
 
     ```

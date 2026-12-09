@@ -14,6 +14,20 @@ lab:
 
     **Ticket 4:** Prüfe auf R1 mit `show debugging`, ob `debug ip icmp` bereits aktiv ist. Schalte es für diesen Versuch bei Bedarf ein. Pinge von H1 dreimal 192.168.1.1 und vergleiche die Antworten mit `show logging | include ICMP:` auf R1. Lies die Schwellen für Puffer und Konsole getrennt ab. Wiederhole nach der Korrektur denselben Test, schalte das Debugging aus und prüfe den Endzustand.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Aus `!`, `.`, `U`, `M` und `!A`, `!H`, `*` ablesen, welches Gerät geantwortet hat und warum.
+    - Mit erweitertem Ping (Quelle, Größe, DF-Bit, Sweep) die Pfad-MTU bestimmen.
+    - Erklären, warum ein Ping durchgeht, während Traceroute scheitert, und umgekehrt.
+    - Debug-Ausgaben in den Puffer statt auf die Konsole lenken, per ACL filtern und mit `debug condition` auf ein Interface begrenzen.
+    - Für ein Symptom zuerst das passende Werkzeug wählen, statt alles einzuschalten.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **4.1** · Diagnose, SNMP und Syslog. Die Prüfung verlangt: Mit Diagnosewerkzeugen eingrenzen.
+
     ### Topologie und Adressen
 
     ```

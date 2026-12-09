@@ -14,6 +14,18 @@ lab:
 
     **Ticket 4:** RED-Site 2 ist nicht erreichbar (192.168.2.0/24 fehlt in VRF RED auf R1), BLUE funktioniert.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - VRF-Lite mit überlappenden Adressen aufbauen.
+    - Pro VRF ein eigenes OSPF betreiben und die Tabellen getrennt prüfen.
+    - Erklären, wofür Route Distinguisher in MPLS-VPNs nötig sind und warum VRF-Lite ohne sie auskommt.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.2.a** · VRF. Die Prüfung verlangt: VRF konfigurieren und verifizieren.
+
     ### Topologie und Adressen
 
     ```

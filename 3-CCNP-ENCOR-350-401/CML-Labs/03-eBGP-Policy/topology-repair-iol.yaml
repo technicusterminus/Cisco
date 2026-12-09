@@ -16,6 +16,18 @@ lab:
 
     **Ticket 5:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. Prüfe BGP und die exakte Route auf R1. Der Null0-Anker muss exakt /24 sein. Nach Wiederherstellung beider Ankündigungen ist 203.0.113.10 auf R1 ein erreichbares Testziel.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Eine eBGP-Anbindung an zwei Provider aufbauen und Präfixe gezielt ankündigen.
+    - Mit Route-Maps und Local Preference den Ausgang steuern.
+    - Verhindern, dass das eigene AS zum Transit zwischen den Providern wird.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

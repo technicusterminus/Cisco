@@ -18,6 +18,18 @@ lab:
 
     **Ticket 6:** R1 und R3 erreichen 10.255.0.2 nicht, die iBGP-Session zu R2 bleibt unten, obwohl der Link steht.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - iBGP mit Route Reflector und Loopback-Peering aufbauen.
+    - Next-Hop-Probleme in iBGP erkennen und mit `next-hop-self` lösen.
+    - Mit Local Preference und Communities den Ausgang des ganzen AS steuern.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

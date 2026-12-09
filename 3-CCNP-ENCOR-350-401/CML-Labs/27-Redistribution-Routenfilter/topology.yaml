@@ -24,6 +24,19 @@ lab:
 
     **Wiederholung oder Transfer:** 30; Redistribution ist Vertiefung
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Routen zwischen OSPF und EIGRP gegenseitig redistribuieren.
+    - Seed-Metrik und `subnets` richtig setzen.
+    - Rückkopplungen an zwei Redistributionspunkten mit Route-Tags verhindern.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.a** · EIGRP und OSPF vergleichen. Die Prüfung verlangt: EIGRP und OSPF vergleichen.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+
     ### Topologie und Adressen
 
     ```

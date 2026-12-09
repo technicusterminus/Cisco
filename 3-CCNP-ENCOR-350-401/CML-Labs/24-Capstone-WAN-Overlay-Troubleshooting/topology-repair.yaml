@@ -46,6 +46,21 @@ lab:
 
     **Ticket 9:** H3 (Gast) kann H1 erreichen. Nach der Reparatur soll H3 sein eigenes Gateway erreichen, der Ping zu H1 muss scheitern. `show ip route vrf GUEST` ist leer, die Gast-LAN liegt in der globalen Routing-Tabelle.
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Underlay (eBGP), Overlay (GRE/IPsec) und Routing im Overlay (OSPF) getrennt prüfen.
+    - Die Reihenfolge der Fehlersuche begründen: Underlay vor IPsec vor OSPF.
+    - VRF-Lite zur Trennung eines Gastnetzes einsetzen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.2.a** · VRF. Die Prüfung verlangt: VRF konfigurieren und verifizieren.
+    - **2.2.b** · GRE und IPsec. Die Prüfung verlangt: GRE/IPsec konfigurieren und verifizieren.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

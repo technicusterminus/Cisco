@@ -24,6 +24,19 @@ lab:
 
     **Wiederholung oder Transfer:** 06 und 23
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - VLANs, 802.1Q-Trunks und Router-on-a-Stick aufbauen.
+    - EtherChannel mit LACP bündeln und Modus-Fehler erkennen.
+    - Mit `show interfaces trunk` und `show etherchannel summary` systematisch Layer 2 prüfen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.1.a** · 802.1Q und Trunks. Die Prüfung verlangt: Trunks diagnostizieren.
+    - **3.1.b** · EtherChannel. Die Prüfung verlangt: EtherChannel diagnostizieren.
+
     ### Topologie und Adressen
 
     ```

@@ -24,6 +24,18 @@ lab:
 
     **Wiederholung oder Transfer:** 31 und 23
 
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Die STP-Root-Wahl vorhersagen und gezielt steuern.
+    - MST mit Region, Instanzen und Prioritäten konfigurieren.
+    - PortFast, BPDU Guard und Root Guard sinnvoll einsetzen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.1.c** · RSTP, MST und Schutzfunktionen. Die Prüfung verlangt: RSTP/MST und Guards konfigurieren/verifizieren.
+
     ### Topologie und Adressen
 
     ```

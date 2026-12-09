@@ -14,7 +14,7 @@ lab:
 
     **Start:** API-CLIENT 192.0.2.2 und CSR1 192.0.2.1 teilen ein isoliertes Netz. IPv4, lokaler Benutzer und AAA-Basis stehen bereit.
 
-    Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#2026!`. Prüfe, ob Gi1 und Gi2 betriebsbereit sind und CSR1 einen lokalen RSA-Schlüssel für SSH hat. Details stehen im Abschnitt Topologie des Lab-README. Der RESTCONF-Client auf API-CLIENT liegt unter `/opt/encor/restconf.py`.
+    Warte auf cloud-init. Linux-Konsole: `cisco` / `cisco`. CSR1: `admin` / `Lab#2026!`. Prüfe, ob Gi1 und Gi2 betriebsbereit sind und CSR1 einen lokalen RSA-Schlüssel für SSH hat. Details stehen im Abschnitt „Topologie und Adressen“ weiter unten. Der RESTCONF-Client auf API-CLIENT liegt unter `/opt/encor/restconf.py`.
 
     **Auftrag:** Aktiviere beide Schnittstellen auf CSR1. Lies dieselbe Interface-Konfiguration aus beiden Protokollen und ändere anschließend die Beschreibung genau eines Interfaces über RESTCONF. EEM-Konstruktion trainierst du vertieft in Lab 36.
 
@@ -25,6 +25,21 @@ lab:
     **Gegenprobe:** Mit einer falschen Ressource darf der Client keinen erfolgreichen Write melden. Das Management-Subnetz bleibt isoliert.
 
     **Wiederholung oder Transfer:** 36 für EEM, 20 für API-Interpretation
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - RESTCONF und NETCONF auf IOS XE aktivieren und abfragen.
+    - YANG-Pfade lesen und PUT, PATCH und GET unterscheiden.
+    - Ein EEM-Applet schreiben, das auf Syslog oder Tracking reagiert.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **4.6** · NETCONF und RESTCONF. Die Prüfung verlangt: NETCONF und RESTCONF konfigurieren/verifizieren.
+    - **6.3** · YANG. Die Prüfung verlangt: YANG-Prinzipien beschreiben.
+    - **6.5** · HTTP-Codes und API-Payloads. Die Prüfung verlangt: REST-Antwortcodes und Payloads interpretieren.
+    - **6.6** · EEM-Applets. Die Prüfung verlangt: S · Lab 36.
 
     ### Topologie und Adressen
 
