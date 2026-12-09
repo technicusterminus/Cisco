@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 02 — EIGRP und OSPFv3 getrennt nachweisen
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping ipv6 2001:db8:12::2` den direkten Nachbarn R2 prüfen. Für den ersten IPv6-Durchgang zu Teil A, Schritt 7 gehen. Der separate ABR-Versuch folgt danach.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping ipv6 2001:db8:12::2` den direkten Nachbarn R2 prüfen. Für den ersten IPv6-Durchgang zu Teil A, Schritt 7 gehen. Der separate ABR-Versuch folgt danach.
 
     **Stufe:** Geführt · **Zeitbox:** 65 Minuten
 
@@ -89,10 +89,10 @@ lab:
        - **Erst vorhersagen:** Welche Art Adresse erwartest du als Next-Hop der OSPFv3-Routen?
        - **Prüfen:** `show ipv6 route ospf` auf R1 zeigt jede OSPFv3-Route mit einem Next-Hop `FE80::…` und dem Ausgangsinterface dahinter.
        - **Denkfrage:** Warum sind die Next-Hops fe80::-Adressen? Welche zwei LSA-Typen sind in OSPFv3 neu?
-    9. **Vergleichen nach dem optionalen EIGRP-Durchgang.** Fülle diese Tabelle selbst aus, bevor du die Antwort aufklappst: Metrik, Algorithmus, IP-Protokoll, Administrative Distanz, ungleiche Lastverteilung bei EIGRP und OSPF.
-       - **Prüfen:** Deine Tabelle ist für beide Protokolle in allen fünf Zeilen ausgefüllt. Die Administrative Distanz gleichst du mit `show ip protocols` ab, bevor du die Antwort aufklappst.
+    9. **Vergleichen nach dem optionalen EIGRP-Durchgang.** Fülle diese Tabelle selbst aus, bevor du die Antwort im README nachliest: Metrik, Algorithmus, IP-Protokoll, Administrative Distanz, ungleiche Lastverteilung bei EIGRP und OSPF.
+       - **Prüfen:** Deine Tabelle ist für beide Protokolle in allen fünf Zeilen ausgefüllt. Die Administrative Distanz gleichst du mit `show ip protocols` ab, bevor du die Antwort im README nachliest.
 
-    **Nächster Import nach den IPv6-Schritten 7 und 8.** Wechsle nach dem Single-Area-Versuch in die [ABR-Übung](OSPFv3-ABR.md). Ihr eigener vorbereiteter Startstand hat genau einen Übergang zwischen zwei Areas. Dort leitest du ein Aggregat her und prüfst, welche Präfixe nach einer Filteränderung noch angekündigt und erreicht werden.
+    **Nächster Import nach den IPv6-Schritten 7 und 8.** Wechsle nach dem Single-Area-Versuch in die ABR-Übung (`OSPFv3-ABR.md` und `ospfv3-abr.yaml` im Lab-Ordner). Ihr eigener vorbereiteter Startstand hat genau einen Übergang zwischen zwei Areas. Dort leitest du ein Aggregat her und prüfst, welche Präfixe nach einer Filteränderung noch angekündigt und erreicht werden.
 
     ### Kontrolle
 
@@ -352,7 +352,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 62
   y1: -41
   color: '#203653FF'
@@ -388,6 +388,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: -130
+  x2: 640
+  y2: 435
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: -120
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Richte in Teil A, Schritt 7 OSPFv3 für die IPv6-Erreichbarkeit der\n    Loopbacks in Area 0 ein. Prüfe in den Schritten 7 und 8 die drei\n    Nachbarschaftspaare und einen IPv6-Ping von Loopback zu Loopback. Importiere\n    dann ospfv3-abr.yaml als eigenes Lab. Dort sind beide Areas bereits vorbereitet.\n    Vergleiche die Pfade von EIGRP und OSPFv3 erst im optionalen IPv4-Durchgang nach\n    Teil A, Schritten 1–6.\n\nErfolgskriterium: Im separaten ABR-Startstand belegen LSDB, RIB und Pings auf R1\n    zunächst drei Einzelpräfixe, dann Aggregat plus Kontrollziel und schließlich nur\n    das Kontrollziel. EIGRP und OSPFv3 sind getrennt zu beobachten.\n\nSchritte:\n1. Named Mode einrichten\n2. Topologie lesen\n3. Ungleiche Lastverteilung\n4. Zusammenfassen\n5. Authentisierung\n6. Stub\n7. OSPFv3 starten\n8. Link-Local verstehen\n9. Vergleichen nach dem optionalen EIGRP-Durchgang\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: -96
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

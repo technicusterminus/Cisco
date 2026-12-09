@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 04 — PBR mit aktivem Erreichbarkeitsnachweis
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` das Gateway prüfen. Halte Quellhost und Ziel fest, bevor du verschiedene Pfade vergleichst.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` das Gateway prüfen. Halte Quellhost und Ziel fest, bevor du verschiedene Pfade vergleichst.
 
     **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
@@ -495,7 +495,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: -1
   color: '#203653FF'
@@ -585,6 +585,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 790
+  y1: -90
+  x2: 640
+  y2: 316
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 806
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Leite nur den vorgesehenen Client über den Ersatzanbieter, solange der\n    dortige Pfad erreichbar ist. Binde die Auswahl an einen aktiven Test und\n    reproduziere einen Fehler hinter dem ersten Hop.\n\nErfolgskriterium: Der Kontrollclient behält seinen Pfad. Der Policy-Client wechselt\n    beim simulierten Fehler und kehrt nach Wiederherstellung zurück.\n\nSchritte:\n1. Ausgangslage prüfen\n2. PBR für H1\n3. Verhalten ohne Treffer\n4. Next-Hop überwachen\n5. Verkehr des Routers selbst\n6. Fehlersuche\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 806
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

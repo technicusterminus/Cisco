@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 18 — NetFlow messen und Spiegelung planen
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.20.20.10` den Server erreichen. Finde R1–SRV im Canvas; dort beobachtest du später den Export.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.20.20.10` den Server erreichen. Finde R1–SRV im Canvas; dort beobachtest du später den Export.
 
     **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
@@ -542,7 +542,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 12
   y1: -51
   color: '#203653FF'
@@ -632,6 +632,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 826
+  y1: -140
+  x2: 640
+  y2: 350
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 842
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Richte auf R1 einen Flow-Monitor ein, der ICMP und TCP unterscheiden kann.\n    Weise Cache und Export getrennt nach. Entwirf danach je eine lokale, Remote- und\n    ERSPAN-Session für die Vorgaben im README.\n\nErfolgskriterium: Du zeigst getrennte Flow-Datensätze und beobachtest den Export am\n    richtigen Link. Für Spiegelung legst du Quelltyp, Transport und Zieltyp je\n    Verfahren dar.\n\nSchritte:\n1. Record anlegen\n2. Exporter anlegen\n3. Monitor anlegen und binden\n4. Einordnen\n5. Port spiegeln\n6. Über zwei Switches spiegeln\n7. ERSPAN verstehen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 842
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

@@ -6,7 +6,7 @@ lab:
 
     **Laborkonten im Reparaturimport:** Melde dich an der R1-Konsole mit `admin` und `Adm1nSecret` an. Am Prompt `R1>` gib `enable` ein und verwende `EnableSecret1`. `show privilege` muss Level 15 melden. Für die spätere VTY-Gegenprobe lautet das Kennwort von `helpdesk` hier `Help1Secret`. Diese Zugangsdaten gelten ausschließlich für dieses Übungslab.
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
     **Ticket 1:** Solange TACACS+ nicht erreichbar ist (das ist hier immer der Fall), kann sich niemand per Telnet anmelden, auch `admin` nicht.
 
@@ -247,7 +247,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 112
   y1: 99
   color: '#203653FF'
@@ -310,6 +310,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 926
+  y1: 10
+  x2: 640
+  y2: 282
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 942
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Solange TACACS+ nicht erreichbar ist (das ist hier immer der Fall), kann\n    sich niemand per Telnet anmelden, auch admin nicht.\nTicket 2: Login per Telnet klappt, aber admin landet in R1> statt R1#.\nTicket 3: Telnet-Anmeldung schlägt für alle Benutzer fehl, im Log steht no method\n    list.\nTicket 4: Audit-Befund: untätige vty-Sitzungen laufen nie ab.\nTicket 5: helpdesk meldet sich an, show ip interface brief liefert aber % Invalid\n    input detected. Der Benutzer soll auf Level 5 genau diesen Befehl und ping\n    dürfen.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 942
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

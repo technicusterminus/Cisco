@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
     **Ticket 1:** H1 erreicht SRV nicht. Der Ping von H1 zeigt `U.U.U`.
 
@@ -12,7 +12,7 @@ lab:
 
     **Ticket 3:** Anwender melden: Anmelden am Server geht, große Dateien übertragen hängt. `ping 192.168.3.10 size 1500 df-bit` von H1 zeigt nur Punkte, kein `M`.
 
-    **Ticket 4:** Prüfe auf R1 mit `show debugging`, ob `debug ip icmp` bereits aktiv ist. Schalte es für diesen Versuch bei Bedarf ein. Pinge von H1 dreimal 192.168.1.1 und vergleiche die Antworten mit `show logging | include ICMP:` auf R1. Lies die Schwellen für Puffer und Konsole getrennt ab. Wiederhole nach der Korrektur denselben Test, schalte das Debugging aus und prüfe den Endzustand.
+    **Ticket 4:** Auf R1 läuft `debug ip icmp` laut `show debugging`, aber weder die Konsole noch `show logging` zeigen eine Debug-Zeile. **Nachweis:** Ein Ping von H1 auf 192.168.1.1 erzeugt danach Debug-Zeilen im Puffer. Schalte das Debugging am Ende wieder aus.
 
     ### Lernziele und Blueprint
 
@@ -403,7 +403,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: -38
   y1: 99
   color: '#203653FF'
@@ -493,6 +493,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 940
+  y1: 10
+  x2: 640
+  y2: 282
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 956
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: H1 erreicht SRV nicht. Der Ping von H1 zeigt U.U.U.\nTicket 2: Der Ping von H1 zu SRV geht, aber Traceroute bricht in Zeile 3 mit !A ab.\n    Das Monitoring meldet den Standort deshalb als gestört.\nTicket 3: Anwender melden: Anmelden am Server geht, große Dateien übertragen hängt.\n    ping 192.168.3.10 size 1500 df-bit von H1 zeigt nur Punkte, kein M.\nTicket 4: Auf R1 läuft debug ip icmp laut show debugging, aber weder die Konsole\n    noch show logging zeigen eine Debug-Zeile. Nachweis: Ein Ping von H1 auf\n    192.168.1.1 erzeugt danach Debug-Zeilen im Puffer. Schalte das Debugging am Ende\n    wieder aus.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 956
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

@@ -649,7 +649,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 112
   y1: -331
   color: '#203653FF'
@@ -766,6 +766,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 926
+  y1: -420
+  x2: 640
+  y2: 350
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 942
+  y1: -410
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Bearbeite die Tickets schichtweise, priorisiere Abhängigkeiten und\n    dokumentiere je Ursache die kleinste wirksame Änderung. Wähle deine Nachweise\n    selbst.\n\nErfolgskriterium: Hosts, Gateway, Routing und Edge-Funktion erreichen den\n    vereinbarten Endzustand. Mindestens ein Befund pro bearbeitetem Ticket zeigt die\n    Ursache vor und die Wirkung nach dem Fix.\n\nSchritte:\n1. Layer 2\n2. Gateway-Redundanz\n3. Routing\n4. NAT\n5. Segmente trennen\n6. Zeit und Verwaltung\n7. Abnahme\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 942
+  y1: -386
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 06 — STP-Entscheidungen und Schutzfunktionen
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte SW1 bis SW4 und die Hosts; SW5 bleibt bis zum Schutztest aus. Prüfe auf SW3 mit `show vlan brief`, dass Gi1/0 in VLAN 10 liegt. Sende dann von H1 einen Ping zu H2 gemäß Adresstabelle.
+    **Erster Durchgang:** Starte SW1 bis SW4 und die Hosts; SW5 bleibt bis zum Schutztest aus. Prüfe auf SW3 mit `show vlan brief`, dass Gi1/0 in VLAN 10 liegt. Sende dann von H1 einen Ping zu H2 gemäß Adresstabelle.
 
     **Stufe:** Geführt · **Zeitbox:** 60 Minuten
 
@@ -821,7 +821,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: -1
   color: '#203653FF'
@@ -911,6 +911,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 776
+  y1: -90
+  x2: 640
+  y2: 333
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 792
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Wähle beabsichtigte Roots für die VLANs, ordne die VLANs anschließend\n    MST-Instanzen zu und prüfe zwei Schutzfunktionen mit getrennten Testfällen.\n\nErfolgskriterium: Für jede Instanz kannst du Root und Weiterleitungspfad begründen.\n    Ein unerwünschter BPDU-Test sperrt nur den vorgesehenen Anschluss.\n\nSchritte:\n1. Ausgangslage prüfen\n2. Rapid-PVST lesen\n3. Root festlegen\n4. Auf MST umstellen\n5. Edge-Ports schützen\n6. Root Guard\n7. Loop Guard und UDLD\n8. Konvergenz messen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 792
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

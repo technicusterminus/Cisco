@@ -70,9 +70,13 @@ NETWORK = "version: 2\nethernets:\n  ens2:\n    dhcp4: false\n    addresses:\n  
 
 NOTES = """## Lab 11 – Live-Variante: AAA mit einem echten TACACS+-Server
 
-**Wozu diese Datei:** In der Haupttopologie ist der TACACS+-Server absichtlich nicht erreichbar, damit du das Fallback siehst. Hier antwortet ein echter Server. Du erlebst die drei Fälle, die die Prüfung unterscheidet: Der Server lässt dich hinein, der Server lehnt dich ab, der Server antwortet gar nicht. Importiere `topology-tacacs.yaml` als eigenes Lab und starte alle Knoten. Der Ubuntu-Knoten TAC braucht ein bis zwei Minuten, bis cloud-init den Server gestartet hat.
+**Wozu diese Datei:** In der Haupttopologie ist der TACACS+-Server absichtlich nicht erreichbar, damit du das Fallback siehst. Hier antwortet ein echter Server. Du erlebst die drei Fälle, die die Prüfung unterscheidet: Der Server lässt dich hinein, der Server lehnt dich ab, der Server antwortet gar nicht. Starte alle Knoten. Der Ubuntu-Knoten TAC braucht ein bis zwei Minuten, bis cloud-init den Server gestartet hat.
 
 **Laborkonten:** R1 lokal: `admin` / `Adm1nSecret` (Level 15), `helpdesk` / `Help1Secret` (Level 5), `gesperrt` / `Lokal1Secret` (Level 15), Enable `EnableSecret1`. Auf dem Server: `netadmin` / `Tac#Admin2026` (Level 15), `netops` / `Tac#Ops2026` (Level 5), `gesperrt` wird immer abgelehnt. Schlüssel `TacKey123`. Linux-Konsole von TAC: `cisco` / `cisco`. Die Konten gelten nur für dieses Übungslab.
+
+**Auftrag:** Binde R1 an den TACACS+-Server auf TAC an: Anmeldung, Exec-Autorisierung und Accounting für die vty-Lines, mit lokalem Fallback.
+
+**Erfolgskriterium:** Server-Benutzer kommen mit dem Level vom Server hinein, abgelehnte Benutzer nicht, und bei gestopptem Server hilft nur das lokale Konto. Das Serverprotokoll belegt jede Anmeldung.
 
 ### Lernziele und Blueprint
 
@@ -160,7 +164,8 @@ def main():
         {"id": "l0", "n1": "n0", "n2": "n1", "i1": "i1", "i2": "i1", "label": "R1-GigabitEthernet0/0<->R2-GigabitEthernet0/0"},
         {"id": "l1", "n1": "n0", "n2": "n2", "i1": "i2", "i2": "i0", "label": "R1-GigabitEthernet0/1<->TAC-ens2"},
     ]
-    annotations = [
+    from annotate_cml import aufgaben_kasten
+    annotations = aufgaben_kasten(None, NOTES, False, 880, 0) + [
         rectangle(46, 0, 846, 120, "#2563EBFF", "#EAF2FFFA"),
         label("Teil A · Live-Variante TACACS+", 62, 9, 10, bold=True),
         label("Lab 11 – AAA mit echtem TACACS+-Server", 62, 30, 14, bold=True),

@@ -4,9 +4,9 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
-    **Ticket 1:** R2 und R3 bilden keine Nachbarschaft. Lies auf beiden Routern mit `show ip ospf interface brief` die Area des Transitlinks und mit `show ip ospf` ihren Typ ab. Belege nach der Korrektur auf R2 die Nachbarschaft und die gelernte Route 192.168.1.0/24. Ordne die Router-ID aus der Nachbartabelle und die Transitadresse aus der Routingtabelle demselben Gerät zu.
+    **Ticket 1:** R2 und R3 bilden keine Nachbarschaft, obwohl der Link steht. **Nachweis:** Auf R2 die Nachbarschaft zu R3 und die gelernte Route 192.168.1.0/24.
 
     **Ticket 2:** R1 sieht drei einzelne Routen 192.168.1.0/24, 192.168.2.0/24, 192.168.3.0/24 und nur 192.168.0.0/24 als Summary.
 
@@ -382,7 +382,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 82
   y1: -51
   color: '#203653FF'
@@ -472,6 +472,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 896
+  y1: -140
+  x2: 640
+  y2: 299
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 912
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R2 und R3 bilden keine Nachbarschaft, obwohl der Link steht. Nachweis: Auf\n    R2 die Nachbarschaft zu R3 und die gelernte Route 192.168.1.0/24.\nTicket 2: R1 sieht drei einzelne Routen 192.168.1.0/24, 192.168.2.0/24,\n    192.168.3.0/24 und nur 192.168.0.0/24 als Summary.\nTicket 3: R1 und R2 sind in INIT/ohne Nachbarschaft, Log: Mismatched Authentication\n    key.\nTicket 4: 172.31.0.0/24 fehlt in Area 0, R1 sieht keine externe Route.\nTicket 5: R4 hat keinen OSPF-Nachbarn zu R2, obwohl der Link steht.\nTicket 6: R3 trägt trotz Stub-Area alle Inter-Area-Routen (O IA) statt nur der\n    Default-Route.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 912
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

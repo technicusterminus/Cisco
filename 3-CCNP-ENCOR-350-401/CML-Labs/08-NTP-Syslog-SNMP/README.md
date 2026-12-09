@@ -68,7 +68,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Denkfrage:** Wovon hängt die Genauigkeit von PTP und NTP ab?
    - **PTP-Konfiguration lesen (Papier):** Auf dem vorgelagerten Taktgeber steht `ptp domain 24`. Der benachbarte Switch nutzt bei gleichem PTP-Profil und Transport `ptp domain 25`. Sage voraus, ob der Switch über diese Verbindung synchronisiert. Welche Einstellung vergleichst du zuerst?
 
-10. **Auszüge interpretieren (NTP und PTP).** Die Prüfung verlangt, Zeitkonfigurationen zu *interpretieren*. Lies die drei Auszüge unten und beantworte die Fragen schriftlich, bevor du die Antworten aufklappst. PTP läuft auf IOSv nicht, deshalb stammen die PTP-Auszüge von Catalyst-Switches mit Hardware-Zeitstempeln.
+10. **Auszüge interpretieren (NTP und PTP).** Die Prüfung verlangt, Zeitkonfigurationen zu *interpretieren*. Lies die drei Auszüge unten und beantworte die Fragen schriftlich, bevor du die Antworten im README nachliest. PTP läuft auf IOSv nicht, deshalb stammen die PTP-Auszüge von Catalyst-Switches mit Hardware-Zeitstempeln.
    - **Erst vorhersagen:** Synchronisiert R5 in Auszug A? Notiere Ja oder Nein, bevor du weiterliest.
    - **Prüfen:** Du hast alle sechs Fragen beantwortet und jede Antwort mit einer konkreten Zeile aus einem Auszug begründet.
 
@@ -172,7 +172,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 1:** Weder R2 noch R3 synchronisieren; `show ntp associations` zeigt auf R2 `~` und Stratum 16 (R1 selbst hat keine Quelle).
 
-**Ticket 2:** R2 erreicht R1 per Ping. Eine Assoziation ist eingerichtet, aber R2 übernimmt die Zeit nicht. Prüfe zuerst den lokalen Status des Zeitservers und werte dann auf R2 mehrere NTP-Abfragen und die zugehörigen Meldungen aus.
+**Ticket 2:** R2 erreicht R1 per Ping. Eine NTP-Assoziation ist eingerichtet, aber R2 übernimmt die Zeit nicht.
 
 **Ticket 3:** R3 bleibt unsynchronisiert, `show ntp associations` zeigt Reach 0 zu 10.0.23.10.
 

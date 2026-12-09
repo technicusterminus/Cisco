@@ -82,7 +82,7 @@ Vergleiche zuerst auf R1 und ISP die lokale AS-Nummer mit der Partnerangabe der 
 
 **Ticket 3:** R2 und R3 bilden keine Nachbarschaft; Mismatched Stub/Transit-Option im Debug.
 
-**Ticket 4:** Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Prüfe nach dem Fix dort die Type-5-LSA. Auf R3 in der Stub-Area bleibt sie aus; der Rückweg läuft über die Inter-Area-Default von R2.
+**Ticket 4:** Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Auf R3 in der Stub-Area bleibt sie auch danach aus, dort läuft der Rückweg über die Default-Route von R2. **Nachweis:** Auf R1 die Type-5-LSA für das Netz.
 
 **Ticket 5:** Auf R4 fehlen die OSPF-Routen (R3-Loopback, 10.0.12.0/30); nur die statische Default erreicht R2.
 

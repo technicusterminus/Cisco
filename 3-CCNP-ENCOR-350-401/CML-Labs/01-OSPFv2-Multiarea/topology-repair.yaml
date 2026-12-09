@@ -4,13 +4,13 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
     **Ticket 1:** R1 und R2 werden nicht Nachbarn, `show ip ospf neighbor` ist auf R1 leer, Area 0 ist isoliert.
 
     **Ticket 2:** R3 erscheint nirgends als Nachbar, R2 und R4 sehen nur sich gegenseitig.
 
-    **Ticket 3:** Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von 10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22. Vergleiche die Routen auf beiden Seiten des ABR.
+    **Ticket 3:** Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von 10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22.
 
     **Ticket 4:** R4 bleibt in `INIT`/taucht nicht als Nachbar auf, während R3 und R2 sich sehen.
 
@@ -421,7 +421,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 62
   y1: -1
   color: '#203653FF'
@@ -484,6 +484,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: -90
+  x2: 640
+  y2: 248
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R1 und R2 werden nicht Nachbarn, show ip ospf neighbor ist auf R1 leer,\n    Area 0 ist isoliert.\nTicket 2: R3 erscheint nirgends als Nachbar, R2 und R4 sehen nur sich gegenseitig.\nTicket 3: Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von\n    10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22.\nTicket 4: R4 bleibt in INIT/taucht nicht als Nachbar auf, während R3 und R2 sich\n    sehen.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

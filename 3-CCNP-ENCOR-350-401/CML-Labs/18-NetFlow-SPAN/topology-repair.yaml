@@ -4,13 +4,13 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
-    **Ticket 1:** `show flow monitor MON cache` ist leer, obwohl Verkehr läuft; prüfe auf R1 zuerst `show flow interface`. Unterscheide „has no cache“ vor der Bindung von einem vorhandenen Cache mit null aktuellen Einträgen nach dem Ablauf. Wiederhole dieselbe Pingprobe nach der Korrektur, lies den Cache sofort und prüfe später die Statistik sowie den Export auf R1–SRV.
+    **Ticket 1:** `show flow monitor MON cache` bleibt leer, obwohl Verkehr durch R1 läuft. **Nachweis:** Nach einer Pingprobe zeigt der Cache sofort Einträge, später steigen Statistik und Export auf dem Link R1–SRV.
 
     **Ticket 2:** Im Flow-Cache stehen nur noch Einträge je Host-Paar und Protokoll, Anwendungen (Ports) lassen sich nicht unterscheiden.
 
-    **Ticket 3:** Der Flow-Cache füllt sich, aber auf SRV kommen keine NetFlow-Daten an. Im Capture auf dem Link R1–SRV mit Filter `udp port 2055` fehlt der Verkehr an 10.20.20.10. Prüfe, wohin der Exporter seine Datensätze schickt.
+    **Ticket 3:** Der Flow-Cache füllt sich, aber auf SRV kommen keine NetFlow-Daten an. Im Capture auf dem Link R1–SRV mit Filter `udp port 2055` fehlt der Verkehr an 10.20.20.10.
 
     **Ticket 4 (Papier):** ANA2 empfängt keine RSPAN-Kopien. Die Sessions nutzen VLAN 999. Auf SW1 erlaubt der Trunk VLAN 10 und 999, auf SW2 nur VLAN 10. Welche Änderung und welche Prüfausgabe passen?
 
@@ -520,7 +520,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 12
   y1: -51
   color: '#203653FF'
@@ -610,6 +610,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 826
+  y1: -140
+  x2: 640
+  y2: 367
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 842
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: show flow monitor MON cache bleibt leer, obwohl Verkehr durch R1 läuft.\n    Nachweis: Nach einer Pingprobe zeigt der Cache sofort Einträge, später steigen\n    Statistik und Export auf dem Link R1–SRV.\nTicket 2: Im Flow-Cache stehen nur noch Einträge je Host-Paar und Protokoll,\n    Anwendungen (Ports) lassen sich nicht unterscheiden.\nTicket 3: Der Flow-Cache füllt sich, aber auf SRV kommen keine NetFlow-Daten an. Im\n    Capture auf dem Link R1–SRV mit Filter udp port 2055 fehlt der Verkehr an\n    10.20.20.10.\nTicket 4 (Papier): ANA2 empfängt keine RSPAN-Kopien. Die Sessions nutzen VLAN 999.\n    Auf SW1 erlaubt der Trunk VLAN 10 und 999, auf SW2 nur VLAN 10. Welche Änderung\n    und welche Prüfausgabe passen?\nTicket 5 (Papier): ANA1 hängt an SW1 Gi1/2. show monitor session 1 meldet Gi1/0 als\n    Source und Gi1/3 als Destination. Welche Zeile änderst du und was prüfst du\n    danach?\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 842
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

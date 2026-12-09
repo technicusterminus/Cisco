@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
     **Ticket 1:** Der gesamte Verkehr von H1 läuft über ISP2, obwohl ISP1 in Ordnung ist. `show track 1` auf R1 steht auf `Down`.
 
@@ -416,7 +416,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: -38
   y1: -1
   color: '#203653FF'
@@ -533,6 +533,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 776
+  y1: -90
+  x2: 640
+  y2: 265
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 792
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Der gesamte Verkehr von H1 läuft über ISP2, obwohl ISP1 in Ordnung ist.\n    show track 1 auf R1 steht auf Down.\nTicket 2: Sobald Ticket 1 gelöst ist: show ip route 0.0.0.0 auf R1 zeigt zwei\n    Next-Hops. Ein Teil der Verbindungen läuft weiter über ISP2.\nTicket 3: Die Jitter-Messung (IP SLA 2) liefert seit dem letzten Wartungsfenster nur\n    No connection.\nTicket 4: Sobald Ticket 3 gelöst ist: show track 2 bleibt Down, obwohl die\n    Jitter-Messung Werte liefert.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 792
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 07 — Gateway-Failover beobachten
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip interface brief` die physische Verbindung zum LAN und den Link zu R2 identifizieren. Der Peer 10.0.12.2 soll antworten. Die virtuelle Gateway-Adresse ist Teil der Aufgabe.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip interface brief` die physische Verbindung zum LAN und den Link zu R2 identifizieren. Der Peer 10.0.12.2 soll antworten. Die virtuelle Gateway-Adresse ist Teil der Aufgabe.
 
     **Stufe:** Geführt · **Zeitbox:** 55 Minuten
 
@@ -577,7 +577,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 12
   y1: -151
   color: '#203653FF'
@@ -667,6 +667,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 826
+  y1: -240
+  x2: 640
+  y2: 333
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 842
+  y1: -230
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Stelle für die vorgesehenen VLANs Gateway-Redundanz her. Löse einen\n    Upstream-Ausfall aus und beobachte Übernahme und Rückkehr. HSRP und VRRP sind\n    der Kern, GLBP ist Vertiefung.\n\nErfolgskriterium: Clients behalten dieselbe Gateway-Adresse. Die vorgesehene Instanz\n    übernimmt und der Clientpfad funktioniert nach der Konvergenz.\n\nSchritte:\n1. Subinterfaces und Switch\n2. HSRP in VLAN 10\n3. Tracking\n4. VRRP in VLAN 20\n5. GLBP in VLAN 30\n6. Timer verkürzen\n7. Redundanz einordnen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 842
+  y1: -206
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

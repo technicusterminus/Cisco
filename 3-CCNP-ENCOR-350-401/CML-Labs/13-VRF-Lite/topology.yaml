@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 13 — VRF-Trennung mit überlappenden Netzen
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne CR1 und CB1 und vergleiche `show ip interface brief`. Beide Kunden verwenden 10.1.1.2. Ordne die getrennten Kabel am Providerrouter zu, bevor du Routingtabellen anlegst.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Öffne CR1 und CB1 und vergleiche `show ip interface brief`. Beide Kunden verwenden 10.1.1.2. Ordne die getrennten Kabel am Providerrouter zu, bevor du Routingtabellen anlegst.
 
     **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
@@ -428,7 +428,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 12
   y1: -1
   color: '#203653FF'
@@ -518,6 +518,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 890
+  y1: -90
+  x2: 640
+  y2: 316
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 906
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Verbinde die Sites je Kunde über eine eigene VRF. Zeige anhand des gleichen\n    Zielpräfixes, warum die Standorte trotzdem getrennt sind.\n\nErfolgskriterium: Beide Zielpfade sind in ihrer jeweiligen VRF erreichbar. Jeder\n    Pfad nutzt die vorgesehene Kundenschnittstelle.\n\nSchritte:\n1. VRFs anlegen\n2. Subinterfaces auf dem Link R1–R2\n3. OSPF pro VRF\n4. Ende zu Ende testen\n5. Trennung beweisen\n6. Route-Leaking verstehen\n7. Einordnen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 906
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

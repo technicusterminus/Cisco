@@ -79,13 +79,13 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 1:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht (Map-Reply negativ).
 
-**Ticket 2:** Prüfe SITE1 mit `show lisp site` auf dem MSMR. Warte an xTR1, CORE und MSMR auf den IOS-Prompt. Prüfe anschließend die RLOC-Verbindung xTR1 → MSMR und zurück per Ping mit expliziter Quelle. Vergleiche auf xTR1 in `show ip lisp` die getrennten Rollen ITR und ETR und lies die SITE1-Zeile nach der Korrektur erneut. Notiere EID-Präfix und registrierenden RLOC. SITE2 bleibt eine getrennte Kontrolle.
+**Ticket 2:** SITE1 erscheint auf dem MSMR in `show lisp site` nicht als registriert, obwohl xTR1 den MSMR erreicht. **Nachweis:** Die SITE1-Zeile zeigt danach EID-Präfix und registrierenden RLOC.
 
 **Ticket 3:** Der MSMR zeigt SITE2 nicht registriert, im Log `EID-prefix not configured`.
 
-**Ticket 4:** Prüfe von H1 zuerst das lokale Gateway 192.168.1.1 und von xTR1 den MSMR 10.0.99.1 über das Transportnetz. Falls der MSMR-Ping ausfällt, prüfe auf xTR1 den Weg zu 10.0.99.1 und auf dem MSMR den Rückweg zu 10.0.1.1. Beide Wege müssen über CORE führen. Dokumentiere zuerst diesen Transportbefund, dann den LISP-Zustand. Notiere `show ip lisp map-cache` auf xTR1, löse von H1 einen Ping auf 192.168.2.10 aus und lies denselben Cache erneut. Unterscheide das vollständige Mapping für 192.168.2.0/24 mit Locator, einen vorläufigen Hosteintrag für 192.168.2.10/32 mit `incomplete` und eine negative Antwort. Beim Hosteintrag ist die Auflösung noch offen. Ein statischer Standardeintrag für 0.0.0.0/0 zählt nicht als Mapping für SITE2. Vergleiche mit der SITE2-Registrierung auf dem MSMR.
+**Ticket 4:** H1 erreicht H2 nicht. `show ip lisp map-cache` auf xTR1 enthält auch nach einem Ping von H1 auf 192.168.2.10 kein Mapping für 192.168.2.0/24. **Nachweis:** Danach steht dort 192.168.2.0/24 mit dem RLOC von xTR2. Ein Eintrag für 0.0.0.0/0 zählt nicht.
 
-**Ticket 5:** Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2 sind registriert, aber `show ip lisp map-cache` bleibt leer und H1 erreicht H2 nicht. Prüfe, welche Rolle der MSMR tatsächlich spielt.
+**Ticket 5:** Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2 sind registriert, aber `show ip lisp map-cache` bleibt leer und H1 erreicht H2 nicht.
 
 ## Verifikation
 ```

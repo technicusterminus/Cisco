@@ -90,7 +90,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 3:** Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine `(S,G)`-Einträge.
 
-**Ticket 4:** Auf R2 fehlt der Eintrag für 239.1.1.1. Vergleiche die Unicast-Nachbarn, die PIM-Nachbarn und den globalen Multicast-Routing-Status. Auf IOSv können PIM-Nachbarn auch bei ausgeschaltetem Multicast-Routing sichtbar sein. Isoliere nach der Korrektur die RP-Funktion von den offenen Empfänger-Tickets: Melde Loopback0 auf R2 vorübergehend mit `ip igmp join-group 239.1.1.1` an. Prüfe `show ip igmp groups 239.1.1.1` und `show ip mroute 239.1.1.1` auf dieselbe Gruppe und denselben Ausgang. Entferne danach den Testbeitritt mit `no ip igmp join-group 239.1.1.1`. Die Zustellung an REC1 und REC2 prüfst du nach den weiteren Reparaturen.
+**Ticket 4:** Auf R2 fehlt in `show ip mroute` der Eintrag für 239.1.1.1, obwohl die PIM-Nachbarn sichtbar sind. **Nachweis:** Ein Testbeitritt der Loopback0 von R2 (`ip igmp join-group 239.1.1.1`, danach wieder entfernen) erzeugt einen Eintrag. Die Zustellung an REC1 und REC2 prüfst du nach den übrigen Tickets.
 
 ## Verifikation
 ```

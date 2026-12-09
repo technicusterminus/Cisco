@@ -81,7 +81,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 4:** LEAF2 erreicht 10.255.0.1 nicht (Ping auf die VTEP-Adresse scheitert), NVE-Peer bleibt down.
 
-**Ticket 5:** `show nve peers` und `show nve vni` sehen auf beiden Leafs gut aus, trotzdem erreicht H1 den H2 nicht. Prüfe, wie der Host-Port von LEAF2 angebunden ist.
+**Ticket 5:** `show nve peers` und `show nve vni` sehen auf beiden Leafs gut aus, trotzdem erreicht H1 den H2 nicht.
 
 ## Verifikation
 ```

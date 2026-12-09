@@ -116,7 +116,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 **Ticket 4:** H1 erreicht H2 nie, `show ip lisp map-cache` ist leer (keine Map-Requests).
 
 
-**Ticket 5:** Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2 sind registriert, aber `show ip lisp map-cache` bleibt leer und H1 erreicht H2 nicht. Prüfe, welche Rolle der MSMR tatsächlich spielt.
+**Ticket 5:** Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2 sind registriert, aber `show ip lisp map-cache` bleibt leer und H1 erreicht H2 nicht.
 ## Verifikation
 ```
 show lisp site                   ! auf MSMR

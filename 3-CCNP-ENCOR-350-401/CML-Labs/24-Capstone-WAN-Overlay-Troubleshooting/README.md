@@ -77,11 +77,11 @@ Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4 → 5 → 7 �
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **9 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Pinge auf R1 den physischen ISP-Nachbarn 198.51.100.2 und vergleiche die lokalen und erwarteten Peer-AS auf beiden Routern mit `show ip bgp summary` und `show ip bgp neighbors`. Halte den BGP-Zustand getrennt vom Ping fest. Eine vorhandene Notification 2/2 kann die Diagnose stützen. Prüfe nach der Korrektur den Zustand Established. Eine Zahl in der Spalte State/PfxRcd zählt empfangene Präfixe; auch die Zahl 0 kennzeichnet in dieser Ausgabe eine aufgebaute Sitzung.
+**Ticket 1:** Die eBGP-Session zwischen R1 und ISP kommt nicht zustande, obwohl R1 den ISP-Nachbarn 198.51.100.2 anpingen kann. **Nachweis:** `show ip bgp summary` zeigt danach eine Präfixzahl statt eines Zustands. Auch 0 bedeutet eine aufgebaute Sitzung.
 
 **Ticket 2:** R1 lernt das Transportnetz von R2 nicht (`show ip bgp` ohne 203.0.113.0/30), R1 erreicht 203.0.113.1 nicht, der Tunnel kommt von R1 aus nicht hoch.
 
-**Ticket 3:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es ankündigt. Auf R1 steht der Präfix in den advertised-routes zum ISP. Vergleiche ihn mit der Eingangsfilterung und dem BGP-Eintrag auf ISP.
+**Ticket 3:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es in seinen advertised-routes zum ISP führt.
 
 **Ticket 4:** Nach der Underlay-Korrektur ist Tunnel0 auf R1 `up/up`, aber R2 sieht keinen Tunnel-Verkehr und `show crypto isakmp sa` ist leer.
 

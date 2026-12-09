@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 35 — IP SLA zur Umschaltung einsetzen
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 192.168.1.1` R1 erreichen. Ordne in der Topologie die beiden Providerpfade zu und notiere vor der ersten Messung deren Ziel.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 192.168.1.1` R1 erreichen. Ordne in der Topologie die beiden Providerpfade zu und notiere vor der ersten Messung deren Ziel.
 
     **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
@@ -437,7 +437,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: -1
   color: '#203653FF'
@@ -554,6 +554,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 776
+  y1: -90
+  x2: 640
+  y2: 384
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 792
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Wähle ein Messziel und einen Beobachtungspunkt, der einen entfernten\n    Ausfall erkennt. Bewirke eine vorhersagbare Umschaltung und Rückkehr. Jitter und\n    Responder sind der zweite Testfall.\n\nErfolgskriterium: SLA-Messwert, Tracking-Zustand, installierte Route und Clientpfad\n    ändern sich passend zum simulierten Ausfall und zur Rückkehr.\n\nSchritte:\n1. Das Problem sehen\n2. Messung anlegen und starten\n3. Messziel festnageln\n4. Route an die Messung binden\n5. Die Falle: Messung folgt der Umschaltung\n6. Flattern dämpfen\n7. UDP-Jitter mit Responder\n8. TCP-Connect\n9. state gegen reachability\n10. Melden lassen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 792
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

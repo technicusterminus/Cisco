@@ -4,13 +4,13 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
     **Ticket 1:** Tunnel0 ist up/up, aber OSPF-Nachbar bleibt aus. `show crypto isakmp sa` zeigt MM_NO_STATE bzw. nichts.
 
     **Ticket 2:** `show crypto isakmp sa` zeigt `QM_IDLE`, aber über den Tunnel geht nichts: Der OSPF-Nachbar bleibt aus, `encaps` und `decaps` stehen auf 0.
 
-    **Ticket 3:** Beginne am gemeinsamen Reparaturstand mit den Tunnelendpunkten. Lies auf CE1 und CE2 aus `show interfaces Tunnel0` jeweils Quelle, Ziel und Status ab. Vergleiche das Ziel mit der physischen Gi0/0-Adresse der Gegenseite und pinge diese Adresse über den ISP. Prüfe nach der Korrektur dieselben drei Werte erneut, bevor du die übrigen Tickets mit Tunnelverkehr untersuchst. Vergleiche auch einen erfolgreichen Tunnel-Ping mit den aktiven IKE/IPsec-SAs und den encaps/decaps-Differenzen. Ein Ping bestätigt die Erreichbarkeit. Für den Verschlüsselungsnachweis brauchst du die IPsec-Zähler oder einen Mitschnitt des Transportlinks.
+    **Ticket 3:** Zwischen den Standorten kommt kein Verkehr durch Tunnel0. **Nachweis:** Ein Ping durch den Tunnel klappt, und in `show crypto ipsec sa` steigen encaps und decaps. Ein Ping allein beweist keine Verschlüsselung.
 
     **Ticket 4:** Tunnel und IPsec stehen, aber OSPF-Nachbarschaft fehlt, LANs sind nicht erreichbar.
 
@@ -320,7 +320,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 62
   y1: 99
   color: '#203653FF'
@@ -410,6 +410,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: 10
+  x2: 640
+  y2: 316
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Tunnel0 ist up/up, aber OSPF-Nachbar bleibt aus. show crypto isakmp sa\n    zeigt MM_NO_STATE bzw. nichts.\nTicket 2: show crypto isakmp sa zeigt QM_IDLE, aber über den Tunnel geht nichts: Der\n    OSPF-Nachbar bleibt aus, encaps und decaps stehen auf 0.\nTicket 3: Zwischen den Standorten kommt kein Verkehr durch Tunnel0. Nachweis: Ein\n    Ping durch den Tunnel klappt, und in show crypto ipsec sa steigen encaps und\n    decaps. Ein Ping allein beweist keine Verschlüsselung.\nTicket 4: Tunnel und IPsec stehen, aber OSPF-Nachbarschaft fehlt, LANs sind nicht\n    erreichbar.\nTicket 5: Tunnel flappt zyklisch, das Log zeigt %TUN-5-RECURDOWN (Tunnel Interface\n    is Down, recursive routing).\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

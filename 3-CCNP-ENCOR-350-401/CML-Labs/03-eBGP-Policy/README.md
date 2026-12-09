@@ -97,7 +97,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 4:** Weder R2 noch R3 lernen 198.51.100.0/24, R1 hat keine Internet-Route.
 
-**Ticket 5:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. Prüfe BGP und die exakte Route auf R1. Der Null0-Anker muss exakt /24 sein. Nach Wiederherstellung beider Ankündigungen ist 203.0.113.10 auf R1 ein erreichbares Testziel.
+**Ticket 5:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. **Nachweis:** Beide Provider führen das /24 in `show ip bgp`, und 203.0.113.10 auf R1 antwortet.
 
 ## Verifikation
 ```

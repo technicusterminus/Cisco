@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 16 — VLAN-zu-VNI-Mapping im VXLAN
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
 
     **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
@@ -372,7 +372,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 12
   y1: 99
   color: '#203653FF'
@@ -435,6 +435,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 890
+  y1: 10
+  x2: 640
+  y2: 316
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 906
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Stelle eine Layer-2-Verbindung über das VXLAN-Overlay her. Weise das\n    richtige Mapping, die Peer-Beziehung und den tatsächlichen Datenverkehr nach.\n\nErfolgskriterium: Beide VTEPs erreichen einander, die vereinbarte VNI ist aktiv und\n    der Datenstrom wird am anderen Leaf dem richtigen VLAN zugeordnet.\n\nSchritte:\n1. Underlay prüfen\n2. Features einschalten\n3. VLAN mit VNI verbinden\n4. NVE-Interface\n5. Hosts anschließen\n6. Beobachten\n7. Bezug zu SD-Access und EVPN\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 906
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

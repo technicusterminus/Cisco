@@ -85,7 +85,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Du kannst für Grandmaster, Boundary Clock und Transparent Clock sagen, ob sie die Zeit vorgibt, neu ausgibt oder nur die Verweilzeit einrechnet, und die vier Nachrichten in der richtigen Reihenfolge aufschreiben.
    - **Denkfrage:** Warum erreicht PTP Nanosekunden, NTP nur Millisekunden?
 
-10. **Auszüge interpretieren (NTP und PTP).** Die Prüfung verlangt, Zeitkonfigurationen zu *interpretieren*. Lies die drei Auszüge unten und beantworte die Fragen schriftlich, bevor du die Antworten aufklappst. PTP läuft auf IOSv nicht, deshalb stammen die PTP-Auszüge von Catalyst-Switches mit Hardware-Zeitstempeln.
+10. **Auszüge interpretieren (NTP und PTP).** Die Prüfung verlangt, Zeitkonfigurationen zu *interpretieren*. Lies die drei Auszüge unten und beantworte die Fragen schriftlich, bevor du die Antworten im README nachliest. PTP läuft auf IOSv nicht, deshalb stammen die PTP-Auszüge von Catalyst-Switches mit Hardware-Zeitstempeln.
    - **Erst vorhersagen:** Synchronisiert R5 in Auszug A? Notiere Ja oder Nein, bevor du weiterliest.
    - **Prüfen:** Du hast alle sechs Fragen beantwortet und jede Antwort mit einer konkreten Zeile aus einem Auszug begründet.
 

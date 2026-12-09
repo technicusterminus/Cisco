@@ -73,7 +73,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R2 und R3 bilden keine Nachbarschaft. Lies auf beiden Routern mit `show ip ospf interface brief` die Area des Transitlinks und mit `show ip ospf` ihren Typ ab. Belege nach der Korrektur auf R2 die Nachbarschaft und die gelernte Route 192.168.1.0/24. Ordne die Router-ID aus der Nachbartabelle und die Transitadresse aus der Routingtabelle demselben Gerät zu.
+**Ticket 1:** R2 und R3 bilden keine Nachbarschaft, obwohl der Link steht. **Nachweis:** Auf R2 die Nachbarschaft zu R3 und die gelernte Route 192.168.1.0/24.
 
 **Ticket 2:** R1 sieht drei einzelne Routen 192.168.1.0/24, 192.168.2.0/24, 192.168.3.0/24 und nur 192.168.0.0/24 als Summary.
 

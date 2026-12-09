@@ -107,7 +107,7 @@ interface GigabitEthernet0/0
     tickets=["H1 erreicht SRV nicht. Der Ping von H1 zeigt `U.U.U`.",
              "Der Ping von H1 zu SRV geht, aber Traceroute bricht in Zeile 3 mit `!A` ab. Das Monitoring meldet den Standort deshalb als gestört.",
              "Anwender melden: Anmelden am Server geht, große Dateien übertragen hängt. `ping 192.168.3.10 size 1500 df-bit` von H1 zeigt nur Punkte, kein `M`.",
-             "Prüfe auf R1 mit `show debugging`, ob `debug ip icmp` bereits aktiv ist. Schalte es für diesen Versuch bei Bedarf ein. Pinge von H1 dreimal 192.168.1.1 und vergleiche die Antworten mit `show logging | include ICMP:` auf R1. Lies die Schwellen für Puffer und Konsole getrennt ab. Wiederhole nach der Korrektur denselben Test, schalte das Debugging aus und prüfe den Endzustand."],
+             "Auf R1 läuft `debug ip icmp` laut `show debugging`, aber weder die Konsole noch `show logging` zeigen eine Debug-Zeile. **Nachweis:** Ein Ping von H1 auf 192.168.1.1 erzeugt danach Debug-Zeilen im Puffer. Schalte das Debugging am Ende wieder aus."],
     faults=[
         dict(node="R3", old=" network 192.168.3.0 0.0.0.255 area 0", new=None,
              find="`U` heißt: Ein Router hat geantwortet, dass er das Ziel nicht kennt. `traceroute 192.168.3.10` von H1 zeigt schon in Zeile 1 `!H` von 192.168.1.1. `show ip route 192.168.3.0` auf R1 und R2 ist leer, auf R3 ist das Netz nur `connected`. `show ip ospf interface brief` auf R3 listet Gi0/1 nicht.",

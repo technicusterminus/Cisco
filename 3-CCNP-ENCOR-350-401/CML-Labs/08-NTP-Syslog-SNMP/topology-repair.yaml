@@ -4,11 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
     **Ticket 1:** Weder R2 noch R3 synchronisieren; `show ntp associations` zeigt auf R2 `~` und Stratum 16 (R1 selbst hat keine Quelle).
 
-    **Ticket 2:** R2 erreicht R1 per Ping. Eine Assoziation ist eingerichtet, aber R2 übernimmt die Zeit nicht. Prüfe zuerst den lokalen Status des Zeitservers und werte dann auf R2 mehrere NTP-Abfragen und die zugehörigen Meldungen aus.
+    **Ticket 2:** R2 erreicht R1 per Ping. Eine NTP-Assoziation ist eingerichtet, aber R2 übernimmt die Zeit nicht.
 
     **Ticket 3:** R3 bleibt unsynchronisiert, `show ntp associations` zeigt Reach 0 zu 10.0.23.10.
 
@@ -309,7 +309,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 62
   y1: 99
   color: '#203653FF'
@@ -399,6 +399,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: 10
+  x2: 640
+  y2: 265
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Weder R2 noch R3 synchronisieren; show ntp associations zeigt auf R2 ~ und\n    Stratum 16 (R1 selbst hat keine Quelle).\nTicket 2: R2 erreicht R1 per Ping. Eine NTP-Assoziation ist eingerichtet, aber R2\n    übernimmt die Zeit nicht.\nTicket 3: R3 bleibt unsynchronisiert, show ntp associations zeigt Reach 0 zu\n    10.0.23.10.\nTicket 4: In show logging auf R2 fehlen Link-Up-Meldungen (%LINEPROTO-5-UPDOWN),\n    obwohl der Link geflappt hat.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

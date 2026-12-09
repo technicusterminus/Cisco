@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 33 — Diagnose aus Ausgaben und Gegenproben
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` den ersten Hop prüfen. Notiere die Quelle für den späteren Vergleich mit einem Test bis SRV.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` den ersten Hop prüfen. Notiere die Quelle für den späteren Vergleich mit einem Test bis SRV.
 
     **Stufe:** Geführt · **Zeitbox:** 50 Minuten
 
@@ -90,7 +90,7 @@ lab:
        - **Erst vorhersagen:** Von welchen Nachbarn siehst du Hello-Meldungen, und was fragt der Router beim Löschen der Bedingung?
        - **Prüfen:** `show debug condition` listet „Condition 1: interface Gi0/0“. Im Puffer stehen nur Hellos auf Gi0/0. Beim Löschen warnt der Router, dass ohne Bedingung eine Flut von Meldungen folgen kann, und verlangt eine Bestätigung.
        - **Denkfrage:** Warum setzt du die Bedingung vor dem Debug und nimmst sie erst nach `undebug all` wieder weg?
-    8. **Werkzeug wählen.** Ordne jedem Symptom das Werkzeug zu, mit dem du anfängst, bevor du die Antwort aufklappst: (a) „Kleine Dateien gehen, große Downloads hängen.“ (b) „Seit heute Morgen ist der Standort langsam.“ (c) „Der OSPF-Nachbar kommt nicht hoch.“ (d) „Ein Server ist von einem VLAN aus erreichbar, vom anderen nicht.“ (e) „Die CPU des Routers steht auf 99 %.“
+    8. **Werkzeug wählen.** Ordne jedem Symptom das Werkzeug zu, mit dem du anfängst, bevor du die Antwort im README nachliest: (a) „Kleine Dateien gehen, große Downloads hängen.“ (b) „Seit heute Morgen ist der Standort langsam.“ (c) „Der OSPF-Nachbar kommt nicht hoch.“ (d) „Ein Server ist von einem VLAN aus erreichbar, vom anderen nicht.“ (e) „Die CPU des Routers steht auf 99 %.“
        - **Prüfen:** Für jedes der fünf Symptome steht bei dir ein erstes Werkzeug mit einem Satz Begründung. Erst dann vergleichst du mit der Antwort.
 
     ### Kontrolle
@@ -425,7 +425,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: 99
   color: '#203653FF'
@@ -515,6 +515,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 940
+  y1: 10
+  x2: 640
+  y2: 350
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 956
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Erfasse einen funktionierenden Kontrollfluss. Grenze einen stillen\n    Paketverlust und einen MTU-Fall ein. Wähle danach einen begrenzten Debug-Test\n    und räume dessen Zustand wieder auf.\n\nErfolgskriterium: Du grenzt die Fehlerdomäne mit zwei unabhängigen Beobachtungen ein\n    und kannst den Befund angeben, der andere Ursachen ausschließt.\n\nSchritte:\n1. Ping-Zeichen lesen\n2. Pfad-MTU ausmessen\n3. Traceroute lesen\n4. Ping geht, Traceroute nicht\n5. Debug sicher einschalten\n6. Debug per ACL filtern\n7. Conditional Debug\n8. Werkzeug wählen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 956
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

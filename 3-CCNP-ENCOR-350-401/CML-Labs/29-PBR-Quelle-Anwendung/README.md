@@ -79,7 +79,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 3:** H2 geht über Provider A, obwohl Sequenz 10 auf `permit` steht und in `show route-map PBR` Treffer zählt.
 
-**Ticket 4:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Prüfe zuerst die Aktion dieser Sequenz. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
+**Ticket 4:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
 
 **Ticket 5:** H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei R3.
 

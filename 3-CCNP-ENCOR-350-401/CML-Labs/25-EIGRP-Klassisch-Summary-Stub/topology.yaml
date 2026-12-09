@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 25 — EIGRP-Routen und Alternativen einordnen
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkten Nachbarn R2 prüfen. Halte den unkonfigurierten EIGRP-Nachbarzustand getrennt vom erfolgreichen Linktest fest.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkten Nachbarn R2 prüfen. Halte den unkonfigurierten EIGRP-Nachbarzustand getrennt vom erfolgreichen Linktest fest.
 
     **Stufe:** Selbstständig · **Zeitbox:** 40 Minuten
 
@@ -377,7 +377,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 62
   y1: -51
   color: '#203653FF'
@@ -413,6 +413,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: -140
+  x2: 640
+  y2: 333
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Ermittle Successor und möglichen Alternativpfad. Verändere eine Eigenschaft\n    im Lab und vergleiche Ergebnis und Vorhersage. Erkläre die Abweichung zu OSPF.\n\nErfolgskriterium: RD und FD sind am konkreten Präfix nachvollziehbar, und die\n    zusätzliche Route erfüllt die Schleifenbedingung.\n\nSchritte:\n1. Grundkonfiguration\n2. Topologie-Tabelle lesen\n3. Metrik berechnen\n4. Ungleiche Lastverteilung\n5. Zusammenfassen\n6. Stub\n7. Authentisierung\n8. Mit OSPF vergleichen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

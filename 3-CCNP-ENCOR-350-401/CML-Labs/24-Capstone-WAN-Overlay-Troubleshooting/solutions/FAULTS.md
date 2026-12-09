@@ -29,7 +29,7 @@
 
 ## Ticket 3 (ISP)
 
-- **Symptom:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es ankündigt. Auf R1 steht der Präfix in den advertised-routes zum ISP. Vergleiche ihn mit der Eingangsfilterung und dem BGP-Eintrag auf ISP.
+- **Symptom:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es in seinen advertised-routes zum ISP führt.
 - **So findest du es:** Auf R1 muss `show ip bgp neighbors 198.51.100.2 advertised-routes` das /30 zeigen. Prüfe auf ISP `show ip prefix-list FROM-R1` und `show ip bgp 198.51.100.0`. Eine Connected-Route am ISP beweist keine BGP-Annahme.
 - **Ursache:** Die eingehende Prefix-Liste des ISP für R1 erlaubt den falschen Prefix (198.51.100.4/30): R1s Ankündigung wird verworfen.
 - **Fix:** Prefix-Liste auf `198.51.100.0/30` korrigieren und `clear ip bgp 198.51.100.1 soft in`.

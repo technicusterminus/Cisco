@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 34 — OSPF-Filter und Netztyp ohne Ratespiel
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den ersten Transitlink prüfen. Markiere dann in der Präfixtabelle, welche Einträge in der Nachbar-Area sichtbar werden sollen.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den ersten Transitlink prüfen. Markiere dann in der Präfixtabelle, welche Einträge in der Nachbar-Area sichtbar werden sollen.
 
     **Stufe:** Selbstständig · **Zeitbox:** 65 Minuten
 
@@ -384,7 +384,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: 99
   color: '#203653FF'
@@ -474,6 +474,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 776
+  y1: 10
+  x2: 640
+  y2: 401
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 792
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Stelle die beabsichtigte Sicht auf Präfixe pro Area her. Reproduziere\n    danach einen Nachbarschafts- oder Netztypfehler aus der Reparaturvariante und\n    grenze ihn ein.\n\nErfolgskriterium: Die Abnahme zeigt für jede Vorgabe, an welchem Router das Präfix\n    in LSDB und RIB sichtbar sein soll. Du erklärst die Grenze zwischen lokalem\n    RIB-Filter und LSA-Filter.\n\nSchritte:\n1. OSPF aufbauen\n2. Netztyp-Konflikt\n3. MTU-Konflikt\n4. Zusammenfassen\n5. Filtern beim Verlassen einer Area\n6. Filtern beim Eintritt in eine Area\n7. not-advertise zum Vergleich\n8. Lokal filtern\n9. Am ASBR filtern\n10. Zuordnen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 792
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

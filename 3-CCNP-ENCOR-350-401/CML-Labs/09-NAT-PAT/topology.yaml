@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 09 — NAT/PAT am Datenverkehr verifizieren
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf PC1 mit `ping 192.168.10.1` den Innenpfad bis R1 prüfen. Markiere auf der Skizze, an welchem Router später die Quelladresse wechseln soll.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf PC1 mit `ping 192.168.10.1` den Innenpfad bis R1 prüfen. Markiere auf der Skizze, an welchem Router später die Quelladresse wechseln soll.
 
     **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
@@ -436,7 +436,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 12
   y1: -1
   color: '#203653FF'
@@ -553,6 +553,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 826
+  y1: -90
+  x2: 640
+  y2: 333
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 842
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Erzeuge PAT für interne Clients und eine stabile Übersetzung für den\n    vorgegebenen Server. Prüfe einen Fluss in jede zulässige Richtung.\n\nErfolgskriterium: Zwei Innenquellen werden unterscheidbar übersetzt. Der externe\n    Zugriff auf das veröffentlichte Ziel erreicht genau den vorgesehenen Server.\n\nSchritte:\n1. Problem erkennen\n2. PAT einrichten\n3. Die vier Adressbegriffe\n4. Dynamisches NAT mit Pool\n5. Statisches NAT\n6. Port-Forwarding\n7. Reihenfolge verstehen\n8. Debug und Aufräumen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 842
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

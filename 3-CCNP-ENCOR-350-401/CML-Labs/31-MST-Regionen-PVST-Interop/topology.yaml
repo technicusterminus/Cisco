@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 31 — MST-Regionen und PVST-Grenze
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf DS1 mit `show spanning-tree summary` den aktiven STP-Modus ablesen. Vergleiche ihn mit LEG1 und markiere die spätere Regionsgrenze im Plan.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf DS1 mit `show spanning-tree summary` den aktiven STP-Modus ablesen. Vergleiche ihn mit LEG1 und markiere die spätere Regionsgrenze im Plan.
 
     **Stufe:** Selbstständig · **Zeitbox:** 65 Minuten
 
@@ -884,7 +884,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 62
   y1: -101
   color: '#203653FF'
@@ -974,6 +974,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: -190
+  x2: 640
+  y2: 333
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: -180
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Baue die vereinbarte MST-Region auf, verteile die Roots je Instanz und\n    diagnostiziere einen Übergang zur PVST-Seite.\n\nErfolgskriterium: Der Digest in der Region, die vorgesehenen Root-Ports und der\n    erwartete Grenzport sind nachvollziehbar.\n\nSchritte:\n1. Ausgangslage lesen\n2. Region konfigurieren, noch nicht aktivieren\n3. Auf MST umschalten\n4. Root je Instanz\n5. Pfade pro Instanz steuern\n6. IST beobachten\n7. Grenze zur Legacy-Welt\n8. PVST-Simulation verletzen (Experiment)\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: -156
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

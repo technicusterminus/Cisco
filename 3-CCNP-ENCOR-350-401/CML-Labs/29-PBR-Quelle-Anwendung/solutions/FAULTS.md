@@ -42,7 +42,7 @@
 
 ## Ticket 4 (R1)
 
-- **Symptom:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Prüfe zuerst die Aktion dieser Sequenz. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
+- **Symptom:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
 - **So findest du es:** `show route-map PBR` zeigt Sequenz 10 als `deny`. Nur Sequenz 20 zählt Treffer.
 - **Ursache:** `deny` in einer PBR-Route-Map heißt: Das Paket wird nicht per Policy behandelt, sondern normal geroutet.
 - **Fix:** Sequenz 10 auf `permit`.

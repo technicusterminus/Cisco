@@ -4,9 +4,13 @@ lab:
   notes: |-
     ## Lab 11 – Live-Variante: AAA mit einem echten TACACS+-Server
 
-    **Wozu diese Datei:** In der Haupttopologie ist der TACACS+-Server absichtlich nicht erreichbar, damit du das Fallback siehst. Hier antwortet ein echter Server. Du erlebst die drei Fälle, die die Prüfung unterscheidet: Der Server lässt dich hinein, der Server lehnt dich ab, der Server antwortet gar nicht. Importiere `topology-tacacs.yaml` als eigenes Lab und starte alle Knoten. Der Ubuntu-Knoten TAC braucht ein bis zwei Minuten, bis cloud-init den Server gestartet hat.
+    **Wozu diese Datei:** In der Haupttopologie ist der TACACS+-Server absichtlich nicht erreichbar, damit du das Fallback siehst. Hier antwortet ein echter Server. Du erlebst die drei Fälle, die die Prüfung unterscheidet: Der Server lässt dich hinein, der Server lehnt dich ab, der Server antwortet gar nicht. Starte alle Knoten. Der Ubuntu-Knoten TAC braucht ein bis zwei Minuten, bis cloud-init den Server gestartet hat.
 
     **Laborkonten:** R1 lokal: `admin` / `Adm1nSecret` (Level 15), `helpdesk` / `Help1Secret` (Level 5), `gesperrt` / `Lokal1Secret` (Level 15), Enable `EnableSecret1`. Auf dem Server: `netadmin` / `Tac#Admin2026` (Level 15), `netops` / `Tac#Ops2026` (Level 5), `gesperrt` wird immer abgelehnt. Schlüssel `TacKey123`. Linux-Konsole von TAC: `cisco` / `cisco`. Die Konten gelten nur für dieses Übungslab.
+
+    **Auftrag:** Binde R1 an den TACACS+-Server auf TAC an: Anmeldung, Exec-Autorisierung und Accounting für die vty-Lines, mit lokalem Fallback.
+
+    **Erfolgskriterium:** Server-Benutzer kommen mit dem Level vom Server hinein, abgelehnte Benutzer nicht, und bei gestopptem Server hilft nur das lokale Konto. Das Serverprotokoll belegt jede Anmeldung.
 
     ### Lernziele und Blueprint
 
@@ -413,6 +417,48 @@ links:
   i2: i0
   label: R1-GigabitEthernet0/1<->TAC-ens2
 annotations:
+- type: rectangle
+  x1: 880
+  y1: 0
+  x2: 640
+  y2: 333
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 896
+  y1: 10
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Binde R1 an den TACACS+-Server auf TAC an: Anmeldung, Exec-Autorisierung\n    und Accounting für die vty-Lines, mit lokalem Fallback.\n\nErfolgskriterium: Server-Benutzer kommen mit dem Level vom Server hinein, abgelehnte\n    Benutzer nicht, und bei gestopptem Server hilft nur das lokale Konto. Das\n    Serverprotokoll belegt jede Anmeldung.\n\nSchritte:\n1. Server erreichen\n2. Server und Gruppe anlegen\n3. Methodenlisten für die vty-Lines\n4. Anmeldung über den Server\n5. Ablehnung durch den Server\n6. Server fällt aus\n7. Accounting lesen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 896
+  y1: 34
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
 - type: rectangle
   x1: 46
   y1: 0

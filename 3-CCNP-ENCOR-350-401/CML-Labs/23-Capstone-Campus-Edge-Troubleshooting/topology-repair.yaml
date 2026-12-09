@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 23 — Abschlusslab Campus und Edge
 
-    **Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne SW1 und führe `show etherchannel summary` aus. Notiere, welche Ports tatsächlich gebündelt sind. Beginne dann mit dem Vorgehen pro Ticket weiter unten.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Öffne SW1 und führe `show etherchannel summary` aus. Notiere, welche Ports tatsächlich gebündelt sind. Beginne dann mit dem Vorgehen pro Ticket weiter unten.
 
     **Stufe:** Transfer · **Zeitbox:** 110 Minuten
 
@@ -26,9 +26,9 @@ lab:
 
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 7 → 1 → 2 → 6 → 10 → 4 → 3 → 5 → 8 → 9. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 7 → 1 → 2 → 6 → 10 → 4 → 3 → 5 → 8 → 9. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
-    **Ticket 1:** Nach Wiederherstellung von Po1 erreicht H20 die physische VLAN-20-Adresse von R1 (10.10.20.2) nicht. Prüfe die Trunk-Zulassung zu R1. Das virtuelle Gateway kann über R2 erreichbar bleiben.
+    **Ticket 1:** Nach Wiederherstellung von Po1 erreicht H20 die physische VLAN-20-Adresse von R1 (10.10.20.2) nicht. Das virtuelle Gateway kann über R2 erreichbar bleiben.
 
     **Ticket 2:** Nach dem Reparieren des Trunks melden in VLAN 10 beide Router `Active`. `show standby brief` auf R1 und R2 zeigt jeweils `Active` und keinen Standby-Partner; Hosts erhalten ARP-Antworten verschiedener Router.
 
@@ -40,7 +40,7 @@ lab:
 
     **Ticket 6:** `show spanning-tree root` zeigt für VLAN 10 und 20 SW2 als Root, Design verlangt SW1. Der Verkehr der Hosts nimmt einen Umweg, SW1 hat `Root port Po1`.
 
-    **Ticket 7:** Prüfe auf beiden Switches mit `show etherchannel summary`, ob Gi0/2 und Gi0/3 als Mitglieder (P) in Po1 arbeiten. Vergleiche das Verfahren und die Aushandlung mit `show etherchannel 1 detail` und `show lacp neighbor`. Halte die tatsächlichen Flags jeder Seite fest. Nach der Reparatur sollen auf beiden Switches Po1(SU), beide Ports (P) und die Partnerports sichtbar sein. Wenn IOSvL2 den Gruppenwechsel als unvollständig zurückweist, lies den bisherigen Modus am Mitgliedsport und verwende ihn auch beim Entfernen der Gruppenzugehörigkeit. Vergleiche danach auf beiden Switches `show vlan brief` und unter `show interfaces trunk` die beiden Listen „allowed“ und „allowed and active“. VLAN 10 und 20 müssen im lokalen VLAN-Bestand aktiv sein, damit Po1 sie weiterleitet.
+    **Ticket 7:** Po1 zwischen SW1 und SW2 bündelt nicht: `show etherchannel summary` zeigt Gi0/2 und Gi0/3 nicht mit (P). **Nachweis:** Auf beiden Switches Po1(SU) mit beiden Ports (P), und VLAN 10 und 20 stehen in `show interfaces trunk` unter „allowed and active“.
 
     **Ticket 8:** `show ntp status` auf R2: `Clock is unsynchronized`, R1 ist synchron. `show ntp associations` zeigt Reach 0.
 
@@ -775,7 +775,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 112
   y1: -331
   color: '#203653FF'
@@ -892,6 +892,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 926
+  y1: -420
+  x2: 640
+  y2: 554
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 942
+  y1: -410
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Nach Wiederherstellung von Po1 erreicht H20 die physische VLAN-20-Adresse\n    von R1 (10.10.20.2) nicht. Das virtuelle Gateway kann über R2 erreichbar\n    bleiben.\nTicket 2: Nach dem Reparieren des Trunks melden in VLAN 10 beide Router Active. show\n    standby brief auf R1 und R2 zeigt jeweils Active und keinen Standby-Partner;\n    Hosts erhalten ARP-Antworten verschiedener Router.\nTicket 3: Alles funktioniert, aber beim Test (Abschalten von R1) verlieren alle\n    Hosts das Internet, obwohl R2 HSRP Active wird. show ip ospf neighbor auf EDGE\n    zeigt nur R1.\nTicket 4: H10 erreicht 8.8.8.8, H20 nicht, obwohl das Routing stimmt. show ip nat\n    translations enthält nur Einträge aus 10.10.10.x.\nTicket 5: H20 kann H10 anpingen, obwohl die Segmente getrennt sein sollen. show\n    access-lists zeigt keine Treffer auf der deny-Zeile.\nTicket 6: show spanning-tree root zeigt für VLAN 10 und 20 SW2 als Root, Design\n    verlangt SW1. Der Verkehr der Hosts nimmt einen Umweg, SW1 hat Root port Po1.\nTicket 7: Po1 zwischen SW1 und SW2 bündelt nicht: show etherchannel summary zeigt\n    Gi0/2 und Gi0/3 nicht mit (P). Nachweis: Auf beiden Switches Po1(SU) mit beiden\n    Ports (P), und VLAN 10 und 20 stehen in show interfaces trunk unter „allowed and\n    active“.\nTicket 8: show ntp status auf R2: Clock is unsynchronized, R1 ist synchron. show ntp\n    associations zeigt Reach 0.\nTicket 9: SSH von R1 auf R2 wird abgewiesen (Connection refused by remote host),\n    Telnet dagegen geht.\nTicket 10: H10/H20 erreichen 8.8.8.8 nicht. EDGE erreicht den ISP, R1 und R2 haben\n    aber keine Default-Route (show ip route 0.0.0.0 → Network not in table).\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 942
+  y1: -386
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

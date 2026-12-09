@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 26 — Interne und externe BGP-Lernwege vergleichen
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip route 10.255.0.2` den OSPF-Weg zur R2-Loopback prüfen. Erst wenn der Transport steht, iBGP darüber aufbauen.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip route 10.255.0.2` den OSPF-Weg zur R2-Loopback prüfen. Erst wenn der Transport steht, iBGP darüber aufbauen.
 
     **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
@@ -79,8 +79,8 @@ lab:
     6. **Communities.** Ergänze in `ISP1-IN` die Zeile `set community 65001:100 additive`. Setze global `ip bgp-community new-format` und auf R1, R2 und R3 `neighbor … send-community`.
        - **Prüfen:** `show ip bgp community 65001:100` auf R3 zeigt die Präfixe von ISP1.
        - **Denkfrage:** Wozu sind Communities gut?
-    7. **Pfadauswahl wiederholen.** Schreibe die Best-Path-Reihenfolge aus dem Kopf auf und vergleiche mit dem Prüfungsbezug unten.
-       - **Prüfen:** Vergleiche deine Liste mit dem Prüfungsbezug unten und zähle, wie viele Kriterien in der richtigen Reihenfolge stehen.
+    7. **Pfadauswahl wiederholen.** Schreibe die Best-Path-Reihenfolge aus dem Kopf auf und vergleiche mit dem Prüfungsbezug im README.
+       - **Prüfen:** Vergleiche deine Liste mit dem Prüfungsbezug im README und zähle, wie viele Kriterien in der richtigen Reihenfolge stehen.
 
     ### Kontrolle
 
@@ -411,7 +411,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 82
   y1: -41
   color: '#203653FF'
@@ -474,6 +474,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 896
+  y1: -130
+  x2: 640
+  y2: 333
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 912
+  y1: -120
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Verteile die beiden extern gelernten Routen intern und steuere genau die\n    beabsichtigte Präferenz. Erkläre den Unterschied zwischen direktem eBGP und der\n    internen Reflektion.\n\nErfolgskriterium: Du zeigst einen Route-Reflector-Client-Pfad und den Best Path für\n    beide Protokollkontexte.\n\nSchritte:\n1. Underlay prüfen\n2. iBGP mit Route Reflector\n3. eBGP zu den Providern\n4. Next-Hop setzen\n5. Local Preference\n6. Communities\n7. Pfadauswahl wiederholen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 912
+  y1: -96
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

@@ -6,7 +6,7 @@ lab:
 
     Bei Lab 19 zuerst den dokumentierten Client- und SSH-Bootstrap ausführen.
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
     **Ticket 1:** RESTCONF-Aufrufe liefern `401 Unauthorized`, obwohl Benutzer und Passwort stimmen.
 
@@ -16,7 +16,7 @@ lab:
 
     **Ticket 4:** Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
 
-    **Ticket 5:** `show track 1` auf CSR1 ist Down (IP SLA 2.2.2.2 schlägt fehl), Warte zunächst, bis R2 an seiner Konsole `show ip interface brief` beantwortet. Ein früher SLA-Timeout kann bereits während des R2-Starts entstehen. Prüfe auf CSR1 getrennt den direkten Nachbarn 10.0.12.2 und das Messziel 2.2.2.2. Lies auf CSR1 `show ip sla configuration 1`: Welches Interface liefert die Quelle? Wiederhole den Ping auf 2.2.2.2 mit genau dieser Quelle. Prüfe auf R2 sowohl Loopback0 als auch die Rückroute zur Quelladresse des SLA. Vergleiche mit dem Ergebnis des gewöhnlichen Pings. Wiederhole nach der Reparatur die zwei Pings. Prüfe nach dem nächsten SLA-Intervall den Rückgabecode und den Zustand von Track 1.
+    **Ticket 5:** `show track 1` auf CSR1 ist Down, die IP-SLA-Messung zu 2.2.2.2 schlägt fehl. Ein gewöhnlicher Ping von CSR1 auf 2.2.2.2 kann trotzdem klappen. Warte vor der Diagnose, bis R2 an seiner Konsole antwortet. **Nachweis:** Nach dem nächsten SLA-Intervall meldet die Messung OK und Track 1 Up.
 
     ### Lernziele und Blueprint
 
@@ -332,7 +332,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 12
   y1: 49
   color: '#203653FF'
@@ -422,6 +422,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 826
+  y1: -40
+  x2: 640
+  y2: 316
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 842
+  y1: -30
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: RESTCONF-Aufrufe liefern 401 Unauthorized, obwohl Benutzer und Passwort\n    stimmen.\nTicket 2: Die NETCONF-Verbindung auf Port 830 wird abgelehnt (Connection refused).\nTicket 3: Der RESTCONF-Aufruf hängt oder bricht mit Connection refused ab, SSH\n    funktioniert.\nTicket 4: Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, show event\n    manager policy registered zeigt das Applet.\nTicket 5: show track 1 auf CSR1 ist Down, die IP-SLA-Messung zu 2.2.2.2 schlägt\n    fehl. Ein gewöhnlicher Ping von CSR1 auf 2.2.2.2 kann trotzdem klappen. Warte\n    vor der Diagnose, bis R2 an seiner Konsole antwortet. Nachweis: Nach dem\n    nächsten SLA-Intervall meldet die Messung OK und Track 1 Up.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 842
+  y1: -6
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

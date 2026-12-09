@@ -41,7 +41,7 @@
 
 ## Ticket 4 (R2)
 
-- **Symptom:** Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Prüfe nach dem Fix dort die Type-5-LSA. Auf R3 in der Stub-Area bleibt sie aus; der Rückweg läuft über die Inter-Area-Default von R2.
+- **Symptom:** Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Auf R3 in der Stub-Area bleibt sie auch danach aus, dort läuft der Rückweg über die Default-Route von R2.
 - **So findest du es:** `show ip ospf database external` auf R1 enthält 172.20.4.0 nicht. Auf R2 fehlt `subnets` beim `redistribute eigrp`.
 - **Ursache:** Ohne `subnets` redistribuiert OSPF nur klassenbehaftete Netze.
 - **Fix:** `subnets` ergänzen.

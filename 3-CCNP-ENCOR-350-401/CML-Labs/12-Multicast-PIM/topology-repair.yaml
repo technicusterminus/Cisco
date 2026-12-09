@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 4 → 3 → 2 → 1. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 4 → 3 → 2 → 1. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
     **Ticket 1:** R3 hat keinen PIM-Nachbarn zu R2; REC1 bekommt keine Pakete, REC2 funktioniert.
 
@@ -12,7 +12,7 @@ lab:
 
     **Ticket 3:** Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine `(S,G)`-Einträge.
 
-    **Ticket 4:** Auf R2 fehlt der Eintrag für 239.1.1.1. Vergleiche die Unicast-Nachbarn, die PIM-Nachbarn und den globalen Multicast-Routing-Status. Auf IOSv können PIM-Nachbarn auch bei ausgeschaltetem Multicast-Routing sichtbar sein. Isoliere nach der Korrektur die RP-Funktion von den offenen Empfänger-Tickets: Melde Loopback0 auf R2 vorübergehend mit `ip igmp join-group 239.1.1.1` an. Prüfe `show ip igmp groups 239.1.1.1` und `show ip mroute 239.1.1.1` auf dieselbe Gruppe und denselben Ausgang. Entferne danach den Testbeitritt mit `no ip igmp join-group 239.1.1.1`. Die Zustellung an REC1 und REC2 prüfst du nach den weiteren Reparaturen.
+    **Ticket 4:** Auf R2 fehlt in `show ip mroute` der Eintrag für 239.1.1.1, obwohl die PIM-Nachbarn sichtbar sind. **Nachweis:** Ein Testbeitritt der Loopback0 von R2 (`ip igmp join-group 239.1.1.1`, danach wieder entfernen) erzeugt einen Eintrag. Die Zustellung an REC1 und REC2 prüfst du nach den übrigen Tickets.
 
     ### Lernziele und Blueprint
 
@@ -509,7 +509,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: -38
   y1: -1
   color: '#203653FF'
@@ -599,6 +599,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 840
+  y1: -90
+  x2: 640
+  y2: 299
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 856
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R3 hat keinen PIM-Nachbarn zu R2; REC1 bekommt keine Pakete, REC2\n    funktioniert.\nTicket 2: REC2 empfängt keine Pakete, show ip pim rp mapping auf R4 zeigt einen\n    anderen RP als auf den übrigen Routern.\nTicket 3: Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am\n    ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine (S,G)-Einträge.\nTicket 4: Auf R2 fehlt in show ip mroute der Eintrag für 239.1.1.1, obwohl die\n    PIM-Nachbarn sichtbar sind. Nachweis: Ein Testbeitritt der Loopback0 von R2 (ip\n    igmp join-group 239.1.1.1, danach wieder entfernen) erzeugt einen Eintrag. Die\n    Zustellung an REC1 und REC2 prüfst du nach den übrigen Tickets.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 856
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

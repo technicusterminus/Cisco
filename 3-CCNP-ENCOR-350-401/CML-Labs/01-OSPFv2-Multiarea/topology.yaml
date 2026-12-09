@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 01 — OSPFv2 über einen ABR
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkt angeschlossenen R2 prüfen. Erst wenn Antworten eintreffen, mit OSPF beginnen.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkt angeschlossenen R2 prüfen. Erst wenn Antworten eintreffen, mit OSPF beginnen.
 
     **Stufe:** Geführt · **Zeitbox:** 50 Minuten
 
@@ -401,7 +401,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 62
   y1: -1
   color: '#203653FF'
@@ -464,6 +464,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: -90
+  x2: 640
+  y2: 367
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Verbinde die Backbone-Seite R1/R2 mit dem LAN auf der anderen Seite von R2.\n    Fasse die dafür vorgesehenen Netze zusammen und begründe, welche Interfaces\n    passiv sein dürfen.\n\nErfolgskriterium: R2 verbindet beide Areas. Auf dem Broadcast-LAN erklärst du eine\n    FULL- und gegebenenfalls eine 2-WAY-Beziehung. Auf der Backbone-Seite ist das\n    aggregierte statt jedes Detailpräfix sichtbar.\n\nSchritte:\n1. OSPF aufbauen\n2. DR und BDR festlegen\n3. Passive Interfaces\n4. Zusammenfassen am ABR\n5. Externe Route einspeisen\n6. Stub-Varianten\n7. Authentisierung\n8. Timer\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

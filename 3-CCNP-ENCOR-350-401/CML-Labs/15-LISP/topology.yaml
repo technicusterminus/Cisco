@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 15 — LISP-Mapping aus Verkehr erklären
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf xTR1 mit `ping 10.0.1.2` CORE im Transportnetz prüfen. Ordne anschließend im Plan Endgeräteadresse und Transportadresse verschiedenen Interfaces zu.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf xTR1 mit `ping 10.0.1.2` CORE im Transportnetz prüfen. Ordne anschließend im Plan Endgeräteadresse und Transportadresse verschiedenen Interfaces zu.
 
     **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
@@ -430,7 +430,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 12
   y1: 99
   color: '#203653FF'
@@ -547,6 +547,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 990
+  y1: 10
+  x2: 640
+  y2: 333
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 1006
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Verfolge für den vorgesehenen Datenstrom den Übergang von EID zu RLOC.\n    Erkläre Registrierung, Auflösung und was bei einem fehlenden Mapping sichtbar\n    wird.\n\nErfolgskriterium: Dein Nachweis enthält EID, RLOC und den Eintrag auf dem\n    zuständigen Mapping-/Tunnel-Knoten.\n\nSchritte:\n1. Underlay prüfen\n2. Map-Server und Map-Resolver\n3. xTRs konfigurieren\n4. Registrierung prüfen\n5. Daten senden\n6. Unbekanntes Ziel\n7. Bezug zu SD-Access\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 1006
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

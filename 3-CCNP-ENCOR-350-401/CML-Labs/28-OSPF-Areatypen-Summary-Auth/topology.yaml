@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 28 — OSPF-Area-Verhalten anhand der LSDB
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den benachbarten R2 prüfen. Zeichne die vorgesehenen Area-Grenzen in den Plan ein, bevor du sie konfigurierst.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den benachbarten R2 prüfen. Zeichne die vorgesehenen Area-Grenzen in den Plan ein, bevor du sie konfigurierst.
 
     **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
@@ -357,7 +357,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 82
   y1: -51
   color: '#203653FF'
@@ -447,6 +447,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 896
+  y1: -140
+  x2: 640
+  y2: 316
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 912
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Vergleiche eine normale Area mit einer eingeschränkten Area. Belege die\n    Auswirkung auf LSAs, Default und erlaubte Übergänge. Stub/NSSA und\n    Authentisierung sind Vertiefung.\n\nErfolgskriterium: Nachbarn erreichen die beabsichtigten Zustände. LSDB und\n    Routentabelle belegen den Wechsel der Area-Policy.\n\nSchritte:\n1. Grundkonfiguration\n2. Authentisierung\n3. Area 1 als Totally Stubby\n4. Area 2 als NSSA\n5. Zusammenfassen am ABR\n6. LSA-Typen zuordnen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 912
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

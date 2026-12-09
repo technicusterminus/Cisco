@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 12 — Multicast vom Empfänger bis zur Quelle
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` drei FULL-Nachbarn suchen. Prüfe dann von SRC per Unicast die beiden Empfänger. Erst anschließend Gruppenbeitritte untersuchen.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` drei FULL-Nachbarn suchen. Prüfe dann von SRC per Unicast die beiden Empfänger. Erst anschließend Gruppenbeitritte untersuchen.
 
     **Stufe:** Geführt · **Zeitbox:** 55 Minuten
 
@@ -507,7 +507,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: -1
   color: '#203653FF'
@@ -597,6 +597,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 840
+  y1: -90
+  x2: 640
+  y2: 350
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 856
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Führe einen Empfängerbeitritt und eine Quelle im PIM-SM-Netz zusammen.\n    Stelle den Weg über den RP dar und erkläre, wo ein RPF-Fehler die Zustellung\n    unterbricht.\n\nErfolgskriterium: Die beiden Empfänger liefern Multicast-Antworten. IGMP,\n    PIM-Nachbarn, Gruppen- und Quellzustand passen zum vorgesehenen Baum.\n\nSchritte:\n1. Multicast einschalten\n2. Statischer RP\n3. Empfänger anmelden\n4. Quelle starten\n5. RPF isoliert stören\n6. Auf dem Shared Tree bleiben\n7. BSR statt statischem RP\n8. Source-Specific Multicast\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 856
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

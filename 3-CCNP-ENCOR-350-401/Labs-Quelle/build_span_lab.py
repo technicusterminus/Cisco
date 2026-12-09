@@ -48,7 +48,11 @@ RZ = KOPF.format(h="RZ") + "interface Ethernet0/0\n ip address 10.1.1.1 255.255.
 
 NOTES = """## Lab 18 – Live-Variante: SPAN, RSPAN und ERSPAN
 
-**Wozu diese Datei:** Die Haupttopologie nutzt IOSvL2, und das kann keine Ports spiegeln. Hier übernehmen IOL-L2-Switches (`ioll2-xe`) die Aufgabe, ein CSR1000v (IOS XE) spielt die ERSPAN-Quelle. Importiere `topology-span.yaml` als eigenes Lab und starte alle Knoten. Der CSR1000v braucht einige Minuten länger als die IOL-Knoten.
+**Wozu diese Datei:** Die Haupttopologie nutzt IOSvL2, und das kann keine Ports spiegeln. Hier übernehmen IOL-L2-Switches (`ioll2-xe`) die Aufgabe, ein CSR1000v (IOS XE) spielt die ERSPAN-Quelle. Starte alle Knoten. Der CSR1000v braucht einige Minuten länger als die IOL-Knoten.
+
+**Auftrag:** Spiegle den Verkehr von H1 erst lokal auf SW1, dann über ein Remote-VLAN zu SW2 und zuletzt per ERSPAN vom CSR1 an RZ. Beweise jede Kopie mit einem Mitschnitt.
+
+**Erfolgskriterium:** Die Mitschnitte auf den Links zu ANA1, ANA2 und RZ zeigen die erwarteten Pakete, `show monitor session` zeigt jede Session aktiv.
 
 ### Lernziele und Blueprint
 
@@ -166,7 +170,8 @@ def main():
     links = [{"id": f"l{k}", "n1": idx[a], "n2": idx[b], "i1": f"i{ia}", "i2": f"i{ib}",
               "label": f"{a}-{ifname[a][ia]['label']}<->{b}-{ifname[b][ib]['label']}"}
              for k, (a, ia, b, ib) in enumerate(verb)]
-    annotations = [
+    from annotate_cml import aufgaben_kasten
+    annotations = aufgaben_kasten(None, NOTES, False, 930, 40) + [
         rectangle(96, 40, 896, 150, "#2563EBFF", "#EAF2FFFA"),
         label("Teil A · Live-Variante SPAN", 112, 49, 10, bold=True),
         label("Lab 18 – SPAN, RSPAN und ERSPAN", 112, 70, 14, bold=True),

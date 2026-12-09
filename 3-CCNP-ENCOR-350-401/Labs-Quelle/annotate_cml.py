@@ -103,15 +103,15 @@ def label(text, x, y, size, *, bold=False, color="#203653FF"):
     }
 
 
-def build_annotations(doc, number, repair):
+def build_annotations(doc, number, repair, guide=None):
     objective, *groups = CANVAS[number]
     positions = {node["label"]: (node["x"], node["y"]) for node in doc["nodes"]}
     left = min(x for x, _ in positions.values()) - 54
     top = min(y for _, y in positions.values()) - 190
     right = max(max(x for x, _ in positions.values()) + 54, left + 800)
     mode = "Teil B · Reparieren" if repair else "Teil A · Bauen"
-    tip = ("Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren"
-           if repair else "Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen")
+    tip = ("Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen"
+           if repair else "Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen")
     accent = ("#A05C10FF", "#FFF4DEFA") if repair else ("#2563EBFF", "#EAF2FFFA")
     title_lines = textwrap.wrap(doc["lab"]["title"].removesuffix(" (Repair)"), width=69)
     extra_height = 20 * (len(title_lines) - 1)
@@ -131,6 +131,9 @@ def build_annotations(doc, number, repair):
             rectangle(x1, y1, x2, y2, border, fill),
             label(name, x1 + 9, y1 + 7, 10, bold=True),
         ])
+    if guide:
+        rechts = max(right, max(x for x, _ in positions.values()) + 110)
+        annotations += aufgaben_kasten(doc, guide, repair, rechts + 30, top)
     return annotations
 
 
@@ -224,10 +227,74 @@ VERWEISE = (
 )
 
 
+MUSTER = (
+    # Man steht schon im Lab: Aufforderungen zum Import und Verweise auf Aufklappbares gibt es in CML nicht.
+    (r"Importiere `topology(?:-repair|-iol|-repair-iol)?\.yaml`(?: als neues CML-Lab)?\. ", ""),
+    (r"bevor du die Antwort aufklappst", "bevor du die Antwort im README nachliest"),
+    (r"mit dem Prüfungsbezug unten", "mit dem Prüfungsbezug im README"),
+    (r"\[ABR-Übung\]\(OSPFv3-ABR\.md\)", "ABR-Übung (`OSPFv3-ABR.md` und `ospfv3-abr.yaml` im Lab-Ordner)"),
+    (r"\[`python/`\]\(python/\)", "`python/` im Lab-Ordner"),
+)
+
+
 def verweise_anpassen(text):
     for alt, neu in VERWEISE:
         text = text.replace(alt, neu)
+    for muster, neu in MUSTER:
+        text = re.sub(muster, neu, text)
     return text
+
+
+def klartext(text):
+    """Markdown-Auszeichnung für den Canvas entfernen, dort wird nichts gerendert."""
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"", text)
+    return text.replace("**", "").replace("`", "").replace("*", "")
+
+
+def umbrechen(text, einzug="", breite=84):
+    return textwrap.fill(klartext(text), width=breite, subsequent_indent=einzug, break_on_hyphens=False)
+
+
+def aufgaben_text(guide, repair):
+    """Kurzfassung der Aufgabe für den Canvas: Auftrag und Schritte bzw. alle Tickets."""
+    zeilen = []
+    if repair:
+        tickets = re.findall(r"^\*\*(Ticket \d+(?: \(Papier\))?):\*\* (.+)$", guide, re.M)
+        zeilen.append("Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,")
+        zeilen.append("nur das Kaputte ändern, Wirkung beweisen.")
+        zeilen.append("")
+        for name, text in tickets:
+            zeilen.append(umbrechen(f"{name}: {text}", "    "))
+    else:
+        for feld in ("Auftrag", "Erfolgskriterium"):
+            m = re.search(rf"^\*\*{feld}:\*\* (.+)$", guide, re.M)
+            if m:
+                zeilen.append(umbrechen(f"{feld}: {m.group(1)}", "    "))
+                zeilen.append("")
+        schritte = guide.split("### Schritt für Schritt", 1)
+        if len(schritte) == 2:
+            teil = re.split(r"^### ", schritte[1], maxsplit=1, flags=re.M)[0]
+            titel = re.findall(r"^(\d+)\. \*\*(.+?)\*\*", teil, re.M)
+            if titel:
+                zeilen.append("Schritte:")
+                zeilen += [umbrechen(f"{n}. {t.rstrip('.')}", "    ") for n, t in titel]
+    zeilen.append("")
+    zeilen.append("Prüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen.")
+    return chr(10).join(zeilen)
+
+
+def aufgaben_kasten(doc, guide, repair, left, top):
+    """Aufgabenkasten rechts neben der Topologie, damit die Aufgabe ohne Klick sichtbar ist."""
+    text = aufgaben_text(guide, repair)
+    zeilen = text.count(chr(10)) + 1
+    hoehe = 44 + zeilen * 17
+    breite = 640
+    border, fill = ("#A05C10FF", "#FFFBF2FA") if repair else ("#2563EBFF", "#F6F9FFFA")
+    return [
+        rectangle(left, top, left + breite, top + hoehe, border, fill),
+        label("Deine Aufgabe", left + 16, top + 10, 12, bold=True),
+        label(text, left + 16, top + 34, 10),
+    ]
 
 
 def learner_guide(readme, number, repair):
@@ -252,7 +319,7 @@ def learner_guide(readme, number, repair):
         if access:
             bootstrap += access.group() + "\n\n"
         reset = sequence.group() if sequence else "Stelle den Testzustand nach jedem Versuch wieder her."
-        return verweise_anpassen(brief + "## Reparieren\n\n" + bootstrap + "Importiere diese Datei als separates Lab. Reproduziere pro "
+        return verweise_anpassen(brief + "## Reparieren\n\n" + bootstrap + "Reproduziere pro "
                 "Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. "
                 + reset + "\n\n"
                 + "\n\n".join(tickets) + "\n\n"
@@ -285,7 +352,7 @@ def annotate(path):
         raise ValueError(f"Kein lab.notes-Feld in {path}")
     # Remove the previous generated block on repeat runs.
     changed = re.split(r"^annotations:\s*$", changed, maxsplit=1, flags=re.M)[0].rstrip()
-    data = {"annotations": build_annotations(doc, path.parent.name[:2], repair)}
+    data = {"annotations": build_annotations(doc, path.parent.name[:2], repair, guide)}
     changed += "\n" + yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=10000)
     result = yaml.safe_load(changed)
     if result["lab"]["notes"].strip() != guide or result["nodes"] != doc["nodes"] or result["links"] != doc["links"]:
@@ -308,6 +375,46 @@ def write_iol_variant(path):
         target.write_text(variant, encoding="utf-8", newline="\n")
 
 
+def abr_zusatzlab(cml):
+    """Lab 02 hat eine eigene ABR-Übung: volle Aufgabe aus OSPFv3-ABR.md in die Notizen, Kurzfassung auf den Canvas."""
+    ordner = cml / "02-EIGRP-OSPFv3"
+    pfad, md = ordner / "ospfv3-abr.yaml", (ordner / "OSPFv3-ABR.md").read_text(encoding="utf-8")
+    text = re.sub(r"<details>[\s\S]*?</details>", "", md)
+    text = re.sub(r"\n\[Hinweise, Beispielkonfiguration und Abnahmematrix\]\([^)]*\)\s*", "\n", text)
+    text = text.replace("Importiere [ospfv3-abr.yaml](ospfv3-abr.yaml) separat, starte", "Starte")
+    text = re.sub(r"^# (.+)$", r"## Lab 02 – \1", text, count=1, flags=re.M)
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    text += ("\n\n### Hilfe und Lösung\n\nDie Aufgabe steht vollständig hier. Eine CLI-Hilfe steht in `OSPFv3-ABR.md`, "
+             "Hinweise, Beispielkonfiguration und Abnahmematrix in `solutions/OSPFv3-ABR.md` im Lab-Ordner. "
+             "Öffne sie erst nach deinem eigenen Versuch.")
+    schritte = re.findall(r"^\*\*(\d)\. (.+?)\.\*\*", text, re.M)
+    kurz = ("Auftrag: Fasse am ABR R2 zwei von drei Dienstadressen aus Area 1 zusammen, filtere danach nur die "
+            "Zusammenfassung Richtung Area 0 und nimm beides einzeln zurück. Belege jeden Stand an LSDB, "
+            "Routingtabelle und drei Pings.")
+    zeilen = [umbrechen(kurz, "    "), "", "Schritte:"] + [f"{n}. {t}" for n, t in schritte]
+    zeilen += ["", "Adressen, Gegenproben und Prüfpunkte: Tab Notizen."]
+    original = pfad.read_text(encoding="utf-8")
+    doc = yaml.safe_load(original)
+    doc["lab"]["notes"] = text
+    xs = [n["x"] for n in doc["nodes"]]
+    ys = [n["y"] for n in doc["nodes"]]
+    alt = [a for a in doc.get("annotations", []) if a.get("text_content") != "Deine Aufgabe"
+           and not (a["type"] == "text" and a.get("text_content", "").startswith("Auftrag:"))
+           and not (a["type"] == "rectangle" and a.get("color") == "#F6F9FFFA")]
+    links = max(xs) + 140
+    oben = min(ys) - 60
+    inhalt = chr(10).join(zeilen)
+    hoehe = 44 + (inhalt.count(chr(10)) + 1) * 17
+    doc["annotations"] = alt + [rectangle(links, oben, links + 640, oben + hoehe, "#2563EBFF", "#F6F9FFFA"),
+                                label("Deine Aufgabe", links + 16, oben + 10, 12, bold=True),
+                                label(inhalt, links + 16, oben + 34, 10)]
+    neu = yaml.safe_dump(doc, allow_unicode=True, sort_keys=False, width=10000)
+    if yaml.safe_load(neu)["nodes"] != yaml.safe_load(original)["nodes"]:
+        raise ValueError("ospfv3-abr.yaml: Knoten verändert")
+    if neu != original:
+        pfad.write_text(neu, encoding="utf-8", newline="\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("labs", nargs="*", help="Optionale Lab-Nummern, z. B. 06 18")
@@ -319,6 +426,8 @@ def main():
                 annotate(path)
                 if path.parent.name.startswith("03-"):
                     write_iol_variant(path)
+    if not args.labs or "02" in args.labs:
+        abr_zusatzlab(cml)
 
 
 if __name__ == "__main__":

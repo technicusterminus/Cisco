@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
     **Ticket 1:** Weder PC1 noch PC2 erreichen den ISP, `show ip nat translations` ist leer (Quelladresse bleibt privat).
 
@@ -12,7 +12,7 @@ lab:
 
     **Ticket 3:** PC1 kommt raus, PC2 danach nicht mehr; `show ip nat statistics` zeigt Misses.
 
-    **Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. Vergleiche in `show ip nat translations` bei der statischen Zuordnung Inside global mit dem Ziel des ISP und Inside local mit der tatsächlichen Serveradresse. Wiederhole denselben Ping nach der Korrektur.
+    **Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. **Nachweis:** Derselbe Ping vom ISP klappt nach der Korrektur.
 
     ### Lernziele und Blueprint
 
@@ -412,7 +412,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 12
   y1: -1
   color: '#203653FF'
@@ -529,6 +529,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 826
+  y1: -90
+  x2: 640
+  y2: 265
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 842
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Weder PC1 noch PC2 erreichen den ISP, show ip nat translations ist leer\n    (Quelladresse bleibt privat).\nTicket 2: Dasselbe Bild trotz korrektem Interface-Setup: keine Übersetzung, der ISP\n    sieht nichts.\nTicket 3: PC1 kommt raus, PC2 danach nicht mehr; show ip nat statistics zeigt\n    Misses.\nTicket 4: Der ISP erreicht den Server unter 203.0.113.10 nicht. Nachweis: Derselbe\n    Ping vom ISP klappt nach der Korrektur.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 842
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

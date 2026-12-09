@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 27 — Redistribution ohne Rückverteilung
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R2. Prüfe mit `show ip route 10.1.0.0` den von R1 über OSPF gelernten /24-Eintrag (O) und mit `show ip route 10.4.0.0` den von R4 über EIGRP gelernten /24-Eintrag (D). Beide existieren bereits vor der Redistribution.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Öffne R2. Prüfe mit `show ip route 10.1.0.0` den von R1 über OSPF gelernten /24-Eintrag (O) und mit `show ip route 10.4.0.0` den von R4 über EIGRP gelernten /24-Eintrag (D). Beide existieren bereits vor der Redistribution.
 
     **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
@@ -395,7 +395,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 82
   y1: -51
   color: '#203653FF'
@@ -485,6 +485,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 896
+  y1: -140
+  x2: 640
+  y2: 316
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 912
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Übernimm die vereinbarten Präfixe zwischen den Domänen, verhindere\n    Rückverteilung und schließe das lokal verbleibende Kundennetz aus.\n\nErfolgskriterium: Du belegst Route, Ursprung und Tags an zwei Beobachtungspunkten\n    und die gewünschte Erreichbarkeit nach Ausfall eines Übergangs.\n\nSchritte:\n1. Zwei Domänen prüfen\n2. Redistribution an einem Punkt\n3. Zweiter Redistributionspunkt\n4. Tags gegen Rückkopplung\n5. Metrik steuern\n6. Filtern\n7. Einordnen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 912
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

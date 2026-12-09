@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 4 → 1 → 5 → 3 → 2. Behalte Reparaturen bei. Warte nach Ticket 4 auf 198.51.100.0/24 über ISP-B. Für Ticket 3 schalte vorübergehend R2 Gi0/1 Richtung R4 ab, während die Sitzung R1–R2 bestehen bleibt. Nach dem Exporttest den Link wieder einschalten und beide Providerpfade abwarten.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 4 → 1 → 5 → 3 → 2. Behalte Reparaturen bei. Warte nach Ticket 4 auf 198.51.100.0/24 über ISP-B. Für Ticket 3 schalte vorübergehend R2 Gi0/1 Richtung R4 ab, während die Sitzung R1–R2 bestehen bleibt. Nach dem Exporttest den Link wieder einschalten und beide Providerpfade abwarten.
 
     **Ticket 1:** Die Session R1–R2 kommt nicht hoch (Idle/Active), das Log meldet eine falsche Nachbar-AS.
 
@@ -14,7 +14,7 @@ lab:
 
     **Ticket 4:** Weder R2 noch R3 lernen 198.51.100.0/24, R1 hat keine Internet-Route.
 
-    **Ticket 5:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. Prüfe BGP und die exakte Route auf R1. Der Null0-Anker muss exakt /24 sein. Nach Wiederherstellung beider Ankündigungen ist 203.0.113.10 auf R1 ein erreichbares Testziel.
+    **Ticket 5:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. **Nachweis:** Beide Provider führen das /24 in `show ip bgp`, und 203.0.113.10 auf R1 antwortet.
 
     ### Lernziele und Blueprint
 
@@ -365,7 +365,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 62
   y1: -1
   color: '#203653FF'
@@ -455,6 +455,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: -90
+  x2: 640
+  y2: 316
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Die Session R1–R2 kommt nicht hoch (Idle/Active), das Log meldet eine\n    falsche Nachbar-AS.\nTicket 2: Nach Wiederherstellung beider Providerpfade fehlt auf dem ISP-A-Pfad die\n    geforderte Local Preference 200. Der aktuelle Gewinner kann von der\n    Lernreihenfolge abhängen.\nTicket 3: Bei getrenntem R2–R4-Link lernt R2 das Präfix 198.51.100.0/24\n    ausschließlich über R1 mit AS-Pfad 65001 65020 65100. Nach der Filterkorrektur\n    muss es auf R2 verschwinden und auf R1 erhalten bleiben.\nTicket 4: Weder R2 noch R3 lernen 198.51.100.0/24, R1 hat keine Internet-Route.\nTicket 5: R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. Nachweis:\n    Beide Provider führen das /24 in show ip bgp, und 203.0.113.10 auf R1 antwortet.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

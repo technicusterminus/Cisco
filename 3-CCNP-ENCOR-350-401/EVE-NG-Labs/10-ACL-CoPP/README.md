@@ -121,7 +121,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 **Ticket 4:** Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz liegen soll.
 
 
-**Ticket 5:** Die CoPP-Policy ist definiert und die Klassen zählen in `show policy-map` nichts, `show policy-map control-plane` meldet aber keine angewendete Policy. Ein Ping-Flut-Test gegen R1 wird nicht begrenzt. Prüfe, wo die Policy hängt.
+**Ticket 5:** Ein Ping-Flut-Test gegen R1 wird nicht begrenzt. `show policy-map control-plane` liefert keine Ausgabe, obwohl die CoPP-Policy definiert ist.
 ## Verifikation
 ```
 show access-lists

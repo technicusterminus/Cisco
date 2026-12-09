@@ -4,13 +4,13 @@ lab:
   notes: |-
     ## Lab 36 — Ereignisgesteuerte Diagnose
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip ospf neighbor` zwei FULL-Nachbarschaften zu R2 prüfen. Markiere Gi0/0 als Kontrollpfad und Gi0/1 als Testpfad, bevor du ein Ereignis auslöst.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip ospf neighbor` zwei FULL-Nachbarschaften zu R2 prüfen. Markiere Gi0/0 als Kontrollpfad und Gi0/1 als Testpfad, bevor du ein Ereignis auslöst.
 
     **Stufe:** Selbstständig · **Zeitbox:** 35 Minuten · **Ziel:** 6.6
 
     **Voraussetzung:** Du kannst eine OSPF-Nachbarschaft im Gerät erkennen und den Zeitpunkt einer Zustandsänderung im Syslog finden.
 
-    **Start:** Importiere `topology.yaml`. R1 und R2 haben zwei OSPF-Pfade. Beide Nachbarschaften müssen stabil sein. Gi0/0 ist der Kontrollpfad, Gi0/1 der Testpfad.
+    **Start:** R1 und R2 haben zwei OSPF-Pfade. Beide Nachbarschaften müssen stabil sein. Gi0/0 ist der Kontrollpfad, Gi0/1 der Testpfad.
 
     **Auftrag:** Erstelle auf R1 ein eigenes EEM-Applet. Beim Verlust der zuvor vollständigen OSPF-Nachbarschaft über Gi0/1 soll R1 automatisch eine Diagnose mit der Nachbartabelle und die Zustandsänderung lokal dokumentieren. Verwende je einen eindeutigen Namen für Applet, Datei und Meldung.
 
@@ -99,7 +99,7 @@ lab:
     8. **Zeitgesteuert.** Lege HEARTBEAT an: `event timer watchdog time 300` und eine Syslog-Aktion. Setze die Zeit zum Testen kurz auf 30.
        - **Prüfen:** Alle 30 Sekunden erscheint die Meldung. `show event manager policy registered` nennt den Timer. Stelle 300 wieder ein.
        - **Denkfrage:** Worin unterscheiden sich `watchdog`, `countdown` und `cron`?
-    9. **Einordnen.** Entscheide für drei Aufgaben, ob EEM das richtige Werkzeug ist, bevor du die Antwort aufklappst: (a) Bei jedem BGP-Nachbarverlust sofort `show ip bgp summary` auf dem betroffenen Router sichern. (b) Auf 400 Switches eine neue NTP-Konfiguration ausrollen. (c) Einmal pro Nacht die Konfiguration aller Router auf einen zentralen Server kopieren.
+    9. **Einordnen.** Entscheide für drei Aufgaben, ob EEM das richtige Werkzeug ist, bevor du die Antwort im README nachliest: (a) Bei jedem BGP-Nachbarverlust sofort `show ip bgp summary` auf dem betroffenen Router sichern. (b) Auf 400 Switches eine neue NTP-Konfiguration ausrollen. (c) Einmal pro Nacht die Konfiguration aller Router auf einen zentralen Server kopieren.
        - **Prüfen:** Für jede der drei Aufgaben steht bei dir eine Entscheidung mit Begründung und, wo EEM nicht passt, das passendere Werkzeug.
 
     ### Kontrolle
@@ -302,7 +302,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 62
   y1: 99
   color: '#203653FF'
@@ -365,6 +365,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: 10
+  x2: 640
+  y2: 333
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Erstelle auf R1 ein eigenes EEM-Applet. Beim Verlust der zuvor\n    vollständigen OSPF-Nachbarschaft über Gi0/1 soll R1 automatisch eine Diagnose\n    mit der Nachbartabelle und die Zustandsänderung lokal dokumentieren. Verwende je\n    einen eindeutigen Namen für Applet, Datei und Meldung.\n\nSchritte:\n1. Erstes Applet von Hand starten\n2. Die enable-Falle\n3. Auf Syslog reagieren\n4. Zählen und eingreifen\n5. Die Nummern-Falle\n6. Einen Befehl sperren\n7. Vor dem Speichern sichern\n8. Zeitgesteuert\n9. Einordnen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

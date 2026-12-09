@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 32 — SSM, Bidir-PIM und Anycast-RP vergleichen
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` die Nachbarn R1 und R3 prüfen. Erst wenn beide FULL sind, den ersten Multicast-Beitritt untersuchen.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` die Nachbarn R1 und R3 prüfen. Erst wenn beide FULL sind, den ersten Multicast-Beitritt untersuchen.
 
     **Stufe:** Selbstständig · **Zeitbox:** 70 Minuten
 
@@ -95,8 +95,8 @@ lab:
        - **Erst vorhersagen:** Welcher RP übernimmt neue Gruppen, und was erwartest du für einen bereits aufgebauten Quellbaum?
        - **Prüfen:** `show ip route 10.255.0.100` auf R4 zeigt nach der OSPF-Konvergenz den Weg über R3 zu R2. Ein bestehender Quellbaum kann ohne Verlust weiterleiten. Vergleiche auf R4 die Router-LSAs von R2 und R3 für die Anycast-/32 vor und nach dem Abschalten. Tritt auf REC jetzt erstmals 239.1.1.77 bei. Prüfe vor dem Senden auf R2 den (*,G)-Zustand mit Ausgang Richtung R3, sende dann von SRC zur neuen Gruppe und belege den Empfang. Entferne den zusätzlichen Beitritt. Schalte Loopback1 danach wieder ein.
        - **Denkfrage:** An welcher Stelle unterscheidet sich das von einem RP-Wechsel per BSR oder Auto-RP?
-    8. **Vergleichen.** Fülle die Tabelle aus dem Gedächtnis aus, bevor du die Antwort aufklappst: Für **Sparse Mode (ASM)**, **SSM**, **Bidir** jeweils: RP nötig? Welche Einträge (`(*,G)`, `(S,G)`)? Welche IGMP-Version am Empfänger? Typischer Einsatz?
-       - **Prüfen:** Deine Tabelle ist für alle drei Verfahren in allen vier Spalten ausgefüllt. Die Einträge gleichst du mit `show ip mroute` aus den Schritten davor ab, bevor du die Antwort aufklappst.
+    8. **Vergleichen.** Fülle die Tabelle aus dem Gedächtnis aus, bevor du die Antwort im README nachliest: Für **Sparse Mode (ASM)**, **SSM**, **Bidir** jeweils: RP nötig? Welche Einträge (`(*,G)`, `(S,G)`)? Welche IGMP-Version am Empfänger? Typischer Einsatz?
+       - **Prüfen:** Deine Tabelle ist für alle drei Verfahren in allen vier Spalten ausgefüllt. Die Einträge gleichst du mit `show ip mroute` aus den Schritten davor ab, bevor du die Antwort im README nachliest.
 
     ### Kontrolle
 
@@ -483,7 +483,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: 99
   color: '#203653FF'
@@ -573,6 +573,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 1040
+  y1: 10
+  x2: 640
+  y2: 350
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 1056
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Stelle je Gruppe das vorgesehene Verfahren her und erkläre ihre\n    Unterschiede anhand der Gruppenzustände. Für getrennte RPs prüfe den Austausch\n    von Quelleninformationen.\n\nErfolgskriterium: Du weist (S,G) bei SSM, den Shared Tree bei Bidir sowie die\n    RP-/MSDP-Zustände für die Anycast-Gruppe nach.\n\nSchritte:\n1. Grundlage\n2. SSM einschalten\n3. SSM-Falle: Beitritt ohne Quelle\n4. Bidir-PIM\n5. Anycast-RP ohne MSDP\n6. MSDP verbindet die RPs\n7. RP-Ausfall\n8. Vergleichen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 1056
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

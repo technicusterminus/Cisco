@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
     **Ticket 1:** R2 hat keinen EIGRP-Nachbarn zu R1 oder R3, `show ip eigrp neighbors` ist leer, IPv6/OSPFv3 läuft normal.
 
@@ -12,7 +12,7 @@ lab:
 
     **Ticket 3:** R2–R3 bildet keine EIGRP-Nachbarschaft, R3 ist nur über den Direktlink R1–R3 erreichbar (Pfadwahl bei R1 ungewöhnlich).
 
-    **Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. Pinge von R2 mit Quelle Loopback0 die R3-Loopback 2001:db8:ff::3. Halte auch bei erfolgreichem Ping das Ausgangsinterface und die OSPF-Metrik der /128-Route vor und nach der Reparatur fest. Prüfe den IPv4-EIGRP-Zustand separat, da weitere Tickets gleichzeitig aktiv sind.
+    **Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. **Nachweis:** Ausgangsinterface und Metrik der Route zur R3-Loopback 2001:db8:ff::3 vor und nach der Reparatur. Weitere Tickets sind gleichzeitig aktiv.
 
     ### Lernziele und Blueprint
 
@@ -397,7 +397,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Tickets im Tab Notizen lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 62
   y1: -41
   color: '#203653FF'
@@ -433,6 +433,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: -130
+  x2: 640
+  y2: 299
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: -120
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R2 hat keinen EIGRP-Nachbarn zu R1 oder R3, show ip eigrp neighbors ist\n    leer, IPv6/OSPFv3 läuft normal.\nTicket 2: R1–R2 funktioniert, aber der Direktlink R1–R3 bildet keine Nachbarschaft\n    (Log: Authentifizierungsfehler).\nTicket 3: R2–R3 bildet keine EIGRP-Nachbarschaft, R3 ist nur über den Direktlink\n    R1–R3 erreichbar (Pfadwahl bei R1 ungewöhnlich).\nTicket 4: Im IPv6-Netz fehlt die Nachbarschaft R2–R3. show ospfv3 neighbor zeigt auf\n    R2 keinen Nachbarn an Gi0/1. Nachweis: Ausgangsinterface und Metrik der Route\n    zur R3-Loopback 2001:db8:ff::3 vor und nach der Reparatur. Weitere Tickets sind\n    gleichzeitig aktiv.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: -96
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

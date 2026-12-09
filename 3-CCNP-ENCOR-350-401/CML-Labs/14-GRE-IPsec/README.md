@@ -83,7 +83,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 2:** `show crypto isakmp sa` zeigt `QM_IDLE`, aber über den Tunnel geht nichts: Der OSPF-Nachbar bleibt aus, `encaps` und `decaps` stehen auf 0.
 
-**Ticket 3:** Beginne am gemeinsamen Reparaturstand mit den Tunnelendpunkten. Lies auf CE1 und CE2 aus `show interfaces Tunnel0` jeweils Quelle, Ziel und Status ab. Vergleiche das Ziel mit der physischen Gi0/0-Adresse der Gegenseite und pinge diese Adresse über den ISP. Prüfe nach der Korrektur dieselben drei Werte erneut, bevor du die übrigen Tickets mit Tunnelverkehr untersuchst. Vergleiche auch einen erfolgreichen Tunnel-Ping mit den aktiven IKE/IPsec-SAs und den encaps/decaps-Differenzen. Ein Ping bestätigt die Erreichbarkeit. Für den Verschlüsselungsnachweis brauchst du die IPsec-Zähler oder einen Mitschnitt des Transportlinks.
+**Ticket 3:** Zwischen den Standorten kommt kein Verkehr durch Tunnel0. **Nachweis:** Ein Ping durch den Tunnel klappt, und in `show crypto ipsec sa` steigen encaps und decaps. Ein Ping allein beweist keine Verschlüsselung.
 
 **Ticket 4:** Tunnel und IPsec stehen, aber OSPF-Nachbarschaft fehlt, LANs sind nicht erreichbar.
 

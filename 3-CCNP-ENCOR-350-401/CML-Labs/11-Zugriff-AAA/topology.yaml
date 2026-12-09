@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 11 — Zugriff und AAA-Fallback
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne die Konsole von R1 und pinge 10.0.12.2. Halte diese Konsole während der späteren Anmeldung von R2 aus offen.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Öffne die Konsole von R1 und pinge 10.0.12.2. Halte diese Konsole während der späteren Anmeldung von R2 aus offen.
 
     **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
@@ -252,7 +252,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 112
   y1: 99
   color: '#203653FF'
@@ -315,6 +315,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 926
+  y1: 10
+  x2: 640
+  y2: 350
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 942
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Stelle lokalen und abgesicherten Fernzugriff her. Belege mit zwei Benutzern\n    unterschiedliche Berechtigungen und dokumentiere, wie der Gerätezugriff bei\n    einem nicht erreichbaren AAA-Server reagiert.\n\nErfolgskriterium: Du belegst Zugangserfolg und effektive Autorisierung in getrennten\n    Sitzungen. Die Konsole bleibt als Rückweg verfügbar.\n\nSchritte:\n1. Lines einrichten\n2. Lokale Benutzer\n3. AAA einschalten\n4. TACACS+ mit Fallback\n5. Autorisierung und Accounting\n6. Härten\n7. TACACS+ und RADIUS vergleichen\n8. Privilege Levels\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 942
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

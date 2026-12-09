@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 19 — NETCONF und RESTCONF Ende zu Ende
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne die Ubuntu-Konsole API-CLIENT, melde dich mit `cisco/cisco` an und prüfe `ping -c 3 192.0.2.1`. Nach Antworten mit dem dokumentierten SSH-Bootstrap auf CSR1 fortfahren.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Öffne die Ubuntu-Konsole API-CLIENT, melde dich mit `cisco/cisco` an und prüfe `ping -c 3 192.0.2.1`. Nach Antworten mit dem dokumentierten SSH-Bootstrap auf CSR1 fortfahren.
 
     **Stufe:** Selbstständig · **Zeitbox:** 65 Minuten
 
@@ -85,7 +85,7 @@ lab:
        - **Erst vorhersagen:** Welchen HTTP-Statuscode erwartest du bei einem erfolgreichen PATCH?
        - **Prüfen:** Die Antwort ist 204. `show running-config interface Gi2` zeigt die neue Description.
        - **Prüfen:** Rufe danach die Ressource mit einem falschen Pfad ab (`--path /restconf/data/ietf-interfaces:interfaces/interface=Missing`) und ordne den Statuscode ein. Wie würde sich ein syntaktisch ungültiger Request-Body davon unterscheiden?
-    6. **Python-Transfer (optional).** Für einen Client mit Netzwerkzugang zum CSR1 stehen die Beispiele in [`python/`](python/) bereit. Die vorkonfigurierte CML-Variante verwendet den Python-Client auf API-CLIENT.
+    6. **Python-Transfer (optional).** Für einen Client mit Netzwerkzugang zum CSR1 stehen die Beispiele in `python/` im Lab-Ordner bereit. Die vorkonfigurierte CML-Variante verwendet den Python-Client auf API-CLIENT.
        - **Prüfen:** Das Beispielskript gibt ohne Fehlermeldung die Interface-Liste aus, und der gemeldete HTTP-Status ist 200.
 
     **Teil 2: EEM**
@@ -359,7 +359,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 12
   y1: 49
   color: '#203653FF'
@@ -449,6 +449,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 826
+  y1: -40
+  x2: 640
+  y2: 401
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 842
+  y1: -30
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Aktiviere beide Schnittstellen auf CSR1. Lies dieselbe\n    Interface-Konfiguration aus beiden Protokollen und ändere anschließend die\n    Beschreibung genau eines Interfaces über RESTCONF. EEM-Konstruktion trainierst\n    du vertieft in Lab 36.\n\nErfolgskriterium: HTTPS-Abfrage, NETCONF-RPC und die einzige beabsichtigte\n    Description-Änderung sind getrennt belegt. Ordne den API-Fehler eines falschen\n    Pfads ein.\n\nSchritte:\n1. HTTPS aktivieren\n2. RESTCONF\n3. NETCONF\n4. YANG lesen\n5. Ändern per PATCH\n6. Python-Transfer (optional)\n7. Applet bei Link-Wechsel\n8. Einordnen\n9. EEM mit Tracking\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 842
+  y1: -6
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

@@ -4,7 +4,11 @@ lab:
   notes: |-
     ## Lab 18 – Live-Variante: SPAN, RSPAN und ERSPAN
 
-    **Wozu diese Datei:** Die Haupttopologie nutzt IOSvL2, und das kann keine Ports spiegeln. Hier übernehmen IOL-L2-Switches (`ioll2-xe`) die Aufgabe, ein CSR1000v (IOS XE) spielt die ERSPAN-Quelle. Importiere `topology-span.yaml` als eigenes Lab und starte alle Knoten. Der CSR1000v braucht einige Minuten länger als die IOL-Knoten.
+    **Wozu diese Datei:** Die Haupttopologie nutzt IOSvL2, und das kann keine Ports spiegeln. Hier übernehmen IOL-L2-Switches (`ioll2-xe`) die Aufgabe, ein CSR1000v (IOS XE) spielt die ERSPAN-Quelle. Starte alle Knoten. Der CSR1000v braucht einige Minuten länger als die IOL-Knoten.
+
+    **Auftrag:** Spiegle den Verkehr von H1 erst lokal auf SW1, dann über ein Remote-VLAN zu SW2 und zuletzt per ERSPAN vom CSR1 an RZ. Beweise jede Kopie mit einem Mitschnitt.
+
+    **Erfolgskriterium:** Die Mitschnitte auf den Links zu ANA1, ANA2 und RZ zeigen die erwarteten Pakete, `show monitor session` zeigt jede Session aktiv.
 
     ### Lernziele und Blueprint
 
@@ -468,6 +472,65 @@ links:
   i2: i0
   label: CSR1-GigabitEthernet2<->RZ-Ethernet0/0
 annotations:
+- type: rectangle
+  x1: 930
+  y1: 40
+  x2: 640
+  y2: 333
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 946
+  y1: 50
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: |-
+    Auftrag: Spiegle den Verkehr von H1 erst lokal auf SW1, dann über ein Remote-VLAN zu
+        SW2 und zuletzt per ERSPAN vom CSR1 an RZ. Beweise jede Kopie mit einem
+        Mitschnitt.
+
+    Erfolgskriterium: Die Mitschnitte auf den Links zu ANA1, ANA2 und RZ zeigen die
+        erwarteten Pakete, show monitor session zeigt jede Session aktiv.
+
+    Schritte:
+    1. Ausgangslage
+    2. Lokales SPAN
+    3. Nur eine Richtung
+    4. RSPAN vorbereiten
+    5. RSPAN aufbauen
+    6. ERSPAN-Quelle auf dem CSR1
+    7. Einordnen
+
+    Prüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen.
+  x1: 946
+  y1: 74
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
 - type: rectangle
   x1: 96
   y1: 40

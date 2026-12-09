@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 05 — VLAN, Trunk und Bündel am Symptom unterscheiden
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf SW1 mit `show interfaces status` Gi0/0 zum SW2 suchen. Der Port muss nach dem Boot connected melden. Trunk und Bündel richtest du anschließend ein.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf SW1 mit `show interfaces status` Gi0/0 zum SW2 suchen. Der Port muss nach dem Boot connected melden. Trunk und Bündel richtest du anschließend ein.
 
     **Stufe:** Geführt · **Zeitbox:** 60 Minuten
 
@@ -601,7 +601,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Aufgabe im Tab Notizen lesen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: -51
   color: '#203653FF'
@@ -691,6 +691,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 776
+  y1: -140
+  x2: 640
+  y2: 350
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 792
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Baue die logischen Verbindungen und einen funktionierenden VLAN-Pfad zum\n    Gateway. Arbeite anschließend mindestens zwei Tickets mit unterschiedlichen\n    Fehlerschichten ab.\n\nErfolgskriterium: Die erwarteten VLANs werden über den logischen Kanal\n    transportiert, und die Pfade innerhalb und zwischen VLANs sind erklärt.\n\nSchritte:\n1. VLANs anlegen\n2. Trunk zum Router\n3. EtherChannel mit LACP\n4. EtherChannel mit PAgP\n5. Hosts anschließen\n6. Lastverteilung\n7. Native VLAN falsch setzen\n8. Trunks ausdünnen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 792
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10
