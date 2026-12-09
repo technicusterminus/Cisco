@@ -58,9 +58,9 @@ def jetzt():
 
 
 def lab_holen(num):
-    labs = load_labs([num.zfill(2)])
+    labs = load_labs([num.zfill(2)], alt=True)
     if not labs:
-        verfuegbar = ", ".join(l["num"] for l in load_labs([]))
+        verfuegbar = ", ".join(l["num"] for l in load_labs([], alt=True))
         sys.exit(f"Lab {num} hat keine Prüfdefinition. Prüfbar sind: {verfuegbar}")
     return labs[0]
 
@@ -307,6 +307,48 @@ def bericht_b(lab, ergebnisse, stand, log=print):
         log("Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist.")
 
 
+def autortest(lab, dev, behalten=False, log=print):
+    """Für Autoren: Prüft die Prüfdefinition selbst am laufenden Repair-Lab. SCHREIBT auf die Geräte.
+
+    1. Vor der Reparatur muss jedes Ticket `offen` sein.
+    2. Dann werden die Rücknahmen (`revert`) aller Tickets eingespielt.
+    3. Danach muss jedes Ticket `gelöst` sein und jede Endkontrolle von Teil A erfüllt.
+    4. Zum Schluss kommen die Fehler wieder hinein (`inject`), außer mit --behalten.
+    Gibt [(Text, Ausgabe)] der Auffälligkeiten zurück."""
+    probleme = []
+    still = lambda *_: None
+    log("1/4  Zustand vor der Reparatur (alle Tickets sollen offen sein) …")
+    for k, status, text in pruefe_teil_b(lab, dev, log=still):
+        if status != "offen":
+            probleme.append((f"Ticket {k}: vor der Reparatur `{status}`, erwartet `offen`", text))
+    log("2/4  Rücknahmen einspielen …")
+    wartezeit = 0
+    for k, f in enumerate(lab["faults"], 1):
+        if not f.get("revert"):
+            probleme.append((f"Ticket {k}: keine Rücknahme (`revert`) definiert", ""))
+            continue
+        log(f"     Ticket {k} auf {f['node']}: {' / '.join(f['revert'])}")
+        dev.config(f["node"], f["revert"])
+        wartezeit = max(wartezeit, f.get("settle", 15))
+    log(f"3/4  {wartezeit} s warten, dann prüfen …")
+    time.sleep(wartezeit)
+    for k, status, text in pruefe_teil_b(lab, dev, log=still):
+        if status != "gelöst":
+            probleme.append((f"Ticket {k}: nach der Reparatur `{status}`, erwartet `gelöst` "
+                             f"(Prüfung: {lab['faults'][k - 1]['probe'][1]})", text))
+    for probe, ok, text in pruefe_teil_a(lab, dev):
+        if ok is not True:
+            probleme.append((f"Teil A: {probe[0]} `{probe[1]}` {erwartung(probe)} im reparierten Lab nicht erfüllt", text))
+    if behalten:
+        log("4/4  Fehler bleiben behoben (--behalten).")
+    else:
+        log("4/4  Fehler wieder einbauen …")
+        for f in reversed(lab["faults"]):
+            if f.get("inject"):
+                dev.config(f["node"], f["inject"])
+    return probleme
+
+
 def zeige_ausgaben(ergebnisse, log=print):
     for eintrag in ergebnisse:
         text = eintrag[-1]
@@ -370,6 +412,9 @@ def main(argv=None):
                        help="a = Bauen, b = Reparieren" + (" (CML: aus dem Lab-Titel)" if name == "cml" else ""))
         p.add_argument("--nur-lesen", action="store_true", help="keine Auslöser ausführen")
         p.add_argument("--ausgabe", action="store_true", help="Geräteausgaben mit anzeigen")
+        p.add_argument("--autortest", action="store_true",
+                       help="Für Autoren: Prüfdefinition am Repair-Lab testen (schreibt auf die Geräte)")
+        p.add_argument("--behalten", action="store_true", help="mit --autortest: Fehler nicht wieder einbauen")
         if name == "cml":
             p.add_argument("--user", default="admin")
             p.add_argument("--insecure", action="store_true", help="Zertifikat nicht prüfen")
@@ -422,6 +467,17 @@ def main(argv=None):
         teil = a.teil
         dev = Telnet(a.ziel, {k: int(v) for k, v in (x.split("=", 1) for x in a.ports)})
     try:
+        if a.autortest:
+            if teil != "b":
+                sys.exit("--autortest braucht das Repair-Lab (Teil B), denn nur dort sind die Fehler eingebaut.")
+            probleme = autortest(lab, dev, a.behalten)
+            print(f"\nAutor-Test Lab {lab['num']}: " +
+                  ("alle Prüfungen verhalten sich wie vorgesehen." if not probleme else f"{len(probleme)} Auffälligkeit(en):"))
+            for text, ausgabe in probleme:
+                print(f"  - {text}")
+                if a.ausgabe and ausgabe:
+                    print("    " + ausgabe.replace("\r", "").strip().replace("\n", "\n    ")[:1500])
+            return 1 if probleme else 0
         if teil == "a":
             ergebnisse = pruefe_teil_a(lab, dev)
             bericht_a(lab, ergebnisse, stand)

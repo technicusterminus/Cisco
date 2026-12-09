@@ -287,11 +287,82 @@ class Texte(unittest.TestCase):
         self.assertEqual(pruefe_lab.kurz("Erster Satz. Zweiter Satz.\n\nAbsatz."), "Erster Satz.")
 
 
+class Lab01Simulation:
+    """Ein Lab-01-Repair, das nur so viel kann: Rücknahmen merken und danach gesunde Ausgaben liefern."""
+
+    ZEILEN = {1: ("R1", ["key-string LabKey123"]), 2: ("R3", ["no passive-interface GigabitEthernet0/0"]),
+              3: ("R2", ["area 1 range 10.1.16.0 255.255.252.0"]), 4: ("R4", ["no ip ospf hello-interval"])}
+
+    def __init__(self, kaputt_lassen=()):
+        self.repariert, self.befehle, self.kaputt = set(), [], set(kaputt_lassen)
+
+    def config(self, node, zeilen):
+        self.befehle.append((node, list(zeilen)))
+        for k, (n, merk) in self.ZEILEN.items():
+            if n == node and any(m in zeilen for m in merk) and k not in self.kaputt:
+                self.repariert.add(k)
+        for k, (n, merk) in self.ZEILEN.items():  # Einbauen nimmt die Reparatur zurück
+            if n == node and zeilen and zeilen[-1] in ("key-string LabKey999", "passive-interface GigabitEthernet0/0",
+                                                       "area 1 range 10.1.20.0 255.255.252.0",
+                                                       "ip ospf hello-interval 5"):
+                self.repariert.discard(k)
+        return ""
+
+    def run(self, node, cmd):
+        r = self.repariert
+        zeilen = {
+            ("R1", "show ip ospf neighbor"): "2.2.2.2  1  FULL/BDR  00:00:10  10.0.12.2  Gi0/0" if 1 in r else "",
+            ("R1", "show ip ospf interface GigabitEthernet0/0"): "Cryptographic authentication enabled",
+            ("R2", "show ip ospf neighbor"): ("3.3.3.3  200  FULL/DR   00:00:30  10.1.234.3  Gi0/1\n" if 2 in r else "") +
+                                             ("4.4.4.4  100  FULL/BDR  00:00:31  10.1.234.4  Gi0/1\n" if 4 in r else ""),
+            ("R1", "show ip route ospf"): ("O IA     10.1.16.0/22 [110/21] via 10.0.12.2\n" if 3 in r and 1 in r else "") +
+                                          ("O E1     198.51.100.0/24 [110/40] via 10.0.12.2\n" if 1 in r else ""),
+        }
+        return zeilen.get((node, cmd), "") + f"\n{node}#"
+
+    def close(self):
+        pass
+
+
+class AutorTest(unittest.TestCase):
+    def setUp(self):
+        self.lab = pruefe_lab.lab_holen("01")
+
+    def lauf(self, **kw):
+        sim = Lab01Simulation(**kw)
+        with mock.patch("pruefe_lab.time.sleep"):
+            return sim, pruefe_lab.autortest(self.lab, sim, log=lambda *_: None)
+
+    def test_gesunde_definition_hat_keine_auffaelligkeiten(self):
+        sim, probleme = self.lauf()
+        self.assertEqual(probleme, [])
+        self.assertEqual(sim.repariert, set(), "am Ende sind die Fehler wieder eingebaut")
+
+    def test_behalten_laesst_das_lab_repariert(self):
+        sim = Lab01Simulation()
+        with mock.patch("pruefe_lab.time.sleep"):
+            self.assertEqual(pruefe_lab.autortest(self.lab, sim, behalten=True, log=lambda *_: None), [])
+        self.assertEqual(sim.repariert, {1, 2, 3, 4})
+
+    def test_wirkungslose_ruecknahme_wird_gemeldet(self):
+        _, probleme = self.lauf(kaputt_lassen={2})
+        texte = " ".join(t for t, _ in probleme)
+        self.assertIn("Ticket 2: nach der Reparatur `offen`", texte)
+        self.assertIn("Teil A", texte)  # R2 sieht R3 nicht als DR
+
+    def test_pruefung_die_schon_im_fehlerlab_anschlaegt(self):
+        sim = Lab01Simulation()
+        sim.repariert = {1}
+        with mock.patch("pruefe_lab.time.sleep"):
+            probleme = pruefe_lab.autortest(self.lab, sim, log=lambda *_: None)
+        self.assertIn("Ticket 1: vor der Reparatur `gelöst`", " ".join(t for t, _ in probleme))
+
+
 class Definitionen(unittest.TestCase):
     """Jede Prüfung muss auf einen vorhandenen Node zielen, ein gültiges Muster haben und Tipps liefern."""
 
     def test_alle_labs(self):
-        for lab in load_labs([]):
+        for lab in load_labs([], alt=True):
             with self.subTest(lab=lab["num"]):
                 nodes = {n["name"] for n in lab["nodes"]}
                 self.assertTrue(lab.get("checks"), "Teil A braucht Endkontrollen")
@@ -304,6 +375,15 @@ class Definitionen(unittest.TestCase):
                 for f in lab["faults"]:
                     for _, feld in pruefe_lab.TIPPSTUFEN:
                         self.assertTrue(f.get(feld), (lab["num"], feld))
+                    # Prüfungen lesen nur, und eine leere Ausgabe darf nie als gesund gelten.
+                    self.assertRegex(f["probe"][1], r"^(show|ping|traceroute|dir|more)\b", f["probe"])
+                    if len(f["probe"]) < 4 or f["probe"][3]:
+                        self.assertIsNone(re.search(f["probe"][2], "R1#"), f["probe"])
+                if lab.get("alt"):  # die älteren Labs brauchen für den Autor-Test Auslöser und Rücknahme
+                    for k, f in enumerate(lab["faults"], 1):
+                        for feld in ("inject", "revert"):
+                            self.assertTrue(f.get(feld) and all(isinstance(z, str) for z in f[feld]), (lab["num"], k, feld))
+                        self.assertIn(f["node"], nodes)
 
 
 if __name__ == "__main__":

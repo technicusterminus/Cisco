@@ -38,9 +38,14 @@ PARSER_ERR = re.compile(r"^\s*%\s?(Invalid|Incomplete|Ambiguous|Unrecognized|Err
 PROMPT = re.compile(rb"[\r\n][\w.\-/]+(\([\w.\-/ ]+\))?[>#] ?$")
 
 
-def load_labs(only):
+def load_labs(only, alt=False):
+    """Die erzeugten Labs (ab 32). Mit alt=True zusätzlich die älteren, die `alt_labs` aus ihren Dateien liest."""
     labs = [importlib.import_module(os.path.basename(f)[:-3]).LAB
             for f in sorted(glob.glob(os.path.join(HERE, "lab_[0-9]*.py")))]
+    if alt:
+        import alt_labs
+        labs = sorted(labs + [l for l in alt_labs.alle() if l["num"] not in {x["num"] for x in labs}],
+                      key=lambda l: l["num"])
     return [l for l in labs if not only or l["num"] in only]
 
 
