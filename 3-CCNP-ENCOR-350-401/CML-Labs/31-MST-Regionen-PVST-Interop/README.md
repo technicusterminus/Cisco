@@ -61,7 +61,7 @@ Alle Links zwischen Switches sind 802.1Q-Trunks (alle VLANs erlaubt, Native VLAN
 Region: Name `CAMPUS`, Revision 1. LEG1 bleibt bei Rapid-PVST mit Standardprioritäten.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **Ausgangslage lesen.** Auf DS1 `show spanning-tree summary` und `show spanning-tree root`.
    - **Prüfen:** H1 pingt H2 und H3. Wie viele Spanning-Tree-Instanzen laufen auf jedem Switch?
@@ -79,12 +79,14 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - Nimm die Änderung danach mit `no spanning-tree mst 2 cost` zurück.
    - **Denkfrage:** Welche Pfadkosten verwendet MST für 1 Gbit/s, und warum unterscheidet sich das von Rapid-PVST mit Standardeinstellung?
 6. **IST beobachten.** Lege auf allen fünf Switches VLAN 40 an, ohne es einer Instanz zuzuordnen.
+   - **Erst vorhersagen:** In welcher Instanz landet ein VLAN, das keiner Instanz zugeordnet ist?
    - **Prüfen:** `show spanning-tree mst 0` zeigt VLAN 40 (und VLAN 1) in Instanz 0.
    - **Denkfrage:** Warum ordnen viele Designs gleich ganze VLAN-Bereiche zu (z. B. `instance 1 vlan 10,30,100-199`), auch wenn es die VLANs noch nicht gibt?
 7. **Grenze zur Legacy-Welt.** Auf LEG1 `show spanning-tree vlan 10` und `show spanning-tree vlan 20`.
    - **Prüfen:** LEG1 sieht in beiden VLANs **DS1** als Root, und einer seiner beiden Uplinks ist Alternate – in allen VLANs derselbe.
    - **Denkfrage:** DS2 ist Root für Instanz 2 (VLAN 20). Warum sieht LEG1 trotzdem DS1 als Root für VLAN 20?
 8. **PVST-Simulation verletzen (Experiment).** Setze auf LEG1 `spanning-tree vlan 20 priority 0`.
+   - **Erst vorhersagen:** Was passiert, wenn LEG1 eine bessere BPDU sendet als die Root der Region?
    - **Prüfen:** AS2 und DS2 melden `%SPANTREE-2-PVSTSIM_FAIL`. `show spanning-tree inconsistentports` zeigt die Boundary-Ports als *PVST Sim. Inconsistent*. H3 ist nicht mehr erreichbar.
    - Nimm die Änderung mit `no spanning-tree vlan 20 priority` zurück. Die Ports erholen sich von selbst.
    - **Denkfrage:** Welche Regel hat LEG1 verletzt?

@@ -36,7 +36,7 @@ Dual-Stack-Dreieck: IPv4 mit EIGRP im Named Mode (inkl. Unequal-Cost-Load-Balanc
 IPv6-Hosts-Teil jeweils `::1`, `::2` bzw. `::3` im jeweiligen /64.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 **Teil 1: EIGRP für IPv4**
 
@@ -50,6 +50,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ip route 10.3.0.0` zeigt zwei Pfade mit unterschiedlichem Traffic-Share.
    - **Denkfrage:** Warum darf `variance` nur Feasible Successors mitbenutzen und nicht jeden beliebigen Pfad?
 4. **Zusammenfassen.** R3 fasst Lo10 bis Lo13 auf den Transit-Links zu 10.3.0.0/22 zusammen (`summary-address` unter `af-interface`).
+   - **Erst vorhersagen:** Welche Route sieht R1 danach, und welche zusätzliche Route legt R3 für sich selbst an?
    - **Prüfen:** R1 sieht nur noch `D 10.3.0.0/22`. R3 selbst hat eine Route `10.3.0.0/22 → Null0` mit Administrativer Distanz 5.
    - **Denkfrage:** Wozu legt R3 die Route nach Null0 an?
 5. **Authentisierung.** Schütze alle Transit-Links mit HMAC-SHA-256: `authentication mode hmac-sha-256 0 <Passwort>` unter `af-interface`.
@@ -64,8 +65,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 7. **OSPFv3 starten.** `ipv6 unicast-routing` ist gesetzt, die Interfaces haben schon IPv6-Adressen. Starte `router ospfv3 1`, setze dort die Router-ID auf die IPv4-Adresse der Loopback0 und wechsle dann in `address-family ipv6 unicast`. Aktiviere OSPFv3 an den beiden Transit-Interfaces und Loopback0 mit `ospfv3 1 ipv6 area 0`.
    - **Prüfen:** `show ospfv3 neighbor` zeigt alle Nachbarn im Zustand FULL. Ein Ping von Lo0 zu Lo0 per IPv6 klappt.
 8. **Link-Local verstehen.** Sieh dir `show ipv6 route ospf` an.
+   - **Erst vorhersagen:** Welche Art Adresse erwartest du als Next-Hop der OSPFv3-Routen?
+   - **Prüfen:** `show ipv6 route ospf` auf R1 zeigt jede OSPFv3-Route mit einem Next-Hop `FE80::…` und dem Ausgangsinterface dahinter.
    - **Denkfrage:** Warum sind die Next-Hops fe80::-Adressen? Welche zwei LSA-Typen sind in OSPFv3 neu?
 9. **Vergleichen nach dem optionalen EIGRP-Durchgang.** Fülle diese Tabelle selbst aus, bevor du die Antwort aufklappst: Metrik, Algorithmus, IP-Protokoll, Administrative Distanz, ungleiche Lastverteilung bei EIGRP und OSPF.
+   - **Prüfen:** Deine Tabelle ist für beide Protokolle in allen fünf Zeilen ausgefüllt. Die Administrative Distanz gleichst du mit `show ip protocols` ab, bevor du die Antwort aufklappst.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 

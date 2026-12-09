@@ -35,23 +35,28 @@ Zwei NX-OS-Leafs spannen VLAN 10 über ein geroutetes Underlay als VXLAN-Segment
 H1/H2 liegen im selben Subnetz 10.10.10.0/24, aber an verschiedenen Leafs: Das ist der Sinn von VXLAN (Layer-2 über Layer 3). Die Management-Schnittstelle `mgmt0` bleibt ungenutzt. Interface-Namen (Eth1/1, Eth1/2) hängen vom CML-Node-Typ ab: gegebenenfalls anpassen.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **Underlay prüfen.** Eth1/1 ist geroutet, hat eine MTU von 9216 und bildet mit dem anderen Leaf eine OSPF-Nachbarschaft. Die VTEP-Loopbacks werden bereits angekündigt. Vergleiche `show ip ospf neighbors` und `show ip route 10.255.0.2` auf LEAF1.
    - **Prüfen:** `ping 10.255.0.2 source 10.255.0.1` auf LEAF1 klappt.
 2. **Features einschalten.** Setze `feature nv overlay` und `feature vn-segment-vlan-based`.
+   - **Prüfen:** `show feature | include nve` und `show feature | include vn-segment` melden beide Features als `enabled`.
    - **Denkfrage:** Wozu dient `vn-segment-vlan-based`?
 3. **VLAN mit VNI verbinden.** Setze unter `vlan 10` den Befehl `vn-segment 10010`.
+   - **Prüfen:** `show vxlan` zeigt die Zuordnung von VLAN 10 zur VNI 10010.
    - **Denkfrage:** Wie viele Segmente kann eine VNI unterscheiden, und wie viele eine VLAN-ID?
 4. **NVE-Interface.** Konfiguriere `interface nve1` mit `no shutdown`, `source-interface loopback0` und `member vni 10010`. Darunter `ingress-replication protocol static` und `peer-ip` mit der VTEP-Adresse des anderen Leafs.
    - **Prüfen:** `show nve peers` zeigt den anderen Leaf mit State Up.
    - **Denkfrage:** Welche Alternativen zur statischen Ingress Replication gibt es?
 5. **Hosts anschließen.** Setze Eth1/2 auf `switchport access vlan 10`. H1 und H2 bekommen 10.10.10.11 und .12.
+   - **Erst vorhersagen:** Klappt der Ping von H1 zu H2, obwohl zwischen den Leafs ein geroutetes Netz liegt?
    - **Prüfen:** H1 pingt H2, obwohl dazwischen ein geroutetes Netz liegt.
 6. **Beobachten.** Sieh dir `show nve peers`, `show nve vni` und `show mac address-table` an.
+   - **Erst vorhersagen:** Wo steht die MAC von H2 in der MAC-Tabelle von LEAF1: an einem Port oder an etwas anderem?
    - **Prüfen:** Die MAC von H2 steht auf LEAF1 mit der VTEP-Adresse von LEAF2 statt einem Port.
    - **Denkfrage:** Wie lernt LEAF1 die MAC von H2? Wie sieht ein VXLAN-Paket aus, und welche MTU braucht das Underlay?
 7. **Bezug zu SD-Access und EVPN.**
+   - **Prüfen:** Du nennst die SD-Access-Rolle, die hier ein VTEP übernimmt, und zwei Vorteile von EVPN gegenüber Flood-and-Learn.
    - **Denkfrage:** Wo findest du VXLAN in SD-Access wieder? Was ändert EVPN gegenüber Flood-and-Learn?
 
 <details><summary>Antworten zu den Denkfragen</summary>

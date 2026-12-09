@@ -67,17 +67,20 @@ Die Hosts sind in den Aufgaben IOS-Geräte mit `no ip routing` (Dateien `build/<
 Der ISP kennt das Supernetz 203.0.113.0/24 (via R1), daher sind alle Adressen des /24 für NAT nutzbar. R1 hat Default zum ISP.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **Problem erkennen.** PC1 pingt 8.8.8.8, ohne Erfolg. Schalte auf dem ISP kurz `debug ip icmp` ein.
    - **Prüfen:** Der ISP sieht die Anfrage von 192.168.10.11.
    - **Denkfrage:** Warum kommt trotzdem keine Antwort zurück?
 2. **PAT einrichten.** Setze `ip nat inside` an Gi0/0 und `ip nat outside` an Gi0/1. Lege eine Standard-ACL 1 für 192.168.10.0/24 an und aktiviere `ip nat inside source list 1 interface Gi0/1 overload`.
+   - **Erst vorhersagen:** Welche Inside-global-Adresse erwartest du bei PC1 und bei PC2?
    - **Prüfen:** PC1 und PC2 erreichen 8.8.8.8. `show ip nat translations` zeigt beide als 203.0.113.1 mit verschiedenen Ports.
    - **Denkfrage:** Wozu braucht PAT die Ports?
 3. **Die vier Adressbegriffe.** Nimm eine Zeile aus `show ip nat translations` für PC1 → 8.8.8.8.
+   - **Prüfen:** Deine Zuordnung passt zu den Spalten von `show ip nat translations`. Dort stehen Inside global, Inside local, Outside local und Outside global in genau dieser Reihenfolge.
    - **Denkfrage:** Welche Adresse ist Inside Local, Inside Global, Outside Local und Outside Global? Welche davon ändert NAT hier?
 4. **Dynamisches NAT mit Pool.** Lege einen Pool `POOL` mit 203.0.113.16 bis 203.0.113.19 an und binde PC2 per ACL 2 daran, diesmal ohne `overload`.
+   - **Erst vorhersagen:** Was geschieht, wenn mehr Hosts übersetzt werden wollen, als der Pool Adressen hat?
    - **Prüfen:** PC2 erscheint mit einer Adresse aus dem Pool. Gibt es mehr Hosts als Pool-Adressen, steigen in `show ip nat statistics` die Misses.
 5. **Statisches NAT.** SRV soll aus dem Internet erreichbar sein: `ip nat inside source static 172.16.0.10 203.0.113.10`. Setze an Gi0/2 `ip nat inside`.
    - **Prüfen:** `telnet 203.0.113.10 80` vom ISP baut eine Verbindung auf.
@@ -85,8 +88,10 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 6. **Port-Forwarding.** Leite TCP 8080 der Interface-Adresse 203.0.113.1 auf SRV Port 80 weiter: `ip nat inside source static tcp 172.16.0.10 80 interface Gi0/1 8080`.
    - **Prüfen:** `telnet 203.0.113.1 8080` vom ISP erreicht den Webserver.
 7. **Reihenfolge verstehen.**
+   - **Prüfen:** Belege deine Antwort in Schritt 8: `debug ip nat` zeigt bei einem Ping, welche Adresse vor und welche nach der Übersetzung im Paket steht.
    - **Denkfrage:** Was passiert zuerst, Routing oder NAT, wenn ein Paket von innen nach außen geht? Und von außen nach innen? Welche Adressen muss deshalb eine ACL am Outside-Interface in Eingangsrichtung enthalten?
 8. **Debug und Aufräumen.** Nutze kurz `debug ip nat detailed`, danach `undebug all` und `clear ip nat translation *`.
+   - **Prüfen:** `show ip nat translations` ist nach dem Löschen leer und füllt sich beim nächsten Ping wieder. `show debugging` meldet keinen aktiven Debug mehr.
    - **Denkfrage:** Warum ist `clear ip nat translation *` im Betrieb heikel?
 
 <details><summary>Antworten zu den Denkfragen</summary>

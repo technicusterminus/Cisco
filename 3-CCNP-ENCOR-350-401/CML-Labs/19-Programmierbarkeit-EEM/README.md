@@ -39,7 +39,7 @@ CSR1 verwendet `admin` / `Lab#2026!`. An der Linux-Konsole meldest du dich mit `
 **Für beide Varianten:** Prüfe mit `show crypto key mypubkey rsa`, ob bereits ein RSA-Schlüssel existiert. Falls nötig, erzeuge ihn auf CSR1 in der Konsole mit `crypto key generate rsa general-keys modulus 2048` und aktiviere `ip ssh version 2`. Bestätige danach vom API-CLIENT per `ssh admin@192.0.2.1`, dass SSH auf Port 22 funktioniert. Die Grundübung benötigt keine Internetverbindung. [Cisco-Dokumentation zu CSR1000v](https://developer.cisco.com/docs/modeling-labs/csr-1000v/)
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 **Teil 1: Zugang über APIs**
 
@@ -58,11 +58,14 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Das `<hello>` des Routers listet seine Capabilities. Der anschließende `rpc-reply` enthält die Interface-Konfiguration.
    - **Denkfrage:** Wozu dienen `<edit-config>`, `<commit>` und `<lock>`? Welche Datastores gibt es?
 4. **YANG lesen.** Nimm die Antwort aus Schritt 2 und markiere darin Container, List (mit dem Key `name`) und Leafs.
+   - **Prüfen:** In der Antwort aus Schritt 2 hast du mindestens einen Container, die Liste `interface` mit ihrem Key `name` und drei Leafs markiert.
    - **Denkfrage:** Was unterscheidet die Modelle `ietf-interfaces`, `Cisco-IOS-XE-native` und OpenConfig?
 5. **Ändern per PATCH.** Setze mit `python3 /opt/encor/restconf.py --description "ENCOR-Test"` die Description von GigabitEthernet2 per PATCH.
+   - **Erst vorhersagen:** Welchen HTTP-Statuscode erwartest du bei einem erfolgreichen PATCH?
    - **Prüfen:** Die Antwort ist 204. `show running-config interface Gi2` zeigt die neue Description.
    - **Prüfen:** Rufe danach die Ressource mit einem falschen Pfad ab (`--path /restconf/data/ietf-interfaces:interfaces/interface=Missing`) und ordne den Statuscode ein. Wie würde sich ein syntaktisch ungültiger Request-Body davon unterscheiden?
 6. **Python-Transfer (optional).** Für einen Client mit Netzwerkzugang zum CSR1 stehen die Beispiele in [`python/`](python/) bereit. Die vorkonfigurierte CML-Variante verwendet den Python-Client auf API-CLIENT.
+   - **Prüfen:** Das Beispielskript gibt ohne Fehlermeldung die Interface-Liste aus, und der gemeldete HTTP-Status ist 200.
 
 **Teil 2: EEM**
 
@@ -70,8 +73,10 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show logging | include EEM` zeigt die Meldung, `dir flash:` die Datei ipint.txt.
    - **Denkfrage:** Warum steht im Pattern der lange Interface-Name?
 8. **Einordnen.**
+   - **Prüfen:** Du nennst je zwei Auslöser (Event Detectors) und zwei Aktionen und einen typischen Einsatz von EEM.
    - **Denkfrage:** Was unterscheidet ein Applet von einem Tcl-Skript? Welche Auslöser und Aktionen gibt es, und wofür setzt man EEM typischerweise ein?
 9. **EEM mit Tracking.** Lege eine IP-SLA-Messung zu 2.2.2.2 an (`ip sla schedule` nicht vergessen), dazu `track 1`. Ein Applet mit `event track 1 state down` schreibt eine Syslog-Meldung und speichert die Diagnoseausgabe in `flash:track-down.txt`. Nutze dafür `show ip sla statistics | redirect flash:track-down.txt`.
+   - **Erst vorhersagen:** Was passiert mit `track 1` und mit dem Applet, wenn du auf R2 Lo0 abschaltest?
    - **Prüfen:** Schalte auf R2 Lo0 ab. Nach einigen Sekunden geht `track 1` auf Down, und das Applet erzeugt die Datei. Aktiviere Lo0 anschließend wieder.
 
 <details><summary>Antworten zu den Denkfragen</summary>

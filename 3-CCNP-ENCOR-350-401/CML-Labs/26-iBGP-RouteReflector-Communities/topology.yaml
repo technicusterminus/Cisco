@@ -59,7 +59,7 @@ lab:
 
     ### Schritt für Schritt
 
-    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
     1. **Underlay prüfen.** OSPF 1 in Area 0 ist auf R1 bis R3 für die internen Links und Loopbacks vorkonfiguriert. Prüfe die Routen zu den beiden Nachbar-Loopbacks jeweils vor dem Aufbau der iBGP-Sitzungen.
        - **Prüfen:** Sende auf R2 `ping 10.255.0.1 source Loopback0` und auf R3 denselben Test zum Route Reflector. Prüfe anschließend von R2 `ping 10.255.0.3 source Loopback0`. Die feste Quelle testet auch die Rückroute zu der Adresse, von der später die iBGP-Sitzung aufgebaut wird.
@@ -69,15 +69,18 @@ lab:
     3. **eBGP zu den Providern.** Verbinde R2 mit ISP1 (AS 65100) und R3 mit ISP2 (AS 65200).
        - **Prüfen:** `show ip bgp summary` auf R2 und R3 zeigt die Provider Established, mit empfangenen Präfixen.
     4. **Next-Hop setzen.** Die Provider-Links stehen nicht im OSPF. Setze auf R2 und R3 `neighbor 10.255.0.1 next-hop-self`.
+       - **Erst vorhersagen:** Welchen Next-Hop zeigt R1 für die Provider-Präfixe vorher und nachher, und warum ist der alte nicht nutzbar?
        - **Prüfen:** `show ip bgp` auf R1 zeigt die Provider-Präfixe jetzt mit Next-Hop 10.255.0.2 bzw. .3 und dem Zeichen `>`.
        - **Denkfrage:** Was passiert ohne `next-hop-self`?
     5. **Local Preference.** Lege auf R2 die Route-Map `ISP1-IN` mit `set local-preference 200` an und binde sie eingehend an ISP1.
+       - **Erst vorhersagen:** Welchen Pfad wählt R3 nach der Änderung auf R2?
        - **Prüfen:** `show ip bgp 203.0.113.0` auf R3 zeigt den Pfad über R2 als besten.
        - **Denkfrage:** Warum gewinnt dieser Pfad, obwohl R3 einen direkten Weg zu ISP2 hat? Über welchen Ausgang leitet R3 ein Paket an 203.0.113.1? Prüfe den Hinweg mit `show ip cef 203.0.113.1` auf R3 und R1.
     6. **Communities.** Ergänze in `ISP1-IN` die Zeile `set community 65001:100 additive`. Setze global `ip bgp-community new-format` und auf R1, R2 und R3 `neighbor … send-community`.
        - **Prüfen:** `show ip bgp community 65001:100` auf R3 zeigt die Präfixe von ISP1.
        - **Denkfrage:** Wozu sind Communities gut?
     7. **Pfadauswahl wiederholen.** Schreibe die Best-Path-Reihenfolge aus dem Kopf auf und vergleiche mit dem Prüfungsbezug unten.
+       - **Prüfen:** Vergleiche deine Liste mit dem Prüfungsbezug unten und zähle, wie viele Kriterien in der richtigen Reihenfolge stehen.
 
     ### Kontrolle
 

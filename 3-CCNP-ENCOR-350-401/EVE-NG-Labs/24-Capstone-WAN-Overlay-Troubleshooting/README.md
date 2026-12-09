@@ -71,22 +71,26 @@ Die Hosts sind in den Aufgaben IOS-Geräte mit `no ip routing` (Dateien `build/<
 eBGP: R1 (AS 65001) und R2 (AS 65002) sprechen mit dem ISP (AS 65000) und kündigen ihr Transportnetz an (R1 `198.51.100.0/30`, R2 `203.0.113.0/30`). Der ISP filtert eingehend nach Kunden-Prefix-Listen und kündigt zusätzlich `192.0.2.1/32` an. Das Overlay (GRE, IPsec-Profil `PROF`, PSK `LabKey123`) trägt OSPF 1 Area 0 mit MD5-Authentifizierung (Key 1 `OspfKey`) und die beiden Kunden-LANs.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 Auch dieses Lab ist vor allem zum Reparieren gedacht. Wenn du es selbst baust, gehe von unten nach oben vor: erst das Underlay, dann IPsec, dann das Routing im Tunnel.
 
 1. **Underlay mit eBGP.** Die Interface-Adressen sind gesetzt. Konfiguriere auf ISP, R1 und R2 die eBGP-Sessions (`router bgp`, `neighbor … remote-as`) und kündige die Transportnetze mit `network … mask …` an. Der ISP bekommt pro Kunde eine Prefix-List für die Eingangsrichtung, die nur dessen Transportnetz erlaubt (z. B. `ip prefix-list FROM-R1 seq 5 permit 198.51.100.0/30`), dazu `network 192.0.2.1 mask 255.255.255.255`.
    - **Prüfen:** `show ip bgp summary` zeigt alle Sessions Established. R1 pingt 203.0.113.1, R2 pingt 198.51.100.1.
 2. **IPsec-Profil.** Lege auf R1 und R2 an: `crypto isakmp policy 10` (AES 256, SHA, pre-share, Gruppe 2), `crypto isakmp key LabKey123 address <Gegenstelle>`, `crypto ipsec transform-set TS esp-aes 256 esp-sha-hmac` mit `mode transport` und `crypto ipsec profile PROF` mit diesem Transform-Set.
+   - **Prüfen:** `show crypto isakmp policy` zeigt die Policy 10 mit AES 256, und `show crypto ipsec transform-set` meldet für TS den Modus `Transport`.
    - **Denkfrage:** Warum reicht der Transport-Mode, wenn GRE ohnehin verpackt? Und was würdest du an der Policy in einem echten Netz ändern?
 3. **GRE-Tunnel.** Lege `interface Tunnel0` an: IP 10.99.0.1/30 bzw. .2/30, `tunnel source GigabitEthernet0/0`, `tunnel destination <Gegenstelle>`, `ip mtu 1400` und `tunnel protection ipsec profile PROF`.
    - **Prüfen:** `show interfaces tunnel0` zeigt up/up, `show crypto isakmp sa` QM_IDLE. In `show crypto ipsec sa` steigen encaps und decaps.
 4. **Routing im Tunnel.** Starte OSPF 1 auf Tunnel0 und dem Kunden-LAN (Gi0/1 passiv). Schütze den Tunnel mit `ip ospf authentication message-digest` und `ip ospf message-digest-key 1 md5 OspfKey`.
+   - **Erst vorhersagen:** Welchen Weg zeigt ein Traceroute von H1 zu H2: über den ISP oder durch den Tunnel?
    - **Prüfen:** `show ip ospf neighbor` zeigt FULL über Tunnel0. H1 pingt H2. Ein Traceroute zeigt den Tunnel als Weg, nicht den ISP.
 5. **Gastnetz mit VRF-Lite.** Lege auf R1 `ip vrf GUEST` mit `rd 65001:100` an. Binde Gi0/2 mit `ip vrf forwarding GUEST` ein und setze die IP-Adresse neu. Dahinter hängt H3.
+   - **Erst vorhersagen:** Welche Netze enthält die Routing-Tabelle der VRF GUEST?
    - **Prüfen:** `show ip route vrf GUEST` enthält nur das Gast-Netz. H3 erreicht sein Gateway, aber weder 192.168.1.10 noch 10.99.0.2.
    - **Denkfrage:** Wie würdest du dem Gastnetz kontrolliert Zugang zum Internet geben?
 6. **Abnahme.** Beide BGP-Sessions Established, Tunnel0 up/up, OSPF-Nachbar FULL, H1 und H2 erreichen sich, H3 ist isoliert.
+   - **Prüfen:** Halte die Belege fest: `show ip bgp summary` mit einer Präfixzahl statt eines Zustands bei beiden Sessions, `show interfaces Tunnel0` up/up, `show ip ospf neighbor` mit FULL, Ping H1 → H2 erfolgreich, Ping von H3 erfolglos.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 

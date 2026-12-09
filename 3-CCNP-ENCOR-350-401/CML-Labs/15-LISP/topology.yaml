@@ -56,24 +56,29 @@ lab:
 
     ### Schritt für Schritt
 
-    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
     1. **Underlay prüfen.** Pinge auf xTR1 `ping 10.0.2.1 source 10.0.1.1` und `ping 10.0.99.1`. Danach pingt H1 seinen Kollegen H2.
        - **Prüfen:** Die beiden Pings von xTR1 klappen, der Ping von H1 zu H2 nicht.
        - **Denkfrage:** Warum erreicht H1 seinen Kollegen H2 noch nicht?
     2. **Map-Server und Map-Resolver.** Konfiguriere auf dem MSMR `router lisp` mit `site SITE1` und `site SITE2`, jeweils mit `authentication-key` und `eid-prefix`. Schalte `ipv4 map-server` und `ipv4 map-resolver` ein.
+       - **Prüfen:** `show lisp site` auf dem MSMR listet SITE1 und SITE2. Registriert sind sie erst, wenn in Schritt 3 die xTRs stehen.
        - **Denkfrage:** Was macht der Map-Server, was der Map-Resolver?
     3. **xTRs konfigurieren.** Lege auf jedem xTR an: ein `locator-set` mit der eigenen RLOC-Adresse, unter `eid-table default instance-id 0` ein `database-mapping` für das eigene LAN, dazu `ipv4 itr map-resolver 10.0.99.1`, `ipv4 etr map-server 10.0.99.1 key …`, `ipv4 itr` und `ipv4 etr`.
+       - **Prüfen:** `show lisp site` auf dem MSMR zeigt beide Sites mit `yes` in der Spalte `Up`. `show ip lisp` auf jedem xTR meldet ITR und ETR als eingeschaltet.
        - **Denkfrage:** Was ist ein ITR, ein ETR, ein PITR und ein PETR?
     4. **Registrierung prüfen.**
        - **Prüfen:** `show lisp site` auf dem MSMR zeigt beide Sites mit „yes“. `show ip lisp database` auf den xTRs zeigt das eigene EID-Netz mit dem RLOC.
     5. **Daten senden.** Pinge von H1 zu H2.
+       - **Erst vorhersagen:** Kommt der erste Ping von H1 zu H2 durch? Was steht danach im Map-Cache von xTR1?
        - **Prüfen:** Der erste Ping geht oft verloren, danach klappt es. `show ip lisp map-cache` auf xTR1 zeigt 192.168.2.0/24 mit RLOC 10.0.2.1.
        - **Denkfrage:** Was passiert zwischen dem ersten Paket von H1 und dem Eintrag im Map-Cache?
     6. **Unbekanntes Ziel.** Pinge von H1 eine Adresse, die es nirgends gibt, z. B. 192.168.99.1.
+       - **Erst vorhersagen:** Welchen Eintrag legt xTR1 für ein Ziel an, das der Mapping-Dienst nicht kennt?
        - **Prüfen:** `show ip lisp map-cache` zeigt dafür einen negativen Eintrag.
        - **Denkfrage:** Warum lohnt es sich, auch ein „gibt es nicht“ zu speichern?
     7. **Bezug zu SD-Access.**
+       - **Prüfen:** Jede LISP-Rolle aus diesem Lab hat bei dir eine Entsprechung in SD-Access, und du kannst den Umzug eines Hosts in drei Schritten beschreiben.
        - **Denkfrage:** Welche LISP-Rollen findest du in SD-Access wieder, und wie hilft LISP bei wandernden Hosts?
 
     ### Kontrolle

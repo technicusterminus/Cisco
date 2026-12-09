@@ -70,22 +70,27 @@ Die Hosts sind in den Aufgaben IOS-Geräte mit `no ip routing` (Dateien `build/<
 SW1 Port-Belegung: Gi0/0 → R1 (Access VLAN 10), Gi0/1 → SW2 (Trunk), Gi1/0 → H1, Gi1/1 → H2, Gi1/2 → ANA1. SW2: Gi0/0 → SW1 (Trunk), Gi1/1 → ANA2.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 **Teil 1: Flexible NetFlow auf R1**
 
 1. **Record anlegen.** Lege `flow record REC` an mit den Key-Feldern `match ipv4 source address`, `match ipv4 destination address`, `match ipv4 protocol`, `match transport source-port` und `match transport destination-port`. Dazu die Zähler `collect counter bytes` und `collect counter packets`.
+   - **Prüfen:** `show flow record REC` listet fünf `match`-Felder und zwei `collect`-Zähler.
    - **Denkfrage:** Was ist ein Flow, und was bewirken die `match`-Zeilen?
 2. **Exporter anlegen.** Lege `flow exporter EXP` an mit `destination 10.20.20.10`, `transport udp 2055`, `source Gi0/1` und `export-protocol netflow-v9`.
+   - **Prüfen:** `show running-config | section flow exporter` zeigt `destination 10.20.20.10`, `transport udp 2055` und `export-protocol netflow-v9`.
    - **Denkfrage:** Wozu braucht NetFlow v9 Templates?
 3. **Monitor anlegen und binden.** Verbinde Record und Exporter in `flow monitor MON`. Binde ihn an Gi0/0 mit `ip flow monitor MON input` (und `output`). Erzeuge Verkehr: Ping von H1 zu SRV, dazu einen Telnet-Versuch.
+   - **Erst vorhersagen:** Für welche Verkehrsarten erwartest du eigene Zeilen im Cache?
    - **Prüfen:** `show flow monitor MON cache` zeigt eigene Zeilen für ICMP und für TCP mit Zielport 23.
 4. **Einordnen.**
+   - **Prüfen:** Du kannst für jedes der vier Verfahren sagen, ob es Pakete stichprobenartig erfasst oder Flows vollständig zählt und ob das Exportformat fest oder per Template beschrieben ist.
    - **Denkfrage:** Was unterscheidet klassisches NetFlow, Flexible NetFlow, sFlow und IPFIX?
 
 **Teil 2: Lokales SPAN**
 
 5. **Port spiegeln.** Konfiguriere auf SW1 `monitor session 1 source interface Gi1/0 both` und `monitor session 1 destination interface Gi1/2`.
+   - **Erst vorhersagen:** Welchen Verkehr sieht ANA1, und welchen nicht?
    - **Prüfen:** `show monitor session 1` zeigt Quelle und Ziel. ANA1 sieht den Verkehr von H1.
    - **Denkfrage:** Was passiert mit dem Zielport?
 

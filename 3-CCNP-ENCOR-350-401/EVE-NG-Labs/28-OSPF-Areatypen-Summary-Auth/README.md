@@ -59,7 +59,7 @@ Summe (alle Nodes als vIOS/…): ca. **2.0 GB RAM**. Mit VPCS statt vIOS-Hosts: 
 Loopback0: R1 10.255.0.1, R2 10.255.0.2 (Area 0), R3 10.255.0.3 (Area 1), R4 10.255.0.4 (Area 2). R1 Lo10 10.1.0.1/24, R3 Lo10–13 192.168.0.1 bis 192.168.3.1 (je /24), R4 hat eine statische Route 172.31.0.0/24 nach Null0 (wird als extern eingespeist). OSPF-Passwort: `OspfKey` (Key 1).
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **Grundkonfiguration.** Starte auf allen Routern OSPF 1 mit `passive-interface default` und nimm die Links mit `no passive-interface` heraus. Ordne die Interfaces laut Tabelle den Areas zu. Setze an den Loopbacks `ip ospf network point-to-point`, damit sie als /24 statt /32 erscheinen.
    - **Prüfen:** `show ip ospf neighbor` auf R2 zeigt drei Nachbarn im Zustand FULL. `show ip route ospf` auf R1 enthält alle Netze.
@@ -67,14 +67,17 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ip ospf interface Gi0/0` meldet „Message digest authentication enabled“.
    - **Denkfrage:** Was ist der Unterschied zu `area 0 authentication message-digest`?
 3. **Area 1 als Totally Stubby.** Setze auf R2 `area 1 stub no-summary`, auf R3 `area 1 stub`. Vergleiche `show ip route` auf R3 vorher und nachher.
+   - **Erst vorhersagen:** Wie viele `O IA`-Routen erwartest du auf R3 nach `no-summary`?
    - **Prüfen:** Vorher stehen dort viele `O IA`-Routen, danach nur noch eine Default-Route `O*IA`.
    - **Denkfrage:** Welche LSA-Typen hält der ABR jetzt aus Area 1 heraus?
 4. **Area 2 als NSSA.** Setze auf R2 und R4 `area 2 nssa`. R4 speist mit `redistribute static subnets` seine statische Route ein.
+   - **Erst vorhersagen:** Als welcher LSA-Typ erscheint die Route von R4 in Area 2, und als welcher auf R1?
    - **Prüfen:** `show ip ospf database nssa-external` auf R4 zeigt ein Typ-7-LSA. `show ip ospf database external` auf R1 zeigt dasselbe Netz als Typ 5.
    - **Denkfrage:** Wer wandelt Typ 7 in Typ 5 um?
 5. **Zusammenfassen am ABR.** Setze auf R2 `area 1 range 192.168.0.0 255.255.252.0`.
    - **Prüfen:** R1 sieht nur noch eine Route `O IA 192.168.0.0/22`. R2 hat eine Route 192.168.0.0/22 nach Null0.
 6. **LSA-Typen zuordnen.**
+   - **Prüfen:** Belege jede Zuordnung mit `show ip ospf database` auf dem passenden Router: Typ und Advertising Router stimmen mit deiner Liste überein.
    - **Denkfrage:** Welcher Router erzeugt hier welches LSA (Typ 1, 2, 3, 4, 5, 7)? Warum prüft OSPF im Hello das Stub-Flag?
 
 <details><summary>Antworten zu den Denkfragen</summary>

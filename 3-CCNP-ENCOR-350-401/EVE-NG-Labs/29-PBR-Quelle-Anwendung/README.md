@@ -68,20 +68,25 @@ Die Hosts sind in den Aufgaben IOS-Geräte mit `no ip routing` (Dateien `build/<
 R4 hat Loopback0 192.0.2.44/32 als Server. R1 hat nur die Default-Route über R2. Soll: H1 normal über Provider A, H2 **immer** über Provider B, Web-Verkehr (TCP 80) aller Hosts über Provider B.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **Ausgangslage prüfen.** Die statischen Routen sind gesetzt. Führe auf H1 und H2 `traceroute 192.0.2.44` aus.
    - **Prüfen:** Beide laufen über R2 (Provider A).
 2. **Nach Quelle umleiten.** Lege die ACL `H2-ONLY` an (`permit ip host 10.1.0.12 any`). Die Route-Map `PBR` bekommt in Sequenz 10 `match ip address H2-ONLY` und `set ip next-hop 10.0.13.2`. Binde sie mit `ip policy route-map PBR` an Gi0/2.
+   - **Erst vorhersagen:** Welchen Weg nimmt H1, welchen H2?
    - **Prüfen:** `traceroute` von H2 geht jetzt über R3, von H1 weiter über R2.
    - **Denkfrage:** Warum gehört die Policy an Gi0/2 und nicht an die Uplinks?
 3. **Nach Anwendung umleiten.** Lege die ACL `WEB` an (`permit tcp any any eq 80`) und hänge sie als Sequenz 20 mit demselben Next-Hop an.
+   - **Erst vorhersagen:** Steigen die Zähler von Sequenz 20 auch dann, wenn kein Webserver antwortet?
    - **Prüfen:** Ein `telnet 192.0.2.44 80` von H1 lässt in `show route-map PBR` die Zähler von Sequenz 20 steigen, auch wenn dort kein Webserver antwortet.
 4. **Reihenfolge testen.** Lege die beiden Regeln testweise in umgekehrter Reihenfolge an.
+   - **Prüfen:** `show route-map PBR` zeigt, welche Sequenz die Treffer zählt, wenn ein Paket auf beide Regeln passt. Stelle danach die ursprüngliche Reihenfolge wieder her.
    - **Denkfrage:** Welche Sequenz greift, wenn ein Paket auf beide passt? Was passiert mit Paketen, die auf keine Sequenz passen, und mit einer `deny`-Sequenz?
 5. **Verkehr des Routers selbst.** Pakete, die R1 selbst erzeugt, laufen an `ip policy` vorbei. Mit `ip local policy route-map PBR` gilt die Policy auch für sie.
+   - **Prüfen:** `show ip local policy` nennt die Route-Map, und ein `traceroute` von R1 folgt danach demselben Pfad wie der Verkehr aus dem LAN.
    - **Denkfrage:** Wann braucht man das?
 6. **Ausfall abfangen.**
+   - **Prüfen:** Schalte den Link zu Provider B testweise ab. `traceroute` von H2 zeigt dann einen anderen Weg statt eines Abbruchs, sofern deine Lösung das schon umsetzt.
    - **Denkfrage:** Wie stellst du sicher, dass H2 bei einem Ausfall von Provider B nicht im Leeren landet?
 
 <details><summary>Antworten zu den Denkfragen</summary>

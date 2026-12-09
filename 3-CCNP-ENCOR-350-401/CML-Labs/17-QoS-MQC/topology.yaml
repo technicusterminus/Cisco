@@ -54,24 +54,31 @@ lab:
 
     ### Schritt für Schritt
 
-    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch.
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
     1. **Trust Boundary festlegen.** H1 und H2 sind vertrauenswürdig, ihre Markierung bleibt. H3 (Gast) wird auf DSCP 0 zurückgesetzt. Baue dafür eine ACL für H3, eine `class-map` darauf und eine `policy-map MARK` mit `set dscp default`. Binde sie mit `service-policy input MARK` an Gi0/0.
+       - **Prüfen:** `show policy-map interface Gi0/0 input` zählt Pakete in der Gast-Klasse, sobald H3 sendet. Die Klassen von H1 und H2 bleiben unberührt.
        - **Gegenprobe:** Starte Captures auf SW–R1 und R1–R2. Sende auf H1 und H3 nacheinander wenige Echo Requests an 10.0.20.10 mit ToS 184. Auf H1 und H3 eignet sich derselbe Befehl: `ping 10.0.20.10 repeat 5 timeout 1 tos 184`. Filtere in Wireshark mit `icmp.type == 8 && (ip.src == 192.168.10.11 || ip.src == 192.168.10.13)`. Vergleiche für jede Quelle dieselbe ICMP-Sequenznummer auf beiden Links und lies im IPv4-Header DSCP ab. Am Eingang müssen beide EF (46) tragen, am Ausgang H1 EF und H3 Default (0). Notiere je ein Paket pro Quelle und Link. Ein Gast-Klassentreffer allein belegt die Änderung am Paket nicht.
        - **Denkfrage:** Warum darf man nicht jedem Endgerät seine Markierung glauben?
     2. **Klassen anlegen.** Lege an: `class-map match-any VOICE` mit `match dscp ef`, `VIDEO` mit `match dscp af41` und `CRIT` mit `match dscp af31`.
+       - **Prüfen:** `show class-map` listet VOICE, VIDEO und CRIT jeweils als `match-any` mit ihrem DSCP-Wert.
        - **Denkfrage:** Wann ist `match-any` nötig, und was passiert bei `match-all` mit zwei verschiedenen DSCP-Werten?
     3. **Warteschlangen (Child-Policy).** Baue `policy-map QUEUE`: VOICE mit `priority percent 20`, VIDEO mit `bandwidth percent 30`, CRIT mit `bandwidth percent 25`, `class class-default` mit `fair-queue` und `random-detect dscp-based`.
+       - **Prüfen:** `show policy-map QUEUE` zeigt für VOICE eine Priority-Zeile mit 20 % und für VIDEO und CRIT Bandwidth-Zeilen mit 30 % und 25 %.
        - **Denkfrage:** Was unterscheidet die Priority-Queue (LLQ) von `bandwidth` (CBWFQ)?
     4. **Shaper als Parent.** Baue `policy-map WAN` mit `class class-default`, darin `shape average 2000000` und `service-policy QUEUE`. Binde sie mit `service-policy output WAN` an Gi0/1.
+       - **Erst vorhersagen:** Welche Rate zeigt der Shaper, und wie viele Klassen stehen darunter?
        - **Prüfen:** `show policy-map interface Gi0/1` zeigt den Shaper mit 2 Mbit/s und darunter die vier Klassen.
        - **Denkfrage:** Warum braucht man den Shaper, obwohl Gi0/1 viel schneller ist?
     5. **Gast begrenzen.** Ergänze in der Gast-Klasse von `MARK` einen Policer: `police rate 256000 bps conform-action transmit exceed-action drop`.
+       - **Erst vorhersagen:** Welcher Zähler des Policers steigt bei schnellen großen Pings von H3?
+       - **Prüfen:** `show policy-map interface Gi0/0 input` zeigt in der Gast-Klasse die Zähler `conformed` und `exceeded`. Bei schnellen großen Pings von H3 steigt `exceeded`.
        - **Denkfrage:** Was ist der Unterschied zwischen Policing und Shaping?
     6. **Unter Last testen.** Pinge gleichzeitig von H1 (`tos 184`), H2 (`tos 136`) und H3 mit `repeat 1000 size 1200` zu SRV.
        - **Prüfen:** Erfasse vor und nach dem Versuch auf Gi0/0 die conform/exceed-Zähler des Policers und auf Gi0/1 angebotene Rate, Shaper und Drops je Child-Klasse. Halte Messintervall und Differenzen fest. Erst bei belegter Überlast lässt sich das Queueing bewerten. Null Egress-Drops sind ein zulässiges Ergebnis.
        - **Denkfrage:** An welcher Stelle könnte der Gaststrom bereits vor dem Shaper Pakete verlieren? Welche Beobachtung würde diese Erklärung stützen?
     7. **Begriffe ordnen.**
+       - **Prüfen:** Du kannst für EF, AF41 und AF31 den DSCP-Dezimalwert nennen und Tail Drop gegen WRED in einem Satz abgrenzen.
        - **Denkfrage:** Was bedeuten EF, AF, CS und BE? Was ist der Unterschied zwischen Tail Drop und WRED und zwischen Congestion Management und Congestion Avoidance?
 
     ### Kontrolle

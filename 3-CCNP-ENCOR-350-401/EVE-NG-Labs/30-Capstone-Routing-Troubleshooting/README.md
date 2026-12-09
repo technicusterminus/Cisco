@@ -66,17 +66,19 @@ Summe (alle Nodes als vIOS/…): ca. **2.5 GB RAM**. Mit VPCS statt vIOS-Hosts: 
 Loopback0: R1 10.255.0.1, R2 .2, R3 .3 (Area 1), R4 .4 (EIGRP). R3 Lo10 192.168.3.1/24, R4 Lo10 172.20.4.1/24, ISP Lo10 203.0.113.1/24. **Soll:** Alle internen Netze erreichen 203.0.113.1 über eine Default-Route (aus BGP in OSPF, R4 per statischer Default auf R2); R4s Netz ist in OSPF sichtbar; der ISP hat statische Rückrouten für die internen Netze.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 Dieses Lab ist vor allem zum Reparieren gedacht. Wenn du es selbst baust, gehe von außen nach innen vor: Provider, OSPF, EIGRP, dann die Verbindung dazwischen.
 
 1. **Provider.** Baue eBGP zwischen R1 (AS 65001) und ISP (AS 65000) auf. Der ISP schickt mit `neighbor 198.51.100.1 default-originate` eine Default-Route und kündigt 203.0.113.0/24 an. Für den Rückweg bekommt der ISP statische Routen zu 10.0.0.0/8, 172.20.0.0/16 und 192.168.0.0/16, alle über R1.
    - **Prüfen:** `show ip bgp summary` auf R1 zeigt den ISP Established. `show ip route` auf R1 enthält `B* 0.0.0.0/0`.
 2. **OSPF.** Area 0 zwischen R1 und R2, Area 1 als Stub zwischen R2 und R3 (`area 1 stub` auf beiden). R1 gibt die Default-Route mit `default-information originate` in OSPF weiter. Die Loopbacks von R3 bekommen `ip ospf network point-to-point`.
+   - **Erst vorhersagen:** Welche Default-Route mit welchem Code sieht R3 in der Stub-Area?
    - **Prüfen:** R2 hat `O*E2 0.0.0.0/0`, R3 eine Default-Route `O*IA` vom ABR.
 3. **EIGRP-Standort.** Starte EIGRP 100 auf R2 und R4 für den Link und Lo10 von R4, mit `no auto-summary`. R4 bekommt `ip route 0.0.0.0 0.0.0.0 10.0.24.1`.
    - **Prüfen:** `show ip eigrp neighbors` zeigt R2 und R4 als Nachbarn.
 4. **Redistribution.** Setze auf R2 `redistribute eigrp 100 subnets` unter OSPF und `redistribute ospf 1 metric 10000 100 255 1 1500` unter EIGRP.
+   - **Erst vorhersagen:** Mit welchem Code erscheinen die OSPF-Netze auf R4?
    - **Prüfen:** R1 sieht `O E2 172.20.4.0/24`, R4 sieht die OSPF-Netze als `D EX`.
    - **Denkfrage:** Warum braucht es hier keine Tags?
 5. **Abnahme.** Pinge von R3 und R4 mit `ping 203.0.113.1 source Loopback10`. Prüfe `show ip route` auf allen Routern.

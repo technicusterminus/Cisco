@@ -35,17 +35,19 @@ Standortvernetzung über ein unsicheres Transportnetz: GRE-Tunnel, OSPF darüber
 CE1/CE2 haben je eine Default-Route zum ISP. Der ISP kennt nur die zwei Transfernetze.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **Underlay prüfen.** Pinge auf CE1 `ping 203.0.113.1 source Gi0/0`, danach `ping 192.168.2.1 source Loopback100`.
    - **Prüfen:** Der erste Ping klappt, der zweite nicht.
    - **Denkfrage:** Warum scheitert der zweite Ping?
 2. **GRE-Tunnel bauen.** Lege auf beiden Seiten `interface Tunnel0` an: Quelle Gi0/0, Ziel die Gi0/0-Adresse der Gegenseite, IP 172.16.0.1/30 bzw. .2/30.
+   - **Erst vorhersagen:** Welche Tunnel-MTU erwartest du bei GRE über eine Strecke mit 1500 Byte?
    - **Prüfen:** `show interfaces Tunnel0` zeigt up/up, „Tunnel protocol/transport GRE/IP“ und eine Tunnel-MTU von 1476. Ein Ping auf 172.16.0.2 klappt.
    - **Denkfrage:** Woher kommen die 1476 Byte, und was kann GRE nicht?
 3. **Routing über den Tunnel.** Starte OSPF 1 in Area 0 auf Tunnel0 und auf Lo100. Setze am Tunnel `ip ospf network point-to-point`.
    - **Prüfen:** `show ip route 192.168.2.0` auf CE1 zeigt Tunnel0 als Ausgang. Der Ping von Lo100 zu Lo100 klappt jetzt.
 4. **Die Falle mit rekursivem Routing.** Nimm testweise das Transfernetz 203.0.113.0/30 auf CE2 in OSPF auf.
+   - **Erst vorhersagen:** Was passiert mit dem Tunnel, wenn die Route zum Tunnelziel über den Tunnel selbst führt?
    - **Prüfen:** Nach kurzer Zeit meldet das Log `%TUN-5-RECURDOWN`, der Tunnel geht down und wieder up. Nimm das Netz danach wieder heraus.
    - **Denkfrage:** Was passiert hier genau, und wie verhinderst du es dauerhaft?
 5. **IPsec über GRE (IKEv1).** Lege an: eine ISAKMP-Policy mit AES-256, SHA-256, DH-Gruppe 14 und Pre-Shared Key, ein Transform-Set `esp-aes 256 esp-sha256-hmac` mit `mode transport`, ein `crypto ipsec profile` und `tunnel protection ipsec profile …` an Tunnel0.
@@ -58,6 +60,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show crypto ikev2 sa` zeigt den Status READY. Ein Ping über 172.16.1.2 klappt.
    - **Denkfrage:** Was unterscheidet einen VTI von GRE über IPsec?
 8. **IKEv1 und IKEv2 vergleichen.**
+   - **Prüfen:** Du kannst für IKEv1 und IKEv2 die Anzahl der Nachrichten bis zur ersten IPsec-SA nennen und mindestens zwei Gründe für IKEv2 angeben.
    - **Denkfrage:** Wie laufen die beiden Versionen ab, und warum ist IKEv2 heute der Standard?
 
 <details><summary>Antworten zu den Denkfragen</summary>

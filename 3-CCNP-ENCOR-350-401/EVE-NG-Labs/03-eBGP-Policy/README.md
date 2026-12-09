@@ -61,7 +61,7 @@ Summe (alle Nodes als vIOS/…): ca. **2.0 GB RAM**. Mit VPCS statt vIOS-Hosts: 
 R1 = Kunde (AS 65001) mit **203.0.113.0/24** (statisch Null0). R2 = ISP-A (AS 65010), R3 = ISP-B (AS 65020), R4 = Internet (AS 65100) mit **198.51.100.0/24** (Lo1). Router-IDs: R1 1.1.1.1, R2 **20.20.20.20**, R3 3.3.3.3, R4 4.4.4.4. Die Absicht: Ohne Policy herrscht Gleichstand bis zu den letzten Tie-Breakern (ältester eBGP-Pfad, dann niedrigere Router-ID). Dabei gewinnt leicht ISP-B, also das Gegenteil des Ziels.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **eBGP-Sessions aufbauen.** Verbinde R1–R2, R1–R3, R2–R4 und R3–R4 über die direkten Interface-Adressen. Setze die Router-IDs wie oben mit `bgp router-id`.
    - **Prüfen:** `show ip bgp summary` zeigt bei jedem Nachbarn eine Zahl in der letzten Spalte, also Established.
@@ -72,6 +72,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ip bgp` auf R1 zeigt beim Pfad über 10.12.0.2 LocPrf 200 und das Zeichen `>`.
    - **Denkfrage:** Warum wirkt Local Preference nur im eigenen AS, und wie erfahren andere Router im AS davon?
 4. **Eingehenden Verkehr steuern.** R1 hängt bei der Ankündigung an R3 die eigene AS dreimal vorne an (AS-Path-Prepending).
+   - **Erst vorhersagen:** Welchen Pfad wählt R4 danach für 203.0.113.0/24, und wie lautet der AS-Pfad über R3?
    - **Prüfen:** `show ip bgp 203.0.113.0` auf R4 zeigt den Pfad über R3 mit `65020 65001 65001 65001 65001` und wählt den kürzeren über R2.
    - **Denkfrage:** Warum steuert Prepending nur den Verkehr, der zu dir hereinkommt?
 5. **MED ausprobieren.** Entferne das Prepending. Setze stattdessen `metric 50` Richtung R2 und `metric 100` Richtung R3.
@@ -80,9 +81,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 6. **Kein Transit.** R1 darf keine Routen von einem Provider an den anderen weitergeben. Erlaube ausgehend nur lokal erzeugte Routen: `ip as-path access-list 1 permit ^$` in einer Route-Map Richtung R2 und R3.
    - **Prüfen:** `show ip bgp neighbors 10.12.0.2 advertised-routes` auf R1 zeigt nur noch 203.0.113.0/24.
 7. **Ohne Abbruch neu anwenden.** Ändere eine Route-Map und wende sie mit `clear ip bgp * soft in` bzw. `soft out` an.
+   - **Erst vorhersagen:** Bricht die Session bei `soft in` ab, oder läuft ihre Up-Zeit weiter?
    - **Prüfen:** In `show ip bgp summary` läuft die Up-Zeit der Sessions weiter.
    - **Denkfrage:** Warum ist ein hartes `clear ip bgp *` im Betrieb ein Fehler?
 8. **Optional: Schutzfilter.** Begrenze mit `neighbor … maximum-prefix 100 80` die Anzahl der Präfixe und baue eine Prefix-List gegen private und reservierte Netze (Bogons).
+   - **Prüfen:** `show ip bgp neighbors <Peer> | include prefixes` meldet `Maximum prefixes allowed 100` und `Threshold for warning message 80%`. `show ip prefix-list` zählt nach `clear ip bgp * soft in` Treffer auf der Bogon-Liste.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 

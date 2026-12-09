@@ -65,24 +65,30 @@ Die Hosts sind in den Aufgaben IOS-Geräte mit `no ip routing` (Dateien `build/<
 Statische Routen sind vorhanden. Ping-Quellen: H1 Ping mit `tos 184` (EF, DSCP 46), H2 mit `tos 136` (AF41), H3 ohne Markierung.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **Trust Boundary festlegen.** H1 und H2 sind vertrauenswürdig, ihre Markierung bleibt. H3 (Gast) wird auf DSCP 0 zurückgesetzt. Baue dafür eine ACL für H3, eine `class-map` darauf und eine `policy-map MARK` mit `set dscp default`. Binde sie mit `service-policy input MARK` an Gi0/0.
    - **Prüfen:** `show policy-map interface Gi0/0` zählt Pakete in der Gast-Klasse, sobald H3 sendet.
    - **Denkfrage:** Warum darf man nicht jedem Endgerät seine Markierung glauben?
 2. **Klassen anlegen.** Lege an: `class-map match-any VOICE` mit `match dscp ef`, `VIDEO` mit `match dscp af41` und `CRIT` mit `match dscp af31`.
+   - **Prüfen:** `show class-map` listet VOICE, VIDEO und CRIT jeweils als `match-any` mit ihrem DSCP-Wert.
    - **Denkfrage:** Wann ist `match-any` nötig, und was passiert bei `match-all` mit zwei verschiedenen DSCP-Werten?
 3. **Warteschlangen (Child-Policy).** Baue `policy-map QUEUE`: VOICE mit `priority percent 20`, VIDEO mit `bandwidth percent 30`, CRIT mit `bandwidth percent 25`, `class class-default` mit `fair-queue` und `random-detect dscp-based`.
+   - **Prüfen:** `show policy-map QUEUE` zeigt für VOICE eine Priority-Zeile mit 20 % und für VIDEO und CRIT Bandwidth-Zeilen mit 30 % und 25 %.
    - **Denkfrage:** Was unterscheidet die Priority-Queue (LLQ) von `bandwidth` (CBWFQ)?
 4. **Shaper als Parent.** Baue `policy-map WAN` mit `class class-default`, darin `shape average 2000000` und `service-policy QUEUE`. Binde sie mit `service-policy output WAN` an Gi0/1.
+   - **Erst vorhersagen:** Welche Rate zeigt der Shaper, und wie viele Klassen stehen darunter?
    - **Prüfen:** `show policy-map interface Gi0/1` zeigt den Shaper mit 2 Mbit/s und darunter die vier Klassen.
    - **Denkfrage:** Warum braucht man den Shaper, obwohl Gi0/1 viel schneller ist?
 5. **Gast begrenzen.** Ergänze in der Gast-Klasse von `MARK` einen Policer: `police rate 256000 bps conform-action transmit exceed-action drop`.
+   - **Erst vorhersagen:** Welcher Zähler des Policers steigt bei schnellen großen Pings von H3?
+   - **Prüfen:** `show policy-map interface Gi0/0 input` zeigt in der Gast-Klasse die Zähler `conformed` und `exceeded`. Bei schnellen großen Pings von H3 steigt `exceeded`.
    - **Denkfrage:** Was ist der Unterschied zwischen Policing und Shaping?
 6. **Unter Last testen.** Pinge gleichzeitig von H1 (`tos 184`), H2 (`tos 136`) und H3 mit `repeat 1000 size 1200` zu SRV.
    - **Prüfen:** `show policy-map interface Gi0/1` zeigt Pakete pro Klasse und Drops. Die meisten Drops entstehen in `class-default`.
    - **Denkfrage:** Warum verliert `class-default` zuerst Pakete und nicht VIDEO?
 7. **Begriffe ordnen.**
+   - **Prüfen:** Du kannst für EF, AF41 und AF31 den DSCP-Dezimalwert nennen und Tail Drop gegen WRED in einem Satz abgrenzen.
    - **Denkfrage:** Was bedeuten EF, AF, CS und BE? Was ist der Unterschied zwischen Tail Drop und WRED und zwischen Congestion Management und Congestion Avoidance?
 
 <details><summary>Antworten zu den Denkfragen</summary>

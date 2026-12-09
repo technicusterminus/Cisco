@@ -68,7 +68,7 @@ Die Hosts sind in den Aufgaben IOS-Geräte mit `no ip routing` (Dateien `build/<
 Loopbacks: R1 10.255.0.1, R2 10.255.0.2 (RP), R3 10.255.0.3, R4 10.255.0.4 (jeweils /32). OSPF 1 (Area 0) als Unicast-Underlay ist vorhanden. Multicast-Gruppe für Tests: **239.1.1.1**.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **Multicast einschalten.** Setze auf allen Routern `ip multicast-routing`. Aktiviere `ip pim sparse-mode` auf allen Interfaces, auch auf den LANs und der Loopback des RP.
    - **Prüfen:** `show ip pim neighbor` zeigt auf R2 drei Nachbarn.
@@ -79,6 +79,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ip igmp groups` auf R3 und R4 zeigt die Gruppe. `show ip mroute 239.1.1.1` auf R2 zeigt einen Eintrag `(*, 239.1.1.1)`.
    - **Denkfrage:** Woher weiß R2 von den Empfängern? Welche Aufgabe hat der IGMP-Querier?
 4. **Quelle starten.** Sende auf SRC `ping 239.1.1.1 repeat 100`.
+   - **Erst vorhersagen:** Welcher Eintrag erscheint auf R3 nach kurzer Zeit zusätzlich zu `(*, G)`, und mit welchem Flag?
    - **Prüfen:** REC1 und REC2 antworten (die Antwort kommt per Unicast zurück). `show ip mroute` auf R3 zeigt nach kurzer Zeit einen Eintrag `(192.168.1.10, 239.1.1.1)` mit dem Flag `T`.
    - **Denkfrage:** Was passiert der Reihe nach zwischen R1, dem RP und R3, bis das Flag `T` erscheint?
 5. **RPF-Check stören.** Setze auf R3 eine statische Route zu 192.168.1.0/24 über ein falsches Interface. Lies `show ip rpf 192.168.1.10` und kurz `debug ip mpacket`. Entferne die Route danach wieder.
@@ -91,6 +92,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ip pim rp mapping` auf R3 zeigt den RP mit der Info „learned via bootstrap“.
    - **Denkfrage:** Was unterscheidet BSR von Auto-RP?
 8. **Source-Specific Multicast.** Setze `ip pim ssm default` auf allen Routern, `ip igmp version 3` auf R3 Gi0/1 und auf REC1 `ip igmp join-group 232.1.1.1 source 192.168.1.10`.
+   - **Erst vorhersagen:** Erwartest du auf R3 für 232.1.1.1 einen `(*, G)`-Eintrag?
    - **Prüfen:** `show ip mroute 232.1.1.1` auf R3 zeigt direkt einen `(S,G)`-Eintrag ohne `(*,G)`.
    - **Denkfrage:** Warum braucht SSM keinen RP?
 
