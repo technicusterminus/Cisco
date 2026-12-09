@@ -1,0 +1,107 @@
+Autorentest 2026-12-09 08:02 gegen https://192.168.8.200
+
+=== Lab 11 (Exit 1) ===
+Prüfe „Lab 11 – Autortest (Repair)“ (Teil B) …
+1/4  Zustand vor der Reparatur (alle Tickets sollen offen sein) …
+2/4  Rücknahmen einspielen …
+     Ticket 1 auf R1: no aaa authentication login VTY_LIST group TACGRP / aaa authentication login VTY_LIST group TACGRP local
+     Ticket 2 auf R1: aaa authorization exec VTY_LIST group TACGRP local
+     Ticket 3 auf R1: line vty 0 4 / login authentication VTY_LIST
+     Ticket 4 auf R1: line vty 0 4 / exec-timeout 5 0
+     Ticket 5 auf R1: privilege exec level 5 show ip interface brief
+3/4  5 s warten, dann prüfen …
+4/4  Fehler wieder einbauen …
+
+Autor-Test Lab 11: 13 Auffälligkeit(en):
+  - Ticket 2: vor der Reparatur `keine Antwort`, erwartet `offen`
+  - Ticket 3: vor der Reparatur `keine Antwort`, erwartet `offen`
+  - Ticket 4: vor der Reparatur `keine Antwort`, erwartet `offen`
+  - Ticket 5: vor der Reparatur `keine Antwort`, erwartet `offen`
+  - Ticket 1: nach der Reparatur `keine Antwort`, erwartet `gelöst` (Prüfung: show running-config | include aaa authentication login VTY_LIST)
+  - Ticket 2: nach der Reparatur `keine Antwort`, erwartet `gelöst` (Prüfung: show running-config | section aaa)
+  - Ticket 3: nach der Reparatur `keine Antwort`, erwartet `gelöst` (Prüfung: show running-config | section line vty)
+  - Ticket 4: nach der Reparatur `keine Antwort`, erwartet `gelöst` (Prüfung: show running-config | section line vty)
+  - Ticket 5: nach der Reparatur `keine Antwort`, erwartet `gelöst` (Prüfung: show running-config | include privilege exec)
+  - Teil A: R1 `show running-config | include aaa authentication login VTY_LIST` enthält `group TACGRP local` im reparierten Lab nicht erfüllt
+  - Teil A: R1 `show running-config | section aaa` enthält `aaa authorization exec VTY_LIST group TACGRP local` im reparierten Lab nicht erfüllt
+  - Teil A: R1 `show running-config | section line vty` enthält `login authentication VTY_LIST\b` im reparierten Lab nicht erfüllt
+  - Teil A: R1 `show running-config | section line vty` enthält `exec-timeout 5 0` im reparierten Lab nicht erfüllt
+
+
+=== Lab 15 (Exit 0) ===
+Prüfe „Lab 15 – Autortest (Repair)“ (Teil B) …
+1/4  Zustand vor der Reparatur (alle Tickets sollen offen sein) …
+2/4  Rücknahmen einspielen …
+     Ticket 1 auf xTR2: router lisp / eid-table default instance-id 0 / ipv4 etr map-server 10.0.99.1 key LispKey123
+     Ticket 2 auf xTR1: router lisp / eid-table default instance-id 0 / ipv4 etr / ipv4 etr map-server 10.0.99.1 key LispKey123
+     Ticket 3 auf xTR2: router lisp / eid-table default instance-id 0 / no database-mapping 192.168.22.0/24 locator-set RLOC / database-mapping 192.168.2.0/24 locator-set RLOC
+     Ticket 4 auf xTR1: router lisp / eid-table default instance-id 0 / ipv4 itr map-resolver 10.0.99.1
+     Ticket 5 auf MSMR: router lisp / ipv4 map-resolver
+3/4  70 s warten, dann prüfen …
+4/4  Fehler wieder einbauen …
+
+Autor-Test Lab 15: alle Prüfungen verhalten sich wie vorgesehen.
+
+
+=== Lab 16 (Exit 1) ===
+Prüfe „Lab 16 – Autortest (Repair)“ (Teil B) …
+1/4  Zustand vor der Reparatur (alle Tickets sollen offen sein) …
+2/4  Rücknahmen einspielen …
+     Ticket 1 auf LEAF2: vlan 10 / vn-segment 10010
+     Ticket 2 auf LEAF1: interface nve1 / member vni 10010 / ingress-replication protocol static / no peer-ip 10.255.0.22 / peer-ip 10.255.0.2
+     Ticket 3 auf LEAF2: interface nve1 / no shutdown
+     Ticket 4 auf LEAF1: interface loopback0 / ip router ospf 1 area 0.0.0.0
+     Ticket 5 auf LEAF2: interface Ethernet1/2 / switchport access vlan 10
+3/4  40 s warten, dann prüfen …
+4/4  Fehler wieder einbauen …
+
+Autor-Test Lab 16: 14 Auffälligkeit(en):
+  - Ticket 1: vor der Reparatur `keine Antwort`, erwartet `offen`
+  - Ticket 2: vor der Reparatur `keine Antwort`, erwartet `offen`
+  - Ticket 3: vor der Reparatur `keine Antwort`, erwartet `offen`
+  - Ticket 4: vor der Reparatur `keine Antwort`, erwartet `offen`
+  - Ticket 5: vor der Reparatur `keine Antwort`, erwartet `offen`
+  - Ticket 1: nach der Reparatur `keine Antwort`, erwartet `gelöst` (Prüfung: show nve vni)
+  - Ticket 2: nach der Reparatur `keine Antwort`, erwartet `gelöst` (Prüfung: show running-config interface nve1)
+  - Ticket 3: nach der Reparatur `keine Antwort`, erwartet `gelöst` (Prüfung: show nve interface)
+  - Ticket 4: nach der Reparatur `keine Antwort`, erwartet `gelöst` (Prüfung: show ip route 10.255.0.1)
+  - Ticket 5: nach der Reparatur `keine Antwort`, erwartet `gelöst` (Prüfung: show running-config interface ethernet1/2)
+  - Teil A: LEAF1 `show nve interface` enthält `State: Up` im reparierten Lab nicht erfüllt
+  - Teil A: LEAF2 `show nve interface` enthält `State: Up` im reparierten Lab nicht erfüllt
+  - Teil A: LEAF2 `show ip route 10.255.0.1` enthält `ospf-1` im reparierten Lab nicht erfüllt
+  - Teil A: LEAF2 `show nve vni` enthält `nve1 10010` im reparierten Lab nicht erfüllt
+
+
+=== Lab 17 (Exit 1) ===
+Prüfe „Lab 17 – Autortest (Repair)“ (Teil B) …
+1/4  Zustand vor der Reparatur (alle Tickets sollen offen sein) …
+2/4  Rücknahmen einspielen …
+     Ticket 1 auf R1: class-map match-any VOICE / no match dscp cs5 / match dscp ef
+     Ticket 2 auf R1: interface GigabitEthernet0/0 / no service-policy output WAN / interface GigabitEthernet0/1 / service-policy output WAN
+     Ticket 3 auf R1: policy-map WAN / class class-default / shape average 2000000
+     Ticket 4 auf R1: policy-map MARK / class GUEST-CM / set dscp default / police rate 256000 bps conform-action transmit exceed-action drop
+     Ticket 5 auf R1: policy-map QUEUE / class VOICE / no bandwidth percent 20 / priority percent 20
+3/4  10 s warten, dann prüfen …
+4/4  Fehler wieder einbauen …
+
+Autor-Test Lab 17: 2 Auffälligkeit(en):
+  - Ticket 1: nach der Reparatur `offen`, erwartet `gelöst` (Prüfung: show class-map VOICE)
+    *Dec  9 08:23:20.954: %SYS-5-CONFIG_I: Configured from console by console
+    R1#show class-map VOICE
+     Class Map match-any VOICE (id 1)
+       Match   dscp ef (46)
+    
+    R1#
+  - Teil A: R1 `show class-map VOICE` enthält `Class Map match-any VOICE … ?Match dscp ef` im reparierten Lab nicht erfüllt
+    show class-map VOICE
+     Class Map match-any VOICE (id 1)
+       Match   dscp ef (46)
+    
+    R1#
+
+
+Zusammenfassung:
+  Lab 11: Auffälligkeiten, siehe oben
+  Lab 15: alle Prüfungen wie vorgesehen
+  Lab 16: Auffälligkeiten, siehe oben
+  Lab 17: Auffälligkeiten, siehe oben

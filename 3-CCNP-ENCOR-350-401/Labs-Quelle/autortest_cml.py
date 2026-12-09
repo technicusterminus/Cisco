@@ -67,7 +67,7 @@ def warten(bedingung, grenze_s, was, log, takt=10):
     return False
 
 
-def ein_lab(cml, num, url, user, insecure, log, behalten_lab=False):
+def ein_lab(cml, num, url, user, insecure, log, behalten_lab=False, debug=False):
     """Importiert, startet, testet und räumt ab. Gibt (exitcode, ausgabe) zurück."""
     lab = pruefe_lab.lab_holen(num)
     yaml_pfad = ROOT / "CML-Labs" / lab["slug"] / "topology-repair.yaml"
@@ -92,6 +92,8 @@ def ein_lab(cml, num, url, user, insecure, log, behalten_lab=False):
         argv = ["cml", num, url, "--user", user, "--autortest", "--ausgabe", "--lab-id", lab_id]
         if insecure:
             argv.append("--insecure")
+        if debug:
+            argv.append("--debug")
         with contextlib.redirect_stdout(puffer), contextlib.redirect_stderr(puffer):
             try:
                 code = pruefe_lab.main(argv)
@@ -99,7 +101,10 @@ def ein_lab(cml, num, url, user, insecure, log, behalten_lab=False):
                 code = e.code if isinstance(e.code, int) else 2
                 if isinstance(e.code, str):
                     print(e.code)
-        return code, puffer.getvalue()
+        text = puffer.getvalue()
+        if debug and len(text) > 30000:  # die Rohdaten sind lang: Anfang und Ende genügen
+            text = text[:15000] + "\n[… gekürzt …]\n" + text[-15000:]
+        return code, text
     except urllib.error.HTTPError as e:
         return 2, f"CML meldet {e.code} bei {e.url}: {e.read().decode(errors='replace')[:300]}"
     except (urllib.error.URLError, OSError) as e:
@@ -127,6 +132,7 @@ def main():
     ap.add_argument("--insecure", action="store_true")
     ap.add_argument("--labs", nargs="+", required=True, help="Nummern, z. B. 10 11 18")
     ap.add_argument("--behalten-lab", action="store_true", help="Labs nach dem Test nicht löschen")
+    ap.add_argument("--debug", action="store_true", help="Rohdaten der Konsolen in den Bericht (bei `keine Antwort`)")
     ap.add_argument("--bericht", default=str(HIER / "autortest-bericht.txt"))
     a = ap.parse_args()
     for s in (sys.stdout, sys.stderr):
@@ -145,7 +151,7 @@ def main():
     for nr in a.labs:
         num = str(nr).zfill(2)
         log(f"\n=== Lab {num} ===")
-        code, text = ein_lab(cml, num, a.url, a.user, a.insecure, log, a.behalten_lab)
+        code, text = ein_lab(cml, num, a.url, a.user, a.insecure, log, a.behalten_lab, a.debug)
         ergebnis[num] = code
         log(text)
         zeilen += [f"=== Lab {num} (Exit {code}) ===", text, ""]

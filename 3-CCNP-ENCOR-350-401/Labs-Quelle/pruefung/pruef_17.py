@@ -3,7 +3,7 @@ Ticket 1 wird per Runtime so gesetzt, dass VOICE EF nicht mehr trifft (die match
 lässt sich nicht ändern, solange die Klasse in einer Policy hängt). Der Zustand der Repair-Topologie
 (match-all mit EF und CS5) erfüllt die Prüfung ebenfalls nicht."""
 
-VOICE_OK = r"(?s)Class Map match-any VOICE.*?Match dscp ef"
+VOICE_OK = r"(?s)Class Map match-any VOICE.*?Match\s+dscp ef"
 WAN = "show running-config | section policy-map WAN"
 MARK = "show running-config | section policy-map MARK"
 

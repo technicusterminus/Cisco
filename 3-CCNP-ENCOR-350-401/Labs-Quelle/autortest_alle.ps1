@@ -14,7 +14,8 @@ param(
     [Parameter(Mandatory)][int[]]$Labs,
     [string]$Benutzer = "admin",
     [switch]$Insecure,
-    [switch]$BehaltenLab
+    [switch]$BehaltenLab,
+    [switch]$Debugausgabe
 )
 $env:PYTHONIOENCODING = "utf-8"
 if (-not $env:CML_PASSWORD) {
@@ -24,4 +25,5 @@ if (-not $env:CML_PASSWORD) {
 $argumente = @((Join-Path $PSScriptRoot "autortest_cml.py"), $Url, "--user", $Benutzer, "--labs") + ($Labs | ForEach-Object { "{0:D2}" -f $_ })
 if ($Insecure) { $argumente += "--insecure" }
 if ($BehaltenLab) { $argumente += "--behalten-lab" }
+if ($Debugausgabe) { $argumente += "--debug" }
 try { & python @argumente } finally { Remove-Item Env:CML_PASSWORD -ErrorAction SilentlyContinue }
