@@ -30,6 +30,8 @@ Zwei NX-OS-Leafs spannen VLAN 10 über ein geroutetes Underlay als VXLAN-Segment
 | LEAF1 | 10.255.0.1/32 | Eth1/1 10.0.12.1/30 | Eth1/2 VLAN 10 |
 | LEAF2 | 10.255.0.2/32 | Eth1/1 10.0.12.2/30 | Eth1/2 VLAN 10 |
 
+**Zugang zu den Leafs:** Melde dich an der Konsole mit `admin` und `Lab16Pass_2026` an. Das Konto gilt nur für dieses Lab. Ein NX-OS-Leaf braucht nach dem Start mehrere Minuten, bis die Anmeldung erscheint.
+
 H1/H2 liegen im selben Subnetz 10.10.10.0/24, aber an verschiedenen Leafs: Das ist der Sinn von VXLAN (Layer-2 über Layer 3). Die Management-Schnittstelle `mgmt0` bleibt ungenutzt. Interface-Namen (Eth1/1, Eth1/2) hängen vom CML-Node-Typ ab: gegebenenfalls anpassen.
 
 ## Teil A – Bauen

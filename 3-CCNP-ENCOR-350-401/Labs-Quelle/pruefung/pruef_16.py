@@ -4,6 +4,8 @@ NVE_VNI = ["interface nve1", "member vni 10010", "ingress-replication protocol s
 
 LAB = dict(
     num="16",
+    # NX-OS: Anmeldung an der Konsole mit dem Laborkonto aus der Startkonfiguration
+    konsole_login=("admin", "Lab16Pass_2026", "Lab16Pass_2026"),
     checks=[
         ("LEAF1", "show nve interface", r"State: Up"),
         ("LEAF2", "show nve interface", r"State: Up"),

@@ -77,10 +77,16 @@ class Telnet:
 
     def _anmelden(self, node, seen):
         """Bedient Username:/Password:-Abfragen der Konsole und gibt den letzten Stand zurück."""
-        for _ in range(4):
-            if re.search(r"[Uu]sername:\s*$", seen) and self.LOGIN:
+        for _ in range(6):
+            if not self.LOGIN:
+                break
+            if re.search(r"(?i)(username|login):\s*$", seen):
                 self._send(node, self.LOGIN[0])
-            elif re.search(r"[Pp]assword:\s*$", seen) and self.LOGIN:
+            elif re.search(r"(?i)(enter|confirm) the password for \"admin\":\s*$", seen):
+                self._send(node, self.LOGIN[1])  # Ersteinrichtung von NX-OS ohne vorgegebenen Benutzer
+            elif re.search(r"\(yes/no\)\s*(\[\w+\])?\s*:?\s*$", seen):
+                self._send(node, "no")  # Grundkonfigurationsdialog überspringen
+            elif re.search(r"(?i)password:\s*$", seen):
                 self._send(node, self.LOGIN[2] if self._enable else self.LOGIN[1])
             else:
                 break
@@ -129,7 +135,8 @@ class Telnet:
                 if re.search(rb"\[confirm\]\s*$|\]\?\s*$", sauber):
                     s.sendall(b"\r")
                 elif PROMPT.search(b"\n" + sauber) or (
-                        self.LOGIN and re.search(rb"(?i)(username|password):\s*$", sauber)):
+                        self.LOGIN and re.search(
+                            rb"(?i)(username|password|login|password for \"admin\"|\(yes/no\)[^:]*):\s*$", sauber)):
                     break
         return self._clean(buf).decode(errors="replace")
 
@@ -137,7 +144,7 @@ class Telnet:
         self._sock(node)
         self._send(node, cmd)
         out = self._read(node)
-        if self.LOGIN and re.search(r"[Uu]sername:\s*$", out):  # exec-timeout hat die Sitzung beendet
+        if self.LOGIN and re.search(r"(?i)(username|login):\s*$", out):  # exec-timeout hat die Sitzung beendet
             del self.socks[node]
             self._sock(node)
             self._send(node, cmd)
