@@ -358,6 +358,71 @@ class AutorTest(unittest.TestCase):
         self.assertIn("Ticket 1: vor der Reparatur `gelöst`", " ".join(t for t, _ in probleme))
 
 
+class Zufallsdurchgang(unittest.TestCase):
+    def setUp(self):
+        self.lab = pruefe_lab.lab_holen("01")
+        self.tmp = tempfile.mkdtemp()
+        self.env = mock.patch.dict(os.environ, {"ENCOR_FORTSCHRITT": os.path.join(self.tmp, "f.json")})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+
+    def ziehen(self, anzahl, seed=7):
+        sim, stand = Lab01Simulation(), {}
+        with mock.patch("pruefe_lab.time.sleep"):
+            wahl = pruefe_lab.zufall_ziehen(self.lab, sim, anzahl, seed, stand, log=lambda *_: None)
+        return sim, stand, wahl
+
+    def test_nur_die_gezogenen_bleiben_kaputt(self):
+        sim, stand, wahl = self.ziehen(2)
+        self.assertEqual(len(wahl), 2)
+        self.assertEqual(sim.repariert, {1, 2, 3, 4} - set(wahl))
+        self.assertEqual(stand["01"]["zufall"]["tickets"], wahl)
+
+    def test_gleiche_zahl_gleiche_auswahl(self):
+        self.assertEqual(self.ziehen(2, seed=42)[2], self.ziehen(2, seed=42)[2])
+        auswahlen = {tuple(self.ziehen(2, seed=s)[2]) for s in range(30)}
+        self.assertGreater(len(auswahlen), 1, "verschiedene Zahlen müssen verschiedene Auswahlen liefern")
+
+    def test_standardanzahl(self):
+        self.assertEqual([pruefe_lab.standard_anzahl(n) for n in (1, 2, 3, 4, 6, 10)], [1, 1, 2, 2, 3, 5])
+
+    def test_zu_viele_tickets_wird_abgelehnt(self):
+        with self.assertRaises(SystemExit):
+            self.ziehen(9)
+
+    def test_bewertet_nur_die_gezogenen_tickets(self):
+        sim, stand, wahl = self.ziehen(2)
+        ks = pruefe_lab.aktive_tickets(self.lab, stand["01"])
+        erg = pruefe_lab.pruefe_teil_b(self.lab, sim, nur=ks)
+        self.assertEqual([k for k, _, _ in erg], wahl)
+        self.assertTrue(all(s in ("offen", "wartet") for _, s, _ in erg))
+        for k in wahl:  # Ticket reparieren: Rücknahme einspielen
+            sim.config(self.lab["faults"][k - 1]["node"], self.lab["faults"][k - 1]["revert"])
+        erg = pruefe_lab.pruefe_teil_b(self.lab, sim, nur=ks)
+        self.assertTrue(all(s == "gelöst" for _, s, _ in erg))
+        pruefe_lab.bericht_b(self.lab, erg, stand, log=lambda *_: None)
+        self.assertEqual(pruefe_lab.punkte(stand["01"], ks), 10 * len(wahl))
+
+    def test_voraussetzung_ausserhalb_der_auswahl_gilt_als_geloest(self):
+        sim, stand, _ = self.ziehen(1, seed=0)
+        sim.repariert = {1, 2, 3, 4}
+        erg = pruefe_lab.pruefe_teil_b(self.lab, sim, nur=[3])
+        self.assertEqual(erg[0][1], "gelöst")  # Ticket 3 (needs 1, 2) wird nicht als wartet gemeldet
+
+    def test_tipp_zu_fremdem_ticket_wird_abgelehnt(self):
+        _, stand, wahl = self.ziehen(1)
+        fremd = next(k for k in (1, 2, 3, 4) if k not in wahl)
+        with self.assertRaises(SystemExit):
+            pruefe_lab.tipp(self.lab, fremd, stand, log=lambda *_: None)
+
+    def test_alle_definitionen_sind_zufallsfaehig(self):
+        for lab in pruefe_lab.load_labs([], alt=True):
+            for k, f in enumerate(lab["faults"], 1):
+                self.assertTrue(f.get("inject") and f.get("revert"), (lab["num"], k))
+
+
 class Fragen(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

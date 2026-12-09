@@ -25,7 +25,7 @@ Die Zeit läuft ab der ersten Prüfung von Teil B. Der Stand liegt in ~/.encor-l
 (anderer Ort: Umgebungsvariable ENCOR_FORTSCHRITT).
 """
 import fragen
-import argparse, datetime, getpass, json, os, re, ssl, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, datetime, getpass, json, os, random, re, ssl, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -215,10 +215,14 @@ def pruefe_teil_a(lab, dev):
     return out
 
 
-def pruefe_teil_b(lab, dev, ausloesen=True, log=print):
-    """[(ticket, status, ausgabe)] mit status 'gelöst', 'offen' oder 'ungeprüft'."""
+def pruefe_teil_b(lab, dev, ausloesen=True, log=print, nur=None):
+    """[(ticket, status, ausgabe)] mit status 'gelöst', 'offen' oder 'ungeprüft'.
+    `nur`: Ticketnummern eines Zufallsdurchgangs, die übrigen sind zurückgenommen und zählen als gelöst."""
     out = []
+    nur = set(nur) if nur else set(range(1, len(lab["faults"]) + 1))
     for k, f in enumerate(lab["faults"], 1):
+        if k not in nur:
+            continue
         if f.get("kick"):
             if not ausloesen:
                 out.append((k, "ungeprüft", ""))
@@ -236,16 +240,29 @@ def pruefe_teil_b(lab, dev, ausloesen=True, log=print):
     # Ein Ticket mit Voraussetzungen (`needs`) ist erst beurteilbar, wenn diese gelöst sind. Vorher kann sein
     # Symptom verdeckt sein, und eine gesunde Ausgabe wäre kein Beweis.
     roh = {k: s for k, s, _ in out}
+    roh.update({k: "gelöst" for k in range(1, len(lab["faults"]) + 1) if k not in nur})
     for i, (k, status, text) in enumerate(out):
         if status in ("gelöst", "offen") and any(roh.get(n) != "gelöst" for n in lab["faults"][k - 1].get("needs", [])):
             out[i] = (k, "wartet", text)
     return out
 
 
+def aktive_tickets(lab, lab_stand):
+    """Alle Tickets, oder die des laufenden Zufallsdurchgangs."""
+    z = lab_stand.get("zufall")
+    n = len(lab["faults"])
+    return [k for k in z["tickets"] if 1 <= k <= n] if z else list(range(1, n + 1))
+
+
+def standard_anzahl(n):
+    """Wie viele Tickets ein Zufallsdurchgang standardmäßig enthält: etwa die Hälfte, mindestens eines weniger als alle."""
+    return 1 if n <= 1 else min(n - 1, max(2, round(n / 2)))
+
+
 def punkte(lab_stand, n_tickets):
     tickets = lab_stand.get("tickets", {})
     summe = 0
-    for k in range(1, n_tickets + 1):
+    for k in (range(1, n_tickets + 1) if isinstance(n_tickets, int) else n_tickets):
         t = tickets.get(str(k), {})
         if t.get("gelöst"):
             summe += max(1, PUNKTE - ABZUG * t.get("tipps", 0))
@@ -282,7 +299,10 @@ def bericht_b(lab, ergebnisse, stand, log=print):
     if any(st != "keine Antwort" for _, st, _ in ergebnisse):  # die Zeit läuft erst ab einer echten Prüfung
         ls.setdefault("start", jetzt())
     tickets = ls.setdefault("tickets", {})
-    log(f"\nLab {lab['num']} – {lab['title']} · Teil B (Reparieren)\n")
+    ks = aktive_tickets(lab, ls)
+    zufall = ls.get("zufall")
+    log(f"\nLab {lab['num']} – {lab['title']} · Teil B (Reparieren)"
+        + (f" · Zufallsdurchgang mit {len(ks)} von {len(lab['faults'])} Tickets" if zufall else "") + "\n")
     status_von = {k: s for k, s, _ in ergebnisse}
     for k, status, text in ergebnisse:
         f = lab["faults"][k - 1]
@@ -308,12 +328,12 @@ def bericht_b(lab, ergebnisse, stand, log=print):
             if re.search(r"delayed (Up|Down)", text):
                 log("      Hinweis: Das Track-Objekt wartet noch auf seine Verzögerung (delay). "
                     "Eine halbe Minute warten und noch einmal prüfen.")
-    n = len(lab["faults"])
-    geloest = sum(1 for k in range(1, n + 1) if tickets.get(str(k), {}).get("gelöst"))
+    n = len(ks)
+    geloest = sum(1 for k in ks if tickets.get(str(k), {}).get("gelöst"))
     if geloest == n:
         ls.setdefault("fertig", jetzt())
     tipps = sum(t.get("tipps", 0) for t in tickets.values())
-    log(f"\nTeil B: {geloest} von {n} Tickets gelöst · {punkte(ls, n)} von {n * PUNKTE} Punkten · "
+    log(f"\nTeil B: {geloest} von {n} Tickets gelöst · {punkte(ls, ks)} von {n * PUNKTE} Punkten · "
         f"{tipps} {'Tipp' if tipps == 1 else 'Tipps'} · {dauer(ls)}")
     offen = [k for k, s, _ in ergebnisse if s == "offen"]
     if offen:
@@ -369,6 +389,42 @@ def autortest(lab, dev, behalten=False, log=print):
     return probleme
 
 
+def zufall_ziehen(lab, dev, anzahl, seed, stand, log=print):
+    """Zufallsdurchgang auf einem Repair-Lab: erst ALLE Fehler zurücknehmen (sauberer Ausgangszustand), dann nur
+    die gezogenen Tickets wieder einbauen. SCHREIBT auf die Geräte. Gibt die gezogenen Ticketnummern zurück."""
+    n = len(lab["faults"])
+    anzahl = anzahl or standard_anzahl(n)
+    if not 1 <= anzahl <= n:
+        sys.exit(f"Lab {lab['num']} hat {n} Tickets, ein Durchgang kann 1 bis {n} davon enthalten.")
+    wahl = sorted(random.Random(seed).sample(range(1, n + 1), anzahl))
+    fehlend = [k for k in range(1, n + 1) if not lab["faults"][k - 1].get("revert") or not lab["faults"][k - 1].get("inject")]
+    if fehlend:
+        sys.exit(f"Lab {lab['num']}: Tickets {fehlend} haben keine Rücknahme oder keinen Einbau, "
+                 "dafür ist der Zufallsmodus nicht möglich.")
+    log("Räume das Lab auf (alle Fehler zurücknehmen) …")
+    for f in lab["faults"]:
+        dev.config(f["node"], f["revert"])
+        for node, zeilen, _ in f.get("auch", []):
+            dev.config(node, zeilen)
+    log(f"Baue {anzahl} Fehler ein …")
+    for k in wahl:
+        f = lab["faults"][k - 1]
+        dev.config(f["node"], f["inject"])
+        for node, _, zeilen in f.get("auch", []):
+            dev.config(node, zeilen)
+    time.sleep(min(60, max(lab["faults"][k - 1].get("settle", 15) for k in wahl)))
+    ls = stand.setdefault(lab["num"], {})
+    for feld in ("tickets", "start", "fertig"):
+        ls.pop(feld, None)
+    ls["zufall"] = {"tickets": wahl, "seed": seed, "gezogen": jetzt()}
+    log(f"\nZufallsdurchgang für Lab {lab['num']} – {lab['title']}: {anzahl} von {n} Tickets.\n")
+    for k in wahl:
+        log(f"  Ticket {k} ({lab['faults'][k - 1]['node']}): {lab['tickets'][k - 1]}")
+    log(f"\nPrüfen wie gewohnt mit `pruefe_lab.py cml {lab['num']} <CML-URL>`. Dieselbe Auswahl bekommt, wer "
+        f"--seed {seed} nutzt. Zurück zu allen Tickets: `pruefe_lab.py neu {lab['num']}`.")
+    return wahl
+
+
 def zeige_ausgaben(ergebnisse, log=print):
     for eintrag in ergebnisse:
         text = eintrag[-1]
@@ -381,6 +437,8 @@ def zeige_ausgaben(ergebnisse, log=print):
 def tipp(lab, k, stand, log=print):
     if not 1 <= k <= len(lab["faults"]):
         sys.exit(f"Lab {lab['num']} hat die Tickets 1 bis {len(lab['faults'])}")
+    if k not in aktive_tickets(lab, stand.get(lab["num"], {})):
+        sys.exit(f"Ticket {k} gehört nicht zu deinem Zufallsdurchgang ({', '.join(map(str, aktive_tickets(lab, stand[lab['num']])))}).")
     f = lab["faults"][k - 1]
     t = stand.setdefault(lab["num"], {}).setdefault("tickets", {}).setdefault(str(k), {"tipps": 0})
     if t.get("gelöst"):
@@ -476,14 +534,15 @@ def zeige_stand(stand, nur=None, log=print):
         if nur and num != nur or num not in labs:
             continue
         ls, lab = stand[num], labs[num]
-        n = len(lab["faults"])
+        ks = aktive_tickets(lab, ls)
+        n = len(ks)
         a = ls.get("teil_a")
         geloest = sum(1 for t in ls.get("tickets", {}).values() if t.get("gelöst"))
         tipps = sum(t.get("tipps", 0) for t in ls.get("tickets", {}).values())
         log(f"Lab {num} – {lab['title']}")
         log(f"  Teil A: " + (f"{a['erfüllt']}/{a['von']} Endkontrollen" + (" · bestanden" if a.get("bestanden") else "")
                              if a else "noch nicht geprüft"))
-        log(f"  Teil B: {geloest}/{n} Tickets · {punkte(ls, n)}/{n * PUNKTE} Punkte · {tipps} {'Tipp' if tipps == 1 else 'Tipps'}"
+        log(f"  Teil B{' (Zufallsdurchgang)' if ls.get('zufall') else ''}: {geloest}/{n} Tickets · {punkte(ls, ks)}/{n * PUNKTE} Punkte · {tipps} {'Tipp' if tipps == 1 else 'Tipps'}"
             + (f" · {dauer(ls)}" if ls.get("start") else ""))
         qs = fragen.lade(num)
         if qs:
@@ -515,6 +574,9 @@ def main(argv=None):
         p.add_argument("--autortest", action="store_true",
                        help="Für Autoren: Prüfdefinition am Repair-Lab testen (schreibt auf die Geräte)")
         p.add_argument("--behalten", action="store_true", help="mit --autortest: Fehler nicht wieder einbauen")
+        p.add_argument("--zufall", nargs="?", type=int, const=0, metavar="N",
+                       help="Zufallsdurchgang auf dem Repair-Lab: nur N zufällige Tickets bleiben kaputt (schreibt auf die Geräte)")
+        p.add_argument("--seed", type=int, help="mit --zufall: gleiche Zahl, gleiche Auswahl")
         if name == "cml":
             p.add_argument("--user", default="admin")
             p.add_argument("--insecure", action="store_true", help="Zertifikat nicht prüfen")
@@ -598,12 +660,19 @@ def main(argv=None):
                 if a.ausgabe and ausgabe:
                     print("    " + ausgabe.replace("\r", "").strip().replace("\n", "\n    ")[:1500])
             return 1 if probleme else 0
+        if a.zufall is not None:
+            if teil != "b":
+                sys.exit("--zufall braucht das Repair-Lab (Teil B), denn nur dort sind die Fehler eingebaut.")
+            zufall_ziehen(lab, dev, a.zufall, a.seed if a.seed is not None else random.randrange(10 ** 6), stand)
+            speichere_stand(stand)
+            return 0
         if teil == "a":
             ergebnisse = pruefe_teil_a(lab, dev)
             bericht_a(lab, ergebnisse, stand)
             fertig = all(g for _, g, _ in ergebnisse)
         else:
-            ergebnisse = pruefe_teil_b(lab, dev, ausloesen=not a.nur_lesen)
+            ergebnisse = pruefe_teil_b(lab, dev, ausloesen=not a.nur_lesen,
+                                       nur=aktive_tickets(lab, stand.get(lab["num"], {})))
             bericht_b(lab, ergebnisse, stand)
             fertig = all(s == "gelöst" for _, s, _ in ergebnisse)
     except OSError as e:  # Telnet-Port zu, SSH-Anmeldung abgelehnt, Zeitüberschreitung
