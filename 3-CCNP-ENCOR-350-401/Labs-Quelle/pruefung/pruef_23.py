@@ -40,8 +40,8 @@ LAB = dict(
              revert=["spanning-tree vlan 10,20 priority 61440"], settle=30),
         # Ticket 7: statisches `on` auf SW2 gegen LACP active auf SW1.
         dict(probe=("SW1", "show etherchannel summary", r"Po1\(SU\)"),
-             inject=["interface range GigabitEthernet0/2 - 3", "no channel-group 1", "channel-group 1 mode on"],
-             revert=["interface range GigabitEthernet0/2 - 3", "no channel-group 1", "channel-group 1 mode passive"],
+             inject=["interface range GigabitEthernet0/2 - 3", "no channel-group 1 mode passive", "channel-group 1 mode on"],
+             revert=["interface range GigabitEthernet0/2 - 3", "no channel-group 1 mode on", "channel-group 1 mode passive", "shutdown", "no shutdown"],
              settle=45),
         # Ticket 8: R2 zeigt auf 10.255.0.33 statt 10.255.0.3.
         dict(probe=("R2", "show running-config | include ntp server", r"(?m)ntp server 10\.255\.0\.3\s*$"),

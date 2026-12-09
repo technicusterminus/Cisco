@@ -92,7 +92,7 @@
 - **Symptom:** `show etherchannel summary` auf SW1 zeigt Po2 nur noch mit einem Mitglied. Dafür taucht ein Port-Channel auf, der im Plan nicht vorkommt.
 - **So findest du es:** In `show etherchannel summary` steht Gi0/3 nicht unter Po2, sondern unter Po3. `show running-config interface GigabitEthernet0/3` zeigt `channel-group 3 mode desirable`.
 - **Ursache:** Gi0/3 ist der falschen Channel-Gruppe zugeordnet. Zu einem Bündel gehören nur Ports mit derselben Gruppennummer. Gi0/3 bildet deshalb ein eigenes Po3, das auf der Gegenseite keinen Partner hat, und Po2 läuft nur über einen Link.
-- **Fix:** `no channel-group 3`, dann `channel-group 2 mode desirable` an Gi0/3. Danach `no interface Port-channel3`. Bleibt der Port suspendiert, gleiche seine Trunk-Einstellungen an Po2 an.
+- **Fix:** `no channel-group 3 mode desirable` (IOSvL2 verlangt den bisherigen Modus), dann `channel-group 2 mode desirable` an Gi0/3. Danach `no interface Port-channel3`. Bleibt der Port suspendiert, gleiche seine Trunk-Einstellungen an Po2 an.
 - **Eingebaut:**
 
 ```diff

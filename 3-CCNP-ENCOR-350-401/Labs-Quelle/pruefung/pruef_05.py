@@ -17,8 +17,8 @@ LAB = dict(
     faults=[
         # Ticket 1: statisches `on` gegen LACP. Der Channel kommt nicht hoch.
         dict(probe=("SW1", "show etherchannel summary", r"Po1\(SU\)"),
-             inject=["interface range GigabitEthernet0/0 - 1", "no channel-group 1", "channel-group 1 mode on"],
-             revert=["interface range GigabitEthernet0/0 - 1", "no channel-group 1", "channel-group 1 mode passive",
+             inject=["interface range GigabitEthernet0/0 - 1", "no channel-group 1 mode passive", "channel-group 1 mode on"],
+             revert=["interface range GigabitEthernet0/0 - 1", "no channel-group 1 mode on", "channel-group 1 mode passive",
                      "shutdown", "no shutdown"],
              # Nach `on` gegen LACP können Ports und Port-Channel suspendiert oder err-disabled bleiben.
              auch=[("SW1", ["interface range GigabitEthernet0/0 - 1", "shutdown", "no shutdown"],
@@ -42,8 +42,12 @@ LAB = dict(
              revert=["interface GigabitEthernet1/0", "switchport mode trunk", "switchport nonegotiate"], settle=10),
         # Ticket 6: Gi0/3 liegt in Channel-Gruppe 3 statt 2, Po2 bündelt nur noch Gi0/2.
         dict(probe=("SW1", "show etherchannel summary", r"Gi0/2\(P\)\s+Gi0/3\(P\)"),
-             inject=["interface GigabitEthernet0/3", "no channel-group 2", "channel-group 3 mode desirable"],
-             revert=["interface GigabitEthernet0/3", "no channel-group 3"] + TRUNK
-                    + ["channel-group 2 mode desirable", "exit", "no interface Port-channel3"], settle=60),
+             inject=["interface GigabitEthernet0/3", "no channel-group 2 mode desirable", "channel-group 3 mode desirable"],
+             revert=["interface GigabitEthernet0/3", "no channel-group 3 mode desirable"] + TRUNK
+                    + ["channel-group 2 mode desirable", "shutdown", "no shutdown", "exit", "no interface Port-channel3"],
+             # Die Gegenseite kann den Port nach dem Gruppenwechsel suspendiert haben.
+             auch=[("SW3", ["interface GigabitEthernet0/1", "shutdown", "no shutdown"],
+                    ["interface GigabitEthernet0/1", "shutdown", "no shutdown"])],
+             settle=60),
     ],
 )

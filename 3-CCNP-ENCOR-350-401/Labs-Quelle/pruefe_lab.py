@@ -92,6 +92,7 @@ def kurz(text):
 # ---------------------------------------------------------------- Zugänge
 
 ANSI_BYTES = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]")
+KONSOLENECHO = re.compile(r"\*{4}\r?\nCML2 Console Server[\s\S]*?consoles> $|(?:\rconsoles> [^\r]*)+(?=\r\n)")
 KONSOLENSERVER = re.compile(r"consoles>\s*$", re.M)
 
 
@@ -116,7 +117,8 @@ class CmlKonsole(Telnet):
     def _read(self, node, timeout=None):
         text = super()._read(node, timeout)
         if self.debug:
-            print(f"[debug {node}] {text!r}", file=sys.stderr)
+            kurz = KONSOLENECHO.sub("[Konsolenserver: Anmeldung und open]", text)
+            print(f"[debug {node}] {kurz!r}", file=sys.stderr)
         return text
 
     def _connect(self, node):
