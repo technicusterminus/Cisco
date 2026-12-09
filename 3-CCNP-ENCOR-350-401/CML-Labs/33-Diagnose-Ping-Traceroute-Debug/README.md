@@ -72,6 +72,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show debug condition` listet „Condition 1: interface Gi0/0“. Im Puffer stehen nur Hellos auf Gi0/0. Beim Löschen warnt der Router, dass ohne Bedingung eine Flut von Meldungen folgen kann, und verlangt eine Bestätigung.
    - **Denkfrage:** Warum setzt du die Bedingung vor dem Debug und nimmst sie erst nach `undebug all` wieder weg?
 8. **Werkzeug wählen.** Ordne jedem Symptom das Werkzeug zu, mit dem du anfängst, bevor du die Antwort aufklappst: (a) „Kleine Dateien gehen, große Downloads hängen.“ (b) „Seit heute Morgen ist der Standort langsam.“ (c) „Der OSPF-Nachbar kommt nicht hoch.“ (d) „Ein Server ist von einem VLAN aus erreichbar, vom anderen nicht.“ (e) „Die CPU des Routers steht auf 99 %.“
+   - **Prüfen:** Für jedes der fünf Symptome steht bei dir ein erstes Werkzeug mit einem Satz Begründung. Erst dann vergleichst du mit der Antwort.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 

@@ -79,6 +79,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Alle 30 Sekunden erscheint die Meldung. `show event manager policy registered` nennt den Timer. Stelle 300 wieder ein.
    - **Denkfrage:** Worin unterscheiden sich `watchdog`, `countdown` und `cron`?
 9. **Einordnen.** Entscheide für drei Aufgaben, ob EEM das richtige Werkzeug ist, bevor du die Antwort aufklappst: (a) Bei jedem BGP-Nachbarverlust sofort `show ip bgp summary` auf dem betroffenen Router sichern. (b) Auf 400 Switches eine neue NTP-Konfiguration ausrollen. (c) Einmal pro Nacht die Konfiguration aller Router auf einen zentralen Server kopieren.
+   - **Prüfen:** Für jede der drei Aufgaben steht bei dir eine Entscheidung mit Begründung und, wo EEM nicht passt, das passendere Werkzeug.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 

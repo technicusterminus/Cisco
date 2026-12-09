@@ -86,6 +86,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** R3 hat `O E2 198.51.100.0/24`. 203.0.113.0/24 fehlt überall außer auf R4. `show ip ospf database external` zeigt genau ein Type-5-LSA.
    - **Denkfrage:** Welche Alternative gibt es am ASBR, um eine externe Route zu unterdrücken, ohne die Route-Map anzufassen?
 10. **Zuordnen.** Fülle aus dem Gedächtnis aus: Für **`area filter-list`**, **`area range not-advertise`**, **`distribute-list in`**, **Route-Map an `redistribute`** und **`summary-address not-advertise`** jeweils: Auf welchem Router? Welcher LSA-Typ ist betroffen? Wirkt es auf andere Router?
+   - **Prüfen:** Für jedes der fünf Werkzeuge stehen Router, LSA-Typ und Reichweite fest. Zwei davon belegst du mit `show ip ospf database` aus den Schritten davor.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 

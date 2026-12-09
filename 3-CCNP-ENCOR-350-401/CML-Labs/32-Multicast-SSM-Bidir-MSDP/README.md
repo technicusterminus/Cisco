@@ -77,6 +77,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ip route 10.255.0.100` auf R4 zeigt nach der OSPF-Konvergenz den Weg über R3 zu R2. Ein bestehender Quellbaum kann ohne Verlust weiterleiten. Vergleiche auf R4 die Router-LSAs von R2 und R3 für die Anycast-/32 vor und nach dem Abschalten. Tritt auf REC jetzt erstmals 239.1.1.77 bei. Prüfe vor dem Senden auf R2 den (*,G)-Zustand mit Ausgang Richtung R3, sende dann von SRC zur neuen Gruppe und belege den Empfang. Entferne den zusätzlichen Beitritt. Schalte Loopback1 danach wieder ein.
    - **Denkfrage:** An welcher Stelle unterscheidet sich das von einem RP-Wechsel per BSR oder Auto-RP?
 8. **Vergleichen.** Fülle die Tabelle aus dem Gedächtnis aus, bevor du die Antwort aufklappst: Für **Sparse Mode (ASM)**, **SSM**, **Bidir** jeweils: RP nötig? Welche Einträge (`(*,G)`, `(S,G)`)? Welche IGMP-Version am Empfänger? Typischer Einsatz?
+   - **Prüfen:** Deine Tabelle ist für alle drei Verfahren in allen vier Spalten ausgefüllt. Die Einträge gleichst du mit `show ip mroute` aus den Schritten davor ab, bevor du die Antwort aufklappst.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 
