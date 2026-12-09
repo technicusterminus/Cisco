@@ -110,7 +110,7 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 3.2.b | OSPFv2/v3 konfigurieren | S für IPv4 · 01/34/23/24/30; 02 für IPv6 mit eigenständigem ABR-Auftrag, LSDB-, RIB- und Datenpfad-Gegenproben. | Offen | Offen |
 | 3.2.c | Direktes eBGP konfigurieren/verifizieren | S · 03/24/30, Session, Präfix und Best Path. 26 ist iBGP-Vertiefung. | Offen | Offen |
 | 3.2.d | PBR beschreiben | S · 29/04, RIB und Policy-Pfad getrennt erklären. | Offen | Offen |
-| 3.3.a | NTP und PTP interpretieren | S für NTP · 08/23; G/T für PTP · 08, Auszug als Ersatzübung. | Offen; PTP als Exhibit | Offen |
+| 3.3.a | NTP und PTP interpretieren | S · 08/23 NTP live; 08 Schritt 10 interpretiert NTP- und PTP-Auszüge (Vertrauensschlüssel, Stratum, Boundary Clock, Portzustände, Domäne, BMCA). | Offen; PTP als Auszug, weil IOSv kein PTP kann | Offen |
 | 3.3.b | NAT/PAT konfigurieren | S · 09/23, Adressübersetzung und kontrollierter Fluss. | Offen | Offen |
 | 3.3.c | HSRP/VRRP konfigurieren | S · 07, Failover je Instanz; 23 wiederholt HSRP. | Offen | Offen |
 | 3.3.d | Multicast-Verfahren beschreiben | S · 12/32, Zustände für ASM/SSM/Bidir/MSDP, IGMP und RPF erklären. | Offen | Offen |
