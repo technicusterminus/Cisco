@@ -111,8 +111,8 @@ def ein_lab(cml, num, url, user, insecure, log, behalten_lab=False, debug=False)
         def stand():
             return "Stand: " + ", ".join(f"{n.get('label', '?')} {n.get('state')}"
                                          for n in cml.knoten(lab_id) if isinstance(n, dict))
-        if not warten(gestartet, 20 * 60, "Nodes werden nicht BOOTED", log, status=stand):
-            return 2, "Die Nodes sind nach 20 Minuten nicht bereit."
+        if not warten(gestartet, (35 if num in NX_LABS else 20) * 60, "Nodes werden nicht BOOTED", log, status=stand):
+            return 2, f"Die Nodes sind nach {35 if num in NX_LABS else 20} Minuten nicht bereit. Laufen in CML noch andere Labs, die RAM belegen?"
         nachlauf = 240 if num in NX_LABS else 90
         log(f"  Nodes bereit, weitere {nachlauf} s, bis die Konsolen antworten …")
         for _ in range(nachlauf // 30):

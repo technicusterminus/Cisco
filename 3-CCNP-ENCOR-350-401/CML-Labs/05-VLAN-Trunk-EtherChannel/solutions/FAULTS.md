@@ -8,6 +8,7 @@
 - **So findest du es:** `show etherchannel summary` auf SW1 zeigt die Ports mit `(s)`. Auf SW2 zeigt derselbe Befehl den Modus `on`, also kein Protokoll, während SW1 LACP spricht.
 - **Ursache:** Statischer Modus `on` auf SW2 trifft LACP `active` auf SW1: LACPDUs werden nicht beantwortet, der Channel wird nicht gebildet.
 - **Fix:** SW2 auf `passive` oder `active` zurückstellen.
+- **Praxishinweis:** Nach dem Wechsel können die Ports suspendiert oder err-disabled bleiben (EtherChannel-Schutz von Spanning Tree). Dann hilft `shutdown` und `no shutdown` auf den Ports beider Switches.
 - **Eingebaut:**
 
 ```diff
@@ -88,13 +89,17 @@
 
 ## Ticket 6 (SW1)
 
-- **Symptom:** `show etherchannel summary` auf SW1 zeigt Po2 mit `SU`, aber nur ein Mitglied trägt ein `P`. Das andere ist ausgeschlossen, obwohl beide Kabel stecken und SW3 unverändert ist.
-- **So findest du es:** `show etherchannel summary` markiert Gi0/3 mit `s`. `show interfaces GigabitEthernet0/3 switchport` zeigt `Administrative Mode: static access`, die Port-Channel-Schnittstelle dagegen `trunk`.
-- **Ursache:** Ein Mitgliedsport muss dieselben Schalterparameter tragen wie das Bündel. Gi0/3 steht auf `access`, Po2 auf `trunk`. Der Port passt nicht mehr zur Gruppe und wird suspendiert. Das gilt für jede Betriebsart, ob LACP, PAgP oder statisch.
-- **Fix:** `switchport mode trunk` am Mitgliedsport setzen. Das Bündel bildet sich ohne Eingriff am Protokoll neu.
+- **Symptom:** `show etherchannel summary` auf SW1 zeigt Po2 nur noch mit einem Mitglied. Dafür taucht ein Port-Channel auf, der im Plan nicht vorkommt.
+- **So findest du es:** In `show etherchannel summary` steht Gi0/3 nicht unter Po2, sondern unter Po3. `show running-config interface GigabitEthernet0/3` zeigt `channel-group 3 mode desirable`.
+- **Ursache:** Gi0/3 ist der falschen Channel-Gruppe zugeordnet. Zu einem Bündel gehören nur Ports mit derselben Gruppennummer. Gi0/3 bildet deshalb ein eigenes Po3, das auf der Gegenseite keinen Partner hat, und Po2 läuft nur über einen Link.
+- **Fix:** `no channel-group 3`, dann `channel-group 2 mode desirable` an Gi0/3. Danach `no interface Port-channel3`. Bleibt der Port suspendiert, gleiche seine Trunk-Einstellungen an Po2 an.
 - **Eingebaut:**
 
 ```diff
+- interface range GigabitEthernet0/2 - 3
+-  channel-group 2 mode desirable
++ interface GigabitEthernet0/2
++  channel-group 2 mode desirable
 + interface GigabitEthernet0/3
-+  switchport mode access
++  channel-group 3 mode desirable
 ```

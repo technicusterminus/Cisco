@@ -16,7 +16,7 @@ lab:
 
     **Ticket 5:** Die Hosts verlieren ihr Gateway, `show interfaces trunk` auf SW1 führt den Port zu R1 nicht mehr auf. Der Port ist laut Konfiguration weder abgeschaltet noch ein Access-Port.
 
-    **Ticket 6:** `show etherchannel summary` auf SW1 zeigt Po2 mit `SU`, aber nur ein Mitglied trägt ein `P`. Das andere ist ausgeschlossen, obwohl beide Kabel stecken und SW3 unverändert ist.
+    **Ticket 6:** `show etherchannel summary` auf SW1 zeigt Po2 nur noch mit einem Mitglied. Dafür taucht ein Port-Channel auf, der im Plan nicht vorkommt.
 
     ### Lernziele und Blueprint
 
@@ -102,10 +102,14 @@ nodes:
      name NATIVE
     interface range GigabitEthernet0/0 - 1
      channel-group 1 mode active
-    interface range GigabitEthernet0/2 - 3
+    interface GigabitEthernet0/2
      channel-group 2 mode desirable
     interface GigabitEthernet0/3
-     switchport mode access
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+     channel-group 3 mode desirable
     interface Port-channel1
      switchport trunk encapsulation dot1q
      switchport mode trunk
@@ -748,7 +752,7 @@ annotations:
   x1: 776
   y1: -140
   x2: 640
-  y2: 333
+  y2: 316
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -772,7 +776,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Po1 kommt nicht hoch: Auf SW1 sind die Ports s (suspended), H1 hat keine\n    Verbindung.\nTicket 2: H2 (VLAN 20) hat weder Gateway noch Verbindung, H3 (VLAN 10) funktioniert.\nTicket 3: Alle Hosts in VLAN 20 erreichen ihr Gateway 10.10.20.1 nicht, VLAN 10 ist\n    in Ordnung.\nTicket 4: H3 (10.10.10.13) erreicht weder H1 noch das Gateway.\nTicket 5: Die Hosts verlieren ihr Gateway, show interfaces trunk auf SW1 führt den\n    Port zu R1 nicht mehr auf. Der Port ist laut Konfiguration weder abgeschaltet\n    noch ein Access-Port.\nTicket 6: show etherchannel summary auf SW1 zeigt Po2 mit SU, aber nur ein Mitglied\n    trägt ein P. Das andere ist ausgeschlossen, obwohl beide Kabel stecken und SW3\n    unverändert ist.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Po1 kommt nicht hoch: Auf SW1 sind die Ports s (suspended), H1 hat keine\n    Verbindung.\nTicket 2: H2 (VLAN 20) hat weder Gateway noch Verbindung, H3 (VLAN 10) funktioniert.\nTicket 3: Alle Hosts in VLAN 20 erreichen ihr Gateway 10.10.20.1 nicht, VLAN 10 ist\n    in Ordnung.\nTicket 4: H3 (10.10.10.13) erreicht weder H1 noch das Gateway.\nTicket 5: Die Hosts verlieren ihr Gateway, show interfaces trunk auf SW1 führt den\n    Port zu R1 nicht mehr auf. Der Port ist laut Konfiguration weder abgeschaltet\n    noch ein Access-Port.\nTicket 6: show etherchannel summary auf SW1 zeigt Po2 nur noch mit einem Mitglied.\n    Dafür taucht ein Port-Channel auf, der im Plan nicht vorkommt.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 792
   y1: -106
   color: '#203653FF'

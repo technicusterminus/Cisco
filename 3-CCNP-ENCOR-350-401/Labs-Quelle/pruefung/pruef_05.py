@@ -1,5 +1,7 @@
 """Prüfdefinition Lab 05 – VLAN, Trunk, EtherChannel. Texte liest alt_labs aus den Lab-Dateien."""
 
+TRUNK = ["switchport trunk encapsulation dot1q", "switchport mode trunk", "switchport trunk native vlan 99",
+         "switchport trunk allowed vlan 10,20"]
 PING_OK = r"Success rate is (100|[2-9]\d) percent"
 
 LAB = dict(
@@ -16,8 +18,12 @@ LAB = dict(
         # Ticket 1: statisches `on` gegen LACP. Der Channel kommt nicht hoch.
         dict(probe=("SW1", "show etherchannel summary", r"Po1\(SU\)"),
              inject=["interface range GigabitEthernet0/0 - 1", "no channel-group 1", "channel-group 1 mode on"],
-             revert=["interface range GigabitEthernet0/0 - 1", "no channel-group 1", "channel-group 1 mode passive"],
-             settle=45),
+             revert=["interface range GigabitEthernet0/0 - 1", "no channel-group 1", "channel-group 1 mode passive",
+                     "shutdown", "no shutdown"],
+             # Nach `on` gegen LACP können Ports und Port-Channel suspendiert oder err-disabled bleiben.
+             auch=[("SW1", ["interface range GigabitEthernet0/0 - 1", "shutdown", "no shutdown"],
+                    ["interface range GigabitEthernet0/0 - 1", "shutdown", "no shutdown"])],
+             settle=60),
         # Ticket 2: VLAN 20 fehlt in der Allowed-Liste von Po2 auf SW3.
         dict(probe=("SW3", "show run interface Port-channel2", r"allowed vlan 10,20"),
              inject=["interface Port-channel2", "switchport trunk allowed vlan 10"],
@@ -34,9 +40,10 @@ LAB = dict(
         dict(probe=("SW1", "show interfaces GigabitEthernet1/0 switchport", r"Operational Mode: trunk"),
              inject=["interface GigabitEthernet1/0", "no switchport nonegotiate", "switchport mode dynamic auto"],
              revert=["interface GigabitEthernet1/0", "switchport mode trunk", "switchport nonegotiate"], settle=10),
-        # Ticket 6: Mitglied Gi0/3 von Po2 steht auf `access`, das Bündel auf `trunk`.
+        # Ticket 6: Gi0/3 liegt in Channel-Gruppe 3 statt 2, Po2 bündelt nur noch Gi0/2.
         dict(probe=("SW1", "show etherchannel summary", r"Gi0/2\(P\)\s+Gi0/3\(P\)"),
-             inject=["interface GigabitEthernet0/3", "switchport mode access"],
-             revert=["interface GigabitEthernet0/3", "switchport mode trunk"], settle=45),
+             inject=["interface GigabitEthernet0/3", "no channel-group 2", "channel-group 3 mode desirable"],
+             revert=["interface GigabitEthernet0/3", "no channel-group 3"] + TRUNK
+                    + ["channel-group 2 mode desirable", "exit", "no interface Port-channel3"], settle=60),
     ],
 )

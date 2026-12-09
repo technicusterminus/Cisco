@@ -104,7 +104,7 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 2.3.a | LISP beschreiben | S/T · 15, EID→RLOC am Mapping oder am Ersatz-Exhibit. | Autortest 09.12.2026 bestanden (Lab 15) | Offen |
 | 2.3.b | VXLAN beschreiben | S · 16, VLAN/VNI/NVE und Paketpfad erklären. | Offen | Offen |
 | 3.1.a | Trunks diagnostizieren | S · 05/23 statische Trunks; Ticket 5 in 05 für DTP (`dynamic auto` gegen einen Router). | Offen | Offen |
-| 3.1.b | EtherChannel diagnostizieren | S · 05/23 LACP/PAgP und Member/Textbefund; Ticket 1 in 05 (statisch gegen LACP), Ticket 6 in 05 (Mitgliedsparameter). | Offen | Offen |
+| 3.1.b | EtherChannel diagnostizieren | S · 05/23 LACP/PAgP und Member/Textbefund; Ticket 1 in 05 (statisch gegen LACP), Ticket 6 in 05 (Mitglied in falscher Gruppe). | Offen | Offen |
 | 3.1.c | RSTP/MST und Guards konfigurieren/verifizieren | S · 06/31/23, Root, Region und Guards mit Gegenprobe. | Offen | Offen |
 | 3.2.a | EIGRP und OSPF vergleichen | S · 02/25/01, Metriken, Pfade und Areas auf konkreten Routen vergleichen. | Offen | Offen |
 | 3.2.b | OSPFv2/v3 konfigurieren | S für IPv4 · 01/34/23/24/30; 02 für IPv6 mit eigenständigem ABR-Auftrag, LSDB-, RIB- und Datenpfad-Gegenproben. | Offen | Offen |

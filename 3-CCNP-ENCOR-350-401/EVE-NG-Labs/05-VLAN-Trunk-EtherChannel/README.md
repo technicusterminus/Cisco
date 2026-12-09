@@ -119,7 +119,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Ticket 5:** Die Hosts verlieren ihr Gateway, `show interfaces trunk` auf SW1 führt den Port zu R1 nicht mehr auf. Der Port ist laut Konfiguration weder abgeschaltet noch ein Access-Port.
 
-**Ticket 6:** `show etherchannel summary` auf SW1 zeigt Po2 mit `SU`, aber nur ein Mitglied trägt ein `P`. Das andere ist ausgeschlossen, obwohl beide Kabel stecken und SW3 unverändert ist.
+**Ticket 6:** `show etherchannel summary` auf SW1 zeigt Po2 nur noch mit einem Mitglied. Dafür taucht ein Port-Channel auf, der im Plan nicht vorkommt.
 
 ## Verifikation
 ```
