@@ -1,0 +1,30 @@
+"""Prüfdefinition Lab 16 – VXLAN mit statischer Ingress-Replication (NX-OS). Texte liest alt_labs aus den Lab-Dateien."""
+
+NVE_VNI = ["interface nve1", "member vni 10010", "ingress-replication protocol static"]
+
+LAB = dict(
+    num="16",
+    checks=[
+        ("LEAF1", "show nve interface", r"State: Up"),
+        ("LEAF2", "show nve interface", r"State: Up"),
+        ("LEAF2", "show ip route 10.255.0.1", r"ospf-1"),
+        ("LEAF2", "show nve vni", r"nve1\s+10010\s"),
+    ],
+    faults=[
+        # Ticket 1: LEAF2 ordnet VLAN 10 der VNI 10011 zu.
+        dict(probe=("LEAF2", "show nve vni", r"nve1\s+10010\s"),
+             inject=["vlan 10", "vn-segment 10011"],
+             revert=["vlan 10", "vn-segment 10010"], settle=20),
+        # Ticket 2: LEAF1 trägt als Peer 10.255.0.22 statt 10.255.0.2 ein.
+        dict(probe=("LEAF1", "show running-config interface nve1", r"(?m)peer-ip 10\.255\.0\.2\s*$"),
+             inject=NVE_VNI + ["no peer-ip 10.255.0.2", "peer-ip 10.255.0.22"],
+             revert=NVE_VNI + ["no peer-ip 10.255.0.22", "peer-ip 10.255.0.2"], settle=20),
+        # Ticket 3: nve1 ist auf LEAF2 administrativ abgeschaltet.
+        dict(probe=("LEAF2", "show nve interface", r"State: Up"),
+             inject=["interface nve1", "shutdown"], revert=["interface nve1", "no shutdown"], settle=20),
+        # Ticket 4: die Loopback 0 von LEAF1 steht nicht in OSPF, die VTEP-Adresse ist nicht erreichbar.
+        dict(probe=("LEAF2", "show ip route 10.255.0.1", r"ospf-1"),
+             inject=["interface loopback0", "no ip router ospf 1 area 0.0.0.0"],
+             revert=["interface loopback0", "ip router ospf 1 area 0.0.0.0"], settle=40),
+    ],
+)
