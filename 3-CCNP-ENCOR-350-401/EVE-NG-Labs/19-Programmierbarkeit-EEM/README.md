@@ -108,11 +108,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Ticket 2:** Die NETCONF-Verbindung auf Port 830 wird abgelehnt (`Connection refused`).
 
-**Ticket 3:** `curl https://…/restconf/` hängt oder bricht mit Connection refused ab, SSH funktioniert.
+**Ticket 3:** Der RESTCONF-Aufruf hängt oder bricht mit Connection refused ab, SSH funktioniert.
 
 **Ticket 4:** Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
 
-**Ticket 5:** `show track 1` auf CSR1 ist Down (IP SLA 2.2.2.2 schlägt fehl), R2 antwortet nicht.
+**Ticket 5:** `show track 1` auf CSR1 ist Down, die IP-SLA-Messung zu 2.2.2.2 schlägt fehl. Ein gewöhnlicher Ping von CSR1 auf 2.2.2.2 kann trotzdem klappen. Warte vor der Diagnose, bis R2 an seiner Konsole antwortet. **Nachweis:** Nach dem nächsten SLA-Intervall meldet die Messung OK und Track 1 Up.
 
 ## Verifikation
 ```

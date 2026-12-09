@@ -114,9 +114,9 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Auf VLAN 10 melden beide Router `Active`, im Log steht `%HSRP-4-DIFFVIP1`.
+**Ticket 1:** Die beiden Router zeigen in der HSRP-Gruppe 10 unterschiedliche virtuelle IP-Adressen. Ein Router meldet `%HSRP-4-DIFFVIP1`.
 
-**Ticket 2:** Nach Abschalten von R1 Gi0/2 bleibt R1 HSRP Active, der Verkehr von VLAN 10 geht ins Leere.
+**Ticket 2:** Nach Abschalten von R1 Gi0/2 meldet der Track Down, aber R1 bleibt HSRP Active. **Nachweis:** Bei weiterhin abgeschaltetem Uplink ist R2 Active.
 
 **Ticket 3:** VLAN 20 zeigt auf beiden Routern `Master`, Hosts erhalten unregelmäßig Pings.
 

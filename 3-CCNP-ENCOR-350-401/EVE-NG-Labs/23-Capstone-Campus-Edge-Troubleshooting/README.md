@@ -125,7 +125,7 @@ Dieses Lab ist vor allem zum Reparieren gedacht (Teil B). Wenn du es selbst baue
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **10 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** H20 erreicht seinen Gateway nicht, H10 schon. Von R1 aus ist 10.10.20.12 nicht erreichbar.
+**Ticket 1:** Nach Wiederherstellung von Po1 erreicht H20 die physische VLAN-20-Adresse von R1 (10.10.20.2) nicht. Das virtuelle Gateway kann über R2 erreichbar bleiben.
 
 **Ticket 2:** Nach dem Reparieren des Trunks melden in VLAN 10 beide Router `Active`. `show standby brief` auf R1 und R2 zeigt jeweils `Active` und keinen Standby-Partner; Hosts erhalten ARP-Antworten verschiedener Router.
 
@@ -137,7 +137,7 @@ Dieses Lab ist vor allem zum Reparieren gedacht (Teil B). Wenn du es selbst baue
 
 **Ticket 6:** `show spanning-tree root` zeigt für VLAN 10 und 20 SW2 als Root, Design verlangt SW1. Der Verkehr der Hosts nimmt einen Umweg, SW1 hat `Root port Po1`.
 
-**Ticket 7:** Po1 bündelt nicht: `show etherchannel summary` zeigt auf SW1 `(s)`/`(I)`-Ports, die Verbindung zu H10 und H20 ist unzuverlässig oder fällt ganz aus.
+**Ticket 7:** Po1 zwischen SW1 und SW2 bündelt nicht: `show etherchannel summary` zeigt Gi0/2 und Gi0/3 nicht mit (P). **Nachweis:** Auf beiden Switches Po1(SU) mit beiden Ports (P), und VLAN 10 und 20 stehen in `show interfaces trunk` unter „allowed and active“.
 
 **Ticket 8:** `show ntp status` auf R2: `Clock is unsynchronized`, R1 ist synchron. `show ntp associations` zeigt Reach 0.
 

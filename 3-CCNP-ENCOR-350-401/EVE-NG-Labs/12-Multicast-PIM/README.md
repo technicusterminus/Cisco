@@ -116,9 +116,9 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Ticket 2:** REC2 empfängt keine Pakete, `show ip pim rp mapping` auf R4 zeigt einen anderen RP als auf den übrigen Routern.
 
-**Ticket 3:** Weder REC1 noch REC2 empfangen etwas, obwohl alle Join-Zustände stehen. Auf R1 gibt es keine `(S,G)`-Einträge.
+**Ticket 3:** Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine `(S,G)`-Einträge.
 
-**Ticket 4:** Der RP zeigt `(*,G)`-Einträge nicht und Multicast wird auf R2 nicht weitergeleitet.
+**Ticket 4:** Auf R2 fehlt in `show ip mroute` der Eintrag für 239.1.1.1, obwohl die PIM-Nachbarn sichtbar sind. **Nachweis:** Ein Testbeitritt der Loopback0 von R2 (`ip igmp join-group 239.1.1.1`, danach wieder entfernen) erzeugt einen Eintrag. Die Zustellung an REC1 und REC2 prüfst du nach den übrigen Tickets.
 
 ## Verifikation
 ```

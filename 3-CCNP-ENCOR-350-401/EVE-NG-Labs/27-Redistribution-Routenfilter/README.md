@@ -110,7 +110,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Ticket 5:** R3 und R4 haben keine EIGRP-Nachbarschaft; R4 erreicht OSPF-Netze nur über R2.
 
-**Ticket 6:** R1 und R3 bilden keine OSPF-Nachbarschaft; im Log `Mismatched Area ID`/hängt in `INIT`.
+**Ticket 6:** R1 und R3 bilden keine OSPF-Nachbarschaft, die Transitadresse ist per Ping erreichbar. **Nachweis:** Auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback und die weiterhin bestehende Nachbarschaft zu R2.
 
 ## Verifikation
 ```

@@ -101,7 +101,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Ticket 2:** R3 erscheint nirgends als Nachbar, R2 und R4 sehen nur sich gegenseitig.
 
-**Ticket 3:** R1 sieht vier einzelne /24 (10.1.16–19) statt der Zusammenfassung.
+**Ticket 3:** Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von 10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22.
 
 **Ticket 4:** R4 bleibt in `INIT`/taucht nicht als Nachbar auf, während R3 und R2 sich sehen.
 

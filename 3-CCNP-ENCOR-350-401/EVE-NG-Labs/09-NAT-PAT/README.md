@@ -115,7 +115,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Ticket 3:** PC1 kommt raus, PC2 danach nicht mehr; `show ip nat statistics` zeigt Misses.
 
-**Ticket 4:** Der ISP erreicht 203.0.113.10 (Server) nicht, `show ip nat translations` zeigt die Zuordnung zu .11.
+**Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. **Nachweis:** Derselbe Ping vom ISP klappt nach der Korrektur.
 
 ## Verifikation
 ```

@@ -101,7 +101,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Ticket 2:** `show crypto isakmp sa` zeigt `QM_IDLE`, aber über den Tunnel geht nichts: Der OSPF-Nachbar bleibt aus, `encaps` und `decaps` stehen auf 0.
 
-**Ticket 3:** Tunnel0 zeigt up/up (Keepalive nicht aktiv), aber nichts kommt an; `show crypto isakmp sa` bleibt leer.
+**Ticket 3:** Zwischen den Standorten kommt kein Verkehr durch Tunnel0. **Nachweis:** Ein Ping durch den Tunnel klappt, und in `show crypto ipsec sa` steigen encaps und decaps. Ein Ping allein beweist keine Verschlüsselung.
 
 **Ticket 4:** Tunnel und IPsec stehen, aber OSPF-Nachbarschaft fehlt, LANs sind nicht erreichbar.
 

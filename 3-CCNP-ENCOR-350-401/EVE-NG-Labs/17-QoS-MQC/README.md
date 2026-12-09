@@ -107,13 +107,13 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Die Klasse VOICE bleibt in `show policy-map interface` bei null Paketen, obwohl H1 mit DSCP 46 sendet.
+**Ticket 1:** Am WAN-Ausgang ist EF sichtbar, aber der VOICE-Zähler auf R1 Gi0/1 wächst nicht, wenn H1 EF-markierte Pings sendet. **Nachweis:** Fünf EF-Pings von H1 erhöhen den VOICE-Zähler.
 
-**Ticket 2:** Der WAN-Link wird überfüllt, Voice leidet, `show policy-map interface Gi0/1` zeigt keine Policy.
+**Ticket 2:** Die Pakete von H1 zu SRV werden am WAN-Ausgang weder geformt noch eingereiht. `show policy-map interface Gi0/1` zeigt keine Policy. **Nachweis:** Die WAN-Policy ist am WAN-Ausgang aktiv und zeigt ihre Child-Policy.
 
-**Ticket 3:** Der Durchsatz Richtung SRV bricht auf einen winzigen Bruchteil ein, Pings dauern extrem lang.
+**Ticket 3:** Der Verkehr zum WAN ist viel langsamer als die vereinbarten 2 Mbit/s. **Nachweis:** `target shape rate` am WAN-Ausgang vorher und nachher, verglichen mit 2 Mbit/s. Eine einzelne Ping-Laufzeit reicht zur Ratenmessung nicht.
 
-**Ticket 4:** Der Gast (H3) wird als Voice klassifiziert und nimmt der echten Sprache die Priority-Queue weg.
+**Ticket 4:** Auch EF-Pings vom Gast H3 landen in der Klasse VOICE. **Nachweis:** Nur der Strom von H1 erhöht den VOICE-Zähler und behält am WAN-Ausgang EF.
 
 
 **Ticket 5:** Unter Last schwankt die Verzögerung der Sprache, obwohl VOICE klassifiziert wird und Pakete zählt. Prüfe in `show policy-map interface Gi0/1`, wie die Klasse VOICE bedient wird.
