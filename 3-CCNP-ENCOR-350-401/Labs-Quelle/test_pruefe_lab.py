@@ -459,6 +459,11 @@ class Definitionen(unittest.TestCase):
                         for feld in ("inject", "revert"):
                             self.assertTrue(f.get(feld) and all(isinstance(z, str) for z in f[feld]), (lab["num"], k, feld))
                         self.assertIn(f["node"], nodes)
+                        for node, rev, inj in f.get("auch", []):
+                            self.assertIn(node, nodes)
+                            self.assertTrue(rev and inj, (lab["num"], k, "auch"))
+                        for n in f.get("needs", []):
+                            self.assertTrue(1 <= n <= len(lab["faults"]) and n != k, (lab["num"], k, "needs"))
 
 
 if __name__ == "__main__":

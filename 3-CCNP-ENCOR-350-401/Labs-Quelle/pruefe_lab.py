@@ -345,6 +345,8 @@ def autortest(lab, dev, behalten=False, log=print):
             continue
         log(f"     Ticket {k} auf {f['node']}: {' / '.join(f['revert'])}")
         dev.config(f["node"], f["revert"])
+        for node, zeilen, _ in f.get("auch", []):  # weitere Router, auf denen derselbe Fehler steckt
+            dev.config(node, zeilen)
         wartezeit = max(wartezeit, f.get("settle", 15))
     log(f"3/4  {wartezeit} s warten, dann prüfen …")
     time.sleep(wartezeit)
@@ -362,6 +364,8 @@ def autortest(lab, dev, behalten=False, log=print):
         for f in reversed(lab["faults"]):
             if f.get("inject"):
                 dev.config(f["node"], f["inject"])
+            for node, _, zeilen in f.get("auch", []):
+                dev.config(node, zeilen)
     return probleme
 
 
