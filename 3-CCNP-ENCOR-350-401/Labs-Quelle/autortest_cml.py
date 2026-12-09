@@ -84,7 +84,10 @@ def warten(bedingung, grenze_s, was, log, takt=10, status=None):
             if bedingung():
                 return True
         except (urllib.error.URLError, OSError, TimeoutError) as e:
-            log(f"     CML antwortet gerade nicht ({type(e).__name__}), ich versuche es weiter …")
+            if isinstance(e, urllib.error.HTTPError) and e.code == 404:
+                return True  # das Lab gibt es nicht mehr, also ist aufgeräumt
+            zusatz = f" {e.code}" if isinstance(e, urllib.error.HTTPError) else ""
+            log(f"     CML antwortet gerade nicht ({type(e).__name__}{zusatz}), ich versuche es weiter …")
             takt = 30
         time.sleep(takt)
     log(f"     Zeitüberschreitung: {was}")
