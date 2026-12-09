@@ -108,20 +108,25 @@ Aufgaben, Verkabelung, Konfigurationen und Fehlerlisten verwenden die Packet-Tra
 > **Packet-Tracer-Hinweis:** **Eignung: geeignet.** Alle verwendeten Funktionen gibt es in Packet Tracer; Ausgabeformate einzelner `show`-Befehle weichen leicht ab. Die CML-Switches (Gi-Ports) sind hier 3560-24PS bzw. 2960 mit FastEthernet-Ports: Die Portzuordnung steht unter dem Adressplan.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **Ausgangslage prüfen.** Die statischen Routen sind gesetzt. Führe auf H1 und H2 `traceroute 192.0.2.44` aus.
    - **Prüfen:** Beide laufen über R2 (Provider A).
 2. **Nach Quelle umleiten.** Lege die ACL `H2-ONLY` an (`permit ip host 10.1.0.12 any`). Die Route-Map `PBR` bekommt in Sequenz 10 `match ip address H2-ONLY` und `set ip next-hop 10.0.13.2`. Binde sie mit `ip policy route-map PBR` an Gi0/2.
+   - **Erst vorhersagen:** Welchen Weg nimmt H1, welchen H2?
    - **Prüfen:** `traceroute` von H2 geht jetzt über R3, von H1 weiter über R2.
    - **Denkfrage:** Warum gehört die Policy an Gi0/2 und nicht an die Uplinks?
 3. **Nach Anwendung umleiten.** Lege die ACL `WEB` an (`permit tcp any any eq 80`) und hänge sie als Sequenz 20 mit demselben Next-Hop an.
+   - **Erst vorhersagen:** Steigen die Zähler von Sequenz 20 auch dann, wenn kein Webserver antwortet?
    - **Prüfen:** Ein `telnet 192.0.2.44 80` von H1 lässt in `show route-map PBR` die Zähler von Sequenz 20 steigen, auch wenn dort kein Webserver antwortet.
 4. **Reihenfolge testen.** Lege die beiden Regeln testweise in umgekehrter Reihenfolge an.
+   - **Prüfen:** `show route-map PBR` zeigt, welche Sequenz die Treffer zählt, wenn ein Paket auf beide Regeln passt. Stelle danach die ursprüngliche Reihenfolge wieder her.
    - **Denkfrage:** Welche Sequenz greift, wenn ein Paket auf beide passt? Was passiert mit Paketen, die auf keine Sequenz passen, und mit einer `deny`-Sequenz?
 5. **Verkehr des Routers selbst.** Pakete, die R1 selbst erzeugt, laufen an `ip policy` vorbei. Mit `ip local policy route-map PBR` gilt die Policy auch für sie.
+   - **Prüfen:** `show ip local policy` nennt die Route-Map, und ein `traceroute` von R1 folgt danach demselben Pfad wie der Verkehr aus dem LAN.
    - **Denkfrage:** Wann braucht man das?
 6. **Ausfall abfangen.**
+   - **Prüfen:** Schalte den Link zu Provider B testweise ab. `traceroute` von H2 zeigt dann einen anderen Weg statt eines Abbruchs, sofern deine Lösung das schon umsetzt.
    - **Denkfrage:** Wie stellst du sicher, dass H2 bei einem Ausfall von Provider B nicht im Leeren landet?
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -143,7 +148,7 @@ Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte 
 
 **Ticket 3:** H2 geht über Provider A, obwohl Sequenz 10 auf `permit` steht und in `show route-map PBR` Treffer zählt.
 
-**Ticket 4:** H2 geht über Provider A, obwohl ACL und Next-Hop stimmen; nur Web-Verkehr (Sequenz 20) wird umgeleitet.
+**Ticket 4:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
 
 **Ticket 5:** H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei R3.
 
@@ -183,6 +188,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Weil `ip policy` nur auf Pakete wirkt, die am Interface ankommen.** Pakete, die der Router selbst erzeugt, kommen nirgends an. Für sie gibt es `ip local policy route-map`.
+
+</details>
+
+4. Kann PBR einen Next-Hop setzen, der nicht direkt angeschlossen ist?
+<details><summary>Antwort</summary>
+
+**Nur mit `set ip next-hop recursive`.** Ein Next-Hop aus `set ip next-hop` muss in einem direkt angeschlossenen Netz liegen. Sonst ignoriert PBR ihn, und das Paket folgt der normalen Routingtabelle. Mit `recursive` löst der Router den entfernten Next-Hop über die Routingtabelle auf.
 
 </details>
 

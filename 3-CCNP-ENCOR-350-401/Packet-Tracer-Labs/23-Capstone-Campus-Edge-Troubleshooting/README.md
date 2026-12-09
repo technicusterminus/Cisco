@@ -146,7 +146,7 @@ Aufgaben, Verkabelung, Konfigurationen und Fehlerlisten verwenden die Packet-Tra
 > **Packet-Tracer-Hinweis:** **Eignung: geeignet.** Alle verwendeten Funktionen gibt es in Packet Tracer; Ausgabeformate einzelner `show`-Befehle weichen leicht ab. Die CML-Switches (Gi-Ports) sind hier 3560-24PS bzw. 2960 mit FastEthernet-Ports: Die Portzuordnung steht unter dem Adressplan.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 Dieses Lab ist vor allem zum Reparieren gedacht (Teil B). Wenn du es selbst bauen willst, gehe Schicht für Schicht vor und prüfe nach jeder Stufe, bevor du weitermachst.
 
@@ -156,15 +156,19 @@ Dieses Lab ist vor allem zum Reparieren gedacht (Teil B). Wenn du es selbst baue
 2. **Gateway-Redundanz.** Lege auf R1 und R2 die Subinterfaces `Gi0/0.10` und `.20` an. Konfiguriere HSRP Version 2 mit den Gruppen 10 und 20. R1 bekommt Priorität 110 und `preempt`.
    - **Prüfen:** `show standby brief` zeigt R1 Active in beiden Gruppen. H10 und H20 pingen ihr Gateway.
 3. **Routing.** Starte OSPF 1 mit `passive-interface default` und `network 10.0.0.0 0.255.255.255 area 0`. Nimm die Uplinks mit `no passive-interface` heraus: auf R1 und R2 Gi0/1 und Gi0/2, auf EDGE Gi0/0 und Gi0/1. EDGE bekommt eine Default-Route zum ISP und `default-information originate`.
+   - **Erst vorhersagen:** Welche Default-Route sehen R1 und R2, und mit welchem Code?
    - **Prüfen:** `show ip ospf neighbor` auf EDGE zeigt R1 und R2. R1 und R2 haben eine Route `O*E2 0.0.0.0/0`.
 4. **NAT.** Auf EDGE: `access-list 1 permit 10.10.0.0 0.0.255.255`, `ip nat inside` an Gi0/0 und Gi0/1, `ip nat outside` an Gi0/2 und `ip nat inside source list 1 interface GigabitEthernet0/2 overload`.
    - **Prüfen:** H10 und H20 pingen 8.8.8.8. `show ip nat translations` zeigt Einträge aus beiden VLANs.
 5. **Segmente trennen.** Lege `ip access-list extended V20-IN` an: zuerst `deny ip 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255`, dann `permit ip any any`. Binde sie eingehend an `.20` auf R1 und R2.
+   - **Erst vorhersagen:** Erreicht H20 nach der ACL noch das Internet?
    - **Prüfen:** H20 erreicht H10 nicht mehr, das Internet schon. `show access-lists` zählt Treffer auf der Deny-Zeile.
    - **Denkfrage:** Warum muss die ACL auf beiden Routern stehen?
 6. **Zeit und Verwaltung.** EDGE bekommt `ntp master 3`, R1 und R2 `ntp server 10.255.0.3`. Auf allen Routern: `ip domain-name lab.local`, ein lokaler Benutzer, `crypto key generate rsa modulus 2048` (von Hand, steht nicht in der Startkonfiguration), `ip ssh version 2` und an den vty-Lines `login local` und `transport input ssh`.
    - **Prüfen:** `show ntp status` auf R1 und R2 meldet synchronisiert. SSH von R1 auf R2 klappt.
+   - **Prüfen:** Halte die Belege fest: zwei erfolgreiche Pings ins Internet, ein gescheiterter Ping von H20 zu H10 und nach dem Abschalten von R1 `show standby brief` auf R2 mit `Active`.
 7. **Abnahme.** Prüfe alles zusammen: H10 und H20 pingen 8.8.8.8, H20 pingt H10 nicht. Schalte R1 ab: H10 und H20 kommen über R2 weiter ins Internet.
+   - **Prüfen:** Halte die Belege fest: zwei erfolgreiche Pings ins Internet, ein gescheiterter Ping von H20 zu H10 und nach dem Abschalten von R1 `show standby brief` auf R2 mit `Active`.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 
@@ -236,6 +240,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Weil das Paket gar nicht übersetzt wird.** Typisch: Inside oder Outside fehlt an einem Interface, die ACL passt nicht auf das Quellnetz, oder es fehlt die Default-Route, sodass das Paket das Outside-Interface nie erreicht.
+
+</details>
+
+4. Nur H10 erreicht das Internet, H20 erreicht bloß sein Gateway. `show ip nat translations` zeigt nur Einträge aus VLAN 10. Was prüfst du?
+<details><summary>Antwort</summary>
+
+**Ob VLAN 20 übersetzt wird und wie sein Verkehr bei EDGE ankommt.** Die NAT-ACL muss das Netz von VLAN 20 abdecken. Das Interface, über das dieser Verkehr bei EDGE ankommt, braucht `ip nat inside`. `show ip nat statistics` zählt dazu die Treffer, `traceroute` von H20 zeigt den Weg.
 
 </details>
 

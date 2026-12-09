@@ -81,7 +81,7 @@ IPv6-Hosts-Teil jeweils `::1`, `::2` bzw. `::3` im jeweiligen /64.
 > **Packet-Tracer-Hinweis:** **Eignung: teilweise.** Stand Packet Tracer 8.x: EIGRP Named Mode: nicht vorhanden. Named Mode fehlt; klassischen Modus (`router eigrp <AS>`) verwenden. Akzeptiert PT einen Befehl nicht, ist das ein PT-Limit und kein Fehler von dir; solche Schritte machst du in CML oder EVE-NG.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 **Teil 1: EIGRP für IPv4**
 
@@ -95,6 +95,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ip route 10.3.0.0` zeigt zwei Pfade mit unterschiedlichem Traffic-Share.
    - **Denkfrage:** Warum darf `variance` nur Feasible Successors mitbenutzen und nicht jeden beliebigen Pfad?
 4. **Zusammenfassen.** R3 fasst Lo10 bis Lo13 auf den Transit-Links zu 10.3.0.0/22 zusammen (`summary-address` unter `af-interface`).
+   - **Erst vorhersagen:** Welche Route sieht R1 danach, und welche zusätzliche Route legt R3 für sich selbst an?
    - **Prüfen:** R1 sieht nur noch `D 10.3.0.0/22`. R3 selbst hat eine Route `10.3.0.0/22 → Null0` mit Administrativer Distanz 5.
    - **Denkfrage:** Wozu legt R3 die Route nach Null0 an?
 5. **Authentisierung.** Schütze alle Transit-Links mit HMAC-SHA-256: `authentication mode hmac-sha-256 0 <Passwort>` unter `af-interface`.
@@ -109,8 +110,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 7. **OSPFv3 starten.** `ipv6 unicast-routing` ist gesetzt, die Interfaces haben schon IPv6-Adressen. Starte `router ospfv3 1` mit `address-family ipv6 unicast`. Setze die Router-ID von Hand auf die IPv4-Adresse der Loopback0. Aktiviere OSPFv3 an jedem Interface mit `ospfv3 1 ipv6 area 0`.
    - **Prüfen:** `show ospfv3 neighbor` zeigt alle Nachbarn im Zustand FULL. Ein Ping von Lo0 zu Lo0 per IPv6 klappt.
 8. **Link-Local verstehen.** Sieh dir `show ipv6 route ospf` an.
+   - **Erst vorhersagen:** Welche Art Adresse erwartest du als Next-Hop der OSPFv3-Routen?
+   - **Prüfen:** `show ipv6 route ospf` auf R1 zeigt jede OSPFv3-Route mit einem Next-Hop `FE80::…` und dem Ausgangsinterface dahinter.
    - **Denkfrage:** Warum sind die Next-Hops fe80::-Adressen? Welche zwei LSA-Typen sind in OSPFv3 neu?
 9. **Vergleichen.** Fülle diese Tabelle selbst aus, bevor du die Antwort aufklappst: Metrik, Algorithmus, IP-Protokoll, Administrative Distanz, ungleiche Lastverteilung bei EIGRP und OSPF.
+   - **Prüfen:** Deine Tabelle ist für beide Protokolle in allen fünf Zeilen ausgefüllt. Die Administrative Distanz gleichst du mit `show ip protocols` ab, bevor du die Antwort aufklappst.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 
@@ -143,7 +147,7 @@ Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte 
 
 **Ticket 3:** R2–R3 bildet keine EIGRP-Nachbarschaft, R3 ist nur über den Direktlink R1–R3 erreichbar (Pfadwahl bei R1 ungewöhnlich).
 
-**Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3 (EIGRP IPv4 läuft), `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1.
+**Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. **Nachweis:** Ausgangsinterface und Metrik der Route zur R3-Loopback 2001:db8:ff::3 vor und nach der Reparatur. Weitere Tickets sind gleichzeitig aktiv.
 
 ## Verifikation
 ```
@@ -183,6 +187,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Über ihre Link-Local-Adressen (fe80::) und die Multicast-Adressen FF02::5 und FF02::6.** Die Router-ID bleibt aber eine 32-Bit-Zahl. Gibt es keine IPv4-Adresse, musst du sie mit `router-id` von Hand setzen, sonst startet der Prozess nicht.
+
+</details>
+
+4. Warum hat die Summary-Route nach Null0 auf dem zusammenfassenden EIGRP-Router die Administrative Distanz 5?
+<details><summary>Antwort</summary>
+
+**Damit sie nicht von einer gleich langen Route aus einem anderen Protokoll verdrängt wird.** Die Route nach Null0 fängt Pakete an Teilnetze der Summary ab, die es nicht gibt. Ohne sie würden solche Pakete einer Default-Route folgen und könnten zwischen Routern kreisen. Spezifischere Routen gewinnen wegen des längsten Präfixes trotzdem.
 
 </details>
 

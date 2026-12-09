@@ -94,7 +94,7 @@ Loopback0: R1 10.255.0.1, R2 .2, R3 .3, R4 .4 (jeweils /32). R1 hat zusätzlich 
 > **Packet-Tracer-Hinweis:** **Eignung: geeignet.** Alle verwendeten Funktionen gibt es in Packet Tracer; Ausgabeformate einzelner `show`-Befehle weichen leicht ab.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **Grundkonfiguration.** Starte auf allen Routern `router eigrp 100` mit `eigrp router-id` (= Loopback0), je einem `network` pro Link mit Wildcard-Maske und `no auto-summary`. Setze `passive-interface default` und nimm die Router-Links mit `no passive-interface` heraus.
    - **Prüfen:** `show ip eigrp neighbors` zeigt Hold Time, SRTT und Q Cnt pro Nachbar. `show ip protocols` zeigt AS, K-Werte und passive Interfaces.
@@ -108,14 +108,17 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ip route 172.16.0.0` zeigt zwei Pfade, wenn die Bedingung erfüllt ist.
    - **Denkfrage:** Welche zwei Bedingungen muss der zweite Pfad erfüllen?
 5. **Zusammenfassen.** Setze auf R1 an Gi0/0 und Gi0/1 `ip summary-address eigrp 100 172.16.0.0 255.255.252.0`.
+   - **Erst vorhersagen:** Welche Route legt R1 nach der Zusammenfassung für sich selbst an, und mit welcher Distanz?
    - **Prüfen:** R2 und R3 sehen nur noch 172.16.0.0/22. R1 hat eine Route 172.16.0.0/22 nach Null0 mit Administrativer Distanz 5.
    - **Denkfrage:** Wozu dient die Route nach Null0?
 6. **Stub.** Setze auf R4 `eigrp stub connected`.
+   - **Erst vorhersagen:** Was meldet R2 über R4 in `show ip eigrp neighbors detail`?
    - **Prüfen:** `show ip eigrp neighbors detail` auf R2 meldet „Stub Peer Advertising (CONNECTED) Routes“.
    - **Denkfrage:** Warum schickt R2 dem Stub bei einem Ausfall keine Query mehr?
 7. **Authentisierung.** Lege die Key-Chain `KC` mit Key 1 und dem String `EigrpKey` an. Setze auf dem Link R1–R2 `ip authentication mode eigrp 100 md5` und `ip authentication key-chain eigrp 100 KC`. Teste danach einen falschen Schlüssel.
    - **Prüfen:** Mit falschem Schlüssel fällt die Nachbarschaft, `debug eigrp packets` meldet „authentication mismatch“.
 8. **Mit OSPF vergleichen.**
+   - **Prüfen:** Deine Vergleichstabelle hat für beide Protokolle alle fünf Zeilen. Distanz und Metrik gleichst du mit `show ip protocols` und `show ip route` ab.
    - **Denkfrage:** Wie unterscheiden sich EIGRP und OSPF in Verfahren, Algorithmus, Administrativer Distanz, Multicast-Adressen und Metrik? Wann nimmst du welches?
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -182,6 +185,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Der Router kündigt nur seine direkt verbundenen Netze an und bekommt keine Queries mehr.** Die Nachbarn wissen, dass hinter einem Stub kein anderer Weg liegt. Die Suche nach einem Ersatzweg bleibt dadurch klein, und Stuck-in-Active wird unwahrscheinlicher.
+
+</details>
+
+4. Was bedeutet `SIA` in EIGRP, und was hilft dagegen?
+<details><summary>Antwort</summary>
+
+**Stuck in Active: Ein Router wartet zu lange auf Antworten auf seine Queries.** Läuft der Active-Timer ab (Standard 3 Minuten), baut er die Nachbarschaft zu dem Nachbarn ab, der nicht geantwortet hat. Summaries und Stub-Router begrenzen, wie weit Queries laufen, und beugen so vor.
 
 </details>
 

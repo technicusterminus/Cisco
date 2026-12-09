@@ -101,24 +101,30 @@ Aufgaben, Verkabelung, Konfigurationen und Fehlerlisten verwenden die Packet-Tra
 > **Packet-Tracer-Hinweis:** **Eignung: teilweise.** Stand Packet Tracer 8.x: QoS (MQC): eingeschränkt. Klassen und Richtlinien lassen sich anlegen, `police`/`shape`/`priority` je nach Gerät nur teilweise; Messwerte nicht aussagekräftig. Akzeptiert PT einen Befehl nicht, ist das ein PT-Limit und kein Fehler von dir; solche Schritte machst du in CML oder EVE-NG. Die CML-Switches (Gi-Ports) sind hier 3560-24PS bzw. 2960 mit FastEthernet-Ports: Die Portzuordnung steht unter dem Adressplan.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **Trust Boundary festlegen.** H1 und H2 sind vertrauenswürdig, ihre Markierung bleibt. H3 (Gast) wird auf DSCP 0 zurückgesetzt. Baue dafür eine ACL für H3, eine `class-map` darauf und eine `policy-map MARK` mit `set dscp default`. Binde sie mit `service-policy input MARK` an Gi0/0.
    - **Prüfen:** `show policy-map interface Gi0/0` zählt Pakete in der Gast-Klasse, sobald H3 sendet.
    - **Denkfrage:** Warum darf man nicht jedem Endgerät seine Markierung glauben?
 2. **Klassen anlegen.** Lege an: `class-map match-any VOICE` mit `match dscp ef`, `VIDEO` mit `match dscp af41` und `CRIT` mit `match dscp af31`.
+   - **Prüfen:** `show class-map` listet VOICE, VIDEO und CRIT jeweils als `match-any` mit ihrem DSCP-Wert.
    - **Denkfrage:** Wann ist `match-any` nötig, und was passiert bei `match-all` mit zwei verschiedenen DSCP-Werten?
 3. **Warteschlangen (Child-Policy).** Baue `policy-map QUEUE`: VOICE mit `priority percent 20`, VIDEO mit `bandwidth percent 30`, CRIT mit `bandwidth percent 25`, `class class-default` mit `fair-queue` und `random-detect dscp-based`.
+   - **Prüfen:** `show policy-map QUEUE` zeigt für VOICE eine Priority-Zeile mit 20 % und für VIDEO und CRIT Bandwidth-Zeilen mit 30 % und 25 %.
    - **Denkfrage:** Was unterscheidet die Priority-Queue (LLQ) von `bandwidth` (CBWFQ)?
 4. **Shaper als Parent.** Baue `policy-map WAN` mit `class class-default`, darin `shape average 2000000` und `service-policy QUEUE`. Binde sie mit `service-policy output WAN` an Gi0/1.
+   - **Erst vorhersagen:** Welche Rate zeigt der Shaper, und wie viele Klassen stehen darunter?
    - **Prüfen:** `show policy-map interface Gi0/1` zeigt den Shaper mit 2 Mbit/s und darunter die vier Klassen.
    - **Denkfrage:** Warum braucht man den Shaper, obwohl Gi0/1 viel schneller ist?
 5. **Gast begrenzen.** Ergänze in der Gast-Klasse von `MARK` einen Policer: `police rate 256000 bps conform-action transmit exceed-action drop`.
+   - **Erst vorhersagen:** Welcher Zähler des Policers steigt bei schnellen großen Pings von H3?
+   - **Prüfen:** `show policy-map interface Gi0/0 input` zeigt in der Gast-Klasse die Zähler `conformed` und `exceeded`. Bei schnellen großen Pings von H3 steigt `exceeded`.
    - **Denkfrage:** Was ist der Unterschied zwischen Policing und Shaping?
 6. **Unter Last testen.** Pinge gleichzeitig von H1 (`tos 184`), H2 (`tos 136`) und H3 mit `repeat 1000 size 1200` zu SRV.
    - **Prüfen:** `show policy-map interface Gi0/1` zeigt Pakete pro Klasse und Drops. Die meisten Drops entstehen in `class-default`.
    - **Denkfrage:** Warum verliert `class-default` zuerst Pakete und nicht VIDEO?
 7. **Begriffe ordnen.**
+   - **Prüfen:** Du kannst für EF, AF41 und AF31 den DSCP-Dezimalwert nennen und Tail Drop gegen WRED in einem Satz abgrenzen.
    - **Denkfrage:** Was bedeuten EF, AF, CS und BE? Was ist der Unterschied zwischen Tail Drop und WRED und zwischen Congestion Management und Congestion Avoidance?
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -137,13 +143,13 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte zurück (`erase startup-config`, `reload` bzw. neues Gerät) und füge dann die Dateien aus `repair/` ein. Es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann Layer für Layer eingrenzen, beheben und beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Die Klasse VOICE bleibt in `show policy-map interface` bei null Paketen, obwohl H1 mit DSCP 46 sendet.
+**Ticket 1:** Am WAN-Ausgang ist EF sichtbar, aber der VOICE-Zähler auf R1 Gi0/1 wächst nicht, wenn H1 EF-markierte Pings sendet. **Nachweis:** Fünf EF-Pings von H1 erhöhen den VOICE-Zähler.
 
-**Ticket 2:** Der WAN-Link wird überfüllt, Voice leidet, `show policy-map interface Gi0/1` zeigt keine Policy.
+**Ticket 2:** Die Pakete von H1 zu SRV werden am WAN-Ausgang weder geformt noch eingereiht. `show policy-map interface Gi0/1` zeigt keine Policy. **Nachweis:** Die WAN-Policy ist am WAN-Ausgang aktiv und zeigt ihre Child-Policy.
 
-**Ticket 3:** Der Durchsatz Richtung SRV bricht auf einen winzigen Bruchteil ein, Pings dauern extrem lang.
+**Ticket 3:** Der Verkehr zum WAN ist viel langsamer als die vereinbarten 2 Mbit/s. **Nachweis:** `target shape rate` am WAN-Ausgang vorher und nachher, verglichen mit 2 Mbit/s. Eine einzelne Ping-Laufzeit reicht zur Ratenmessung nicht.
 
-**Ticket 4:** Der Gast (H3) wird als Voice klassifiziert und nimmt der echten Sprache die Priority-Queue weg.
+**Ticket 4:** Auch EF-Pings vom Gast H3 landen in der Klasse VOICE. **Nachweis:** Nur der Strom von H1 erhöht den VOICE-Zähler und behält am WAN-Ausgang EF.
 
 ## Verifikation
 ```
@@ -181,6 +187,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Wenn Überschuss sofort verworfen werden soll.** Policing setzt eine harte Obergrenze ohne Puffer. Shaping würde Gast-Pakete zwischenspeichern und dadurch Verzögerung erzeugen.
+
+</details>
+
+4. Wo setzt man Klassifizierung und Markierung, und wo die Warteschlangen?
+<details><summary>Antwort</summary>
+
+**Markieren nah an der Quelle, Warteschlangen am Engpass.** Markiert wird eingehend an der Trust Boundary, damit alle folgenden Geräte nur noch den DSCP-Wert lesen müssen. Warteschlangen wirken nur ausgehend und nur, wenn sich dort Pakete stauen, also am langsameren WAN-Ausgang.
 
 </details>
 

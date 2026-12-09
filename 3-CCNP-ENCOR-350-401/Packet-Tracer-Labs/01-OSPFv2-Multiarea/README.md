@@ -97,7 +97,7 @@ Aufgaben, Verkabelung, Konfigurationen und Fehlerlisten verwenden die Packet-Tra
 > **Packet-Tracer-Hinweis:** **Eignung: geeignet.** Alle verwendeten Funktionen gibt es in Packet Tracer; Ausgabeformate einzelner `show`-Befehle weichen leicht ab. Die CML-Switches (Gi-Ports) sind hier 3560-24PS bzw. 2960 mit FastEthernet-Ports: Die Portzuordnung steht unter dem Adressplan.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **OSPF aufbauen.** Starte auf allen Routern `router ospf 1` mit der Loopback0 als Router-ID. Aktiviere OSPF direkt am Interface mit `ip ospf 1 area X`, nicht per `network`. Area 0: Link R1–R2 und die Loopbacks von R1 und R2. Area 1: das LAN 10.1.234.0/24, die Loopback0 von R3 und R4 sowie Lo10 bis Lo13 auf R3.
    - **Prüfen:** `show ip ospf neighbor` zeigt auf R2 drei Nachbarn. `show ip route ospf` auf R1 enthält die Netze aus Area 1 als `O IA`.
@@ -107,6 +107,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 3. **Passive Interfaces.** Setze auf R3 `passive-interface default` und nimm nur Gi0/0 mit `no passive-interface` wieder heraus.
    - **Prüfen:** Die Loopback-Netze von R3 stehen weiter in der Routing-Tabelle von R1. Passiv heißt: keine Hellos, aber das Netz wird angekündigt.
 4. **Zusammenfassen am ABR.** R2 soll 10.1.16.0/24 bis 10.1.19.0/24 als eine einzige Route nach Area 0 schicken (`area 1 range`).
+   - **Erst vorhersagen:** Wie viele Routen aus Area 1 sieht R1 danach noch, und mit welcher Maske?
+   - **Prüfen:** `show ip route ospf` auf R1 zeigt eine einzige Route `O IA 10.1.16.0/22`, die vier /24 aus Area 1 fehlen dort.
    - **Denkfrage:** Welche Maske brauchst du, und was zeigt R1 danach?
 5. **Externe Route einspeisen.** R4 verteilt seine statische Route 198.51.100.0/24 mit `redistribute static subnets metric-type 1` in OSPF.
    - **Prüfen:** R1 zeigt `O E1 198.51.100.0/24`. In `show ip ospf database` auf R1 taucht ein Typ-4-LSA für R4 auf.
@@ -117,6 +119,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 7. **Authentisierung.** Schütze den Link R1–R2 mit SHA-256 über eine Key-Chain. Setze danach auf R1 testweise einen falschen Schlüssel.
    - **Prüfen:** Nach spätestens 40 s verschwindet R2 aus `show ip ospf neighbor` auf R1. `debug ip ospf adj` meldet „Mismatched Authentication“. Korrigiere den Schlüssel und schalte das Debugging mit `undebug all` aus.
 8. **Timer.** Setze nur auf R1 am Link zu R2 Hello 3 s und Dead 12 s.
+   - **Erst vorhersagen:** Bleibt die Nachbarschaft bestehen, wenn nur eine Seite andere Timer hat?
    - **Prüfen:** Die Nachbarschaft fällt weg. `debug ip ospf hello` meldet „Mismatched hello parameters“. Setze die Timer danach zurück.
    - **Denkfrage:** Warum genügt es nicht, dass nur der Hello-Wert passt?
 
@@ -138,7 +141,7 @@ Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte 
 
 **Ticket 2:** R3 erscheint nirgends als Nachbar, R2 und R4 sehen nur sich gegenseitig.
 
-**Ticket 3:** R1 sieht vier einzelne /24 (10.1.16–19) statt der Zusammenfassung.
+**Ticket 3:** Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von 10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22.
 
 **Ticket 4:** R4 bleibt in `INIT`/taucht nicht als Nachbar auf, während R3 und R2 sich sehen.
 
@@ -179,6 +182,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Weil die Zusammenfassung nur nach außen wirkt.** In der LSDB von Area 1 und in der Routing-Tabelle des ABR bleiben die Einzelnetze stehen. Nur Area 0 bekommt die Summary. Dazu legt der ABR eine Route nach Null0 an, damit Pakete an nicht vorhandene Teilnetze keine Schleife bilden.
+
+</details>
+
+4. R1 kennt dasselbe externe Netz einmal als `O E1` und einmal als `O E2`. Worin unterscheiden sich die Metriken, und welche Route gewinnt?
+<details><summary>Antwort</summary>
+
+**Die E1-Route gewinnt.** Bei E1 addiert jeder Router die internen Kosten bis zum ASBR zur externen Metrik. Bei E2 bleibt die externe Metrik unverändert (Standard 20). OSPF zieht E1 einer E2-Route immer vor, unabhängig von der Höhe der Metrik.
 
 </details>
 

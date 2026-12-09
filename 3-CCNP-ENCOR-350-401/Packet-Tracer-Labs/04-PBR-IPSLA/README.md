@@ -110,9 +110,10 @@ Aufgaben, Verkabelung, Konfigurationen und Fehlerlisten verwenden die Packet-Tra
 > **Packet-Tracer-Hinweis:** **Eignung: teilweise.** Stand Packet Tracer 8.x: IP SLA / Track: nicht vorhanden. IP SLA und Track-Objekte gibt es nicht; die Teile mit Tracking in CML oder EVE-NG machen. Akzeptiert PT einen Befehl nicht, ist das ein PT-Limit und kein Fehler von dir; solche Schritte machst du in CML oder EVE-NG. Die CML-Switches (Gi-Ports) sind hier 3560-24PS bzw. 2960 mit FastEthernet-Ports: Die Portzuordnung steht unter dem Adressplan.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **Ausgangslage prüfen.** Führe auf H1 und H2 `traceroute 8.8.8.8` aus.
+   - **Erst vorhersagen:** Über welchen Provider laufen beide Traceroutes, solange es kein PBR gibt?
    - **Prüfen:** Beide laufen über ISP1, der zweite Hop ist 10.0.12.2 (R2).
 2. **PBR für H1.** H1 (192.168.1.11) soll über ISP2 (R3, 10.0.13.2) laufen, H2 weiter über ISP1. Baue dafür auf R1:
    - eine ACL `H1-ONLY`, die nur 192.168.1.11 erlaubt,
@@ -120,11 +121,14 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - die Bindung mit `ip policy route-map PBR` am LAN-Interface, also dort, wo die Pakete von H1 ankommen.
    - **Prüfen:** `traceroute 8.8.8.8` auf H1 geht über 10.0.13.2, auf H2 weiter über 10.0.12.2. `show route-map PBR` zählt Treffer.
 3. **Verhalten ohne Treffer.** Überlege, bevor du testest:
+   - **Prüfen:** Schreibe deine drei Antworten auf, bevor du weitermachst. In Schritt 4 vergleichst du sie mit `show route-map` und einem `traceroute` von H1.
    - **Denkfrage:** Was passiert mit einem Paket, das keine Sequenz der Route-Map trifft? Was mit einem, das zwar `match`, aber kein `set` hat? Und worin unterscheidet sich `set ip default next-hop` von `set ip next-hop`?
 4. **Next-Hop überwachen.** Baue `ip sla 1` mit `icmp-echo 10.0.13.2 source-interface Gi0/2` und `frequency 5`. Starte die Messung mit `ip sla schedule 1 life forever start-time now`. Lege `track 1 ip sla 1 reachability` an und ändere die Route-Map auf `set ip next-hop verify-availability 10.0.13.2 10 track 1`.
+   - **Erst vorhersagen:** Was zeigt `show track 1`, wenn du Gi0/2 abschaltest, und wie schnell ändert es sich?
    - **Prüfen:** `show track 1` ist Up. Schalte dann Gi0/2 auf R1 ab: `show track 1` geht nach einigen Sekunden auf Down.
    - **Denkfrage:** Welchen Weg nimmt H1 jetzt, und warum?
 5. **Verkehr des Routers selbst.** Pings, die R1 selbst nach 9.9.9.9 schickt, sollen über ISP2 laufen.
+   - **Prüfen:** `show ip local policy` nennt die Route-Map, und `traceroute 9.9.9.9` von R1 läuft über den Next-Hop von ISP2.
    - **Denkfrage:** Warum greift `ip policy` am LAN-Interface hier nicht, und welcher Befehl ist stattdessen nötig?
 6. **Fehlersuche.** Schalte kurz `debug ip policy` ein, sende einen Ping von H1 und lies die Meldungen. Danach `undebug all`.
    - **Prüfen:** Die Meldung zeigt „policy match“ und den gewählten Next-Hop.
@@ -147,7 +151,7 @@ Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte 
 
 **Ticket 2:** PBR-Route-Map ist am LAN aktiv, aber H1 nimmt nicht den Weg über ISP2.
 
-**Ticket 3:** **[in PT nicht prüfbar: IP SLA / Track]** H1 läuft nicht über ISP2, obwohl ACL und Policy stimmen; `show track 1` ist Down.
+**Ticket 3:** H1 läuft nicht über ISP2, obwohl ACL und Policy stimmen; `show track 1` ist Down.
 
 **Ticket 4:** H1 hat Internet-Ausfall (Pings zu 8.8.8.8 scheitern), H2 funktioniert; der Pfad bis R3 steht.
 
@@ -189,6 +193,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Weil PBR nach Quelle, Protokoll oder Port entscheiden kann.** Normales Routing schaut nur auf die Zieladresse. Mit statischen Routen und AD-Tricks lässt sich nicht sagen: „Nur H1 über ISP2.“
+
+</details>
+
+4. Was unterscheidet `track 1 ip sla 1 reachability` von `track 1 ip sla 1 state`?
+<details><summary>Antwort</summary>
+
+**`state` ist strenger.** Mit `state` ist der Track nur Up, wenn die Messung den Rückgabecode OK liefert. Mit `reachability` bleibt er auch bei `Over threshold` Up, also solange überhaupt eine Antwort kommt, selbst wenn sie zu spät ist.
 
 </details>
 
