@@ -30,5 +30,13 @@ LAB = dict(
         dict(probe=("SW3", "show interfaces GigabitEthernet1/1 switchport", r"Access Mode VLAN: 10 "),
              inject=["interface GigabitEthernet1/1", "switchport access vlan 20"],
              revert=["interface GigabitEthernet1/1", "switchport access vlan 10"], settle=5),
+        # Ticket 5: der Port zu R1 steht auf `dynamic auto`, ein Router spricht kein DTP.
+        dict(probe=("SW1", "show interfaces GigabitEthernet1/0 switchport", r"Operational Mode: trunk"),
+             inject=["interface GigabitEthernet1/0", "no switchport nonegotiate", "switchport mode dynamic auto"],
+             revert=["interface GigabitEthernet1/0", "switchport mode trunk", "switchport nonegotiate"], settle=10),
+        # Ticket 6: Mitglied Gi0/3 von Po2 steht auf `access`, das Bündel auf `trunk`.
+        dict(probe=("SW1", "show etherchannel summary", r"Gi0/2\(P\)\s+Gi0/3\(P\)"),
+             inject=["interface GigabitEthernet0/3", "switchport mode access"],
+             revert=["interface GigabitEthernet0/3", "switchport mode trunk"], settle=45),
     ],
 )

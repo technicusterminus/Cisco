@@ -68,3 +68,33 @@
 +  switchport access vlan 20
 ```
 
+## Ticket 5 (SW1)
+
+- **Symptom:** Die Hosts verlieren ihr Gateway, `show interfaces trunk` auf SW1 führt den Port zu R1 nicht mehr auf.
+- **So findest du es:** `show interfaces GigabitEthernet1/0 switchport` zeigt `Administrative Mode: dynamic auto` und `Operational Mode: static access`. Ein Router spricht kein DTP und kann deshalb nie aushandeln.
+- **Ursache:** Der Port zu R1 steht auf `dynamic auto`. `dynamic auto` wartet nur auf eine Anfrage, und R1 sendet keine. Es entsteht kein Trunk, die Subinterfaces bleiben ohne Gegenstelle.
+- **Fix:** Den Port fest auf Trunk stellen und DTP abschalten.
+- **Eingebaut:**
+
+```diff
+- interface GigabitEthernet1/0
+-  switchport trunk encapsulation dot1q
+-  switchport mode trunk
+-  switchport nonegotiate
++ interface GigabitEthernet1/0
++  switchport trunk encapsulation dot1q
++  switchport mode dynamic auto
+```
+
+## Ticket 6 (SW1)
+
+- **Symptom:** `show etherchannel summary` auf SW1 zeigt Po2 mit `SU`, aber nur ein Mitglied trägt ein `P`. Das andere ist ausgeschlossen, obwohl beide Kabel stecken und SW3 unverändert ist.
+- **So findest du es:** `show etherchannel summary` markiert Gi0/3 mit `s`. `show interfaces GigabitEthernet0/3 switchport` zeigt `Administrative Mode: static access`, die Port-Channel-Schnittstelle dagegen `trunk`.
+- **Ursache:** Ein Mitgliedsport muss dieselben Schalterparameter tragen wie das Bündel. Gi0/3 steht auf `access`, Po2 auf `trunk`. Der Port passt nicht mehr zur Gruppe und wird suspendiert. Das gilt für jede Betriebsart, ob LACP, PAgP oder statisch.
+- **Fix:** `switchport mode trunk` am Mitgliedsport setzen. Das Bündel bildet sich ohne Eingriff am Protokoll neu.
+- **Eingebaut:**
+
+```diff
++ interface GigabitEthernet0/3
++  switchport mode access
+```

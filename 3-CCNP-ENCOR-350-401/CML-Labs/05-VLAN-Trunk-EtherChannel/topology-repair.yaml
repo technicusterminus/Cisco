@@ -14,6 +14,10 @@ lab:
 
     **Ticket 4:** H3 (10.10.10.13) erreicht weder H1 noch das Gateway.
 
+    **Ticket 5:** Die Hosts verlieren ihr Gateway, `show interfaces trunk` auf SW1 führt den Port zu R1 nicht mehr auf. Der Port ist laut Konfiguration weder abgeschaltet noch ein Access-Port.
+
+    **Ticket 6:** `show etherchannel summary` auf SW1 zeigt Po2 mit `SU`, aber nur ein Mitglied trägt ein `P`. Das andere ist ausgeschlossen, obwohl beide Kabel stecken und SW3 unverändert ist.
+
     ### Lernziele und Blueprint
 
     **Am Ende kannst du:**
@@ -100,6 +104,8 @@ nodes:
      channel-group 1 mode active
     interface range GigabitEthernet0/2 - 3
      channel-group 2 mode desirable
+    interface GigabitEthernet0/3
+     switchport mode access
     interface Port-channel1
      switchport trunk encapsulation dot1q
      switchport mode trunk
@@ -112,8 +118,7 @@ nodes:
      switchport trunk allowed vlan 10,20
     interface GigabitEthernet1/0
      switchport trunk encapsulation dot1q
-     switchport mode trunk
-     switchport nonegotiate
+     switchport mode dynamic auto
      switchport trunk native vlan 99
      switchport trunk allowed vlan 10,20
     port-channel load-balance src-dst-ip

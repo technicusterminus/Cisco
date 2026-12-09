@@ -133,7 +133,7 @@ Karten im Deck: 14 (`tag:Ziel::2.3.b`)
 
 Karten im Deck: 31 (`tag:Ziel::3.1.a`)
 
-- **Lab 05 – VLANs, Trunks und EtherChannel** (4 Fehler zum Reparieren, 90 min)
+- **Lab 05 – VLANs, Trunks und EtherChannel** (6 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](05-VLAN-Trunk-EtherChannel/README.md#teil-a--bauen) · [Teil B Reparieren](05-VLAN-Trunk-EtherChannel/README.md#teil-b--reparieren) · [Teil C Üben](05-VLAN-Trunk-EtherChannel/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](05-VLAN-Trunk-EtherChannel/solutions/) · [`FAULTS.md`](05-VLAN-Trunk-EtherChannel/solutions/FAULTS.md) · [Antworten Teil C](05-VLAN-Trunk-EtherChannel/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](05-VLAN-Trunk-EtherChannel/topology.yaml) (bauen) · [`topology-repair.yaml`](05-VLAN-Trunk-EtherChannel/topology-repair.yaml) (reparieren)
@@ -146,7 +146,7 @@ Karten im Deck: 31 (`tag:Ziel::3.1.a`)
 
 Karten im Deck: 34 (`tag:Ziel::3.1.b`)
 
-- **Lab 05 – VLANs, Trunks und EtherChannel** (4 Fehler zum Reparieren, 90 min)
+- **Lab 05 – VLANs, Trunks und EtherChannel** (6 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](05-VLAN-Trunk-EtherChannel/README.md#teil-a--bauen) · [Teil B Reparieren](05-VLAN-Trunk-EtherChannel/README.md#teil-b--reparieren) · [Teil C Üben](05-VLAN-Trunk-EtherChannel/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](05-VLAN-Trunk-EtherChannel/solutions/) · [`FAULTS.md`](05-VLAN-Trunk-EtherChannel/solutions/FAULTS.md) · [Antworten Teil C](05-VLAN-Trunk-EtherChannel/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](05-VLAN-Trunk-EtherChannel/topology.yaml) (bauen) · [`topology-repair.yaml`](05-VLAN-Trunk-EtherChannel/topology-repair.yaml) (reparieren)
