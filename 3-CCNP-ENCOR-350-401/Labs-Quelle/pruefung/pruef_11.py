@@ -30,5 +30,9 @@ LAB = dict(
         dict(probe=("R1", VTY, r"exec-timeout 5 0"),
              inject=["line vty 0 4", "exec-timeout 0 0"],
              revert=["line vty 0 4", "exec-timeout 5 0"], settle=5),
+        # Ticket 5: `show ip interface brief` ist nicht auf Privilege-Level 5 gesenkt.
+        dict(probe=("R1", "show running-config | include privilege exec", r"privilege exec level 5 show ip interface brief"),
+             inject=["no privilege exec level 5 show ip interface brief"],
+             revert=["privilege exec level 5 show ip interface brief"], settle=5),
     ],
 )

@@ -71,7 +71,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Arbeitsfolge für den gemeinsamen Startstand: 2 → 3 → 1 → 4. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
-Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
+Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** Lies den VOICE-Paketzähler auf R1 Gi0/1, sende von H1 fünf EF-Echo-Requests und lies erneut ab. Am WAN-Ausgang ist EF sichtbar, aber der VOICE-Zähler wächst nicht wie erwartet. Belege nach der Reparatur die Zunahme mit derselben Probe.
 
@@ -81,6 +81,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 4:** Sende nacheinander von H3 und H1 fünf EF-Echo-Requests. Prüfe einzeln, welcher Strom den VOICE-Zähler erhöht. Weise anschließend mit der Paketgegenprobe aus Teil A nach, dass nur der vertrauenswürdige Strom am WAN-Ausgang EF behält.
 
+
+**Ticket 5:** Unter Last schwankt die Verzögerung der Sprache, obwohl VOICE klassifiziert wird und Pakete zählt. Prüfe in `show policy-map interface Gi0/1`, wie die Klasse VOICE bedient wird.
 ## Verifikation
 ```
 show policy-map interface GigabitEthernet0/1

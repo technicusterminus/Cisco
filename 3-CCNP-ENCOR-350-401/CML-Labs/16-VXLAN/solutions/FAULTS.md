@@ -59,3 +59,14 @@
 +   ip address 10.255.0.1/32
 ```
 
+## Ticket 5 (LEAF2)
+
+- **Symptom:** Peers, VNI und NVE sind auf beiden Leafs in Ordnung, trotzdem erreicht H1 den H2 nicht.
+- **So findest du es:** `show vlan id 10` auf LEAF2 listet Eth1/2 nicht, `show running-config interface ethernet1/2` zeigt keine Zeile `switchport access vlan 10`.
+- **Ursache:** Der Host-Port Eth1/2 von LEAF2 liegt im Default-VLAN 1 statt in VLAN 10. VLAN 10 ist der Ausgang zum VXLAN-Segment, im VLAN 1 gibt es kein Segment.
+- **Fix:** `switchport access vlan 10` auf Ethernet1/2 von LEAF2 setzen.
+- **Eingebaut:**
+
+```diff
+-  switchport access vlan 10
+```

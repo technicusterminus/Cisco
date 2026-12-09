@@ -31,5 +31,9 @@ LAB = dict(
              inject=["ip access-list standard MGMT", "no permit 192.168.10.0 0.0.0.255", "permit 192.168.1.0 0.0.0.255"],
              revert=["ip access-list standard MGMT", "no permit 192.168.1.0 0.0.0.255", "permit 192.168.10.0 0.0.0.255"],
              settle=5),
+        # Ticket 5: die Policy COPP ist nicht an die Control-Plane gebunden.
+        dict(probe=("R1", "show running-config | section control-plane", r"service-policy input COPP"),
+             inject=["control-plane", "no service-policy input COPP"],
+             revert=["control-plane", "service-policy input COPP"], settle=5),
     ],
 )

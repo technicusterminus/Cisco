@@ -185,7 +185,6 @@ nodes:
       eid-prefix 192.168.2.0/24
       exit
      ipv4 map-server
-     ipv4 map-resolver
      exit
   tags: []
   interfaces:

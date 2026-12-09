@@ -195,7 +195,6 @@ nodes:
      class CM-ICMP
       police rate 64000 bps conform-action transmit exceed-action drop
     control-plane
-     service-policy input COPP
     interface GigabitEthernet0/1
      ip access-group OUTSIDE-IN in
     interface GigabitEthernet0/2

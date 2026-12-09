@@ -206,7 +206,7 @@ nodes:
       set dscp ef
     policy-map QUEUE
      class VOICE
-      priority percent 20
+      bandwidth percent 20
      class VIDEO
       bandwidth percent 30
      class CRIT

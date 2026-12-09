@@ -59,3 +59,14 @@
 +  permit 192.168.1.0 0.0.0.255
 ```
 
+## Ticket 5 (R1)
+
+- **Symptom:** Ein Ping-Flut-Test gegen R1 wird nicht begrenzt. `show policy-map control-plane` meldet keine angewendete Policy, obwohl die Policy-Map COPP vollständig definiert ist.
+- **So findest du es:** `show running-config | section control-plane` zeigt keine `service-policy`-Zeile. `show policy-map COPP` zeigt die Klassen ohne Zähler, `show policy-map control-plane` ist leer.
+- **Ursache:** Die Policy-Map ist definiert, aber nie an die Control-Plane gebunden. Eine Policy-Map wirkt erst, wenn sie an einem Interface oder an `control-plane` hängt.
+- **Fix:** `service-policy input COPP` im Konfigurationsmodus `control-plane` setzen.
+- **Eingebaut:**
+
+```diff
+-  service-policy input COPP
+```

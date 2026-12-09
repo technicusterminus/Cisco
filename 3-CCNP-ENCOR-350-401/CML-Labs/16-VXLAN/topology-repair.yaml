@@ -112,7 +112,6 @@ nodes:
       no shutdown
     interface Ethernet1/2
       switchport
-      switchport access vlan 10
       no shutdown
     interface nve1
       shutdown

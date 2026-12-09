@@ -59,7 +59,7 @@ Karten im Deck: 19 (`tag:Ziel::1.3.b`)
 
 Karten im Deck: 48 (`tag:Ziel::1.4`)
 
-- **Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ** (4 Fehler zum Reparieren, 90 min)
+- **Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ** (5 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](17-QoS-MQC/README.md#teil-a--bauen) · [Teil B Reparieren](17-QoS-MQC/README.md#teil-b--reparieren) · [Teil C Üben](17-QoS-MQC/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](17-QoS-MQC/solutions/) · [`FAULTS.md`](17-QoS-MQC/solutions/FAULTS.md) · [Antworten Teil C](17-QoS-MQC/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](17-QoS-MQC/topology.yaml) (bauen) · [`topology-repair.yaml`](17-QoS-MQC/topology-repair.yaml) (reparieren)
@@ -115,7 +115,7 @@ Karten im Deck: 53 (`tag:Ziel::2.2.b`)
 
 Karten im Deck: 18 (`tag:Ziel::2.3.a`)
 
-- **Lab 15 – LISP: Map-Server, Map-Resolver, xTR** (4 Fehler zum Reparieren, 90 min)
+- **Lab 15 – LISP: Map-Server, Map-Resolver, xTR** (5 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](15-LISP/README.md#teil-a--bauen) · [Teil B Reparieren](15-LISP/README.md#teil-b--reparieren) · [Teil C Üben](15-LISP/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](15-LISP/solutions/) · [`FAULTS.md`](15-LISP/solutions/FAULTS.md) · [Antworten Teil C](15-LISP/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](15-LISP/topology.yaml) (bauen) · [`topology-repair.yaml`](15-LISP/topology-repair.yaml) (reparieren)
@@ -124,7 +124,7 @@ Karten im Deck: 18 (`tag:Ziel::2.3.a`)
 
 Karten im Deck: 14 (`tag:Ziel::2.3.b`)
 
-- **Lab 16 – VXLAN: VTEP, VNI und Ingress Replication** (4 Fehler zum Reparieren, 75 min)
+- **Lab 16 – VXLAN: VTEP, VNI und Ingress Replication** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](16-VXLAN/README.md#teil-a--bauen) · [Teil B Reparieren](16-VXLAN/README.md#teil-b--reparieren) · [Teil C Üben](16-VXLAN/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](16-VXLAN/solutions/) · [`FAULTS.md`](16-VXLAN/solutions/FAULTS.md) · [Antworten Teil C](16-VXLAN/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](16-VXLAN/topology.yaml) (bauen) · [`topology-repair.yaml`](16-VXLAN/topology-repair.yaml) (reparieren)
@@ -384,7 +384,7 @@ Karten im Deck: 40 (`tag:Ziel::4.6`)
 
 Karten im Deck: 27 (`tag:Ziel::5.1.a`)
 
-- **Lab 11 – Gerätezugriff und AAA** (4 Fehler zum Reparieren, 75 min)
+- **Lab 11 – Gerätezugriff und AAA** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](11-Zugriff-AAA/README.md#teil-a--bauen) · [Teil B Reparieren](11-Zugriff-AAA/README.md#teil-b--reparieren) · [Teil C Üben](11-Zugriff-AAA/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](11-Zugriff-AAA/solutions/) · [`FAULTS.md`](11-Zugriff-AAA/solutions/FAULTS.md) · [Antworten Teil C](11-Zugriff-AAA/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](11-Zugriff-AAA/topology.yaml) (bauen) · [`topology-repair.yaml`](11-Zugriff-AAA/topology-repair.yaml) (reparieren)
@@ -397,7 +397,7 @@ Karten im Deck: 27 (`tag:Ziel::5.1.a`)
 
 Karten im Deck: 42 (`tag:Ziel::5.1.b`)
 
-- **Lab 11 – Gerätezugriff und AAA** (4 Fehler zum Reparieren, 75 min)
+- **Lab 11 – Gerätezugriff und AAA** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](11-Zugriff-AAA/README.md#teil-a--bauen) · [Teil B Reparieren](11-Zugriff-AAA/README.md#teil-b--reparieren) · [Teil C Üben](11-Zugriff-AAA/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](11-Zugriff-AAA/solutions/) · [`FAULTS.md`](11-Zugriff-AAA/solutions/FAULTS.md) · [Antworten Teil C](11-Zugriff-AAA/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](11-Zugriff-AAA/topology.yaml) (bauen) · [`topology-repair.yaml`](11-Zugriff-AAA/topology-repair.yaml) (reparieren)
@@ -406,7 +406,7 @@ Karten im Deck: 42 (`tag:Ziel::5.1.b`)
 
 Karten im Deck: 52 (`tag:Ziel::5.2.a`)
 
-- **Lab 10 – ACLs und Control-Plane Policing** (4 Fehler zum Reparieren, 90 min)
+- **Lab 10 – ACLs und Control-Plane Policing** (5 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](10-ACL-CoPP/README.md#teil-a--bauen) · [Teil B Reparieren](10-ACL-CoPP/README.md#teil-b--reparieren) · [Teil C Üben](10-ACL-CoPP/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](10-ACL-CoPP/solutions/) · [`FAULTS.md`](10-ACL-CoPP/solutions/FAULTS.md) · [Antworten Teil C](10-ACL-CoPP/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](10-ACL-CoPP/topology.yaml) (bauen) · [`topology-repair.yaml`](10-ACL-CoPP/topology-repair.yaml) (reparieren)
@@ -419,7 +419,7 @@ Karten im Deck: 52 (`tag:Ziel::5.2.a`)
 
 Karten im Deck: 23 (`tag:Ziel::5.2.b`)
 
-- **Lab 10 – ACLs und Control-Plane Policing** (4 Fehler zum Reparieren, 90 min)
+- **Lab 10 – ACLs und Control-Plane Policing** (5 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](10-ACL-CoPP/README.md#teil-a--bauen) · [Teil B Reparieren](10-ACL-CoPP/README.md#teil-b--reparieren) · [Teil C Üben](10-ACL-CoPP/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](10-ACL-CoPP/solutions/) · [`FAULTS.md`](10-ACL-CoPP/solutions/FAULTS.md) · [Antworten Teil C](10-ACL-CoPP/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](10-ACL-CoPP/topology.yaml) (bauen) · [`topology-repair.yaml`](10-ACL-CoPP/topology-repair.yaml) (reparieren)

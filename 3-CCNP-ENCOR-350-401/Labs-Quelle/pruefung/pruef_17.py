@@ -36,5 +36,9 @@ LAB = dict(
                      "no police rate 256000 bps conform-action transmit exceed-action drop", "set dscp ef"],
              revert=["policy-map MARK", "class GUEST-CM", "set dscp default",
                      "police rate 256000 bps conform-action transmit exceed-action drop"], settle=5),
+        # Ticket 5: VOICE hat nur `bandwidth percent`, keine Prioritätswarteschlange.
+        dict(probe=("R1", "show running-config | section policy-map QUEUE", r"priority percent 20"),
+             inject=["policy-map QUEUE", "class VOICE", "no priority percent 20", "bandwidth percent 20"],
+             revert=["policy-map QUEUE", "class VOICE", "no bandwidth percent 20", "priority percent 20"], settle=5),
     ],
 )

@@ -26,5 +26,9 @@ LAB = dict(
         dict(probe=("LEAF2", "show ip route 10.255.0.1", r"ospf-1"),
              inject=["interface loopback0", "no ip router ospf 1 area 0.0.0.0"],
              revert=["interface loopback0", "ip router ospf 1 area 0.0.0.0"], settle=40),
+        # Ticket 5: der Host-Port Eth1/2 von LEAF2 liegt nicht in VLAN 10.
+        dict(probe=("LEAF2", "show running-config interface ethernet1/2", r"switchport access vlan 10"),
+             inject=["interface Ethernet1/2", "no switchport access vlan"],
+             revert=["interface Ethernet1/2", "switchport access vlan 10"], settle=10),
     ],
 )

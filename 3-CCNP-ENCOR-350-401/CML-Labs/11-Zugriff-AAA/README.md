@@ -73,7 +73,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Laborkonten im Reparaturimport:** Melde dich an der R1-Konsole mit `admin` und `Adm1nSecret` an. Am Prompt `R1>` gib `enable` ein und verwende `EnableSecret1`. `show privilege` muss Level 15 melden. Für die spätere VTY-Gegenprobe lautet das Kennwort von `helpdesk` hier `Help1Secret`. Diese Zugangsdaten gelten ausschließlich für dieses Übungslab.
 
-Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
+Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** Solange TACACS+ nicht erreichbar ist (das ist hier immer der Fall), kann sich niemand per Telnet anmelden, auch `admin` nicht.
 
@@ -83,6 +83,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 4:** Audit-Befund: untätige vty-Sitzungen laufen nie ab.
 
+
+**Ticket 5:** `helpdesk` meldet sich an, `show ip interface brief` liefert aber `% Invalid input detected`. Der Benutzer soll auf Level 5 genau diesen Befehl und `ping` dürfen.
 ## Verifikation
 ```
 show aaa servers

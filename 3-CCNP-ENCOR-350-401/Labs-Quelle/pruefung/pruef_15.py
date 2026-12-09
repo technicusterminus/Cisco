@@ -29,5 +29,9 @@ LAB = dict(
         dict(probe=("xTR1", LISP_SEC, r"ipv4 itr map-resolver 10\.0\.99\.1"),
              inject=EID + ["no ipv4 itr map-resolver 10.0.99.1"],
              revert=EID + ["ipv4 itr map-resolver 10.0.99.1"], settle=10),
+        # Ticket 5: dem MSMR fehlt `ipv4 map-resolver`, Registrierung geht, Auflösung nicht.
+        dict(probe=("MSMR", LISP_SEC, r"(?m)^\s*ipv4 map-resolver"),
+             inject=["router lisp", "no ipv4 map-resolver"],
+             revert=["router lisp", "ipv4 map-resolver"], settle=10),
     ],
 )
