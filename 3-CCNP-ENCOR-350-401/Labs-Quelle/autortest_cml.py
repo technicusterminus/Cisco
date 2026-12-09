@@ -53,10 +53,15 @@ class Cml:
 
 
 def warten(bedingung, grenze_s, was, log, takt=10):
+    """Wartet auf die Bedingung. Antwortet CML nur kurz nicht (Last beim Booten), wird weiter versucht."""
     ende = time.time() + grenze_s
     while time.time() < ende:
-        if bedingung():
-            return True
+        try:
+            if bedingung():
+                return True
+        except (urllib.error.URLError, OSError, TimeoutError) as e:
+            log(f"     CML antwortet gerade nicht ({type(e).__name__}), ich versuche es weiter …")
+            takt = 30
         time.sleep(takt)
     log(f"     Zeitüberschreitung: {was}")
     return False
@@ -97,16 +102,22 @@ def ein_lab(cml, num, url, user, insecure, log, behalten_lab=False):
         return code, puffer.getvalue()
     except urllib.error.HTTPError as e:
         return 2, f"CML meldet {e.code} bei {e.url}: {e.read().decode(errors='replace')[:300]}"
+    except (urllib.error.URLError, OSError) as e:
+        return 2, f"CML nicht erreichbar: {e}"
     finally:
         if lab_id and not behalten_lab:
             log("  Stoppe und lösche das Lab …")
-            try:
+            def aufraeumen():
                 cml.rufen("PUT", f"/api/v0/labs/{lab_id}/stop", timeout=300)
-                warten(lambda: cml.zustand(lab_id) == "STOPPED", 10 * 60, "Lab stoppt nicht", log)
-                cml.rufen("PUT", f"/api/v0/labs/{lab_id}/wipe", timeout=300)
-                cml.rufen("DELETE", f"/api/v0/labs/{lab_id}", timeout=300)
-            except Exception as e:  # noqa: BLE001
-                log(f"     Aufräumen fehlgeschlagen ({e}). Lösche „{titel}“ von Hand in CML.")
+                return True
+            ok = warten(aufraeumen, 10 * 60, "CML nimmt den Stopp nicht an", log)
+            ok = ok and warten(lambda: cml.zustand(lab_id) == "STOPPED", 10 * 60, "Lab stoppt nicht", log)
+            ok = ok and warten(lambda: cml.rufen("PUT", f"/api/v0/labs/{lab_id}/wipe", timeout=300) or True,
+                               5 * 60, "Wipe schlägt fehl", log)
+            ok = ok and warten(lambda: cml.rufen("DELETE", f"/api/v0/labs/{lab_id}", timeout=300) or True,
+                               5 * 60, "Löschen schlägt fehl", log)
+            if not ok:
+                log(f"     Aufräumen unvollständig. Lösche „{titel}“ von Hand in CML.")
 
 
 def main():
