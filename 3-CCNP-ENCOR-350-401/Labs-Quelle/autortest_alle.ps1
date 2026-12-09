@@ -11,7 +11,7 @@
 #>
 param(
     [Parameter(Mandatory)][string]$Url,
-    [Parameter(Mandatory)][int[]]$Labs,
+    [Parameter(Mandatory)][string[]]$Labs,
     [string]$Benutzer = "admin",
     [switch]$Insecure,
     [switch]$BehaltenLab,
@@ -22,7 +22,7 @@ if (-not $env:CML_PASSWORD) {
     $sicher = Read-Host "CML-Kennwort für $Benutzer" -AsSecureString
     $env:CML_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sicher))
 }
-$argumente = @((Join-Path $PSScriptRoot "autortest_cml.py"), $Url, "--user", $Benutzer, "--labs") + ($Labs | ForEach-Object { "{0:D2}" -f $_ })
+$argumente = @((Join-Path $PSScriptRoot "autortest_cml.py"), $Url, "--user", $Benutzer, "--labs") + (($Labs -join ",") -split "[,; ]+" | Where-Object { $_ } | ForEach-Object { "{0:D2}" -f [int]$_ })
 if ($Insecure) { $argumente += "--insecure" }
 if ($BehaltenLab) { $argumente += "--behalten-lab" }
 if ($Debugausgabe) { $argumente += "--debug" }
