@@ -87,6 +87,10 @@ class Telnet:
     def _send(self, node, text):
         self.socks[node].sendall(text.encode() + b"\r")
 
+    def _clean(self, buf):
+        """Hook für Zugänge, deren Rohdaten Steuerzeichen enthalten."""
+        return buf
+
     def _read(self, node, timeout=None):
         s, buf, end = self.socks[node], b"", time.time() + (timeout or self.timeout)
         s.settimeout(0.5)
@@ -97,11 +101,12 @@ class Telnet:
                     break
                 buf += re.sub(rb"\xff[\xfb-\xfe].", b"", chunk)
             except socket.timeout:
-                if re.search(rb"\[confirm\]\s*$|\]\?\s*$", buf):
+                sauber = self._clean(buf)
+                if re.search(rb"\[confirm\]\s*$|\]\?\s*$", sauber):
                     s.sendall(b"\r")
-                elif PROMPT.search(b"\n" + buf):
+                elif PROMPT.search(b"\n" + sauber):
                     break
-        return buf.decode(errors="replace")
+        return self._clean(buf).decode(errors="replace")
 
     def run(self, node, cmd):
         self._sock(node)

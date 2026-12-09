@@ -90,7 +90,7 @@ def kurz(text):
 
 # ---------------------------------------------------------------- Zugänge
 
-ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+ANSI_BYTES = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]")
 KONSOLENSERVER = re.compile(r"consoles>\s*$", re.M)
 
 
@@ -102,14 +102,21 @@ def antwort_gueltig(text):
 class CmlKonsole(Telnet):
     """Konsolen der Nodes über den Konsolenserver von CML: `ssh <user>@<cml>`, dann `open /<lab>/<node>/0`."""
 
-    def __init__(self, host, user, password, lab_id, port=22, timeout=120, node_ids=None):
+    def __init__(self, host, user, password, lab_id, port=22, timeout=40, node_ids=None, debug=False):
         super().__init__(host, {}, timeout)
         self.user, self.password, self.lab_id, self.port, self.clients = user, password, lab_id, port, []
-        self.node_ids = node_ids or {}
+        self.node_ids, self.debug = node_ids or {}, debug
+
+    def _clean(self, buf):
+        # Der Konsolenserver zeichnet seine Eingabezeile mit Steuerzeichen neu und hängt sie auch hinter
+        # den Prompt; sie würden den Prompt-Vergleich stören.
+        return ANSI_BYTES.sub(b"", buf)
 
     def _read(self, node, timeout=None):
-        # Der Konsolenserver zeichnet seine Eingabezeile mit Steuerzeichen neu; die stören den Prompt-Vergleich.
-        return ANSI.sub("", super()._read(node, timeout))
+        text = super()._read(node, timeout)
+        if self.debug:
+            print(f"[debug {node}] {text!r}", file=sys.stderr)
+        return text
 
     def _connect(self, node):
         try:
@@ -219,6 +226,7 @@ def pruefe_teil_b(lab, dev, ausloesen=True, log=print):
                 log(f"   Auslöser für Ticket {k} auf {node}: {cmd}")
                 dev.run(node, cmd)
             time.sleep(f.get("settle", 15))
+        log(f"   Ticket {k}: {f['probe'][0]} `{f['probe'][1]}` …")
         text = dev.run(f["probe"][0], f["probe"][1])
         if not antwort_gueltig(text):
             out.append((k, "keine Antwort", text))
@@ -363,6 +371,7 @@ def main(argv=None):
             p.add_argument("--insecure", action="store_true", help="Zertifikat nicht prüfen")
             p.add_argument("--lab-id", help="bei mehreren laufenden Labs mit derselben Nummer")
             p.add_argument("--ssh-port", type=int, default=22, help="Port des Konsolenservers")
+            p.add_argument("--debug", action="store_true", help="Rohdaten der Konsole nach stderr schreiben")
         else:
             p.add_argument("--ports", nargs="+", required=True, help="Node=Telnet-Port …")
     p = sub.add_parser("tipp", help="nächste Tippstufe zu einem Ticket")
@@ -404,7 +413,7 @@ def main(argv=None):
         teil = a.teil or ("b" if "(Repair)" in titel else "a")
         print(f"Prüfe „{titel}“ (Teil {teil.upper()}) …")
         dev = CmlKonsole(urllib.parse.urlparse(a.ziel).hostname, a.user, pw, lab_id, a.ssh_port,
-                         node_ids=node_ids)
+                         node_ids=node_ids, debug=a.debug)
     else:
         teil = a.teil
         dev = Telnet(a.ziel, {k: int(v) for k, v in (x.split("=", 1) for x in a.ports)})

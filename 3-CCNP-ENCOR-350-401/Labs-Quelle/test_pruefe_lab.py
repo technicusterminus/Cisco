@@ -41,7 +41,7 @@ class Bewertung(unittest.TestCase):
         self.tmp.cleanup()
 
     def bewerte(self, antworten, stand):
-        erg = pruefe_lab.pruefe_teil_b(self.lab, Geraet(antworten))
+        erg = pruefe_lab.pruefe_teil_b(self.lab, Geraet(antworten), log=lambda *_: None)
         pruefe_lab.bericht_b(self.lab, erg, stand, log=lambda *_: None)
         return [s for _, s, _ in erg]
 
@@ -100,7 +100,7 @@ class Bewertung(unittest.TestCase):
         lab = pruefe_lab.lab_holen("36")
         mit_kick = [k for k, f in enumerate(lab["faults"], 1) if f.get("kick")]
         dev = Geraet()
-        erg = pruefe_lab.pruefe_teil_b(lab, dev, ausloesen=False)
+        erg = pruefe_lab.pruefe_teil_b(lab, dev, ausloesen=False, log=lambda *_: None)
         self.assertTrue(all(s == "ungeprüft" for k, s, _ in erg if k in mit_kick))
         self.assertFalse(any(c.startswith(("write", "delete")) for _, c in dev.befehle))
         with mock.patch("pruefe_lab.time.sleep"):
@@ -222,12 +222,27 @@ class CmlZugang(unittest.TestCase):
         self.assertIn("Error: node not found", str(e.exception))
         self.assertNotIn("\x1b", str(e.exception))
 
+    def test_steuerzeichen_hinter_dem_prompt(self):
+        """Hängt der Konsolenserver Steuerzeichen hinter `R1#`, muss der Prompt trotzdem erkannt werden."""
+        import socket, time
+        server, client = socket.socketpair()
+        self.addCleanup(server.close)
+        self.addCleanup(client.close)
+        k = pruefe_lab.CmlKonsole("cml.example", "tobi", "x", "LAB", timeout=20)
+        k.socks["R1"] = client
+        server.sendall(b"Track 1\r\n  Reachability is Up\r\nR1#\x1b[K\x1b[?25h")
+        start = time.time()
+        text = k._read("R1")
+        self.assertLess(time.time() - start, 5, "Prompt nicht erkannt: Lesen lief bis zum Timeout")
+        self.assertTrue(text.rstrip().endswith("R1#"), repr(text))
+        self.assertNotIn("\x1b", text)
+
     def test_fremde_antwort_zaehlt_nicht_als_geloest(self):
         """Ticket 2 prüft auf *Fehlen* eines Musters; eine Fehlermeldung darf es nicht als gelöst werten."""
         lab = pruefe_lab.lab_holen("35")
         muell = "consoles> show ip route 0.0.0.0\nunknown command, type 'help' for help\nconsoles> "
         dev = Geraet({key: muell for key in GESUND_35})
-        erg = pruefe_lab.pruefe_teil_b(lab, dev)
+        erg = pruefe_lab.pruefe_teil_b(lab, dev, log=lambda *_: None)
         self.assertEqual([s for _, s, _ in erg], ["keine Antwort"] * 4)
         stand = {}
         with redirect_stdout(io.StringIO()) as aus:
