@@ -73,17 +73,36 @@ class Telnet:
             raise SystemExit(f"Kein Telnet-Port für {node} angegeben (--ports {node}=<Port>)")
         return socket.create_connection((self.host, self.ports[node]), timeout=10)
 
+    LOGIN = None  # (Benutzer, Kennwort, Enable-Kennwort) für Labs, deren Konsole sich anmelden lässt
+
+    def _anmelden(self, node, seen):
+        """Bedient Username:/Password:-Abfragen der Konsole und gibt den letzten Stand zurück."""
+        for _ in range(4):
+            if re.search(r"[Uu]sername:\s*$", seen) and self.LOGIN:
+                self._send(node, self.LOGIN[0])
+            elif re.search(r"[Pp]assword:\s*$", seen) and self.LOGIN:
+                self._send(node, self.LOGIN[2] if self._enable else self.LOGIN[1])
+            else:
+                break
+            seen = self._read(node, 10).rstrip()
+        return seen
+
+    _enable = False
+
     def _sock(self, node):
         if node not in self.socks:
             self.socks[node] = self._connect(node)
             self._send(node, "")
-            seen = self._read(node, 15).rstrip()
+            seen = self._anmelden(node, self._read(node, 15).rstrip())
             if re.search(r"\(config[^)]*\)#$", seen):  # jemand hat die Konsole im Konfigurationsmodus verlassen
                 self._send(node, "end")
                 seen = self._read(node, 10).rstrip()
             if seen.endswith(">"):
                 self._send(node, "enable")
-                self._read(node, 10)
+                seen = self._read(node, 10).rstrip()
+                self._enable = True
+                seen = self._anmelden(node, seen)
+                self._enable = False
             for c in ("terminal length 0", "terminal width 200"):
                 self._send(node, c)
                 self._read(node, 10)
@@ -109,14 +128,21 @@ class Telnet:
                 sauber = self._clean(buf)
                 if re.search(rb"\[confirm\]\s*$|\]\?\s*$", sauber):
                     s.sendall(b"\r")
-                elif PROMPT.search(b"\n" + sauber):
+                elif PROMPT.search(b"\n" + sauber) or (
+                        self.LOGIN and re.search(rb"(?i)(username|password):\s*$", sauber)):
                     break
         return self._clean(buf).decode(errors="replace")
 
     def run(self, node, cmd):
         self._sock(node)
         self._send(node, cmd)
-        return self._read(node)
+        out = self._read(node)
+        if self.LOGIN and re.search(r"[Uu]sername:\s*$", out):  # exec-timeout hat die Sitzung beendet
+            del self.socks[node]
+            self._sock(node)
+            self._send(node, cmd)
+            out = self._read(node)
+        return out
 
     def config(self, node, lines):
         self._sock(node)

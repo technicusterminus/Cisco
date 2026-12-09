@@ -654,6 +654,7 @@ def main(argv=None):
     else:
         teil = a.teil
         dev = Telnet(a.ziel, {k: int(v) for k, v in (x.split("=", 1) for x in a.ports)})
+    dev.LOGIN = lab.get("konsole_login")
     try:
         if a.autortest:
             if teil != "b":

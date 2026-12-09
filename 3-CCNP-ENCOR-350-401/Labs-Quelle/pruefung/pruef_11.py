@@ -5,6 +5,8 @@ VTY = "show running-config | section line vty"
 
 LAB = dict(
     num="11",
+    # Die Konsole von R1 verlangt eine Anmeldung (aaa authentication login default local)
+    konsole_login=("admin", "Adm1nSecret", "EnableSecret1"),
     checks=[
         ("R1", "show running-config | include aaa authentication login VTY_LIST", r"group TACGRP local"),
         ("R1", "show running-config | section aaa", r"aaa authorization exec VTY_LIST group TACGRP local"),
