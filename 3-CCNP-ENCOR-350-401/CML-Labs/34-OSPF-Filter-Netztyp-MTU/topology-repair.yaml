@@ -4,7 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+
+    **Erste Messung** auf R1 `show ip ospf neighbor`. Halte Zustand und Nachbar-ID von R2 fest.
+
+    **Gegenprobe** – Vergleiche für dasselbe entfernte Netz LSDB und lokale Routingtabelle. Prüfe nach der Korrektur zusätzlich den Rückweg.
 
     **Ticket 1:** R1 und R2 zeigen einander als `FULL`, aber R1 lernt keine einzige Route über R2 und umgekehrt.
 

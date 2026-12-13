@@ -4,7 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+
+    **Erste Messung** auf AS2 `show spanning-tree mst configuration`. Vergleiche Name, Revision und Zuordnung mit DS1.
+
+    **Gegenprobe** – Kontrolliere die Boundary-Markierung am internen Trunk und separat die beabsichtigte Grenze zu LEG1. Prüfe die Root-ID je Instanz.
 
     **Ticket 1:** Auf AS2 zeigt `show spanning-tree mst` Boundary-Ports zu DS1 und DS2, und AS2 hält sich für Instanz 2 selbst für die Root.
 

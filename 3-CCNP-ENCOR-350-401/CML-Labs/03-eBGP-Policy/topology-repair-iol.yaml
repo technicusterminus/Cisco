@@ -6,6 +6,10 @@ lab:
 
     Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 4 → 1 → 5 → 3 → 2. Behalte Reparaturen bei. Warte nach Ticket 4 auf 198.51.100.0/24 über ISP-B. Für Ticket 3 schalte vorübergehend R2 Et0/1 Richtung R4 ab, während die Sitzung R1–R2 bestehen bleibt. Nach dem Exporttest den Link wieder einschalten und beide Providerpfade abwarten.
 
+    **Erste Messung** auf R4 `show ip route 198.51.100.0`. Notiere die exakte Maske und vergleiche sie mit dem zu exportierenden Netz.
+
+    **Gegenprobe** – Prüfe bei zwei aktiven Peerings auf R1 `show ip bgp 198.51.100.0` und `show ip route 198.51.100.1`. Kehre die Präferenz kurz um und belege beide Next Hops.
+
     **Ticket 1:** Die Session R1–R2 kommt nicht hoch (Idle/Active), das Log meldet eine falsche Nachbar-AS.
 
     **Ticket 2:** Nach Wiederherstellung beider Providerpfade fehlt auf dem ISP-A-Pfad die geforderte Local Preference 200. Der aktuelle Gewinner kann von der Lernreihenfolge abhängen.

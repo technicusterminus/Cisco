@@ -1,5 +1,7 @@
 # CCNP ENCOR 350-401 v1.2 – Labs zum Kompendium
 
+[Erste Messung und Gegenprobe für jedes der 33 Reparaturlabs](DIAGNOSE.md) · [VXLAN-Befundfall ohne NX-OS-Start](16-VXLAN/README.md#befundfall-ohne-cml)
+
 [Live-Prüfung auf CML 2.9.1 mit Importergebnissen, Gegenproben und offenen Befunden](Live-Pruefung/README.md)
 
 Diese Labs ergänzen das Anki-Kompendium (1.845 Karten). Die Karten bauen Wissen auf, in den Labs wendest du es an: **bauen, reparieren, üben**. Jedes der 47 Prüfungsziele des Kompendiums (`Ziel::…`) ist mindestens einem Lab zugeordnet.

@@ -6,6 +6,10 @@ lab:
 
     Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 4 → 3 → 2 → 1. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
+    **Erste Messung** auf R2 `show ip pim neighbor`. Welche Links haben Nachbarn?
+
+    **Gegenprobe** – Vergleiche `show ip igmp groups` und `show ip mroute` nach einem gezielten Gruppenbeitritt. Unterscheide lokalen Beitritt und Empfang auf REC1 und REC2.
+
     **Ticket 1:** R3 hat keinen PIM-Nachbarn zu R2; REC1 bekommt keine Pakete, REC2 funktioniert.
 
     **Ticket 2:** REC2 empfängt keine Pakete, `show ip pim rp mapping` auf R4 zeigt einen anderen RP als auf den übrigen Routern.

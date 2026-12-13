@@ -4,7 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+
+    **Erste Messung** auf R1 `show ip policy`. Auf welchem Port kommt Verkehr von H1 tatsächlich an?
+
+    **Gegenprobe** – Vergleiche die Treffer aus `show route-map` vor und nach einem Test von H1. Wiederhole von H2 zum selben Ziel und vergleiche den Weg.
 
     **Ticket 1:** Die Route-Map ist konfiguriert, aber H1 läuft weiter über ISP1 (`show route-map` zeigt 0 Treffer).
 

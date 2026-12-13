@@ -4,7 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+
+    **Erste Messung** auf R4 `show ip igmp groups detail`. Welche Quelle fordert REC für die SSM-Gruppe an?
+
+    **Gegenprobe** – Prüfe `show ip rpf 192.168.1.10` und den passenden (S,G)-Eintrag bei laufender Quelle. Vergleiche Eingangs- und Empfängerinterface.
 
     **Ticket 1:** SSM: REC ist 232.1.1.1 mit Quelle 192.168.1.10 beigetreten, bekommt aber nichts. Auf R4 gibt es keinen `(S,G)`-Eintrag für die Gruppe.
 

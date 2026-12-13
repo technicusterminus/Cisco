@@ -4,7 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+
+    **Erste Messung** auf R1 `show ip vrf interfaces`. Ordne die Anschlüsse den beiden Tabellen zu.
+
+    **Gegenprobe** – Pinge 10.1.1.2 jeweils in RED und BLUE. Belege, dass die bereits funktionierende VRF weiterhin Antworten erhält.
 
     **Ticket 1:** Prüfe auf R1 denselben lokalen Nachbarn 10.1.1.2 zweimal: `ping vrf RED 10.1.1.2 repeat 5` und `ping vrf BLUE 10.1.1.2 repeat 5`. Vergleiche `show vrf` und die Interfaces Gi0/0 und Gi0/1 mit dem Plan. Eine fehlende nutzbare Quelladresse in BLUE ist bereits ein Befund. Nach der Reparatur müssen beide Pings antworten. Ordne die Antworten über die Ausgangsports in den beiden VRF-Routingtabellen und `show cdp neighbors` den richtigen Kunden zu.
 

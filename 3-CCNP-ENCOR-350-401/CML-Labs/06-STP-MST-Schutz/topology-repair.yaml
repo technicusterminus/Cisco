@@ -4,7 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+
+    **Erste Messung** auf SW1 `show interfaces trunk`. Vergleiche erlaubte und aktive VLANs, bevor du Root-Prioritäten bewertest.
+
+    **Gegenprobe** – Prüfe auf SW1 und SW2 die Root-ID für MST1 und MST2 getrennt. Gleiche zusätzlich bei einer Regionsgrenze Name, Revision und VLAN-Zuordnung ab.
 
     **Ticket 1:** Alle Hosts erreichen sich, aber `show spanning-tree mst` auf SW4 meldet Boundary-Ports zur eigenen MST-Region; die Lastverteilung nach Instanz funktioniert nicht.
 

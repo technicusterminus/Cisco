@@ -6,6 +6,10 @@ lab:
 
     Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 6 → 1 → 5 → 2 → 3 → 4. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
+    **Erste Messung** auf R1 `show ip route 10.255.0.3`. Ermittle den Weg zur Loopback von R3.
+
+    **Gegenprobe** – Prüfe den Rückweg mit der vorgesehenen Peering-Quelle. Vergleiche danach in `show ip bgp summary` Sitzung und Präfixzahl.
+
     **Ticket 1:** Die iBGP-Session R1–R3 bleibt `Active`/`Idle`, auf R1 steht R3 nicht im Zustand `Established`. R1–R2 läuft.
 
     **Ticket 2:** Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive 198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom RR.

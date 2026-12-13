@@ -4,7 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+
+    **Erste Messung** auf R2 `show ip ospf interface brief`. Vergleiche Area und Linkpartner mit R3.
+
+    **Gegenprobe** – Belege die vollständige Nachbarschaft und ein über genau diesen Nachbarn gelerntes Präfix. Untersuche anschließend die LSA-Typen der Area.
 
     **Ticket 1:** R2 und R3 bilden keine Nachbarschaft. Lies auf beiden Routern mit `show ip ospf interface brief` die Area des Transitlinks und mit `show ip ospf` ihren Typ ab. Belege nach der Korrektur auf R2 die Nachbarschaft und die gelernte Route 192.168.1.0/24. Ordne die Router-ID aus der Nachbartabelle und die Transitadresse aus der Routingtabelle demselben Gerät zu.
 

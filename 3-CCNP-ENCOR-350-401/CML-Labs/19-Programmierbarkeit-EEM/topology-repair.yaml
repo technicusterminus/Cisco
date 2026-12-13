@@ -6,7 +6,11 @@ lab:
 
     Bei Lab 19 zuerst den dokumentierten Client- und SSH-Bootstrap ausführen.
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+
+    **Erste Messung** auf CSR1 `show ip interface brief`. Vergleiche Management- und Testpfad mit dem Adressplan.
+
+    **Gegenprobe** – Bei einem SLA-Timeout vergleiche normalen Ping und Ping mit der konfigurierten SLA-Quelle. Prüfe auf R2 den Rückweg und warte auf das nächste Messintervall.
 
     **Ticket 1:** RESTCONF-Aufrufe liefern `401 Unauthorized`, obwohl Benutzer und Passwort stimmen.
 

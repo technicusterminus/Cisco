@@ -143,6 +143,11 @@ def learner_guide(readme, number, repair):
     if not task:
         raise ValueError(f"Keine Curriculum-Aufgabe für Lab {number}")
     if repair:
+        table = CURRICULUM.with_name("DIAGNOSE.md").read_text(encoding="utf-8")
+        row = re.search(rf"^\| {number} \| ([^|]+) \| ([^|]+) \|$", table, re.M)
+        if not row:
+            raise ValueError(f"Diagnoseeinstieg fehlt für Lab {number}")
+        start = f"**Erste Messung** auf {row[1]}\n\n**Gegenprobe** – {row[2]}\n\n"
         tickets = re.findall(r"^\*\*Ticket \d+(?: \(Papier\))?:\*\* .+$", readme, re.M)
         if number == "36":
             tickets = [
@@ -158,10 +163,11 @@ def learner_guide(readme, number, repair):
         access = re.search(r"^\*\*Laborkonten im Reparaturimport:\*\* .+$", readme, re.M)
         if access:
             bootstrap += access.group() + "\n\n"
-        reset = sequence.group() if sequence else "Stelle den Testzustand nach jedem Versuch wieder her."
+        reset = sequence.group() if sequence else "Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst."
         return (brief + "## Reparieren\n\n" + bootstrap + "Importiere diese Datei als separates Lab. Reproduziere pro "
                 "Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. "
                 + reset + "\n\n"
+                + start
                 + "\n\n".join(tickets)
                 + "\n\nDie Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.")
     guide = task.group().strip()

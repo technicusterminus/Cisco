@@ -62,7 +62,48 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 </details>
 
+## Befundfall ohne CML
+
+**15 Minuten, simulierte Auszüge.** Prüfe den Fall auch dann, wenn du die beiden NX-OS-Leafs nicht gleichzeitig starten kannst. H1 und H2 sollen über VLAN 10 und VNI 10010 kommunizieren. Beide Hosts liegen im selben /24. Der erste Ping scheitert. In diesem Fall gibt es genau eine abweichende Zuordnung.
+
+1. Zeichne den Weg des ersten ARP-Broadcasts von H1 bis H2. Notiere, welche Adresse zum inneren Frame gehört und welche IP-Adressen die äußeren Tunnelenden verwenden.
+2. Lies zuerst nur die Transportbefunde. Welche Ursache kannst du damit eingrenzen? Welche Frage zum Overlay bleibt offen?
+
+```text
+LEAF1  show ip ospf neighbors           10.255.0.2   FULL   Eth1/1
+LEAF1  ping 10.255.0.2 source 10.255.0.1             5/5
+LEAF2  ping 10.255.0.1 source 10.255.0.2             5/5
+H1     ping 10.10.10.12                              0/5
+```
+
+<details>
+<summary>Messpunkt 2 öffnen – lokale Zuordnung und Tunnel</summary>
+
+Vergleiche die beiden Zuordnungen jeweils innerhalb eines Leafs und anschließend zwischen beiden Leafs. Benenne die abweichende Zeile und die kleinste Änderung, die den Sollzustand herstellt.
+
+```text
+                         LEAF1             LEAF2
+Eth1/2 access VLAN       10                10
+vlan 10 → vn-segment     10010             10011
+nve1 source Loopback0    10.255.0.1        10.255.0.2
+nve1 member vni          10010             10010
+static peer-ip           10.255.0.2        10.255.0.1
+```
+
+Welche zwei Beobachtungen nach dem Eingriff würden deine Vermutung stützen? Welches Ergebnis müsste am Transportlink gleich bleiben?
+</details>
+
+<details>
+<summary>Eigene Diagnose vergleichen</summary>
+
+H1 sendet einen Broadcast mit seiner eigenen MAC als Quelle. LEAF1 repliziert ihn zum statischen Peer über die äußeren IPs 10.255.0.1 und 10.255.0.2. LEAF2 hat VLAN 10 dem Segment 10011 zugeordnet. Das eingehende Segment 10010 hat dort somit keine passende Zuordnung zu VLAN 10. Korrigiere auf LEAF2 nur die Zuordnung von VLAN 10 auf 10010. Die statischen Peer-Adressen bleiben bestehen.
+
+Prüfe danach mit `show nve vni` auf beiden Leafs das aktive Segment 10010 mit VLAN 10 und wiederhole den Host-Ping nach der ARP-Auflösung. Prüfe zusätzlich die entfernte MAC über NVE und wiederhole den Ping zwischen den VTEP-Loopbacks. Die Loopback-Pings waren bereits vor der Änderung erfolgreich. Bleibt der Host-Ping erfolglos, untersuche die Access-Ports und die MAC-Lerntabelle beider Seiten.
+</details>
+
 ## Teil B – Reparieren
+
+Arbeitsfolge für den gemeinsamen Startstand: Beginne mit Ticket 4 für den Transport. Prüfe danach den administrativen NVE-Zustand in Ticket 3, die Segmentzuordnung in Ticket 1 und die Replikation in Ticket 2. Behalte die Korrekturen bei. Ein fehlgeschlagener Host-Ping kann bis zum letzten Schritt mehrere Ursachen haben.
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 

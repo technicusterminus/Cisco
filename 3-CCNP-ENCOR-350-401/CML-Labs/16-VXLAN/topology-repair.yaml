@@ -4,7 +4,11 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: Beginne mit Ticket 4 für den Transport. Prüfe danach den administrativen NVE-Zustand in Ticket 3, die Segmentzuordnung in Ticket 1 und die Replikation in Ticket 2. Behalte die Korrekturen bei. Ein fehlgeschlagener Host-Ping kann bis zum letzten Schritt mehrere Ursachen haben.
+
+    **Erste Messung** auf LEAF2 `show ip route 10.255.0.1`. Prüfe das entfernte Tunnelende mit Quelle 10.255.0.2.
+
+    **Gegenprobe** – Vergleiche VLAN, VNI, NVE-Zustand und statischen Peer beider Leafs. Wiederhole den Host-Ping. Ohne passenden Compute-Host nutze den Befundfall in der Lab-Anleitung.
 
     **Ticket 1:** H1 und H2 im selben Subnetz erreichen sich nicht, `show nve vni` zeigt auf LEAF2 eine andere VNI.
 
