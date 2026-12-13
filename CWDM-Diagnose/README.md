@@ -1,5 +1,13 @@
 # CWDM-Abschnittsdiagnose
 
+## Weboberfläche
+
+Lade den Ordner herunter und öffne [index.html](index.html) per Doppelklick. HTML, CSS und JavaScript müssen zusammen im Ordner liegen. Die Beispielmessung zeigt den Abschnitt SW-1 bis SW-2. Ziehe die Griffe über den Switches an die richtige Position oder benutze dort die Pfeiltasten. Die Cores bleiben an den Enden. Mit einem Klick auf den Gerätenamen kannst du ihn ändern.
+
+Über **Importieren** lädst du zuerst dein Inventar und danach die zugehörige JSON-Messung aus dem CLI. Alternativ bearbeitest du die Zustände direkt in der Tabelle. Eine manuelle Wahl gilt für beide Portenden. Bei unterschiedlichen Werten steht zuerst der Core, dann der Switch. Nach einer Änderung der Verkabelung werden die betroffenen Messwerte verworfen. Bei einer reinen Umsortierung bleiben die Portpaare erhalten.
+
+Die Oberfläche speichert die letzte Ansicht lokal, soweit der Browser dies zulässt. Sichere Inventar und Messung vor dem Wechsel zu einer anderen Trasse über **Exportieren**. Die SSH-Erfassung und der Import der Catalyst-Center-Textdateien erfolgen über die nachfolgenden CLI-Befehle mit `--speichern`.
+
 Das Werkzeug prüft, welche Abschnitte einer linearen Fasertrasse zu beobachteten physischen Portzuständen passen. Es läuft mit Python 3 und für die Live-Erfassung mit dem OpenSSH-Client. Die Befehle unten im Ordner dieser Datei ausführen.
 
 ## 1. Trasse zuordnen

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faserblick · CWDM-Diagnose</title>
+<link rel="stylesheet" href="trasse.css">
+<header><div class="wrap bar"><strong><span class="mark">≋</span> Faserblick</strong><span class="brand">CWDM-Diagnose</span><button id="demo">Beispiel laden</button></div></header>
+<main class="wrap">
+<section class="bar title"><h1>Trassenübersicht</h1>
+<div class="actions"><button id="load">↑ Importieren</button><button id="save">↓ Exportieren</button><button id="add" class="primary">＋ Switch</button></div></section>
+<input type="file" id="file" accept=".json" hidden>
+<section class="map">
+<div class="bar"><span id="source"></span><span id="count"></span></div>
+<div id="route" aria-label="Physische Reihenfolge"></div>
+<div class="bar foot"><span>Switches am Griff verschieben oder mit ← → anordnen</span><span><i></i> Up <i class="down"></i> Down <i class="unknown"></i> Unklar</span></div>
+</section>
+<section id="result" aria-live="polite"></section>
+<section class="panel">
+<div class="bar"><h2>Uplink-Zustände</h2><button id="clear">Messwerte leeren</button></div>
+<div class="scroll"><table><thead><tr><th>Switch</th><th id="left"></th><th id="right"></th><th>Portpaare</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<p class="note">Modell eines vollständigen Einzelbruchs auf einer gemeinsamen Fasertrasse. Einseitige Befunde zählen mit. Gegensätzliche oder administrativ gesperrte Portpaare bleiben offen.</p>
+<dialog id="editor"><form id="edit"><h2 id="heading"></h2><label>Hostname<input name="host" required></label>
+<fieldset><legend>Links</legend><label>Core-Port<input name="lc" required></label><label>Switch-Port<input name="ls" required></label></fieldset>
+<fieldset><legend>Rechts</legend><label>Core-Port<input name="rc" required></label><label>Switch-Port<input name="rs" required></label></fieldset>
+<p id="error" role="alert"></p><div class="actions"><button type="button" id="remove">Entfernen</button><button type="button" id="cancel">Abbrechen</button><button class="primary">Übernehmen</button></div>
+</form></dialog>
+<dialog id="exports"><h2>JSON exportieren</h2><p>Bei manueller Eingabe gilt der gewählte Zustand für beide Portenden.</p><div class="actions"><button id="close">Zurück</button><button id="inventory">Inventar</button><button id="snapshot" class="primary">Messung</button></div></dialog>
+</main>
+<script src="trasse.js"></script>
+</html>
