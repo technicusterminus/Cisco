@@ -44,7 +44,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show interfaces Tunnel0` zeigt up/up, „Tunnel protocol/transport GRE/IP“ und eine Tunnel-MTU von 1476. Ein Ping auf 172.16.0.2 klappt.
    - **Denkfrage:** Woher kommen die 1476 Byte, und was kann GRE nicht?
 3. **Routing über den Tunnel.** Starte OSPF 1 in Area 0 auf Tunnel0 und auf Lo100. Setze am Tunnel `ip ospf network point-to-point`.
-   - **Prüfen:** `show ip route 192.168.2.0` auf CE1 zeigt Tunnel0 als Ausgang. Der Ping von Lo100 zu Lo100 klappt jetzt.
+   - **Prüfen:** `show ip route 192.168.2.1` auf CE1 zeigt Tunnel0 als Ausgang. OSPF kündigt die Loopback-Adresse standardmäßig als /32 an. Der Ping von Lo100 zu Lo100 klappt jetzt.
 4. **Die Falle mit rekursivem Routing.** Nimm testweise das Transfernetz 203.0.113.0/30 auf CE2 in OSPF auf.
    - **Prüfen:** Nach kurzer Zeit meldet das Log `%TUN-5-RECURDOWN`, der Tunnel geht down und wieder up. Nimm das Netz danach wieder heraus.
    - **Denkfrage:** Was passiert hier genau, und wie verhinderst du es dauerhaft?
@@ -76,15 +76,17 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Tunnel0 ist up/up, aber OSPF-Nachbar bleibt aus. `show crypto isakmp sa` zeigt MM_NO_STATE bzw. nichts.
+Arbeitsfolge für den gemeinsamen Startstand: 3 → 1 → 2 → 4 → 5. Behalte jede bestätigte Korrektur bei. Trenne äußere Erreichbarkeit, IKE, verschlüsselten Datenverkehr und OSPF. Ein späterer Fehler kann das Endergebnis noch verhindern.
 
-**Ticket 2:** `show crypto isakmp sa` zeigt `QM_IDLE`, aber über den Tunnel geht nichts: Der OSPF-Nachbar bleibt aus, `encaps` und `decaps` stehen auf 0.
+**Ticket 1:** Beide äußeren Adressen antworten. Prüfe auf beiden Seiten mit `show crypto isakmp sa`, ob eine aktive Sitzung über die Aushandlung hinauskommt. Ignoriere als gelöscht markierte Einträge. Vergleiche bei Stillstand die IKE-Parameter und die dem jeweiligen Peer zugeordnete Authentisierung lokal. Halte keine Schlüssel im Protokoll fest.
 
-**Ticket 3:** Beginne am gemeinsamen Reparaturstand mit den Tunnelendpunkten. Lies auf CE1 und CE2 aus `show interfaces Tunnel0` jeweils Quelle, Ziel und Status ab. Vergleiche das Ziel mit der physischen Gi0/0-Adresse der Gegenseite und pinge diese Adresse über den ISP. Prüfe nach der Korrektur dieselben drei Werte erneut, bevor du die übrigen Tickets mit Tunnelverkehr untersuchst. Vergleiche auch einen erfolgreichen Tunnel-Ping mit den aktiven IKE/IPsec-SAs und den encaps/decaps-Differenzen. Ein Ping bestätigt die Erreichbarkeit. Für den Verschlüsselungsnachweis brauchst du die IPsec-Zähler oder einen Mitschnitt des Transportlinks.
+**Ticket 2:** IKE erreicht `QM_IDLE`. Prüfe, ob ein Ping an 172.16.0.2 die IPsec-Zähler auf CE1 verändert. Welche Verfahren handeln beide Seiten für ESP aus? Nutze `show crypto ipsec transform-set` und prüfe, welches Set das gebundene Profil verwendet.
 
-**Ticket 4:** Tunnel und IPsec stehen, aber OSPF-Nachbarschaft fehlt, LANs sind nicht erreichbar.
+**Ticket 3:** Beginne am gemeinsamen Reparaturstand mit den Tunnelendpunkten. Lies auf CE1 und CE2 aus `show interfaces Tunnel0` jeweils Quelle, Ziel und Status ab. Vergleiche das Ziel mit der physischen Gi0/0-Adresse der Gegenseite und pinge diese Adresse über den ISP. Prüfe nach der Korrektur dieselben drei Werte erneut, bevor du die übrigen Tickets mit Tunnelverkehr untersuchst. Vergleiche auch einen erfolgreichen Tunnel-Ping mit den aktiven IKE/IPsec-SAs und den encaps/decaps-Differenzen. Ein Ping bestätigt die Erreichbarkeit. Für den Verschlüsselungsnachweis brauchst du die IPsec-Zähler oder einen Mitschnitt des Transportlinks. Falls IOS `No SAs found` meldet, fehlen vergleichbare Zähler. Prüfe dann auf beiden Seiten mit `show running-config interface Tunnel0`, ob das Schutzprofil am Tunnel gebunden ist, bevor du aus dem Ping auf den Zustand von IPsec schließt.
 
-**Ticket 5:** Tunnel flappt zyklisch, das Log zeigt `%TUN-5-RECURDOWN` (Tunnel Interface is Down, recursive routing).
+**Ticket 4:** Der geschützte Tunnel transportiert Pings. Vergleiche mit `show ip ospf interface brief` auf beiden Routern, welche Interfaces an OSPF teilnehmen. Beobachte nach deiner Änderung den Nachbarn mindestens eine Minute.
+
+**Ticket 5:** Die Nachbarschaft erreicht kurz FULL und bricht wieder ab. Ordne auf CE1 `show logging | include RECURDOWN|ADJCHG` zeitlich. Über welches Interface führt `show ip route 203.0.113.1` während des Fehlers? Wenn die Route bereits verschwunden ist, prüfe auch die Default-Route und beobachte den nächsten Aufbau. Vergleiche anschließend den Weg zur äußeren Adresse mit dem Weg zu 192.168.2.1.
 
 ## Verifikation
 ```
@@ -92,7 +94,7 @@ show interfaces tunnel0
 show crypto isakmp sa            show crypto ikev2 sa
 show crypto ipsec sa | include encaps|decaps
 show ip ospf neighbor
-show ip route 192.168.2.0
+show ip route 192.168.2.1
 ping 192.168.2.1 source Loopback100 size 1400 df-bit
 ```
 

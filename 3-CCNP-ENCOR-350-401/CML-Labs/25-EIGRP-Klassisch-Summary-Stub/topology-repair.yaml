@@ -6,9 +6,9 @@ lab:
 
     Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
 
-    **Erste Messung** auf R1 `show ip eigrp neighbors`. Welcher direkte Nachbar fehlt?
+    **Erste Messung** auf R1 `show ip eigrp neighbors`. Prüfe für Ticket 1 gezielt Gi0/0 und vergleiche den Befund mit `ping 10.0.12.2`.
 
-    **Gegenprobe** – Vergleiche nach Aufbau der Sitzung die Topologietabelle mit der Routingtabelle. Prüfe das entfernte LAN zusätzlich zur Nachbaradresse.
+    **Gegenprobe** – Vergleiche nach Aufbau der Nachbarschaft auf R2 für 172.16.0.0/22 die EIGRP-Topologietabelle mit der Routingtabelle. Prüfe mit `ping 172.16.2.1` ein Ziel innerhalb der Summary.
 
     **Ticket 1:** R1 und R2 bilden keine Nachbarschaft (`show ip eigrp neighbors` leer am Link); `debug eigrp packets` meldet einen Authentifizierungsfehler.
 

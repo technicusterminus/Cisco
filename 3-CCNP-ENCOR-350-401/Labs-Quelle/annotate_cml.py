@@ -142,6 +142,8 @@ def learner_guide(readme, number, repair):
     task = re.search(rf"^## Lab {number} — [^\n]+\n[\s\S]*?(?=^## Lab |\Z)", curriculum, re.M)
     if not task:
         raise ValueError(f"Keine Curriculum-Aufgabe für Lab {number}")
+    login = re.search(r"^\*\*Erstanmeldung in beiden Varianten:\*\* .+$", readme, re.M)
+    login_note = login.group() + "\n\n" if login else ""
     if repair:
         table = CURRICULUM.with_name("DIAGNOSE.md").read_text(encoding="utf-8")
         row = re.search(rf"^\| {number} \| ([^|]+) \| ([^|]+) \|$", table, re.M)
@@ -164,7 +166,7 @@ def learner_guide(readme, number, repair):
         if access:
             bootstrap += access.group() + "\n\n"
         reset = sequence.group() if sequence else "Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst."
-        return (brief + "## Reparieren\n\n" + bootstrap + "Importiere diese Datei als separates Lab. Reproduziere pro "
+        return (brief + "## Reparieren\n\n" + login_note + bootstrap + "Importiere diese Datei als separates Lab. Reproduziere pro "
                 "Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. "
                 + reset + "\n\n"
                 + start
@@ -176,7 +178,7 @@ def learner_guide(readme, number, repair):
         guide = re.sub(r"^\*\*Start:\*\* .+$", "**Start:** Für den Aufbau gelten die Basisadressen im Topologieabschnitt des README.", guide, flags=re.M)
     if number == "02":
         guide = re.sub(r"^\[OSPFv3-ABR:.*$", "Im heruntergeladenen Ordner 02-EIGRP-OSPFv3 findest du OSPFv3-ABR.md und ospfv3-abr.yaml. Öffne die Anleitung dort und importiere die YAML separat.", guide, flags=re.M)
-    return guide
+    return login_note + guide
 
 
 def annotate(path):

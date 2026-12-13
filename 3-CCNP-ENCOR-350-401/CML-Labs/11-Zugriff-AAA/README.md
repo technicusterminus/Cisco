@@ -75,13 +75,13 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Solange TACACS+ nicht erreichbar ist (das ist hier immer der Fall), kann sich niemand per Telnet anmelden, auch `admin` nicht.
+**Ticket 1:** Der TACACS+-Server ist im Lab unerreichbar. Prüfe, welche Alternative die für die VTY vorgesehene Login-Liste bei einem Serverausfall bietet. Ein erfolgreicher Login allein belegt ihre Verwendung nicht. Bereite den lokalen Rückfall vor, bevor du in Ticket 3 die VTY-Bindung prüfst.
 
-**Ticket 2:** Login per Telnet klappt, aber `admin` landet in `R1>` statt `R1#`.
+**Ticket 2:** Prüfe nach Ticket 3 eine neue Sitzung von R2. `admin` soll ohne `enable` Level 15 erreichen. Bei `R1>` kann auch `show privilege` gesperrt sein. Vergleiche die Definition der EXEC-Autorisierung mit ihrer VTY-Bindung. Bleibt die Stufe nach Anlegen der Liste falsch, löse die alte EXEC-Zuordnung an den VTYs, binde die definierte Liste erneut und melde dich neu an. Halte die Konsole offen.
 
-**Ticket 3:** Telnet-Anmeldung schlägt für alle Benutzer fehl, im Log steht `no method list`.
+**Ticket 3:** Vergleiche den Namen der gebundenen Login-Liste Zeichen für Zeichen mit der Definition aus Ticket 1. Je nach IOS kann die Anmeldung trotz abweichendem Namen gelingen. Prüfe von R2 aus, welche Sitzung zustande kommt, und kontrolliere auf der R1-Konsole `show users`. Gehe danach zu Ticket 2.
 
-**Ticket 4:** Audit-Befund: untätige vty-Sitzungen laufen nie ab.
+**Ticket 4:** Untätige VTY-Sitzungen laufen nie ab. Vergleiche bei `show line vty 0` die Spalten `Idle EXEC` und `Idle Session`. Setze für VTY 0 bis 4 fünf Minuten EXEC-Leerlaufzeit. Lies den wirksamen Wert erneut aus und kontrolliere, dass die Konsoleneinstellungen unverändert sind.
 
 ## Verifikation
 ```

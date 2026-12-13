@@ -4,8 +4,8 @@
 
 ## Ticket 1 (CE2)
 
-- **Symptom:** Tunnel0 ist up/up, aber OSPF-Nachbar bleibt aus. `show crypto isakmp sa` zeigt MM_NO_STATE bzw. nichts.
-- **So findest du es:** `show crypto isakmp sa` zeigt MM_NO_STATE. `debug crypto isakmp` meldet einen Fehler bei der Authentisierung. Die Keys vergleichst du in der Konfiguration (`crypto isakmp key` bzw. Keyring).
+- **Symptom:** Nach Ticket 3 ist der äußere Peer erreichbar. IKE bleibt in der Aushandlung stecken.
+- **So findest du es:** `show crypto isakmp sa` zeigt wiederholt MM_KEY_EXCH oder MM_NO_STATE. Der Zustand allein beweist die Ursache noch nicht. `debug crypto isakmp` meldet einen Fehler bei der Authentisierung. Die Keys vergleichst du in der Konfiguration (`crypto isakmp key` bzw. Keyring).
 - **Ursache:** Pre-Shared Keys unterscheiden sich: Phase 1 scheitert.
 - **Fix:** Key auf CE2 an CE1 angleichen.
 - **Eingebaut:**
@@ -20,7 +20,7 @@
 - **Symptom:** `show crypto isakmp sa` zeigt `QM_IDLE`, aber über den Tunnel geht nichts: Der OSPF-Nachbar bleibt aus, `encaps` und `decaps` stehen auf 0.
 - **So findest du es:** Phase 1 steht also, Phase 2 nicht. `show crypto ipsec sa` zeigt keine aktive ESP-SA, das Log bzw. `debug crypto ipsec` meldet, dass kein Proposal passt. `show crypto ipsec transform-set` zeigt AES-128 auf CE1 und AES-256 auf CE2.
 - **Ursache:** Die Transform-Sets passen nicht zusammen (AES-128 gegen AES-256). Ohne gemeinsames Proposal entsteht keine IPsec-SA, deshalb verschlüsselt CE1 nichts und die Zähler bleiben bei 0.
-- **Fix:** Transform-Set auf beiden Seiten gleich konfigurieren.
+- **Fix:** Auf CE1 ein neues Set mit AES-256, SHA-256 und Transportmodus anlegen. Falls IOSv das gebundene Profil sperrt, den Schutz im isolierten Lab kurz lösen, das neue Set im Profil auswählen und den Schutz sofort wieder binden. Danach die Zählerdifferenzen messen.
 - **Eingebaut:**
 
 ```diff
@@ -30,7 +30,7 @@
 
 ## Ticket 3 (CE1)
 
-- **Symptom:** Tunnel0 zeigt up/up (Keepalive nicht aktiv), aber nichts kommt an; `show crypto isakmp sa` bleibt leer.
+- **Symptom:** Mit gebundenem Schutzprofil kann Tunnel0 up/down zeigen. Das Ziel auf CE1 weicht von Gi0/0 auf CE2 ab.
 - **So findest du es:** `show interfaces Tunnel0` auf CE1 zeigt ein Tunnelziel, das es nicht gibt. Ein Ping auf diese Adresse scheitert.
 - **Ursache:** Tunnelziel zeigt auf eine nicht existierende Adresse.
 - **Fix:** Tunnelziel auf 203.0.113.1 setzen.

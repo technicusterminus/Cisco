@@ -4,17 +4,19 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: Beginne mit Ticket 4 für den Transport. Prüfe danach den administrativen NVE-Zustand in Ticket 3, die Segmentzuordnung in Ticket 1 und die Replikation in Ticket 2. Behalte die Korrekturen bei. Ein fehlgeschlagener Host-Ping kann bis zum letzten Schritt mehrere Ursachen haben.
+    **Erstanmeldung in beiden Varianten:** Warte auf den Abschluss des NX-OS-Bootstraps. Erscheint `Enter the password for "admin"`, vergib ein eigenes Laborkennwort gemäß den angezeigten Regeln und bestätige es. Melde dich am Login-Prompt mit `admin` und diesem Kennwort an. Ein leerer Eintrag löst die Passwortabfrage erneut aus.
 
-    **Erste Messung** auf LEAF2 `show ip route 10.255.0.1`. Prüfe das entfernte Tunnelende mit Quelle 10.255.0.2.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: Läuft nur LEAF2, prüfe lokal Ticket 3 und dann die Zuordnung in Ticket 1. Lasse Peer und Hostverkehr offen. Mit beiden Leafs beginne mit Ticket 4 für den Transport. Prüfe danach den administrativen NVE-Zustand in Ticket 3, die Segmentzuordnung in Ticket 1 und die Replikation in Ticket 2. Behalte die Korrekturen bei. Ein fehlgeschlagener Host-Ping kann bis zum letzten Schritt mehrere Ursachen haben.
 
-    **Gegenprobe** – Vergleiche VLAN, VNI, NVE-Zustand und statischen Peer beider Leafs. Wiederhole den Host-Ping. Ohne passenden Compute-Host nutze den Befundfall in der Lab-Anleitung.
+    **Erste Messung** auf LEAF2 `show ip route 10.255.0.1`. Prüfe bei zwei laufenden Leafs das entfernte Tunnelende mit Quelle 10.255.0.2. Läuft nur LEAF2, beginne mit dem lokalen Teil von Ticket 3 und danach Ticket 1.
 
-    **Ticket 1:** H1 und H2 im selben Subnetz erreichen sich nicht, `show nve vni` zeigt auf LEAF2 eine andere VNI.
+    **Gegenprobe** – Vergleiche VLAN, VNI, NVE-Zustand und statischen Peer beider Leafs. Wiederhole den Host-Ping. Auf LEAF2 allein belege nur den administrativen Zustand und die Zuordnung in der Spalte [BD/VRF]. Ohne NX-OS nutze den separaten Befundfall.
+
+    **Ticket 1:** H1 und H2 im selben Subnetz erreichen sich nicht. Vergleiche auf beiden Leafs `show running-config vlan 10` und `show running-config interface nve1`. Lies bei `show nve vni` auch die Spalte `[BD/VRF]`. Eine identische VNI-Nummer kann auf einem Leaf mit `[UC]` (Unconfigured) statt mit dem lokalen VLAN erscheinen. Belege nach der Korrektur die Zuordnung `L2 [10]` und prüfe den Peer separat.
 
     **Ticket 2:** `show nve peers` ist auf LEAF1 leer oder zeigt einen Peer ohne Verkehr.
 
-    **Ticket 3:** Die Verbindung steht nie, `show nve interface` zeigt `Admin down`.
+    **Ticket 3:** Die Verbindung steht nie. Prüfe auf beiden Leafs den Betriebszustand mit `show nve interface`. Lies zusätzlich in `show interface nve1` die Zeile `admin state` und vergleiche beide Ausgaben nach der Korrektur. Ein lokal aktives NVE belegt noch keine Verbindung zur Gegenstelle.
 
     **Ticket 4:** LEAF2 erreicht 10.255.0.1 nicht (Ping auf die VTEP-Adresse scheitert), NVE-Peer bleibt down.
 

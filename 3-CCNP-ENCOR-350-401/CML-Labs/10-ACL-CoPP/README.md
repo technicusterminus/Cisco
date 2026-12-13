@@ -82,7 +82,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Seit der ACL am Edge funktioniert aus dem LAN nichts mehr (kein Ping nach 8.8.8.8, kein HTTP von außen), Zähler der ersten Zeile steigt.
+**Ticket 1:** Seit der ACL am Edge scheitert der Ping zu 8.8.8.8. Prüfe die Reihenfolge der Regeln und die Zähler vor und nach dem Ping. Kontrolliere nach jeder Änderung die tatsächlich vorhandenen Zeilen. IOSv kann eine identische Regel mit anderer Sequenznummer ignorieren. Belege nach der Reparatur die erlaubten Echo Replies und die weiterhin blockierten Echo Requests vom ISP mit getrennten Zählern. Die abschließende Sperre muss protokollieren.
 
 **Ticket 2:** SRV kann trotz `deny` ins LAN pingen.
 

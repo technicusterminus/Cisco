@@ -6,7 +6,7 @@
 
 Diese Labs ergänzen das Anki-Kompendium (1.845 Karten). Die Karten bauen Wissen auf, in den Labs wendest du es an: **bauen, reparieren, üben**. Jedes der 47 Prüfungsziele des Kompendiums (`Ziel::…`) ist mindestens einem Lab zugeordnet.
 
-**Inhalt:** 33 CML-Labs (30 Themen-Labs und 3 Capstones, 157 Fehler zum Reparieren in CML plus zwei Tickets zur Spiegelung auf Papier), ein Python-/API-Drill-Paket mit automatischen Tests, zwei Fallstudien-Pakete für Themen, die sich nicht sinnvoll simulieren lassen.
+**Inhalt:** 33 CML-Labs (30 Themen-Labs und 3 Capstones, 157 praktische Tickets einschließlich Gegenproben plus zwei Tickets zur Spiegelung auf Papier), ein Python-/API-Drill-Paket mit automatischen Tests, zwei Fallstudien-Pakete für Themen, die sich nicht sinnvoll simulieren lassen.
 
 **Andere Plattformen:** Dieselben Labs gibt es für [Packet Tracer](../Packet-Tracer-Labs/) (soweit PT die Funktionen kann) und [EVE-NG](../EVE-NG-Labs/).
 
@@ -20,7 +20,7 @@ Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing
 
 Öffne das README des gewählten Labs und folge oben dem **ersten Durchgang**. Dort findest du Startdatei, erste Konsole und die erste Beobachtung. Nach dem Import öffnest du die Konsole über den jeweiligen Knoten im CML-Canvas. Bleibt der erste Test ohne das erwartete Ergebnis, prüfe zuerst Bootzustand, Linkenden und Adressen anhand der Lab-Tabelle. Bei Reparaturfällen hältst du die Abweichung als ersten Befund fest. Beginne bei freier Themenwahl mit [Lab 05](05-VLAN-Trunk-EtherChannel/README.md). Lies dort nach dem Linktest Teil A, bei späteren Wiederholungen den CML-Guide. Für IPv6 folgt auf Lab 02 die [OSPFv3-ABR-Übung](02-EIGRP-OSPFv3/OSPFv3-ABR.md). Die bisherigen README-Schritte kannst du bei Bedarf als geführte Fassung verwenden. Für Transfer startest du 23, 24 und 30 aus der jeweiligen Reparaturdatei.
 
-**Wann ist ein IOSv-Router bereit?** Auf dem getesteten Controller konnte CML bereits einen gebooteten Knoten anzeigen, während IOSv noch nach einer TFTP-Konfiguration suchte. Warte an der Konsole auf die Übernahme der Startkonfiguration und den Gerätenamen am Prompt. Kontrolliere dann mit `show ip interface brief` beziehungsweise `show ipv6 interface brief` die vorgesehenen Adressen und Ports. Bei der Fehlersuche zuerst den Ausgangsbefund festhalten. Welche Ports aktiv sein sollen, ergibt sich aus der jeweiligen Aufgabe.
+**Wann ist ein IOSv-Router bereit?** Auf dem getesteten Controller konnte CML bereits einen gebooteten Knoten anzeigen, während IOSv noch nach einer TFTP-Konfiguration suchte. Bei einzelnen Starts dauerte es rund fünf Minuten bis zur nutzbaren Konsole. Warte an der Konsole auf die Übernahme der Startkonfiguration und den Gerätenamen am Prompt. Kontrolliere dann mit `show ip interface brief` beziehungsweise `show ipv6 interface brief` die vorgesehenen Adressen und Ports. Bei der Fehlersuche zuerst den Ausgangsbefund festhalten. Welche Ports aktiv sein sollen, ergibt sich aus der jeweiligen Aufgabe.
 
 ## So ist jedes CML-Lab aufgebaut
 
@@ -54,7 +54,7 @@ Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing
 | [06](06-STP-MST-Schutz/) | Spanning Tree, MST und Schutzfunktionen | 3.1.c | 7 | 3 | 90 min |
 | [07](07-FHRP-HSRP-VRRP-GLBP/) | First-Hop-Redundanz: HSRP, VRRP und GLBP | 3.3.c, 1.1.b | 8 | 4 | 90 min |
 | [08](08-NTP-Syslog-SNMP/) | NTP, Syslog und SNMPv3 | 3.3.a, 4.1 | 3 | 4 | 75 min |
-| [09](09-NAT-PAT/) | NAT und PAT | 3.3.b | 5 | 4 | 75 min |
+| [09](09-NAT-PAT/) | NAT und PAT | 3.3.b | 5 | 3 | 75 min |
 | [10](10-ACL-CoPP/) | ACLs und Control-Plane Policing | 5.2.a, 5.2.b | 5 | 4 | 90 min |
 | [11](11-Zugriff-AAA/) | Gerätezugriff und AAA | 5.1.a, 5.1.b | 2 | 4 | 75 min |
 | [12](12-Multicast-PIM/) | Multicast mit IGMP und PIM Sparse Mode | 3.3.d | 7 | 4 | 90 min |

@@ -8,7 +8,7 @@ lab:
 
     **Erste Messung** auf R1 `show ip ospf neighbor`. Welche Router-ID fehlt am Backbone-Link?
 
-    **Gegenprobe** – Vergleiche die Area beider Enden mit `show ip ospf interface brief`. Prüfe anschließend FULL und eine von R2 gelernte Route.
+    **Gegenprobe** – Vergleiche die Area beider Enden mit `show ip ospf interface brief`. Stimmt die Area überein, vergleiche Timer und Authentisierung beider Enden. Gleiche Schlüsselnamen allein belegen keine übereinstimmenden Werte. Halte Schlüssel aus dem Protokoll heraus. Prüfe anschließend FULL und die Route zu 2.2.2.2.
 
     **Ticket 1:** R1 und R2 werden nicht Nachbarn, `show ip ospf neighbor` ist auf R1 leer, Area 0 ist isoliert.
 

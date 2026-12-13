@@ -67,7 +67,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** H1 pingt H2 und H3. Wie viele Spanning-Tree-Instanzen laufen auf jedem Switch?
    - **Denkfrage:** Wie viele Instanzen bräuchte Rapid-PVST bei 300 VLANs, und warum ist das ein Problem?
 2. **Region konfigurieren, noch nicht aktivieren.** Lege auf DS1, DS2, AS1 und AS2 die Region an: `spanning-tree mst configuration`, `name CAMPUS`, `revision 1`, `instance 1 vlan 10,30`, `instance 2 vlan 20`. Schalte den Modus noch **nicht** um.
-   - **Prüfen:** `show spanning-tree mst configuration digest` zeigt auf allen vier denselben Digest.
+   - **Prüfen:** Vergleiche in `show spanning-tree mst configuration digest` auf allen vier Switches die drei Felder Name, Revision und Digest. Alle drei müssen übereinstimmen.
    - **Denkfrage:** Warum erst die Region überall gleich anlegen und dann umschalten?
 3. **Auf MST umschalten.** Setze auf den vier Switches `spanning-tree mode mst`. LEG1 bleibt bei Rapid-PVST.
    - **Prüfen:** `show spanning-tree mst` auf AS1: keine Boundary-Ports zu DS1 und DS2. Auf AS2 Gi0/2 und DS2 Gi0/3 steht in der Spalte Type ein Boundary-Hinweis (`Bound(PVST)`).
@@ -92,7 +92,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 <details><summary>Antworten zu den Denkfragen</summary>
 
 - **Zu 1:** Rapid-PVST rechnet für jedes VLAN eine eigene Instanz mit eigenen BPDUs. Bei 300 VLANs sind das 300 Topologien, die CPU und BPDU-Last steigen, obwohl es meist nur zwei oder drei sinnvolle Weg-Varianten gibt. MST fasst VLANs mit gleichem Weg zu einer Instanz zusammen.
-- **Zu 2:** Aus Name, Revision und VLAN-Zuordnung bildet MST einen Digest. Switches erkennen sich nur bei gleichem Digest als eine Region. Schaltest du um, während die Zuordnung noch nicht überall gleich ist, entstehen kurz mehrere Regionen mit Boundary-Ports und zusätzlicher Konvergenz.
+- **Zu 2:** MST berechnet den Digest aus der Zuordnung der VLANs zu Instanzen. Name und Revision sind eigene Felder der Regionskennung. Ändert sich allein die Revision, bleibt der Digest gleich. Am Link zur abweichenden Region entsteht trotzdem ein Boundary-Port.
 - **Zu 4:** In MST gibt es pro Instanz eine Topologie. Die Extended System ID ist deshalb die Instanznummer (Instanz 2 mit Priorität 4096 meldet 4098). Prioritäten gehen weiterhin in Schritten von 4096.
 - **Zu 5:** MST nutzt immer die langen Pfadkosten (802.1t): 1 Gbit/s = 20 000. Rapid-PVST nutzt standardmäßig die kurzen Kosten (1 Gbit/s = 4), bis `spanning-tree pathcost method long` gesetzt ist. Kosten pro Instanz (`spanning-tree mst <n> cost`) wirken nur auf diese Instanz.
 - **Zu 6:** Jede Änderung der Zuordnung ändert den Digest. Bis alle Switches angepasst sind, zerfällt die Region. Wer Bereiche vorab zuordnet, legt neue VLANs später nur an, ohne die Region anzufassen.
@@ -129,7 +129,7 @@ show spanning-tree vlan 10        (auf LEG1)
 
 | Befehl | Das solltest du sehen |
 |---|---|
-| `show spanning-tree mst configuration digest` | auf DS1, DS2, AS1, AS2 derselbe Digest |
+| `show spanning-tree mst configuration digest` | auf DS1, DS2, AS1, AS2 jeweils Name CAMPUS, Revision 1 und derselbe Digest |
 | `show spanning-tree mst` | DS1 Root für Instanz 0 und 1, DS2 Root für Instanz 2 |
 | `show spanning-tree mst 1` auf AS1 | Root-Port Gi0/0, Gi0/1 Alternate |
 | `show spanning-tree mst 2` auf AS1 | Root-Port Gi0/1, Gi0/0 Alternate |

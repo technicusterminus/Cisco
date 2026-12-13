@@ -75,7 +75,7 @@ Arbeitsfolge für den gemeinsamen Startstand: 6 → 1 → 5 → 2 → 3 → 4. B
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Die iBGP-Session R1–R3 bleibt `Active`/`Idle`, auf R1 steht R3 nicht im Zustand `Established`. R1–R2 läuft.
+**Ticket 1:** Nach der Reparatur von Ticket 6 läuft R1–R2. Die Sitzung R1–R3 bleibt in `Active` oder `Idle`. Prüfe auf R1 die Erreichbarkeit von 10.255.0.3 mit Quelle Loopback0. Vergleiche in `show ip bgp summary` die letzte Spalte beider Nachbarn. Woran erkennst du eine aufgebaute Sitzung, selbst wenn der Peer noch kein Präfix liefert?
 
 **Ticket 2:** Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive 198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom RR.
 

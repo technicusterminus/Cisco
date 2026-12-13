@@ -82,9 +82,9 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 ## Teil B – Reparieren
 
-Arbeitsfolge für den gemeinsamen Startstand: 4 → 1 → 5 → 3 → 2. Behalte Reparaturen bei. Warte nach Ticket 4 auf 198.51.100.0/24 über ISP-B. Für Ticket 3 schalte vorübergehend R2 Gi0/1 Richtung R4 ab, während die Sitzung R1–R2 bestehen bleibt. Nach dem Exporttest den Link wieder einschalten und beide Providerpfade abwarten.
+Arbeitsfolge für den gemeinsamen Startstand: 4 → 1 → 5 → 3 → 2. Behalte Reparaturen bei. Warte nach Ticket 4 auf 198.51.100.0/24 über ISP-B. Für Ticket 3 schalte vorübergehend R2 Gi0/1 (IOL Et0/1) Richtung R4 ab, während die Sitzung R1–R2 bestehen bleibt. Nach dem Exporttest den Link wieder einschalten und beide Providerpfade abwarten.
 
-Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
+Importiere für IOL `topology-repair-iol.yaml`, für IOSv `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** Die Session R1–R2 kommt nicht hoch (Idle/Active), das Log meldet eine falsche Nachbar-AS.
 
@@ -92,7 +92,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 3:** Bei getrenntem R2–R4-Link lernt R2 das Präfix 198.51.100.0/24 ausschließlich über R1 mit AS-Pfad `65001 65020 65100`. Nach der Filterkorrektur muss es auf R2 verschwinden und auf R1 erhalten bleiben.
 
-**Ticket 4:** Weder R2 noch R3 lernen 198.51.100.0/24, R1 hat keine Internet-Route.
+**Ticket 4:** R1 hat keine Route zu 198.51.100.1. Prüfe auf R4 mit `show ip bgp summary` die Spalte `State/PfxRcd`. Eine `0` bedeutet, dass die Sitzung steht und dieser Router über sie derzeit null Präfixe annimmt. Sie sagt nichts über den eigenen Export aus. Vergleiche auf R4 die Netzmasken in Routingtabelle und BGP-Ankündigung. Prüfe nach der Korrektur auf R1 zuerst `show ip bgp 198.51.100.0`, dann `show ip route 198.51.100.1`. Bei `no best path` warte die Pfadauswahl ab. Erst wenn 198.51.100.0/24 über ISP-B installiert ist, beginne mit Ticket 1.
 
 **Ticket 5:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. Prüfe BGP und die exakte Route auf R1. Der Null0-Anker muss exakt /24 sein. Nach Wiederherstellung beider Ankündigungen ist 203.0.113.10 auf R1 ein erreichbares Testziel.
 

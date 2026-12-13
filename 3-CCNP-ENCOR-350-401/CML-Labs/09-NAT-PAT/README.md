@@ -51,7 +51,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Denkfrage:** Welche Adresse ist Inside Local, Inside Global, Outside Local und Outside Global? Welche davon ändert NAT hier?
 4. **Dynamisches NAT mit Pool.** Lege einen Pool `POOL` mit 203.0.113.16 bis 203.0.113.19 an und binde PC2 per ACL 2 daran, diesmal ohne `overload`.
    - **Übergang von PAT zum Pool:** Grenze ACL 1 auf PC1 und ACL 2 auf PC2 ein. Lasse die alte dynamische Übersetzung von PC2 ablaufen oder lösche sie im Übungslab. Prüfe auf dem ISP mit `show ip route 203.0.113.16`, ob der Rückweg zu den Pool-Adressen über R1 führt.
-   - **Prüfen:** PC2 erscheint mit einer Adresse aus dem Pool. Gibt es mehr Hosts als Pool-Adressen, steigen in `show ip nat statistics` die Misses.
+   - **Prüfen:** PC2 erscheint mit einer Adresse aus dem Pool. Prüfe die Belegung in `show ip nat statistics`. In diesem Aufbau gibt es nur einen Pool-Client, daher kannst du eine Erschöpfung des Pools hier nicht nachweisen.
 5. **Statisches NAT.** SRV soll aus dem Internet erreichbar sein: `ip nat inside source static 172.16.0.10 203.0.113.10`. Setze an Gi0/2 `ip nat inside`.
    - **Prüfen:** `telnet 203.0.113.10 80` vom ISP baut eine Verbindung auf.
    - **Denkfrage:** Warum klappt das hier ohne Weiteres, und was müsste R1 tun, wenn 203.0.113.10 direkt im Transfernetz /30 läge?
@@ -75,15 +75,15 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 ## Teil B – Reparieren
 
-Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
+Importiere `topology-repair.yaml`. Die vier Tickets umfassen drei Fehler und eine Gegenprobe mit zwei PCs. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Weder PC1 noch PC2 erreichen den ISP, `show ip nat translations` ist leer (Quelladresse bleibt privat).
+**Ticket 1:** PC1 und PC2 erreichen 8.8.8.8 nicht. Notiere die bereits vorhandenen Serverzuordnungen vor dem ersten Ping. Welche neuen ICMP-Einträge für die PCs fehlen nach dem Test? Vergleiche die in `show ip nat statistics` aufgeführten Inside- und Outside-Interfaces mit dem Netzplan.
 
-**Ticket 2:** Dasselbe Bild trotz korrektem Interface-Setup: keine Übersetzung, der ISP sieht nichts.
+**Ticket 2:** Auch nach der Schnittstellenkorrektur fehlen dynamische Übersetzungen für beide PCs. Vergleiche die tatsächlichen Quelladressen mit den Auswahlregeln auf R1. Prüfe nach der Korrektur erneut von PC1 aus.
 
-**Ticket 3:** PC1 kommt raus, PC2 danach nicht mehr; `show ip nat statistics` zeigt Misses.
+**Ticket 3:** Gegenprobe nach Ticket 2. Pinge 8.8.8.8 von PC1 und direkt danach von PC2. Prüfe die Übersetzungen, solange beide ICMP-Einträge bestehen. Wie unterscheidet R1 die Rückpakete, wenn beide PCs dieselbe öffentliche Adresse nutzen? Belege die Zuordnung je PC und kontrolliere beide Ping-Ergebnisse.
 
-**Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. Vergleiche in `show ip nat translations` bei der statischen Zuordnung Inside global mit dem Ziel des ISP und Inside local mit der tatsächlichen Serveradresse. Wiederhole denselben Ping nach der Korrektur.
+**Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. Vergleiche Inside Global mit dem Ziel des ISP und Inside Local mit der Serveradresse. Bei `Static entry in use` kann noch ein ICMP-Eintrag vom Test aktiv sein. Warte ihn ab oder bestätige im isolierten Lab das Entfernen der zugehörigen Einträge. Wiederhole den Ping nach der Korrektur und nochmals nach der ARP-Auflösung. Kontrolliere die separate TCP-Weiterleitung.
 
 ## Verifikation
 ```
@@ -95,7 +95,7 @@ debug ip nat
 
 | Befehl | Das solltest du sehen |
 |---|---|
-| `show ip nat translations` | PC1 und PC2 als 203.0.113.1:Port (PAT) |
+| `show ip nat translations` | Bei PAT für beide PCs dieselbe Inside-Global-Adresse 203.0.113.1 mit getrennten ICMP-Identifiern. Beim späteren Pool-Test nutzt PC2 eine Pool-Adresse. |
 | | SRV statisch als 203.0.113.10 |
 | | 203.0.113.1:8080 → 172.16.0.10:80 |
 
@@ -106,14 +106,14 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 1. PC1 kann den ISP erreichen, PC2 nicht. Welche drei Dinge prüfst du?
 <details><summary>Antwort</summary>
 
-**Die NAT-ACL, die Inside/Outside-Zuordnung und ob `overload` gesetzt ist.** Passt die ACL auf das Subnetz von PC2? Sind die Interfaces richtig markiert? Steigen in `show ip nat statistics` die Misses, ist der Pool erschöpft oder `overload` fehlt.
+**Die NAT-ACL, die Inside/Outside-Zuordnung und ob `overload` gesetzt ist.** Passt die ACL auf das Subnetz von PC2? Sind die Interfaces richtig markiert? Ein Miss kann auch beim Anlegen einer neuen Übersetzung auftreten. Vergleiche die tatsächlich erzeugten Einträge mit der Regel und prüfe bei einem Pool zusätzlich die Belegung.
 
 </details>
 
 2. Warum sieht man in `show ip nat translations` bei PAT mehrere Zeilen pro Host?
 <details><summary>Antwort</summary>
 
-**Weil PAT jede Verbindung einzeln übersetzt.** Jede Kombination aus Protokoll, Quell- und Zielport bekommt eine eigene Zeile. Ein Host mit mehreren offenen Verbindungen erscheint daher mehrfach.
+**Weil PAT jede Verbindung einzeln übersetzt.** Bei TCP und UDP helfen die Ports bei der Zuordnung, bei ICMP-Echos der Identifier. Ein Host mit mehreren offenen Verbindungen erscheint daher mehrfach.
 
 </details>
 

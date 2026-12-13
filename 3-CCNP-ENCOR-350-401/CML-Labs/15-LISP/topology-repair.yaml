@@ -6,13 +6,13 @@ lab:
 
     Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
 
-    **Erste Messung** auf xTR1 `show ip route 10.0.99.1`. Prüfe den Transport zum Mapping-System mit der RLOC als Quelle.
+    **Erste Messung** auf xTR1 `show ip cef 10.0.99.1`. Lies den nächsten Hop auch bei einer Standardroute ab. Prüfe den Transport zum Mapping-System mit der RLOC als Quelle.
 
     **Gegenprobe** – Vergleiche auf MSMR die Registrierung beider Sites und auf dem anfragenden xTR den Map-Cache nach einem neuen Host-Ping.
 
     **Ticket 1:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht (Map-Reply negativ).
 
-    **Ticket 2:** Prüfe SITE1 mit `show lisp site` auf dem MSMR. Warte an xTR1, CORE und MSMR auf den IOS-Prompt. Prüfe anschließend die RLOC-Verbindung xTR1 → MSMR und zurück per Ping mit expliziter Quelle. Vergleiche auf xTR1 in `show ip lisp` die getrennten Rollen ITR und ETR und lies die SITE1-Zeile nach der Korrektur erneut. Notiere EID-Präfix und registrierenden RLOC. SITE2 bleibt eine getrennte Kontrolle.
+    **Ticket 2:** Prüfe SITE1 mit `show lisp site` auf dem MSMR. Warte an xTR1, CORE und MSMR auf den IOS-Prompt. Prüfe anschließend die RLOC-Verbindung xTR1 → MSMR und zurück per Ping mit expliziter Quelle. Lies dazu auf xTR1 `show ip cef 10.0.99.1` und auf dem MSMR `show ip cef 10.0.1.1`. Auf IOSv kann die Abfrage einer einzelnen Zieladresse mit `show ip route` trotz funktionierender Standardroute `% Subnet not in table` melden. Prüfe dann auch `show ip route 0.0.0.0`. Vergleiche auf xTR1 in `show ip lisp` die getrennten Rollen ITR und ETR und lies die SITE1-Zeile nach der Korrektur erneut. Notiere EID-Präfix und registrierenden RLOC. SITE2 bleibt eine getrennte Kontrolle.
 
     **Ticket 3:** Der MSMR zeigt SITE2 nicht registriert, im Log `EID-prefix not configured`.
 

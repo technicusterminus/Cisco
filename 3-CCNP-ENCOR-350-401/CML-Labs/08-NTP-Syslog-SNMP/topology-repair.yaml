@@ -10,7 +10,7 @@ lab:
 
     **Gegenprobe** – Prüfe auf R2 die gewählte Quelle und danach den lokalen Status. Vergleiche bei erfolgreichem Ping auch Reach und neue NTP-Logmeldungen.
 
-    **Ticket 1:** Weder R2 noch R3 synchronisieren; `show ntp associations` zeigt auf R2 `~` und Stratum 16 (R1 selbst hat keine Quelle).
+    **Ticket 1:** R1 hat keine Referenzuhr. Prüfe auf R1 nach der Korrektur den lokalen Status über mehrere Intervalle. Im IOSv-Test dauerte die Driftmessung rund 15 Minuten. Ein Stern bei der Quelle und Stratum 3 können bereits vorher erscheinen. Warte auf `Clock is synchronized` und prüfe dann R2 separat mit Ticket 2.
 
     **Ticket 2:** R2 erreicht R1 per Ping. Eine Assoziation ist eingerichtet, aber R2 übernimmt die Zeit nicht. Prüfe zuerst den lokalen Status des Zeitservers und werte dann auf R2 mehrere NTP-Abfragen und die zugehörigen Meldungen aus.
 

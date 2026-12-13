@@ -50,8 +50,9 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show ip route vrf RED ospf` auf R1 zeigt 192.168.2.0/24. `show ip ospf 1` und `show ip ospf 2` zeigen eigene Router-IDs.
 4. **Ende zu Ende testen.** Pinge auf CR1 `ping 192.168.2.1 source Loopback100` und auf CB1 dasselbe.
    - **Prüfen:** Beide Pings klappen, obwohl RED und BLUE dieselben Adressen verwenden.
-5. **Trennung beweisen.** Pinge aus VRF RED eine Adresse, die es nur in BLUE gibt.
-   - **Prüfen:** Der Ping scheitert.
+5. **Trennung beweisen.** Die Kundenadressen im Plan kommen doppelt vor. Lege deshalb auf R1 vorübergehend das Testinterface `Loopback913` mit `vrf forwarding BLUE` und `ip address 192.0.2.13 255.255.255.255` an. Verwende dafür kein Kundeninterface.
+   - **Prüfen:** `ping vrf BLUE 192.0.2.13 repeat 3 timeout 1` erhält drei Antworten. Wiederhole die Probe in RED. Dort erwartest du keine Antwort. Vergleiche die beiden Routingtabellen für das Testziel. Dieser lokale Test prüft die Tabellentrennung auf R1. Der Ende-zu-Ende-Test bleibt Schritt 4.
+   - **Aufräumen:** Entferne das Testinterface mit `no interface Loopback913` und prüfe mit `show ip route vrf BLUE 192.0.2.13`, dass die Testadresse verschwunden ist.
    - **Denkfrage:** Warum?
 6. **Route-Leaking verstehen.** Manchmal soll eine VRF einen gemeinsamen Dienst erreichen, etwa einen DNS-Server in der globalen Tabelle. Mit einer statischen Route in der VRF und dem Schlüsselwort `global` am Next-Hop (`ip route vrf RED <Netz> <Maske> <Next-Hop> global`) zeigt die Route in die globale Tabelle. Für den Rückweg braucht die globale Tabelle eine Route in die VRF.
    - **Denkfrage:** Welche Gefahr bringt Route-Leaking mit sich, und wie macht man es sauberer?

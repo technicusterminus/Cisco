@@ -5,9 +5,9 @@
 ## Ticket 1 (AS2)
 
 - **Symptom:** Auf AS2 zeigt `show spanning-tree mst` Boundary-Ports zu DS1 und DS2, und AS2 hält sich für Instanz 2 selbst für die Root.
-- **So findest du es:** `show spanning-tree mst configuration` auf AS2 und DS1 vergleichen: Name und VLAN-Zuordnung stimmen, die Revision nicht. `show spanning-tree mst configuration digest` zeigt verschiedene Digests.
+- **So findest du es:** `show spanning-tree mst configuration` auf AS2 und DS1 vergleichen: Name und VLAN-Zuordnung stimmen, die Revision nicht. `show spanning-tree mst configuration digest` zeigt bei identischer VLAN-Zuordnung denselben Digest. Die Revision ist ein eigenes Feld der Regionskennung.
 - **Ursache:** Revision 2 statt 1. AS2 bildet eine eigene Region. Zur Region CAMPUS gilt nur die CIST, innerhalb seiner Ein-Switch-Region ist AS2 Root für Instanz 2.
-- **Fix:** In `spanning-tree mst configuration` `revision 1` setzen. Danach sind die Digests gleich und die Boundary-Ports zu DS1/DS2 verschwinden.
+- **Fix:** In `spanning-tree mst configuration` `revision 1` setzen. Der Digest bleibt gleich. Prüfe, ob die aktiven Uplinks zu DS1/DS2 ihre Boundary-Kennzeichnung verlieren und welche regionale Root AS2 jetzt sieht.
 - **Eingebaut:**
 
 ```diff

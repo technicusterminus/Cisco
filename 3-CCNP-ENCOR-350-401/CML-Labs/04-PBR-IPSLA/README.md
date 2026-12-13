@@ -76,7 +76,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 2:** PBR-Route-Map ist am LAN aktiv, aber H1 nimmt nicht den Weg über ISP2.
 
-**Ticket 3:** H1 läuft nicht über ISP2, obwohl ACL und Policy stimmen; `show track 1` ist Down.
+**Ticket 3:** Auf R1 ist `show track 1` Down. Bearbeite diesen Befund unabhängig von der ACL und der Policy-Bindung. Vergleiche den Ping zum SLA-Ziel mit derselben Quelle, `show ip sla configuration 1` und `show ip sla statistics 1`. Unterscheide einen ausgebliebenen Messlauf von einem fehlgeschlagenen. Prüfe nach der Korrektur den nächsten Messlauf, Track und den Status des Next Hops in der Route-Map.
 
 **Ticket 4:** H1 hat Internet-Ausfall (Pings zu 8.8.8.8 scheitern), H2 funktioniert; der Pfad bis R3 steht.
 

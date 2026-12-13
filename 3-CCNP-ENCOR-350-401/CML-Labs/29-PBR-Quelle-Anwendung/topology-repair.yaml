@@ -6,9 +6,9 @@ lab:
 
     Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 4 → 3 → 5. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
-    **Erste Messung** auf H2 `traceroute 192.0.2.44`. Halte den ersten abweichenden Hop gegenüber H1 fest.
+    **Erste Messung** auf H2 `traceroute 192.0.2.44`. Vergleiche den zweiten Hop mit H1. Prüfe auf R1 mit `show ip policy`, welche Regel am Eingang aktiv ist.
 
-    **Gegenprobe** – Erzeuge den geforderten Webfluss separat. Vergleiche die Zähler der Route-Map pro Quelle und Anwendung. Eine Traceroute allein belegt keine TCP-Portregel.
+    **Gegenprobe** – Wiederhole nach Ticket 1 die Traceroute. Erzeuge separat von H1 mit `telnet 192.0.2.44 80` einen Verbindungsversuch. Vergleiche auf R1 `show route-map PBR` vor und nach jedem Test. Welche Regel zählt bereits Treffer, auch wenn der Server noch nicht antwortet?
 
     **Ticket 1:** H2 und Web-Verkehr gehen über Provider A; `show ip policy` ist leer.
 

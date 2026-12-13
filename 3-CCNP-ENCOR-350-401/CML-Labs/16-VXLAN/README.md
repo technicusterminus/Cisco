@@ -2,6 +2,8 @@
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
 
+**Erstanmeldung in beiden Varianten:** Warte auf den Abschluss des NX-OS-Bootstraps. Erscheint `Enter the password for "admin"`, vergib ein eigenes Laborkennwort gemäß den angezeigten Regeln und bestätige es. Melde dich am Login-Prompt mit `admin` und diesem Kennwort an. Ein leerer Eintrag löst die Passwortabfrage erneut aus.
+
 **Dauer:** 75 min · **Niveau:** schwer · **Nodes:** 2× iosv, 2× nxosv9000
 
 Zwei NX-OS-Leafs spannen VLAN 10 über ein geroutetes Underlay als VXLAN-Segment (VNI 10010). Statische Ingress Replication statt EVPN, damit die Grundmechanik sichtbar bleibt. **Ressourcenhungrig:** Prüfe in CML vor dem Start die RAM-Vorgabe des ausgewählten NX-OS-Images und die Compute-Kapazität. Beim geprüften NX-OS 9300v 10.5.3.F waren es 12 GiB je Leaf. Mit zwei IOSv à 512 MiB ergibt das 25 GiB Gast-RAM zuzüglich Controller und Virtualisierung. Ein einzeln gestarteter Leaf erlaubt lokale Interface- und VNI-Prüfungen; für Verkehr zwischen H1 und H2 müssen beide Leafs gleichzeitig laufen.
@@ -64,6 +66,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 ## Befundfall ohne CML
 
+**Für den Blindversuch in CML** springe direkt zu [Teil B](#teil-b--reparieren). Die folgenden Messwerte gehören zu einem separaten Einzelfehler. Im Reparaturlab überlagern sich vier Störungen.
+
 **15 Minuten, simulierte Auszüge.** Prüfe den Fall auch dann, wenn du die beiden NX-OS-Leafs nicht gleichzeitig starten kannst. H1 und H2 sollen über VLAN 10 und VNI 10010 kommunizieren. Beide Hosts liegen im selben /24. Der erste Ping scheitert. In diesem Fall gibt es genau eine abweichende Zuordnung.
 
 1. Zeichne den Weg des ersten ARP-Broadcasts von H1 bis H2. Notiere, welche Adresse zum inneren Frame gehört und welche IP-Adressen die äußeren Tunnelenden verwenden.
@@ -93,25 +97,19 @@ static peer-ip           10.255.0.2        10.255.0.1
 Welche zwei Beobachtungen nach dem Eingriff würden deine Vermutung stützen? Welches Ergebnis müsste am Transportlink gleich bleiben?
 </details>
 
-<details>
-<summary>Eigene Diagnose vergleichen</summary>
-
-H1 sendet einen Broadcast mit seiner eigenen MAC als Quelle. LEAF1 repliziert ihn zum statischen Peer über die äußeren IPs 10.255.0.1 und 10.255.0.2. LEAF2 hat VLAN 10 dem Segment 10011 zugeordnet. Das eingehende Segment 10010 hat dort somit keine passende Zuordnung zu VLAN 10. Korrigiere auf LEAF2 nur die Zuordnung von VLAN 10 auf 10010. Die statischen Peer-Adressen bleiben bestehen.
-
-Prüfe danach mit `show nve vni` auf beiden Leafs das aktive Segment 10010 mit VLAN 10 und wiederhole den Host-Ping nach der ARP-Auflösung. Prüfe zusätzlich die entfernte MAC über NVE und wiederhole den Ping zwischen den VTEP-Loopbacks. Die Loopback-Pings waren bereits vor der Änderung erfolgreich. Bleibt der Host-Ping erfolglos, untersuche die Access-Ports und die MAC-Lerntabelle beider Seiten.
-</details>
+[Nach der eigenen Diagnose mit dem simulierten Fall vergleichen](solutions/Befundfall.md)
 
 ## Teil B – Reparieren
 
-Arbeitsfolge für den gemeinsamen Startstand: Beginne mit Ticket 4 für den Transport. Prüfe danach den administrativen NVE-Zustand in Ticket 3, die Segmentzuordnung in Ticket 1 und die Replikation in Ticket 2. Behalte die Korrekturen bei. Ein fehlgeschlagener Host-Ping kann bis zum letzten Schritt mehrere Ursachen haben.
+Arbeitsfolge für den gemeinsamen Startstand: Läuft nur LEAF2, prüfe lokal Ticket 3 und dann die Zuordnung in Ticket 1. Lasse Peer und Hostverkehr offen. Mit beiden Leafs beginne mit Ticket 4 für den Transport. Prüfe danach den administrativen NVE-Zustand in Ticket 3, die Segmentzuordnung in Ticket 1 und die Replikation in Ticket 2. Behalte die Korrekturen bei. Ein fehlgeschlagener Host-Ping kann bis zum letzten Schritt mehrere Ursachen haben.
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** H1 und H2 im selben Subnetz erreichen sich nicht, `show nve vni` zeigt auf LEAF2 eine andere VNI.
+**Ticket 1:** H1 und H2 im selben Subnetz erreichen sich nicht. Vergleiche auf beiden Leafs `show running-config vlan 10` und `show running-config interface nve1`. Lies bei `show nve vni` auch die Spalte `[BD/VRF]`. Eine identische VNI-Nummer kann auf einem Leaf mit `[UC]` (Unconfigured) statt mit dem lokalen VLAN erscheinen. Belege nach der Korrektur die Zuordnung `L2 [10]` und prüfe den Peer separat.
 
 **Ticket 2:** `show nve peers` ist auf LEAF1 leer oder zeigt einen Peer ohne Verkehr.
 
-**Ticket 3:** Die Verbindung steht nie, `show nve interface` zeigt `Admin down`.
+**Ticket 3:** Die Verbindung steht nie. Prüfe auf beiden Leafs den Betriebszustand mit `show nve interface`. Lies zusätzlich in `show interface nve1` die Zeile `admin state` und vergleiche beide Ausgaben nach der Korrektur. Ein lokal aktives NVE belegt noch keine Verbindung zur Gegenstelle.
 
 **Ticket 4:** LEAF2 erreicht 10.255.0.1 nicht (Ping auf die VTEP-Adresse scheitert), NVE-Peer bleibt down.
 

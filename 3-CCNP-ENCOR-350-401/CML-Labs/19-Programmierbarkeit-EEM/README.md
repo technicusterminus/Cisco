@@ -34,7 +34,7 @@ Ein IOS-XE-Router wird programmierbar: RESTCONF und NETCONF aktivieren, YANG-Dat
 | CSR1 | Gi1 / Gi2 / Lo0 | 192.0.2.1/30 / 10.0.12.1/30 / 1.1.1.1/32 |
 | R2 | Gi0/0 / Lo0 | 10.0.12.2/30 / 2.2.2.2/32 |
 
-CSR1 verwendet `admin` / `Lab#2026!`. An der Linux-Konsole meldest du dich mit `cisco` / `cisco` an. Warte auf den Abschluss von cloud-init (`cloud-init status --wait`) und prüfe `ping -c 3 192.0.2.1`. Cisco dokumentiert beim ersten Start des CSR1000v mögliche administrativ abgeschaltete Ports. Stelle bei Bedarf auf Gi1 und Gi2 mit `no shutdown` den vorgesehenen Linkzustand her.
+CSR1 verwendet `admin` / `Lab#2026!`. Erscheint nach der Anmeldung an der Routerkonsole `CSR1>`, wechsle mit `enable` zu `CSR1#`. An der Linux-Konsole meldest du dich mit `cisco` / `cisco` an. Warte auf den Abschluss von cloud-init (`cloud-init status --wait`) und prüfe `ping -c 3 192.0.2.1`. Cisco dokumentiert beim ersten Start des CSR1000v mögliche administrativ abgeschaltete Ports. Stelle bei Bedarf auf Gi1 und Gi2 mit `no shutdown` den vorgesehenen Linkzustand her.
 
 **Für beide Varianten:** Prüfe mit `show crypto key mypubkey rsa`, ob bereits ein RSA-Schlüssel existiert. Falls nötig, erzeuge ihn auf CSR1 in der Konsole mit `crypto key generate rsa general-keys modulus 2048` und aktiviere `ip ssh version 2`. Bestätige danach vom API-CLIENT per `ssh admin@192.0.2.1`, dass SSH auf Port 22 funktioniert. Die Grundübung benötigt keine Internetverbindung. [Cisco-Dokumentation zu CSR1000v](https://developer.cisco.com/docs/modeling-labs/csr-1000v/)
 
@@ -96,7 +96,7 @@ Importiere `topology-repair.yaml` und prüfe den SSH-Schlüssel wie oben. Reprod
 
 **Ticket 4:** Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
 
-**Ticket 5:** `show track 1` auf CSR1 ist Down (IP SLA 2.2.2.2 schlägt fehl), Warte zunächst, bis R2 an seiner Konsole `show ip interface brief` beantwortet. Ein früher SLA-Timeout kann bereits während des R2-Starts entstehen. Prüfe auf CSR1 getrennt den direkten Nachbarn 10.0.12.2 und das Messziel 2.2.2.2. Lies auf CSR1 `show ip sla configuration 1`: Welches Interface liefert die Quelle? Wiederhole den Ping auf 2.2.2.2 mit genau dieser Quelle. Prüfe auf R2 sowohl Loopback0 als auch die Rückroute zur Quelladresse des SLA. Vergleiche mit dem Ergebnis des gewöhnlichen Pings. Wiederhole nach der Reparatur die zwei Pings. Prüfe nach dem nächsten SLA-Intervall den Rückgabecode und den Zustand von Track 1.
+**Ticket 5:** `show track 1` auf CSR1 ist Down (IP-SLA-Messung zu 2.2.2.2 schlägt fehl). Warte zunächst, bis R2 an seiner Konsole `show ip interface brief` beantwortet. Ein früher SLA-Timeout kann bereits während des R2-Starts entstehen. Prüfe auf CSR1 getrennt den direkten Nachbarn 10.0.12.2 und das Messziel 2.2.2.2. Lies auf CSR1 `show ip sla configuration 1`: Welches Interface liefert die Quelle? Wiederhole den Ping auf 2.2.2.2 mit genau dieser Quelle. Prüfe auf R2 sowohl Loopback0 als auch die Rückroute zur Quelladresse des SLA. Vergleiche mit dem Ergebnis des gewöhnlichen Pings. Wiederhole nach der Reparatur die zwei Pings. Prüfe nach dem nächsten SLA-Intervall den Rückgabecode und den Zustand von Track 1.
 
 ## Verifikation
 ```

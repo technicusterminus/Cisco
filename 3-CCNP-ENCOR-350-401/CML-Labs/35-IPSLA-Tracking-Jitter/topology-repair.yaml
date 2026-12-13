@@ -6,9 +6,9 @@ lab:
 
     Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
 
-    **Erste Messung** auf R1 `show track 1`. Notiere den Zustand und die zugehörige SLA-Operation.
+    **Erste Messung** auf R1 `show track 1`. Notiere Zustand, SLA-Nummer und Verzögerungen. Gibt es in `show ip sla statistics 1` schon ein Messergebnis?
 
-    **Gegenprobe** – Vergleiche Rückgabecode, Messwert und installierte Route bei Ausfall und Rückkehr. Unterscheide Timeout und überschrittenen Grenzwert.
+    **Gegenprobe** – Vergleiche einen Ping von Gi0/1 zum Messziel mit dem Startzeitpunkt in `show ip sla configuration 1`. Prüfe nach einem erfolgreichen Lauf und Ablauf der Up-Verzögerung Track und Anzahl der Next Hops für die Default-Route.
 
     **Ticket 1:** Der gesamte Verkehr von H1 läuft über ISP2, obwohl ISP1 in Ordnung ist. `show track 1` auf R1 steht auf `Down`.
 

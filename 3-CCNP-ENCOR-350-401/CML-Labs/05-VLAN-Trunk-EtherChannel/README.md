@@ -75,7 +75,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Po1 kommt nicht hoch: Auf SW1 sind die Ports `s` (suspended), H1 hat keine Verbindung.
+**Ticket 1:** Auf SW1 sind beide Mitglieder von Po1 suspendiert. Vergleiche auf beiden Seiten Protokoll und Mitgliedsstatus. Ein lokales `SU` allein beweist keine erfolgreiche Aushandlung. Bei einem Protokollwechsel löse zuerst die bisherige Kanalzuordnung an beiden betroffenen Ports. Warte danach auf Bündelung und STP-Weiterleitung. Prüfe VLAN 10 bei Ausfall eines einzelnen Mitglieds und stelle es wieder her.
 
 Vergleiche auf beiden Switches die Protokollspalte, die Flags von Po1 und die Flags jedes Mitgliedsports. Lies mit `show lacp neighbor` ab, ob beide Partnerports tatsächlich miteinander sprechen. Schalte nach der Reparatur in der Testkopie ein einzelnes Mitglied kurz ab, prüfe den Zustand des Bündels und stelle das Mitglied wieder her. Belege zum Schluss, dass beide Ports wieder ein `P` tragen.
 

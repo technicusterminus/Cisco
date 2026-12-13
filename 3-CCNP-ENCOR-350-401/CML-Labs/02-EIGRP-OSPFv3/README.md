@@ -94,7 +94,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R2 hat keinen EIGRP-Nachbarn zu R1 oder R3, `show ip eigrp neighbors` ist leer, IPv6/OSPFv3 läuft normal.
+**Ticket 1:** R2 hat keinen EIGRP-Nachbarn zu R1 oder R3. Vergleiche die AS-Nummern in `show ip eigrp neighbors` auf allen drei Routern. Nach der Korrektur prüfe jeden Link einzeln. Für IPv6 besteht im gemeinsamen Startstand zusätzlich Ticket 4.
 
 **Ticket 2:** R1–R2 funktioniert, aber der Direktlink R1–R3 bildet keine Nachbarschaft (Log: Authentifizierungsfehler).
 

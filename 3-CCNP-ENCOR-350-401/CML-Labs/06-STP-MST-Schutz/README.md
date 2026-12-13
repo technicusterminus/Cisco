@@ -84,7 +84,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **3 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Alle Hosts erreichen sich, aber `show spanning-tree mst` auf SW4 meldet Boundary-Ports zur eigenen MST-Region; die Lastverteilung nach Instanz funktioniert nicht.
+**Ticket 1:** SW4 meldet an den Uplinks `Bound(RSTP)`, obwohl alle vier Switches zur selben MST-Region gehören sollen. Vergleiche Name, Revision und VLAN-Zuordnung auf SW1 und SW4. Prüfe nach der Korrektur, ob die Grenze verschwunden ist. Vergleiche erst dann die Root-IDs für Ticket 2.
 
 **Ticket 2:** Instanz 2 hat dieselbe Root wie Instanz 1 (SW1), die VLAN-Lastverteilung fehlt.
 

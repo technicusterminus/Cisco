@@ -10,7 +10,7 @@ lab:
 
     **Gegenprobe** – Vergleiche das Protokoll mit SW2. Prüfe nach der Korrektur beide Seiten und die Weiterleitung bei Ausfall nur eines Mitglieds.
 
-    **Ticket 1:** Po1 kommt nicht hoch: Auf SW1 sind die Ports `s` (suspended), H1 hat keine Verbindung.
+    **Ticket 1:** Auf SW1 sind beide Mitglieder von Po1 suspendiert. Vergleiche auf beiden Seiten Protokoll und Mitgliedsstatus. Ein lokales `SU` allein beweist keine erfolgreiche Aushandlung. Bei einem Protokollwechsel löse zuerst die bisherige Kanalzuordnung an beiden betroffenen Ports. Warte danach auf Bündelung und STP-Weiterleitung. Prüfe VLAN 10 bei Ausfall eines einzelnen Mitglieds und stelle es wieder her.
 
     **Ticket 2:** H2 (VLAN 20) hat weder Gateway noch Verbindung, H3 (VLAN 10) funktioniert.
 

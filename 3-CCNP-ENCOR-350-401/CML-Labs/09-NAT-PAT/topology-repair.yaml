@@ -10,13 +10,13 @@ lab:
 
     **Gegenprobe** – Erzeuge erst von PC1, dann von PC2 denselben Verkehr zum ISP. Vergleiche Inside Local, Inside Global und Rückweg.
 
-    **Ticket 1:** Weder PC1 noch PC2 erreichen den ISP, `show ip nat translations` ist leer (Quelladresse bleibt privat).
+    **Ticket 1:** PC1 und PC2 erreichen 8.8.8.8 nicht. Notiere die bereits vorhandenen Serverzuordnungen vor dem ersten Ping. Welche neuen ICMP-Einträge für die PCs fehlen nach dem Test? Vergleiche die in `show ip nat statistics` aufgeführten Inside- und Outside-Interfaces mit dem Netzplan.
 
-    **Ticket 2:** Dasselbe Bild trotz korrektem Interface-Setup: keine Übersetzung, der ISP sieht nichts.
+    **Ticket 2:** Auch nach der Schnittstellenkorrektur fehlen dynamische Übersetzungen für beide PCs. Vergleiche die tatsächlichen Quelladressen mit den Auswahlregeln auf R1. Prüfe nach der Korrektur erneut von PC1 aus.
 
-    **Ticket 3:** PC1 kommt raus, PC2 danach nicht mehr; `show ip nat statistics` zeigt Misses.
+    **Ticket 3:** Gegenprobe nach Ticket 2. Pinge 8.8.8.8 von PC1 und direkt danach von PC2. Prüfe die Übersetzungen, solange beide ICMP-Einträge bestehen. Wie unterscheidet R1 die Rückpakete, wenn beide PCs dieselbe öffentliche Adresse nutzen? Belege die Zuordnung je PC und kontrolliere beide Ping-Ergebnisse.
 
-    **Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. Vergleiche in `show ip nat translations` bei der statischen Zuordnung Inside global mit dem Ziel des ISP und Inside local mit der tatsächlichen Serveradresse. Wiederhole denselben Ping nach der Korrektur.
+    **Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. Vergleiche Inside Global mit dem Ziel des ISP und Inside Local mit der Serveradresse. Bei `Static entry in use` kann noch ein ICMP-Eintrag vom Test aktiv sein. Warte ihn ab oder bestätige im isolierten Lab das Entfernen der zugehörigen Einträge. Wiederhole den Ping nach der Korrektur und nochmals nach der ARP-Auflösung. Kontrolliere die separate TCP-Weiterleitung.
 
     Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
   version: 0.2.0
@@ -165,7 +165,7 @@ nodes:
      ip nat inside
     interface GigabitEthernet0/1
      ip nat outside
-    ip nat inside source list 1 interface GigabitEthernet0/1
+    ip nat inside source list 1 interface GigabitEthernet0/1 overload
     ip nat inside source static 172.16.0.11 203.0.113.10
     ip nat inside source static tcp 172.16.0.10 80 interface GigabitEthernet0/1 8080
   tags: []

@@ -1,5 +1,22 @@
 # ENCOR · Prüfungen auf CML
 
+## Reparaturaufgaben vom 13. Dezember 2026
+
+Starte für den eigenen Versuch mit der [ersten Messung im jeweiligen Lab](../DIAGNOSE.md). Die folgenden Prüfberichte verraten Fehlerursachen. Vergleiche nach deinem Versuch zuerst die beobachteten Zustände und anschließend die Korrekturen.
+
+- [Labs 01–11 · Routing, Switching und Management](Blindtest-01-11.md)
+- [Labs 12–19, 23 und 24 · Multicast, Overlays, QoS und Abschlussfälle](Blindtest-12-24.md)
+- [Lab 14 · Nachtest aller fünf Tickets mit aktivem IPsec-Profil](14-GRE-IPsec-Nachtest.md)
+- [Labs 25–36 · Vertiefung und Fehlersuche](Blindtest-25-36.md)
+
+Für jedes der 33 nummerierten Reparaturlabs wurde mindestens ein Diagnoseweg auf laufenden Geräten mit einem Eingriff und einer Gegenprobe geprüft. Die Prüfungen beziehen sich auf einzelne Tickets im gemeinsamen Reparaturstand. In Lab 16 lief nur LEAF2. Die zuvor sichtbare Auflösung eines separaten Falls schränkt dort den Blindversuch ein. Für lokale Messungen liefen teilweise nur die betroffenen Geräte und ihre direkten Gegenstellen. Bei solchen Teilaufbauten lassen sich fehlende Routen zu ausgeschalteten Geräten und ausbleibender Verkehr aus diesen Netzen nur im vollständigen Aufbau beurteilen.
+
+### Was wurde zusätzlich geprüft?
+
+Alle 74 YAML-Topologien ließen sich einzeln in CML importieren. Bei jeder Kopie stimmten Anzahl der Knoten, Anzahl der Verbindungen und der vollständige Text der Lab-Notizen nach dem Import mit der Datei überein. Das prüft die Übernahme in CML. Die tatsächlichen Konsolentests und ihre Grenzen stehen pro Lab in den drei Berichten.
+
+Die Gerätekonfigurationen änderten sich nur in zwei Reparaturdateien. Lab 09 setzt `overload` ausdrücklich, wie IOSv es schon im ersten Lauf aktivierte. In Lab 14 steht das IPsec-Profil vor der Tunnelbindung. Importiere diese beiden Reparaturdateien für einen neuen Versuch frisch. Bestehende CML-Kopien behalten ihren eigenen Zustand.
+
 ## Durchläufe aus CCNA-Sicht am 3. Dezember 2026
 
 Die Durchläufe beginnen mit der Aufgabenstellung und einem frischen Import. Die Befunde enthalten die beobachteten Ursachen und eignen sich zum Vergleich nach dem eigenen Versuch.

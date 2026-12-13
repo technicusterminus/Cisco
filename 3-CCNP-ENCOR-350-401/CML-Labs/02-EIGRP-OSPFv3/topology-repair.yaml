@@ -10,7 +10,7 @@ lab:
 
     **Gegenprobe** – Prüfe IPv6 separat mit `show ospfv3 neighbor`. Vergleiche bei parallelen Wegen auch Metrik und Ausgangsinterface vor und nach der Korrektur.
 
-    **Ticket 1:** R2 hat keinen EIGRP-Nachbarn zu R1 oder R3, `show ip eigrp neighbors` ist leer, IPv6/OSPFv3 läuft normal.
+    **Ticket 1:** R2 hat keinen EIGRP-Nachbarn zu R1 oder R3. Vergleiche die AS-Nummern in `show ip eigrp neighbors` auf allen drei Routern. Nach der Korrektur prüfe jeden Link einzeln. Für IPv6 besteht im gemeinsamen Startstand zusätzlich Ticket 4.
 
     **Ticket 2:** R1–R2 funktioniert, aber der Direktlink R1–R3 bildet keine Nachbarschaft (Log: Authentifizierungsfehler).
 
