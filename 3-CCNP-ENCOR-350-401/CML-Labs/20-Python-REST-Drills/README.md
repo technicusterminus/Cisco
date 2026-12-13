@@ -21,6 +21,7 @@ Diese Drills laufen komplett lokal: Eine kleine Mock-API (Standardbibliothek) sp
 | 4 `ex04_bugs/` | 6.1 | Fünf typische Fehler in Hilfsfunktionen reparieren |
 | 5 `ex05_yang/` | 6.3 | YANG-Modul lesen, gültige und ungültige Instanzdaten erkennen |
 | 6 `ex06_templates/` | 6.7 | Jinja2-Template schreiben und ein kaputtes Ansible-Playbook reparieren |
+| [7 Verifikation](ex07_verifikation/README.md) | 6.1, 6.2, 6.5, 4.6 | HTTP-Status und Rücklesewert auswerten, JSON erzeugen und candidate mit running vergleichen |
 
 ## Ablauf
 

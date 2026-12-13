@@ -1,5 +1,7 @@
 # CCNP ENCOR 350-401 v1.2 – Labs zum Kompendium
 
+[Vertiefungen A–I mit Messdaten und Gegenproben](Transfer.md) · [120-Minuten-Simulation](../Pruefungssimulation/README.md)
+
 [Erste Messung und Gegenprobe für jedes der 33 Reparaturlabs](DIAGNOSE.md) · [VXLAN-Befundfall ohne NX-OS-Start](16-VXLAN/README.md#befundfall-ohne-cml)
 
 [Live-Prüfung auf CML 2.9.1 mit Importergebnissen, Gegenproben und offenen Befunden](Live-Pruefung/README.md)

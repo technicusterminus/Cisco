@@ -64,7 +64,7 @@ Plane für jedes Capstone 2 bis 3 Stunden am Stück ein, **mit Zeitlimit** (Lab 
 
 ## Simulation ab Woche 7
 
-Ab Woche 7 übst du in der Simulation die Domänen, die du schon hattest (Modus „Üben“). So siehst du Lücken früh. In Woche 9 machst du am Tag nach dem ersten Capstone einen vollen **Prüfungslauf** (60 Fragen, 75 Minuten). Notiere die Domänen unter 70 % und plane dafür die Karten in Woche 10 ein.
+Ab Woche 7 übst du in der Simulation die Domänen, die du schon hattest (Modus „Üben“). So siehst du Lücken früh. In Woche 9 machst du am Tag nach dem ersten Capstone einen vollen **Prüfungslauf** (60 Aufgaben, 120 Minuten). Bearbeite die beiden Themen mit den meisten verlorenen Punkten in den empfohlenen Labs und in den [Transferfällen](CML-Labs/Transfer.md). Trenne Zeitprobleme von Wissenslücken. Wiederhole die Prüfung in Woche 10 zweimal an getrennten Tagen im selben Browser. Vergleiche Fehlerursachen und Zahl offener Aufgaben.
 
 Die Simulation zeigt dir, wo du stehst. Fällt eine Domäne unter 60 %, bringt ein weiterer Lauf wenig. Mach dann zuerst das passende Lab und die Karten und übe danach erneut.
 

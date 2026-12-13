@@ -1,5 +1,7 @@
 # Lab 10 – ACLs und Control-Plane Policing
 
+[Gegenprobe H](../Transfer.md) · Lokalen Routerverkehr und Transit anhand von Zählerdifferenzen trennen.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf PC1 mit `ping 172.16.0.10` den freien Pfad zum DMZ-Server prüfen. Nach der Antwort mit Teil A, Schritt 2 zum Managementzugang fortfahren.
 
 Die [ACL-Werkstatt](ACL-Werkstatt/README.md) bietet zusätzliche Wiederholungen zu Wildcards, Regelreihenfolge und gezielten Änderungen.

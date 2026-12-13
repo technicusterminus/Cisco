@@ -1,5 +1,7 @@
 # Lab 21 – Design-Fallstudien: Campus, WAN, SD-WAN, SD-Access, Virtualisierung, Catalyst Center
 
+[Weiter zu A–C](Transfer.md) · OMP und TLOC, Clientumzug in der Fabric und KI-Empfehlungen mit Messdaten überprüfen.
+
 **Erster Durchgang:** Ohne CML. Lies Fall 1 zum Campus mit sechs Gebäuden. Skizziere die Standorte und schreibe eine Anforderung auf, die deine Wahl zwischen zwei und drei Ebenen beeinflusst.
 
 **Dauer:** ca. 3 h · **Art:** Fallstudien ohne CML (Papier-/Denkaufgaben mit Lösungsschlüssel)
