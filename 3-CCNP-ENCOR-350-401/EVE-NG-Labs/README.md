@@ -1,8 +1,8 @@
 # CCNP ENCOR 350-401 v1.2 – EVE-NG-Labs
 
-Parallelzweig zu den [CML-Labs](../CML-Labs/) für **EVE-NG**: dieselben 32 Labs mit denselben Aufgaben (Bauen, Reparieren, Üben), Fehlerlisten und Lösungen. Die Geräte (vIOS, vIOS-L2, CSRv, Nexus 9000v) tragen dieselben Interface-Namen wie in CML, deshalb gelten Aufgabentexte und Konfigurationen unverändert. Dazu kommen Node- und Kabeltabellen mit EVE-Templates, der RAM-Bedarf und Konfigurationsdateien zum Einspielen.
+Parallelzweig zu den [CML-Labs](../CML-Labs/) für **EVE-NG**: dieselben 34 Labs mit denselben Aufgaben (Bauen, Reparieren, Üben), Fehlerlisten und Lösungen. Die Geräte (vIOS, vIOS-L2, CSRv, Nexus 9000v) tragen dieselben Interface-Namen wie in CML, deshalb gelten Aufgabentexte und Konfigurationen unverändert. Dazu kommen Node- und Kabeltabellen mit EVE-Templates, der RAM-Bedarf und Konfigurationsdateien zum Einspielen.
 
-**Inhalt:** 32 Labs, 155 eingebaute Fehler. Die Python-/API-Drills und die Fallstudien-Pakete liegen im CML-Zweig und gelten für alle Plattformen: [`20-Python-REST-Drills`](../CML-Labs/20-Python-REST-Drills/), [`21-Design-Fallstudien.md`](../CML-Labs/21-Design-Fallstudien.md), [`22-Security-Szenarien.md`](../CML-Labs/22-Security-Szenarien.md).
+**Inhalt:** 34 Labs, 165 eingebaute Fehler. Die Python-/API-Drills und die Fallstudien-Pakete liegen im CML-Zweig und gelten für alle Plattformen: [`20-Python-REST-Drills`](../CML-Labs/20-Python-REST-Drills/), [`21-Design-Fallstudien.md`](../CML-Labs/21-Design-Fallstudien.md), [`22-Security-Szenarien.md`](../CML-Labs/22-Security-Szenarien.md).
 
 ## Voraussetzungen
 
@@ -79,6 +79,8 @@ Wenn du die Labs lieber selbst zusammenklickst oder das Image keine Startkonfigu
 | [34](34-OSPF-Filter-Netztyp-MTU/) | OSPF: Routen filtern (ABR, ASBR, lokal) und Nachbarschaften mit Netztyp- und MTU-Fehlern | 3.2.b | 4 | 5 | 2.0 GB | 110 min |
 | [35](35-IPSLA-Tracking-Jitter/) | IP SLA vertieft: Tracking mit Floating Static, UDP-Jitter mit Responder, TCP-Connect | 4.4 | 5 | 4 | 2.6 GB | 90 min |
 | [36](36-EEM-Applets/) | EEM-Applets: Ereignisse, Aktionen und die typischen Fallen | 6.6 | 2 | 4 | 1.0 GB | 90 min |
+| [37](37-RouteMap-Logik-Redistribution/) | Route-Maps: Match-Logik, Sequenzen und Prefix-Listen bei der Redistribution | 3.2.b, 3.2.a | 3 | 5 | 1.5 GB | 100 min |
+| [38](38-RouteMap-BGP-Policy/) | Route-Maps als BGP-Policy: Communities, continue und Filter in beide Richtungen | 3.2.c | 4 | 5 | 2.0 GB | 110 min |
 
 ## Abdeckung nach Prüfungsziel
 
@@ -103,9 +105,9 @@ Pro Ziel mit Links zu Aufgaben und Lösungen: **[ZIELE.md](ZIELE.md)**.
 | `3.1.a` | 802.1Q und Trunks | 31 | 05, 23 |
 | `3.1.b` | EtherChannel | 34 | 05, 23 |
 | `3.1.c` | RSTP, MST und Schutzfunktionen | 65 | 06, 23 |
-| `3.2.a` | EIGRP und OSPF vergleichen | 45 | 01, 02, 25, 27, 30 |
-| `3.2.b` | OSPFv2 und OSPFv3 | 86 | 01, 02, 23, 24, 27, 28, 30, 34 |
-| `3.2.c` | Direktes eBGP | 61 | 03, 24, 26, 30 |
+| `3.2.a` | EIGRP und OSPF vergleichen | 45 | 01, 02, 25, 27, 30, 37 |
+| `3.2.b` | OSPFv2 und OSPFv3 | 86 | 01, 02, 23, 24, 27, 28, 30, 34, 37 |
+| `3.2.c` | Direktes eBGP | 61 | 03, 24, 26, 30, 38 |
 | `3.2.d` | Policy-based Routing | 16 | 04, 29 |
 | `3.3.a` | NTP und PTP | 32 | 08, 23 |
 | `3.3.b` | NAT und PAT | 29 | 09, 23 |
@@ -136,7 +138,7 @@ Pro Ziel mit Links zu Aufgaben und Lösungen: **[ZIELE.md](ZIELE.md)**.
 
 ## Stand
 
-- **Labs 32 bis 36 und der Live-Test:** Diese Labs entstehen aus den Definitionen in [`../Labs-Quelle`](../Labs-Quelle/). Dort liegt auch [`live_test.py`](../Labs-Quelle/live_test.py): Das Skript spielt ein Lab in einer laufenden CML- oder EVE-NG-Instanz durch (Musterlösung einspielen, jede Zeile auf Parser-Fehler prüfen, jeden Fehler einzeln einbauen, Symptom messen, Fix prüfen) und schreibt einen Bericht. Für alle Labs, auch 01 bis 31, gibt es dort eine Syntaxprüfung (`--syntax`), die jede vom Image abgelehnte Konfigurationszeile meldet. Wie du es startest, steht in [`../Labs-Quelle/README.md`](../Labs-Quelle/README.md). **Auch diese Labs sind bisher nicht in einer laufenden Instanz gelaufen**, für EVE-NG nimmst du `live_test.py eve <Adresse> --lab NN --ports …`; der Live-Test ist das Werkzeug, um genau das nachzuholen.
+- **Labs 32 bis 38 und der Live-Test:** Diese Labs entstehen aus den Definitionen in [`../Labs-Quelle`](../Labs-Quelle/). Dort liegt auch [`live_test.py`](../Labs-Quelle/live_test.py): Das Skript spielt ein Lab in einer laufenden CML- oder EVE-NG-Instanz durch (Musterlösung einspielen, jede Zeile auf Parser-Fehler prüfen, jeden Fehler einzeln einbauen, Symptom messen, Fix prüfen) und schreibt einen Bericht. Für alle Labs, auch 01 bis 31, gibt es dort eine Syntaxprüfung (`--syntax`), die jede vom Image abgelehnte Konfigurationszeile meldet. Wie du es startest, steht in [`../Labs-Quelle/README.md`](../Labs-Quelle/README.md). **Auch diese Labs sind bisher nicht in einer laufenden Instanz gelaufen**, für EVE-NG nimmst du `live_test.py eve <Adresse> --lab NN --ports …`; der Live-Test ist das Werkzeug, um genau das nachzuholen.
 - **Geprüft per Skript:** Die Labs entstehen automatisch aus den CML-Labs, mit denselben Geräten, Kabeln, Konfigurationen und Fehlern. Das Skript prüft, dass alle Links auf vorhandene Interfaces zeigen, kein Port doppelt belegt ist und jeder Fehler in der Konfiguration steckt. In einer laufenden EVE-NG-Instanz sind die Labs noch nicht durchgespielt.
 - **Templates und RAM** sind Richtwerte. Bei Nexus 9000v kann die Interface-Nummerierung je nach Image abweichen, beim CSRv heißt das erste Interface Gi1 statt Gi0/0.
 - **Das Hilfsskript** ist gegen simulierte Telnet-Konsolen getestet (Reihenfolge, NX-OS, VPCS). Klappt es bei dir nicht, füge die Dateien per Copy and Paste ein.

@@ -76,6 +76,10 @@ CANVAS = {
            ("Client", "H1"), ("Messrouter", "R1"), ("Provider", "R2 R3"), ("Messziele", "R4")),
     "36": ("EEM-Applets auslösen und an Konsole, Syslog und Dateisystem verifizieren.",
            ("Applet-Router", "R1"), ("Testpartner", "R2")),
+    "37": ("Route-Maps vor jeder Änderung vorhersagen und das Ergebnis in RIB und LSDB belegen.",
+           ("ASBR", "R1"), ("Transit", "R2"), ("Beobachter", "R3")),
+    "38": ("Ein- und ausgehende BGP-Policy aus Route-Maps aufbauen und je Präfix belegen.",
+           ("AS 65001", "R1"), ("Provider", "R2 R3"), ("AS 65300", "R4")),
 }
 
 PALETTE = (

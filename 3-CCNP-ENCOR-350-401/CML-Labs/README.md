@@ -4,7 +4,7 @@
 
 Diese Labs ergänzen das Anki-Kompendium (1.845 Karten). Die Karten bauen Wissen auf, in den Labs wendest du es an: **bauen, reparieren, üben**. Jedes der 47 Prüfungsziele des Kompendiums (`Ziel::…`) ist mindestens einem Lab zugeordnet.
 
-**Inhalt:** 33 CML-Labs (30 Themen-Labs und 3 Capstones, 157 Fehler zum Reparieren in CML plus zwei Tickets zur Spiegelung auf Papier), ein Python-/API-Drill-Paket mit automatischen Tests, zwei Fallstudien-Pakete für Themen, die sich nicht sinnvoll simulieren lassen.
+**Inhalt:** 35 CML-Labs (32 Themen-Labs und 3 Capstones, 167 Fehler zum Reparieren in CML plus zwei Tickets zur Spiegelung auf Papier), ein Python-/API-Drill-Paket mit automatischen Tests, zwei Fallstudien-Pakete für Themen, die sich nicht sinnvoll simulieren lassen.
 
 **Andere Plattformen:** Dieselben Labs gibt es für [Packet Tracer](../Packet-Tracer-Labs/) (soweit PT die Funktionen kann) und [EVE-NG](../EVE-NG-Labs/).
 
@@ -14,7 +14,7 @@ Zum gezielten Üben der Access Lists führt die [ACL-Werkstatt](10-ACL-CoPP/ACL-
 
 [Curriculum und Blueprint-Matrix](CURRICULUM.md) · [Aufgaben ohne Befehlsliste](AUFGABEN.md) · [Hinweise, Nachweise und Lösungen](NACHWEISE.md)
 
-Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing Assurance](Routing-Assurance/README.md) OSPF, direktes eBGP und IP SLA auf drei IOSv-Routern. Drei importierbare Startstände trainieren Pfadwechsel, Störungsdiagnose und einen unbekannten Transferfall.
+Zusätzlich zu den 35 nummerierten CML-Labs verbindet die [Praxisstrecke Routing Assurance](Routing-Assurance/README.md) OSPF, direktes eBGP und IP SLA auf drei IOSv-Routern. Drei importierbare Startstände trainieren Pfadwechsel, Störungsdiagnose und einen unbekannten Transferfall.
 
 Öffne das README des gewählten Labs und folge oben dem **ersten Durchgang**. Dort findest du Startdatei, erste Konsole und die erste Beobachtung. Nach dem Import öffnest du die Konsole über den jeweiligen Knoten im CML-Canvas. Bleibt der erste Test ohne das erwartete Ergebnis, prüfe zuerst Bootzustand, Linkenden und Adressen anhand der Lab-Tabelle. Bei Reparaturfällen hältst du die Abweichung als ersten Befund fest. Beginne bei freier Themenwahl mit [Lab 05](05-VLAN-Trunk-EtherChannel/README.md). Lies dort nach dem Linktest Teil A, bei späteren Wiederholungen den CML-Guide. Für IPv6 folgt auf Lab 02 die [OSPFv3-ABR-Übung](02-EIGRP-OSPFv3/OSPFv3-ABR.md). Die bisherigen README-Schritte kannst du bei Bedarf als geführte Fassung verwenden. Für Transfer startest du 23, 24 und 30 aus der jeweiligen Reparaturdatei.
 
@@ -77,6 +77,8 @@ Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing
 | [34](34-OSPF-Filter-Netztyp-MTU/) | OSPF: Routen filtern (ABR, ASBR, lokal) und Nachbarschaften mit Netztyp- und MTU-Fehlern | 3.2.b | 4 | 5 | 110 min |
 | [35](35-IPSLA-Tracking-Jitter/) | IP SLA vertieft: Tracking mit Floating Static, UDP-Jitter mit Responder, TCP-Connect | 4.4 | 5 | 4 | 90 min |
 | [36](36-EEM-Applets/) | EEM-Applets: Ereignisse, Aktionen und die typischen Fallen | 6.6 | 2 | 4 | 90 min |
+| [37](37-RouteMap-Logik-Redistribution/) | Route-Maps: Match-Logik, Sequenzen und Prefix-Listen bei der Redistribution | 3.2.b, 3.2.a | 3 | 5 | 100 min |
+| [38](38-RouteMap-BGP-Policy/) | Route-Maps als BGP-Policy: Communities, continue und Filter in beide Richtungen | 3.2.c | 4 | 5 | 110 min |
 | [20](20-Python-REST-Drills) | Python-/API-Drills (lokal, mit Tests) | 6.1, 6.2, 6.3, 6.4, 6.5, 6.7 | – | – | – |
 | [21](21-Design-Fallstudien.md) | Fallstudien: Design, WAN, Fabric, Virtualisierung, Catalyst Center | 1.1.a, 1.1.b, 1.2.a, 1.2.b, 1.3.a, 1.3.b, 2.1.a, 2.1.b, 2.1.c, 4.5 | – | – | – |
 | [22](22-Security-Szenarien.md) | Security-Szenarien (REST, Threat Defense, Endpoint, NGFW, TrustSec/MACsec) | 5.3, 5.4.a, 5.4.b, 5.4.c, 5.4.d | – | – | – |
@@ -104,9 +106,9 @@ Pro Ziel mit direkten Links zu Aufgaben und Lösungen: **[ZIELE.md](ZIELE.md)**.
 | `3.1.a` | 802.1Q und Trunks | 31 | 05, 23 |
 | `3.1.b` | EtherChannel | 34 | 05, 23 |
 | `3.1.c` | RSTP, MST und Schutzfunktionen | 65 | 06, 23, 31 |
-| `3.2.a` | EIGRP und OSPF vergleichen | 45 | 01, 02, 25, 27, 30 |
-| `3.2.b` | OSPFv2 und OSPFv3 | 86 | 01, 02, 23, 24, 27, 28, 30, 34 |
-| `3.2.c` | Direktes eBGP | 61 | 03, 24, 26, 30 |
+| `3.2.a` | EIGRP und OSPF vergleichen | 45 | 01, 02, 25, 27, 30, 37 |
+| `3.2.b` | OSPFv2 und OSPFv3 | 86 | 01, 02, 23, 24, 27, 28, 30, 34, 37 |
+| `3.2.c` | Direktes eBGP | 61 | 03, 24, 26, 30, 38 |
 | `3.2.d` | Policy-based Routing | 16 | 04, 29 |
 | `3.3.a` | NTP und PTP | 32 | 08, 23 |
 | `3.3.b` | NAT und PAT | 29 | 09, 23 |

@@ -196,6 +196,10 @@ Karten im Deck: 45 (`tag:Ziel::3.2.a`)
   - Aufgaben: [Teil A Bauen](30-Capstone-Routing-Troubleshooting/README.md#teil-a--bauen) · [Teil B Reparieren](30-Capstone-Routing-Troubleshooting/README.md#teil-b--reparieren) · [Teil C Üben](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](30-Capstone-Routing-Troubleshooting/solutions/) · [`FAULTS.md`](30-Capstone-Routing-Troubleshooting/solutions/FAULTS.md) · [Antworten Teil C](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](30-Capstone-Routing-Troubleshooting/topology.yaml) (bauen) · [`topology-repair.yaml`](30-Capstone-Routing-Troubleshooting/topology-repair.yaml) (reparieren)
+- **Lab 37 – Route-Maps: Match-Logik, Sequenzen und Prefix-Listen bei der Redistribution** (5 Fehler zum Reparieren, 100 min)
+  - Aufgaben: [Teil A Bauen](37-RouteMap-Logik-Redistribution/README.md#teil-a--bauen) · [Teil B Reparieren](37-RouteMap-Logik-Redistribution/README.md#teil-b--reparieren) · [Teil C Üben](37-RouteMap-Logik-Redistribution/README.md#teil-c--üben)
+  - Lösungen: [`solutions/`](37-RouteMap-Logik-Redistribution/solutions/) · [`FAULTS.md`](37-RouteMap-Logik-Redistribution/solutions/FAULTS.md) · [Antworten Teil C](37-RouteMap-Logik-Redistribution/README.md#teil-c--üben)
+  - Topologien: [`topology.yaml`](37-RouteMap-Logik-Redistribution/topology.yaml) (bauen) · [`topology-repair.yaml`](37-RouteMap-Logik-Redistribution/topology-repair.yaml) (reparieren)
 
 ## 3.2.b – OSPFv2 und OSPFv3
 
@@ -233,6 +237,10 @@ Karten im Deck: 86 (`tag:Ziel::3.2.b`)
   - Aufgaben: [Teil A Bauen](34-OSPF-Filter-Netztyp-MTU/README.md#teil-a--bauen) · [Teil B Reparieren](34-OSPF-Filter-Netztyp-MTU/README.md#teil-b--reparieren) · [Teil C Üben](34-OSPF-Filter-Netztyp-MTU/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](34-OSPF-Filter-Netztyp-MTU/solutions/) · [`FAULTS.md`](34-OSPF-Filter-Netztyp-MTU/solutions/FAULTS.md) · [Antworten Teil C](34-OSPF-Filter-Netztyp-MTU/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](34-OSPF-Filter-Netztyp-MTU/topology.yaml) (bauen) · [`topology-repair.yaml`](34-OSPF-Filter-Netztyp-MTU/topology-repair.yaml) (reparieren)
+- **Lab 37 – Route-Maps: Match-Logik, Sequenzen und Prefix-Listen bei der Redistribution** (5 Fehler zum Reparieren, 100 min)
+  - Aufgaben: [Teil A Bauen](37-RouteMap-Logik-Redistribution/README.md#teil-a--bauen) · [Teil B Reparieren](37-RouteMap-Logik-Redistribution/README.md#teil-b--reparieren) · [Teil C Üben](37-RouteMap-Logik-Redistribution/README.md#teil-c--üben)
+  - Lösungen: [`solutions/`](37-RouteMap-Logik-Redistribution/solutions/) · [`FAULTS.md`](37-RouteMap-Logik-Redistribution/solutions/FAULTS.md) · [Antworten Teil C](37-RouteMap-Logik-Redistribution/README.md#teil-c--üben)
+  - Topologien: [`topology.yaml`](37-RouteMap-Logik-Redistribution/topology.yaml) (bauen) · [`topology-repair.yaml`](37-RouteMap-Logik-Redistribution/topology-repair.yaml) (reparieren)
 
 ## 3.2.c – Direktes eBGP
 
@@ -254,6 +262,10 @@ Karten im Deck: 61 (`tag:Ziel::3.2.c`)
   - Aufgaben: [Teil A Bauen](30-Capstone-Routing-Troubleshooting/README.md#teil-a--bauen) · [Teil B Reparieren](30-Capstone-Routing-Troubleshooting/README.md#teil-b--reparieren) · [Teil C Üben](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](30-Capstone-Routing-Troubleshooting/solutions/) · [`FAULTS.md`](30-Capstone-Routing-Troubleshooting/solutions/FAULTS.md) · [Antworten Teil C](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](30-Capstone-Routing-Troubleshooting/topology.yaml) (bauen) · [`topology-repair.yaml`](30-Capstone-Routing-Troubleshooting/topology-repair.yaml) (reparieren)
+- **Lab 38 – Route-Maps als BGP-Policy: Communities, continue und Filter in beide Richtungen** (5 Fehler zum Reparieren, 110 min)
+  - Aufgaben: [Teil A Bauen](38-RouteMap-BGP-Policy/README.md#teil-a--bauen) · [Teil B Reparieren](38-RouteMap-BGP-Policy/README.md#teil-b--reparieren) · [Teil C Üben](38-RouteMap-BGP-Policy/README.md#teil-c--üben)
+  - Lösungen: [`solutions/`](38-RouteMap-BGP-Policy/solutions/) · [`FAULTS.md`](38-RouteMap-BGP-Policy/solutions/FAULTS.md) · [Antworten Teil C](38-RouteMap-BGP-Policy/README.md#teil-c--üben)
+  - Topologien: [`topology.yaml`](38-RouteMap-BGP-Policy/topology.yaml) (bauen) · [`topology-repair.yaml`](38-RouteMap-BGP-Policy/topology-repair.yaml) (reparieren)
 
 ## 3.2.d – Policy-based Routing
 

@@ -1011,3 +1011,59 @@ Erfasse eine echte Syslog-Zeile nach einem kontrollierten Verlust des Testpfads.
 </details>
 
 [Denkweg, Musterkonfiguration und Gegenprobe](36-EEM-Applets/solutions/PILOT.md) · [Reparaturtickets und Referenzweg](36-EEM-Applets/solutions/FAULTS.md)
+
+## Lab 37 — Route-Maps lesen, bevor sie wirken
+
+<details><summary>Hinweis 1 · Denkanstoß</summary>
+
+Gehe jede Route einzeln durch die Sequenzen. Wo ist der erste Treffer?
+
+</details>
+
+<details><summary>Hinweis 2 · Diagnosebereich</summary>
+
+Trenne Auswahl (`match`) und Eigenschaften (`set`). Fehlt eine Route, liegt es am `match` oder am stillen `deny`. Hat sie falsche Werte, liegt es am `set` der getroffenen Sequenz.
+
+</details>
+
+<details><summary>Hinweis 3 · Konkretere Hilfe</summary>
+
+`show ip ospf database external` auf R1 zeigt, was die Redistribution wirklich erzeugt. `show ip route <Netz>` auf R3 zeigt Tag, Metrik und Typ.
+
+</details>
+
+**Nachweis:** show ip prefix-list P50, show route-map, show ip ospf database external, show ip route ospf auf R2 und R3.
+
+**Soll:** Für jedes der acht Ausgangsnetze auf R1 belegst du, ob es auf R2 und R3 erscheint, und begründest das Ergebnis mit der Sequenz, die getroffen hat, oder mit dem stillen `deny`.
+
+**Gegenprobe:** Vertausche die Sequenznummern 10 und 20 in `STATIC-TO-OSPF`. Belege, dass 10.50.1.0/24 dann Metrik 30 bekommt, und stelle den Ausgangszustand wieder her.
+
+[Musterlösung](37-RouteMap-Logik-Redistribution/solutions/) · [Reparaturtickets und Referenzweg](37-RouteMap-Logik-Redistribution/solutions/FAULTS.md)
+
+## Lab 38 — BGP-Policy aus Route-Maps zusammensetzen
+
+<details><summary>Hinweis 1 · Denkanstoß</summary>
+
+Ordne jede Vorgabe einer Richtung (ein- oder ausgehend) und einem Provider zu.
+
+</details>
+
+<details><summary>Hinweis 2 · Diagnosebereich</summary>
+
+Prüfe zuerst, ob die Community bei R1 überhaupt ankommt, dann, welche Sequenz sie trifft, dann, ob die Auswertung danach weiterläuft.
+
+</details>
+
+<details><summary>Hinweis 3 · Konkretere Hilfe</summary>
+
+Vergleiche `show ip bgp <Netz>` auf dem Provider und auf R1. Nach jeder Änderung an einer Route-Map `clear ip bgp <Nachbar> soft in` oder `out`.
+
+</details>
+
+**Nachweis:** show ip bgp <Netz> auf R1, show ip bgp neighbors <Nachbar> routes und advertised-routes, show ip bgp regexp ^65001_[0-9] auf R2 und R3.
+
+**Soll:** Für 100.64.10.0/24, 100.64.20.0/24 und 203.0.113.0/24 zeigst du auf R1 den besten Pfad, die Local Preference und alle Communities. R2 und R3 sehen von R1 nur zwei Präfixe.
+
+**Gegenprobe:** Entferne in `FROM-A` testweise `continue 20`. Belege, dass nur 100.64.10.0/24 die Herkunftsmarke verliert, und stelle den Zustand wieder her.
+
+[Musterlösung](38-RouteMap-BGP-Policy/solutions/) · [Reparaturtickets und Referenzweg](38-RouteMap-BGP-Policy/solutions/FAULTS.md)

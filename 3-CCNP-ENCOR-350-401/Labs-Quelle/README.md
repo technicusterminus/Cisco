@@ -1,10 +1,10 @@
-# Quelle der ENCOR-Labs 32 bis 36 und Live-Test
+# Quelle der ENCOR-Labs 32 bis 38 und Live-Test
 
 Die Labs 01 bis 31 liegen nur als fertige Dateien vor. Ab Lab 32 entsteht jedes Lab aus einer Definition (`lab_NN.py`): Topologie, Aufgabentexte, Musterlösung und die Fehler für Teil B stehen an einer Stelle. Daraus werden die CML- und die EVE-NG-Fassung erzeugt, sie können also nicht auseinanderlaufen.
 
 | Datei | Zweck |
 |---|---|
-| `lab_32.py` … `lab_36.py` | Lab-Definitionen |
+| `lab_32.py` … `lab_38.py` | Lab-Definitionen |
 | `lablib.py` | erzeugt YAML, READMEs, Konfigurationen und Fehlerlisten, prüft Links, Adressen und Fehler |
 | `annotate_cml.py` | überträgt Aufgaben aus `CML-Labs/AUFGABEN.md` und Tickets aus den Lab-READMEs in den CML-Guide und zeichnet die beschrifteten Bereiche |
 | `build_labs.py` | schreibt alle Labs nach `../CML-Labs` und `../EVE-NG-Labs` |
