@@ -1,0 +1,157 @@
+lab:
+  title: 17B · WAN unter Last
+  version: 0.3.0
+  description: TX und RX sind Ubuntu-Knoten (cisco / cisco). R1 ist ein IOSv-Router.
+  notes: |-
+    TX und RX sind Ubuntu-Knoten (cisco / cisco). R1 ist ein IOSv-Router.
+    Prüfe von TX zuerst ping -c 3 198.51.100.2. Auf R1 zeigen show policy-map interface GigabitEthernet0/1 und show interfaces GigabitEthernet0/1 die beiden Ebenen. Starte auf RX python3 /opt/receive.py und erst dann auf TX python3 /opt/send.py 4. Warte die Queue ab und miss die Zählerdifferenzen. Anleitung und Kontrolllauf im README.
+nodes:
+- id: n0
+  label: R1
+  node_definition: iosv
+  x: 390
+  y: 150
+  configuration: |
+    hostname R1
+    no ip domain lookup
+    policy-map LIMIT
+     class class-default
+      shape average 2000000
+    interface GigabitEthernet0/0
+     ip address 192.0.2.1 255.255.255.0
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 198.51.100.1 255.255.255.0
+     service-policy output LIMIT
+     no shutdown
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+  tags: []
+- id: n1
+  label: TX
+  node_definition: ubuntu
+  x: 100
+  y: 150
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: tx
+      system_info:
+        default_user:
+          name: cisco
+      users: [default]
+      password: cisco
+      chpasswd:
+        expire: false
+      runcmd:
+        - |
+          ip route replace default via 192.0.2.1
+          cat > /opt/send.py <<'PY'
+          import socket, sys, time
+          rate = int(sys.argv[1])
+          assert rate in (1, 4)
+          sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+          start = time.monotonic()
+          count = 1250 * rate
+          for i in range(count):
+              time.sleep(max(0, start + i * 0.008 / rate - time.monotonic()))
+              sock.sendto(bytes(1000), ('198.51.100.2', 5017))
+          print('TX', count, 'seconds', round(time.monotonic() - start, 2))
+          PY
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses: [192.0.2.2/24]
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+  tags: []
+- id: n2
+  label: RX
+  node_definition: ubuntu
+  x: 680
+  y: 150
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: rx
+      system_info:
+        default_user:
+          name: cisco
+      users: [default]
+      password: cisco
+      chpasswd:
+        expire: false
+      runcmd:
+        - |
+          ip route replace default via 198.51.100.1
+          cat > /opt/receive.py <<'PY'
+          import socket, time
+          sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+          sock.bind(('198.51.100.2', 5017))
+          sock.settimeout(60)
+          sock.recv(2048)
+          start = time.monotonic()
+          last = start
+          count = 1
+          sock.settimeout(2)
+          while True:
+              try:
+                  sock.recv(2048)
+              except socket.timeout:
+                  break
+              last = time.monotonic()
+              count += 1
+          print('RX', count, 'seconds', round(last-start, 2), 'payload Mbit/s', round(0.008*count/max(0.001,last-start), 3))
+          PY
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses: [198.51.100.2/24]
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+  tags: []
+links:
+- id: l0
+  n1: n1
+  i1: i0
+  n2: n0
+  i2: i1
+- id: l1
+  n1: n2
+  i1: i0
+  n2: n0
+  i2: i2
+annotations: []

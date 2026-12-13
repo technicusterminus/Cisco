@@ -1,0 +1,274 @@
+lab:
+  title: 20B und 21B · Controller-APIs
+  version: 0.3.0
+  description: Simulierte Controller-APIs. Isoliertes Netz, keine externen Verbindungen.
+  notes: |
+    Simulierte Controller-APIs. Isoliertes Netz, keine externen Verbindungen.
+    Ubuntu auf beiden Seiten mit cisco / cisco. Warte auf cloud-init status --wait.
+    Auf CLIENT zuerst ping -c 3 192.0.2.1, dann curl -i http://192.0.2.1:8021/dataservice/device
+    Vergleiche beide deviceId-Abfragen aus dem README. Ordne bei der zweiten Übung HTTP-Code, Task-Ergebnis und Gerätezustand getrennt ein.
+nodes:
+- id: n0
+  label: CONTROLLER
+  node_definition: ubuntu
+  x: 100
+  y: 150
+  tags: []
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: controller
+      system_info:
+        default_user:
+          name: cisco
+      users: [default]
+      password: cisco
+      chpasswd:
+        expire: false
+      write_files:
+        - path: /opt/controller/server.py
+          content: |
+            """Lokale Unterrichtsdaten. Ausschließlich an Loopback binden."""
+            import json
+            from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+            from pathlib import Path
+            from urllib.parse import parse_qs, urlsplit
+
+            WAN = "/dataservice/device"
+            BFD = WAN + "/bfd/sessions"
+            TASK = "/dna/intent/api/v1/task/42"
+            HEALTH = "/lab/clients"
+            CONFIG = "/lab/effective"
+            EDGE = "/lab/path"
+            ISSUE = "/lab/issue"
+
+
+            def lookup(path, query):
+                if path == WAN:
+                    return 200, {"data": [
+                        {"host-name": "Lager", "system-ip": "10.255.0.1", "reachability": "reachable"},
+                        {"host-name": "Filiale", "system-ip": "10.255.0.2", "reachability": "reachable"}]}
+                if path == BFD:
+                    device = query.get("deviceId", [])
+                    if len(device) != 1:
+                        return 400, {"error": "Genau eine deviceId angeben"}
+                    if device[0] not in ("10.255.0.1", "10.255.0.2"):
+                        return 404, {"error": "System-IP unbekannt"}
+                    rows = []
+                    for color in ("mpls", "biz-internet"):
+                        down = device[0] == "10.255.0.2" and color == "mpls"
+                        rows.append({"system-ip": "10.255.0.9", "local-color": color,
+                                     "state": "down" if down else "up", "transitions": 7 if down else 0})
+                    return 200, {"data": rows}
+                if path == EDGE:
+                    return 200, {"Filiale": {"Ziel": "ERP", "gewählter Transport": "biz-internet",
+                                              "Transaktion": "OK", "RTT_ms": 76, "SLA_max_ms": 50},
+                                 "Lager": {"Ziel": "ERP", "gewählter Transport": "mpls",
+                                           "Transaktion": "OK", "RTT_ms": 18, "SLA_max_ms": 50}}
+                if path == TASK:
+                    return 200, {"response": {"id": "42", "isError": True, "progress": "Failed",
+                                              "failureReason": "VLAN 40 relay update rejected at validation"}}
+                if path == ISSUE:
+                    return 200, {"Stand": "09:12", "KI-Hinweis": "RF-Optimierung in Halle 2 prüfen",
+                                 "Letzter RF-Messwert": "08:20", "Änderungsauftrag": {"taskId": "42"}}
+                if path == HEALTH:
+                    return 200, {"Stand": "09:11", "Messungen": [
+                        {"VLAN": 40, "Zugang": "Kabel", "DHCP_ms": 7900},
+                        {"VLAN": 40, "Zugang": "WLAN", "DHCP_ms": 8100},
+                        {"VLAN": 41, "Zugang": "WLAN", "DHCP_ms": 210}]}
+                if path == CONFIG:
+                    return 200, {"VLAN40": {"Soll": "192.0.2.8", "Ist": "192.0.2.9"},
+                                 "VLAN41": {"Soll": "192.0.2.8", "Ist": "192.0.2.8"}}
+                return 404, {"error": "Unbekannter Laborpfad"}
+
+
+            class Handler(BaseHTTPRequestHandler):
+                def do_GET(self):
+                    url = urlsplit(self.path)
+                    if url.path == "/":
+                        status, mime = 200, "text/html"
+                        data = Path(__file__).with_name("index.html").read_bytes()
+                    else:
+                        status, body = lookup(url.path, parse_qs(url.query))
+                        data = json.dumps(body, ensure_ascii=False).encode()
+                        mime = "application/json"
+                    self.send_response(status)
+                    self.send_header("Content-Type", mime + "; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+
+
+            if __name__ == "__main__":
+                with ThreadingHTTPServer(("127.0.0.1", 8021), Handler) as server:
+                    print("Öffne http://127.0.0.1:8021/ im Browser. Ende mit Strg+C.")
+                    try:
+                        server.serve_forever()
+                    except KeyboardInterrupt:
+                        pass
+        - path: /opt/controller/index.html
+          content: |
+            <!doctype html>
+            <html lang="de">
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>ENCOR · Controller-Labor</title>
+            <style>
+            *{box-sizing:border-box}body{background:#edf3f6;color:#123345;font:16px/1.55 system-ui;margin:0 auto;padding:1.2rem;max-width:1000px}
+            section,header{border-radius:16px;background:white;padding:1.2rem;margin-bottom:1rem}
+            header,pre{background:#112e40;color:#efffff}h1,h2,p{margin:.3rem 0 .8rem}
+            button,select{font:inherit;border-radius:8px;padding:.55rem;border:1px solid #a9c3cb;background:white;color:inherit;max-width:100%}
+            button{cursor:pointer;color:#123345}button.active,button:hover{background:#09685f;color:white}
+            pre{padding:1rem;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+            label{display:block;padding:.5rem 0}output{display:block;margin-top:.75rem;font-weight:600;color:#145b65}
+            .grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}section{min-width:0}
+            @media(max-width:760px){.grid{display:block}}
+            </style>
+            <header>ENCOR &nbsp; / &nbsp; 4.5 · 6.4 · 6.5 &nbsp; / &nbsp; Lokale Simulation
+            <h1>Controller-Labor</h1>
+            <button id="wan">01 · SD-WAN Manager</button> <button id="campus">02 · Catalyst Center</button>
+            </header>
+            <section><h2 id="title"></h2><p id="brief"></p>
+            <label>1 · Erste Hypothese <select id="guess"></select></label></section>
+            <div class="grid">
+            <section><h2>2 · Daten abrufen</h2>
+            <label>Messpunkt <select id="paths"></select></label>
+            <button id="request" class="active">GET ausführen</button>
+            <pre id="result">Lokale API bereit</pre>
+            <div id="trail"></div></section>
+            <section><h2>3 · Entscheidung treffen</h2>
+            <div id="answers"></div>
+            <label>Gegenprobe <select id="control"></select></label>
+            <button id="check" class="active">Entscheidung prüfen</button>
+            <button id="reset">Neu beginnen</button>
+            <output id="feedback" aria-live="polite"></output>
+            </section></div>
+            <script>
+            const $=id=>document.getElementById(id);
+            const bfd='/dataservice/device/bfd/sessions';
+            const tasks=[
+             {title:'ERP reagiert in der Filiale zu langsam',
+             brief:'Das Lager nutzt dieselbe Zentrale. Die deviceId wählt das lokale Gerät, system-ip in der BFD-Zeile bezeichnet den Peer. Vergleiche die System-IPs, beide BFD-Tabellen und den aktiven Pfad. Beachte den Unterschied zwischen Management-Erreichbarkeit und Transport.',
+             paths:['/dataservice/device',bfd,bfd+'?deviceId=10.255.0.1',bfd+'?deviceId=10.255.0.2','/lab/path'],
+             need:[0,2,3,4], choices:['Beide Router sind aus der Verwaltung verschwunden.','Die Filiale nutzt den verbliebenen Pfad oberhalb der SLA-Grenze.','Der ERP-Dienst ist für beide Standorte vollständig ausgefallen.'],
+             checks:['Nur das Inventar neu laden','Den Controller neu starten','Nach der Pfadreparatur BFD, aktiven Pfad und ERP-Laufzeit beider Standorte prüfen'],
+             correct:1,proof:2,why:'In der Filiale ist MPLS down. Internet transportiert ERP mit 76 ms bei 50 ms Zielwert. Das Lager hat beide Sitzungen und 18 ms. Die Daten erklären den Umweg. Die physische Ursache des BFD-Ausfalls bleibt offen.'},
+             {title:'Langsame Anmeldung in Halle 2',
+             brief:'Die KI empfiehlt eine Funkprüfung. Vergleiche Zeitpunkt, Zugangsart, Task-Ergebnis und wirksame Gerätekonfiguration, bevor du eine Maßnahme freigibst.',
+             paths:['/lab/issue','/lab/clients','/dna/intent/api/v1/task/42','/lab/effective'],
+             need:[0,1,2,3],choices:['Die Relay-Änderung ist gescheitert. Den abweichenden Pfad von VLAN 40 prüfen.','Der Funkkanal ist als alleinige Ursache erwiesen.','HTTP 200 belegt die erfolgreiche Änderung des Relays.'],
+             checks:['Nur die alte RF-Karte vergleichen','Nach gezielter Korrektur Ist-Wert und DHCP-Zeiten auf Kabel und WLAN mit VLAN 41 vergleichen','Nur den HTTP-Status des Tasks prüfen'],
+             correct:0,proof:1,why:'isError ist true. In VLAN 40 weicht der Relay-Wert ab. Auch die Kabelgruppe ist langsam, WLAN in VLAN 41 bleibt schnell. Für den Kausalnachweis fehlen noch der erneute Zeitvergleich und gegebenenfalls ein DHCP-Mitschnitt.'}
+            ];
+            let task,seen,epoch=0;
+            function options(id,values){
+             $(id).replaceChildren(...values.map((v,i)=>new Option(v,i)));
+            }
+            function openCase(n){
+             epoch++;task=tasks[n];seen=new Set();
+             for(const [i,id] of ['wan','campus'].entries())$(id).classList.toggle('active',i===n);
+             $('title').textContent=task.title;$('brief').textContent=task.brief;
+             options('guess',['Bitte auswählen',...task.choices]);options('paths',task.paths);
+             options('control',['Bitte auswählen',...task.checks]);
+             $('answers').replaceChildren(...task.choices.map((text,i)=>{
+               const label=document.createElement('label'),input=document.createElement('input');
+               input.type='radio';input.name='answer';input.value=i;label.append(input,' '+text);return label;
+             }));
+             $('trail').textContent=$('feedback').textContent='';$('result').textContent='Lokale API bereit';
+             $('guess').disabled=false;
+            }
+            $('wan').onclick=()=>openCase(0);$('campus').onclick=()=>openCase(1);
+            $('reset').onclick=()=>openCase(tasks.indexOf(task));
+            $('request').onclick=async()=>{
+             if(!$('guess').selectedIndex){$('result').textContent='Lege zuerst deine Hypothese fest.';return}
+             const i=+$('paths').value,stamp=epoch;
+             try{
+               const res=await fetch(task.paths[i]),body=await res.json();
+               if(epoch!==stamp)return;
+               $('result').textContent='HTTP '+res.status+'\n'+JSON.stringify(body,null,2);
+               if(res.ok){seen.add(i);$('guess').disabled=true}
+               $('trail').textContent='Erfolgreich abgerufen: '+seen.size+' von '+task.need.length+' erforderlichen Messpunkten.';
+             }catch{if(epoch===stamp)$('result').textContent='Starte server.py und öffne http://127.0.0.1:8021/'}
+            };
+            $('check').onclick=()=>{
+             const out=$('feedback'),a=document.querySelector('[name=answer]:checked');
+             if(!task.need.every(i=>seen.has(i))){out.textContent='Es fehlen erfolgreiche Abrufe. Prüfe die Auswahl der Messpunkte.';return}
+             if(!a||!$('control').selectedIndex){out.textContent='Wähle Diagnose und Gegenprobe.';return}
+             if(+a.value!==task.correct){out.textContent='Deine Diagnose erklärt die Kontrollgruppe noch nicht. Vergleiche die Ausgaben erneut.';return}
+             if($('control').selectedIndex-1!==task.proof){out.textContent='Die Diagnose passt. Prüfe zusätzlich die tatsächliche Wirkung für Nutzer.';return}
+             out.textContent=($('guess').selectedIndex-1===task.correct?'Hypothese bestätigt. ':'Hypothese korrigiert. ')+task.why;
+            };
+            openCase(0);
+            </script></html>
+        - path: /opt/controller/start.py
+          content: |
+            from server import Handler, ThreadingHTTPServer
+            with ThreadingHTTPServer(("192.0.2.1", 8021), Handler) as http:
+                http.serve_forever()
+        - path: /etc/systemd/system/controller-lab.service
+          content: |
+            [Unit]
+            Description=ENCOR isolated API exercise
+            After=network-online.target
+            Wants=network-online.target
+            [Service]
+            DynamicUser=yes
+            ExecStart=/usr/bin/python3 -B /opt/controller/start.py
+            Restart=on-failure
+            RestartSec=5
+            [Install]
+            WantedBy=multi-user.target
+      runcmd:
+        - systemctl daemon-reload
+        - systemctl enable --now controller-lab
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses: [192.0.2.1/30]
+- id: n1
+  label: CLIENT
+  node_definition: ubuntu
+  x: 500
+  y: 150
+  tags: []
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: client
+      system_info:
+        default_user:
+          name: cisco
+      users: [default]
+      password: cisco
+      chpasswd:
+        expire: false
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses: [192.0.2.2/30]
+links:
+- id: l0
+  n1: n0
+  i1: i0
+  n2: n1
+  i2: i0
+annotations: []

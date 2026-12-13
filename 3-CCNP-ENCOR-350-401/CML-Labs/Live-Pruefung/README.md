@@ -1,5 +1,7 @@
 # ENCOR · Prüfungen auf CML
 
+[Aktuelle Zusatztests für sieben ENCOR-Ziele](../Praxischeck.md) · Die folgenden älteren Importzahlen beziehen sich auf den damaligen Bestand.
+
 ## Reparaturaufgaben vom 13. Dezember 2026
 
 Starte für den eigenen Versuch mit der [ersten Messung im jeweiligen Lab](../DIAGNOSE.md). Die folgenden Prüfberichte verraten Fehlerursachen. Vergleiche nach deinem Versuch zuerst die beobachteten Zustände und anschließend die Korrekturen.

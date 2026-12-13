@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname,'encor-pruefungssimulation.ht
 let now = 1700000000000;
 const data = new Map();
 function load(){
-  const app = {innerHTML:''};
+  const app = {innerHTML:'',querySelectorAll(){return []}};
   const element = {addEventListener(){},querySelectorAll(){return []}};
   const context = vm.createContext({
     window:{scrollTo(){},addEventListener(){}},
@@ -33,6 +33,8 @@ assert.equal(run('courses.flatMap(r=>r[2].split(" ")).reduce((n,x)=>{const [a,b=
 for(const [index,lab] of [[19,'07'],[40,'15'],[83,'03'],[203,'10'],[227,'06'],[277,'14'],[278,'16'],[283,'05'],[290,'10']])
   assert.equal(run('diagnosis(allItems()['+index+'])[1]'),lab);
 
+// Der zufällige Einstieg kann auch eine Zuordnungsaufgabe sein.
+run("start('all');jump(S.qs.findIndex(q=>typ(q)==='match'));home()");
 const seen=new Set();
 for(let n=0;n<3;n++){
   run("start('exam')");

@@ -1,5 +1,7 @@
 # Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ
 
+[Praxis 17B mit reproduzierbarer UDP-Last](Lasttest/README.md) · Vergleiche die Wirkung eines Shapers mit den Grenzen der virtuellen Plattform.
+
 [Messauftrag G](../Transfer.md) · Markierung vor und hinter R1 vergleichen und den Pufferbedarf berechnen.
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.0.20.10` SRV erreichen. Verfolge den Echo Request über R1 vom LAN- zum WAN-Port. Diese beiden Links brauchst du für den Markierungsvergleich.

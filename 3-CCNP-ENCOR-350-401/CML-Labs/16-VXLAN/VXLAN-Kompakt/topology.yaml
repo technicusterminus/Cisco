@@ -1,0 +1,108 @@
+lab:
+  title: 16B · VXLAN im kleinen CML-Host
+  version: 0.3.0
+  description: Zwei Linux-VTEPs mit getrennten Host-Netzräumen. Anmeldung cisco / cisco.
+  notes: |-
+    Zwei Linux-VTEPs mit getrennten Host-Netzräumen. Anmeldung cisco / cisco.
+    Warte auf cloud-init status --wait. Auf VTEP1 zuerst ping -c 3 192.0.2.2, danach sudo ip netns exec h ping -c 3 10.16.0.2.
+    Vergleiche VNI, UDP-Port und Gegenseite mit ip -d link show vx10. Korrigiere nur den abweichenden VTEP. Prüfe UDP 4789 auf dem Zwischenlink und wiederhole beide Pings. Soll-VNI 10010.
+nodes:
+- id: n0
+  label: VTEP1
+  node_definition: ubuntu
+  x: 370
+  y: 120
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: vtep1
+      system_info:
+        default_user:
+          name: cisco
+      users: [default]
+      password: cisco
+      chpasswd:
+        expire: false
+      runcmd:
+        - |
+          set -eu
+          ip netns add h
+          ip link add h0 type veth peer name peer0
+          ip link set peer0 netns h
+          ip -n h addr add 10.16.0.1/24 dev peer0
+          ip -n h link set lo up
+          ip -n h link set peer0 mtu 1450 up
+          ip link add br10 type bridge
+          ip link set br10 up
+          ip link set h0 master br10
+          ip link set h0 mtu 1450 up
+          ip link add vx10 type vxlan id 10010 local 192.0.2.1 remote 192.0.2.2 dev ens2 dstport 4789
+          ip link set vx10 master br10
+          ip link set vx10 up
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses: [192.0.2.1/30]
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+  tags: []
+- id: n1
+  label: VTEP2
+  node_definition: ubuntu
+  x: 740
+  y: 120
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: vtep2
+      system_info:
+        default_user:
+          name: cisco
+      users: [default]
+      password: cisco
+      chpasswd:
+        expire: false
+      runcmd:
+        - |
+          set -eu
+          ip netns add h
+          ip link add h0 type veth peer name peer0
+          ip link set peer0 netns h
+          ip -n h addr add 10.16.0.2/24 dev peer0
+          ip -n h link set lo up
+          ip -n h link set peer0 mtu 1450 up
+          ip link add br10 type bridge
+          ip link set br10 up
+          ip link set h0 master br10
+          ip link set h0 mtu 1450 up
+          ip link add vx10 type vxlan id 10011 local 192.0.2.2 remote 192.0.2.1 dev ens2 dstport 4789
+          ip link set vx10 master br10
+          ip link set vx10 up
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses: [192.0.2.2/30]
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+  tags: []
+links:
+- id: l0
+  n1: n0
+  i1: i0
+  n2: n1
+  i2: i0
+annotations: []

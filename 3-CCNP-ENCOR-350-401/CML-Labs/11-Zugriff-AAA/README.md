@@ -1,5 +1,7 @@
 # Lab 11 – Gerätezugriff und AAA
 
+[Praxis 11B mit TACACS+ und FreeRADIUS](AAA-Server/README.md) · Prüfe nach dem Fallback-Lab die Serverantworten und die tatsächlich zugewiesenen EXEC-Rechte.
+
 [Vertiefung E](../Transfer.md) · Serverablehnung, Timeout und Befehlsautorisierung unterscheiden.
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne die Konsole von R1 und pinge 10.0.12.2. Halte diese Konsole während der späteren Anmeldung von R2 aus offen.

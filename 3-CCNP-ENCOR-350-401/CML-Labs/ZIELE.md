@@ -57,6 +57,8 @@ Karten im Deck: 19 (`tag:Ziel::1.3.b`)
 
 ## 1.4 – QoS-Konfigurationen
 
+[Praktische Vertiefung 1.4 mit Abnahmekriterien](Praxischeck.md#ziel-1-4)
+
 Karten im Deck: 48 (`tag:Ziel::1.4`)
 
 - **Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ** (4 Fehler zum Reparieren, 90 min)
@@ -121,6 +123,8 @@ Karten im Deck: 18 (`tag:Ziel::2.3.a`)
   - Topologien: [`topology.yaml`](15-LISP/topology.yaml) (bauen) · [`topology-repair.yaml`](15-LISP/topology-repair.yaml) (reparieren)
 
 ## 2.3.b – VXLAN
+
+[Praktische Vertiefung 2.3.b mit Abnahmekriterien](Praxischeck.md#ziel-2-3-b)
 
 Karten im Deck: 14 (`tag:Ziel::2.3.b`)
 
@@ -344,6 +348,8 @@ Karten im Deck: 24 (`tag:Ziel::4.2`)
 
 ## 4.3 – SPAN, RSPAN und ERSPAN
 
+[Praktische Vertiefung 4.3 mit Abnahmekriterien](Praxischeck.md#ziel-4-3)
+
 Karten im Deck: 22 (`tag:Ziel::4.3`)
 
 - **Lab 18 – Flexible NetFlow, SPAN und RSPAN** (4 Fehler zum Reparieren, 75 min)
@@ -366,12 +372,16 @@ Karten im Deck: 22 (`tag:Ziel::4.4`)
 
 ## 4.5 – Catalyst Center und KI-Workflows
 
+[Praktische Vertiefung 4.5 mit Abnahmekriterien](Praxischeck.md#ziel-4-5)
+
 Karten im Deck: 22 (`tag:Ziel::4.5`)
 
 - **Lab 21 – Design-Fallstudien**
   - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
 
 ## 4.6 – NETCONF und RESTCONF
+
+[Praktische Vertiefung 4.6 mit Abnahmekriterien](Praxischeck.md#ziel-4-6)
 
 Karten im Deck: 40 (`tag:Ziel::4.6`)
 
@@ -394,6 +404,8 @@ Karten im Deck: 27 (`tag:Ziel::5.1.a`)
   - Topologien: [`topology.yaml`](23-Capstone-Campus-Edge-Troubleshooting/topology.yaml) (bauen) · [`topology-repair.yaml`](23-Capstone-Campus-Edge-Troubleshooting/topology-repair.yaml) (reparieren)
 
 ## 5.1.b – AAA
+
+[Praktische Vertiefung 5.1.b mit Abnahmekriterien](Praxischeck.md#ziel-5-1-b)
 
 Karten im Deck: 42 (`tag:Ziel::5.1.b`)
 
@@ -491,6 +503,8 @@ Karten im Deck: 27 (`tag:Ziel::6.3`)
   - Lösung: `20-Python-REST-Drills/solutions/ex05_answers.md`
 
 ## 6.4 – Controller-APIs
+
+[Praktische Vertiefung 6.4 mit Abnahmekriterien](Praxischeck.md#ziel-6-4)
 
 Karten im Deck: 27 (`tag:Ziel::6.4`)
 

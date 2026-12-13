@@ -1,5 +1,7 @@
 # Lab 16 – VXLAN: VTEP, VNI und Ingress Replication
 
+[Praxis 16B mit zwei Linux-VTEPs](VXLAN-Kompakt/README.md) · Für kleinere Hosts kannst du den kompletten Datenweg einschließlich Paketmitschnitt separat testen.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
 
 **Erstanmeldung in beiden Varianten:** Warte auf den Abschluss des NX-OS-Bootstraps. Erscheint `Enter the password for "admin"`, vergib ein eigenes Laborkennwort gemäß den angezeigten Regeln und bestätige es. Melde dich am Login-Prompt mit `admin` und diesem Kennwort an. Ein leerer Eintrag löst die Passwortabfrage erneut aus.

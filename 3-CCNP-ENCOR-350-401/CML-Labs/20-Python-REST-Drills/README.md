@@ -1,5 +1,7 @@
 # Lab 20 – Python- und API-Drills (ohne CML)
 
+[Praxis 20B und 21B](controller_lab/README.md) · Starte die lokale Webübung und untersuche den Datenpfad einer Filiale und einen fehlgeschlagenen Controller-Task.
+
 **Erster Durchgang:** Ohne CML. Öffne ex01_predict/p1.py. Notiere zuerst die erwartete Ausgabe und führe die Datei mit Python 3 aus. Vergleiche den tatsächlichen Wert mit deiner Vorhersage.
 
 **Blueprint-Bezug:** 6.1 Python lesen · 6.2 JSON erstellen · 6.3 YANG · 6.4 Controller-APIs · 6.5 HTTP-Codes und API-Payloads · 6.7 agentenbasierte/agentenlose Automation · Teile von 5.3 (REST-API-Sicherheit)

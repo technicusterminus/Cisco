@@ -1,5 +1,7 @@
 # Lab 19 – RESTCONF, NETCONF, YANG und EEM
 
+[Prüfprotokoll 19B](Protokollvergleich.md) · Belege eine Änderung von Gi2 über zwei unabhängige Protokolle und trenne den Startfehler vom falschen Ressourcenpfad.
+
 [Weiter zu Übung 07](../20-Python-REST-Drills/ex07_verifikation/README.md) · API-Erfolg und wirksamen Gerätezustand getrennt prüfen.
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne die Ubuntu-Konsole API-CLIENT, melde dich mit `cisco/cisco` an und prüfe `ping -c 3 192.0.2.1`. Nach Antworten mit dem dokumentierten SSH-Bootstrap auf CSR1 fortfahren.

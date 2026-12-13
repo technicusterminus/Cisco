@@ -1,0 +1,269 @@
+lab:
+  title: 11B · AAA mit zwei Servern
+  version: 0.3.0
+  description: R1 und zwei getrennte AAA-Dienste. Nur in diesem isolierten Übungsnetz verwenden.
+  notes: |-
+    R1 und zwei getrennte AAA-Dienste. Nur in diesem isolierten Übungsnetz verwenden.
+    An R1 zuerst enable und ping 192.0.2.2 sowie ping 192.0.2.3. Auf CLIENT mit telnet 192.0.2.1 anmelden.
+    Prüfe zuerst die Rechte der beiden TACACS-Konten, danach separat den RADIUS-Test und den Unterschied zwischen Ablehnung und Ausfall. Konsole offen halten. Konten und Sollwerte stehen im README.
+nodes:
+- id: n0
+  label: SW
+  node_definition: unmanaged_switch
+  x: 380
+  y: 180
+  configuration: ''
+  interfaces:
+  - id: i0
+    label: port0
+    slot: 0
+    type: physical
+  - id: i1
+    label: port1
+    slot: 1
+    type: physical
+  - id: i2
+    label: port2
+    slot: 2
+    type: physical
+  - id: i3
+    label: port3
+    slot: 3
+    type: physical
+  tags: []
+- id: n1
+  label: R1
+  node_definition: iol-xe
+  x: 100
+  y: 70
+  configuration: |
+    hostname R1
+    no ip domain lookup
+    interface Ethernet0/0
+     ip address 192.0.2.1 255.255.255.0
+     no shutdown
+     exit
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    username reserve privilege 15 secret Local-47
+    aaa new-model
+    tacacs server T1
+     address ipv4 192.0.2.2
+     timeout 2
+     key Tac-Lab47
+     exit
+    radius server D1
+     address ipv4 192.0.2.3 auth-port 1812 acct-port 1813
+     key Rad-Lab47
+     exit
+    aaa authentication login OPS group tacacs+ local
+    aaa authorization exec OPS group tacacs+ local
+    line vty 0 4
+     login authentication OPS
+     authorization exec OPS
+     transport input telnet
+     exit
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: Ethernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: Ethernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: Ethernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: Ethernet0/3
+    slot: 3
+    type: physical
+  tags: []
+- id: n2
+  label: CLIENT
+  node_definition: iol-xe
+  x: 100
+  y: 290
+  configuration: |
+    hostname CLIENT
+    no ip domain lookup
+    interface Ethernet0/0
+     ip address 192.0.2.4 255.255.255.0
+     no shutdown
+     exit
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: Ethernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: Ethernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: Ethernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: Ethernet0/3
+    slot: 3
+    type: physical
+  tags: []
+- id: n3
+  label: TACPLUS
+  node_definition: tacplus
+  x: 660
+  y: 70
+  configuration:
+  - name: boot.sh
+    content: |
+      ip address add dev eth0 192.0.2.2/24
+      ip link set dev eth0 up
+      echo "READY" >/dev/console
+      exit 0
+  - name: tac_plus.conf
+    content: |
+      key = Tac-Lab47
+      group = operator {
+       default service = permit
+       service = exec {
+        priv-lvl = 1
+       }
+      }
+      group = engineer {
+       default service = permit
+       service = exec {
+        priv-lvl = 15
+       }
+      }
+      user = leser {
+       login = cleartext Lesen-47
+       member = operator
+      }
+      user = technik {
+       login = cleartext Netz-47
+       member = engineer
+      }
+  interfaces:
+  - id: i0
+    label: eth0
+    slot: 0
+    type: physical
+  - id: i1
+    label: eth1
+    slot: 1
+    type: physical
+  - id: i2
+    label: eth2
+    slot: 2
+    type: physical
+  - id: i3
+    label: eth3
+    slot: 3
+    type: physical
+  tags: []
+- id: n4
+  label: RADIUS
+  node_definition: radius
+  x: 660
+  y: 290
+  configuration:
+  - name: boot.sh
+    content: |
+      ip address add dev eth0 192.0.2.3/24
+      ip link set dev eth0 up
+      echo "READY" >/dev/console
+      exit 0
+  - name: clients.conf
+    content: |
+      client R1 {
+       ipaddr = 192.0.2.1
+       secret = Rad-Lab47
+      }
+  - name: users
+    content: |
+      filiale Cleartext-Password := "Radius-47"
+  - name: radiusd.conf
+    content: |
+      log {
+       destination = stdout
+      }
+      $INCLUDE /etc/freeradius/3.0/clients.conf
+      listen {
+       virtual_server = default
+       type = auth
+       ipaddr = *
+       port = 1812
+      }
+      modules {
+       files {
+        filename = /etc/freeradius/3.0/mods-config/files/authorize
+       }
+       pap {
+       }
+      }
+      server default {
+      authorize {
+       files
+       pap
+      }
+      authenticate {
+       pap
+      }
+      }
+  interfaces:
+  - id: i0
+    label: eth0
+    slot: 0
+    type: physical
+  - id: i1
+    label: eth1
+    slot: 1
+    type: physical
+  - id: i2
+    label: eth2
+    slot: 2
+    type: physical
+  - id: i3
+    label: eth3
+    slot: 3
+    type: physical
+  tags: []
+links:
+- id: l0
+  n1: n1
+  i1: i1
+  n2: n0
+  i2: i0
+- id: l1
+  n1: n2
+  i1: i1
+  n2: n0
+  i2: i1
+- id: l2
+  n1: n3
+  i1: i0
+  n2: n0
+  i2: i2
+- id: l3
+  n1: n4
+  i1: i0
+  n2: n0
+  i2: i3
+annotations: []
