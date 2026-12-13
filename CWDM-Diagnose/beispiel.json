@@ -1,0 +1,57 @@
+{
+  "reihenfolge": [
+    "CORE-L",
+    "SW-1",
+    "SW-2",
+    "SW-3",
+    "CORE-R"
+  ],
+  "start": "Simulierte Beispielmessung",
+  "portpaare": [
+    ["CORE-L Te1/1/1", "SW-1 Te1/1/1"],
+    ["CORE-R Te1/1/1", "SW-1 Te1/1/2"],
+    ["CORE-L Te1/1/2", "SW-2 Te1/1/1"],
+    ["CORE-R Te1/1/2", "SW-2 Te1/1/2"],
+    ["CORE-L Te1/1/3", "SW-3 Te1/1/1"],
+    ["CORE-R Te1/1/3", "SW-3 Te1/1/2"]
+  ],
+  "ports": {
+    "CORE-L Te1/1/1": {
+      "state": "up"
+    },
+    "CORE-R Te1/1/1": {
+      "state": "down"
+    },
+    "SW-1 Te1/1/1": {
+      "state": "up"
+    },
+    "SW-1 Te1/1/2": {
+      "state": "down"
+    },
+    "CORE-L Te1/1/2": {
+      "state": "down"
+    },
+    "CORE-R Te1/1/2": {
+      "state": "up"
+    },
+    "SW-2 Te1/1/1": {
+      "state": "down"
+    },
+    "SW-2 Te1/1/2": {
+      "state": "up"
+    },
+    "CORE-L Te1/1/3": {
+      "state": "down"
+    },
+    "CORE-R Te1/1/3": {
+      "state": "up"
+    },
+    "SW-3 Te1/1/1": {
+      "state": "down"
+    },
+    "SW-3 Te1/1/2": {
+      "state": "up"
+    }
+  },
+  "dauer_s": 2
+}

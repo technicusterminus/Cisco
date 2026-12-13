@@ -14,6 +14,10 @@ Deutschsprachige Lernmaterialien für Cisco-Prüfungen, vom Einstieg bis zum CCI
 
 Netzwerk-Einstieg, CCNA und ENCOR haben einen Wochenplan (`LERNPLAN.md`), ENARSI und CCIE eine Lernempfehlung im README.
 
+## Praxiswerkzeuge
+
+Die [CWDM-Diagnose](CWDM-Diagnose/) grenzt einen möglichen Faserbruch anhand der Uplinks zu zwei Cores ein. Eine Beispielmessung zum Ausprobieren ist enthalten. Eigene Portzustände lassen sich per SSH oder als CLI-Text aus Catalyst Center einlesen.
+
 ## Aufbau der Ordner
 
 Jeder Prüfungsordner folgt demselben Schema, soweit es den Baustein dort gibt:

@@ -1,0 +1,5 @@
+*.json
+!inventar.json
+!beispiel.json
+*.txt
+__pycache__/
