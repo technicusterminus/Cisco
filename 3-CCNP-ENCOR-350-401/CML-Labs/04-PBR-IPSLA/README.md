@@ -1,5 +1,7 @@
 # Lab 04 – Policy-Based Routing mit IP SLA
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 04` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` das Gateway prüfen. Halte Quellhost und Ziel fest, bevor du verschiedene Pfade vergleichst.
 
 **Dauer:** 75 min · **Niveau:** mittel · **Nodes:** 1× unmanaged_switch, 6× iosv

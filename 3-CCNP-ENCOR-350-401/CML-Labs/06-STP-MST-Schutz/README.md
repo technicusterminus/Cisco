@@ -1,5 +1,7 @@
 # Lab 06 – Spanning Tree, MST und Schutzfunktionen
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 06` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte SW1 bis SW4 und die Hosts; SW5 bleibt bis zum Schutztest aus. Prüfe auf SW3 mit `show vlan brief`, dass Gi1/0 in VLAN 10 liegt. Sende dann von H1 einen Ping zu H2 gemäß Adresstabelle.
 
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 2× iosv, 5× iosvl2

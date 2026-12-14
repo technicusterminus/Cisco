@@ -1,0 +1,52 @@
+# Automatische Bewertung für ENCOR 01–48
+
+Öffne ein Terminal im Ordner **3-CCNP-ENCOR-350-401** des vollständigen Repositorys. Python 3.10 oder neuer genügt. Installiere die Pakete einmal. Requests und Jinja2 brauchst du nur in Lab 20.
+
+```text
+python -m pip install pyyaml requests jinja2
+python Labs-Quelle/abnahme.py 01
+```
+
+Ersetze `01` durch deine Labnummer. Für 38 und 39 zeigt der Aufruf den Einstieg auf OPS. Dort läuft die Bewertung direkt gegen den virtuellen Router. Alle anderen Hauptlabs starten über denselben Befehl.
+
+| Nummer | So gibst du ab | Was zählt |
+|---|---|---|
+| 01–19, 23–36 | Im Terminal je Messpunkt nur die angeforderte Ausgabe einfügen und mit `DONE` abschließen | Gerätezuordnung, geänderte Konfigurationsabschnitte und Betriebswerte |
+| 20 | Vorhersagen mit `DONE` abschließen, YANG-Fragen beantworten, lokale Tests laufen lassen | 8 Ausgaben, 4 Modellfragen und 6 Testgruppen |
+| 21–22 | Nach dem Lesen je Fall eine Entscheidung treffen | 10 Architektur- bzw. 8 Sicherheitsentscheidungen |
+| 37, 44–48 | Je Gerät den gesamten Block **mit Befehlen und Prompts** einfügen, dann `DONE` | [IOS-Tickets mit Gegenproben](Pruefstrecke.md) |
+| 38–39 | In CML auf OPS `python3 /opt/lab.py` | SNMP-Abfragen bzw. NETCONF-Änderung und Rücklesekontrolle |
+| 40–43 | Alle vier Ansichten lesen und die vier Entscheidungen abgeben | Diagnose, Eingriff, Nachweis und Gegenprobe an simulierten Daten |
+
+## Erste Abgabe mit Lab 01
+
+1. Bearbeite das Hauptlab in CML. Du kannst vom Aufbau oder von der Reparatur starten. Stelle für die Messung den regulären Sollzustand nach den Experimenten wieder her.
+2. Gib auf den angeforderten Geräten `enable` und `terminal length 0` ein. Für NX-OS genügt der privilegierte Prompt. Warte auf stabile Nachbarschaften.
+3. Wenn der Prüfer `R1# show running-config` anzeigt, führe den Befehl auf R1 aus. Füge die gesamte Ausgabe mit Hostname bis einschließlich `end` ein. Drücke Enter und schreibe `DONE` auf eine eigene Zeile. NX-OS benötigt kein abschließendes `end`.
+4. Folge den weiteren Aufforderungen. Eine vollständige Konfiguration bringt einen Erfassungspunkt. Für den Sollzustand und die Betriebsprüfungen gibt es eigene Punkte. Nur volle Punktzahl besteht.
+5. Bei **OFFEN** erst den betreffenden Befund prüfen, nach der Änderung alle Ausgaben frisch erfassen. Ein alter erfolgreicher Messwert passt möglicherweise nicht mehr zur Konfiguration.
+
+Die Prüfung liest ausschließlich deine Eingaben und lokale Labdateien. Sie meldet sich nicht am Controller an, schreibt keine Konfiguration und speichert keine Mitschnitte. Nutze ausschließlich das isolierte Übungsnetz. Die Konsole kann Laborpasswörter im Scrollback behalten. Teile keine vollständigen Mitschnitte.
+
+## Vor der Messung
+
+- **01–07 und 23–31** · Nach Routing-, STP- und FHRP-Änderungen die Konvergenz abwarten. Bei 29 zuerst den H2-Verkehr für PBR erzeugen. Für 31 gehört VLAN 40 zur abgeschlossenen IST-Übung.
+- **08 und 23** · NTP kann nach dem Start mehrere Abfrageintervalle benötigen. Prüfe die Synchronisierung an der Quelle zuerst.
+- **09–16** · ARP vor dem gemessenen Ping aufwärmen. Für 14 Nutzverkehr durch den Tunnel erzeugen. Für 15 und 16 beide Endpunkte starten. Die einzelne VXLAN-Diagnose ohne zweiten Leaf genügt für den praktischen Nachweis nicht.
+- **17–19** · In 17 Last auf den WAN-Ausgang schicken. In 18 kurz vor der Cache-Abfrage H1 zu SRV pingen. Die Einträge altern schnell aus. Die zwei Spiegelungsfragen beziehen sich auf die Papieraufgabe des Basislabs. In 19 den HTTP-Status des vorinstallierten Clients einfügen.
+- **20** · Übungen 02–04, 06 und 07 in ihren Arbeitsdateien bearbeiten. Der Prüfer führt den lokalen Python-Code samt Tests aus. Die REST-Tests starten einen lokalen Mock-Server. Für das Playbook VLAN 10 mit Namen USERS und den Trunk auf GigabitEthernet0/1 beibehalten. Bei Vorhersagen zählen auch Leerzeichen.
+- **32–36** · In 32 die SSM-Quelle senden lassen und den Empfänger anmelden. In 33 muss die unbenutzte Vergleichsadresse frei bleiben. In 35 den ersten vollständigen Messlauf abwarten. In 36 die Applets vor der Prüfung registrieren.
+
+## Aussagekraft
+
+Die Bewertung erfasst die **48 nummerierten Hauptlabs**. Zusätzliche Topologievarianten, eigene Alternativlösungen, freie Begründungen und sämtliche Transferfragen haben keine pauschale automatische Freigabe. Die Prüfung für 01–19 und 23–36 leitet die Reparaturziele aus Basisdatei, Lösungskonfiguration und fehlerhafter Topologie ab. Sie prüft ausgewählte Betriebswerte separat. Ein auf einem anderen Image anders dargestellter Befehl, ein verschlüsselter Schlüssel oder eine gleichwertige Konfiguration kann als offen erscheinen. Auch eine volle Punktzahl ist kein vollständiger End-to-End-Test des Netzes.
+
+### Tests für die Bewertung
+
+Aus `Labs-Quelle` mit den oben genannten Paketen ausführen.
+
+```text
+python -m unittest test_abnahme test_mixed_cases test_monitor_cases test_fallkonsole
+```
+
+Die Tests kombinieren Referenzkonfigurationen mit Beispielausgaben, setzen pro Gerät die defekte Variante wieder ein und prüfen fehlende, abgebrochene und fachlich falsche Ausgaben. Zehn Betriebsproben nutzen vorhandene [CML-Mitschnitte](Live-Pruefung/Funktionsproben.json). Lab 20 wird in einer temporären Kopie getestet. Die [früheren Live-Ergebnisse für 37–48](Pruefstrecke-Test.md) sind separat dokumentiert.

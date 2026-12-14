@@ -1,5 +1,7 @@
 # Lab 12 – Multicast mit IGMP und PIM Sparse Mode
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 12` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R2 mit `show ip ospf neighbor` drei FULL-Nachbarn suchen. Prüfe dann von SRC per Unicast die beiden Empfänger. Erst anschließend Gruppenbeitritte untersuchen.
 
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 7× iosv

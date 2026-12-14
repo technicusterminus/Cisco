@@ -1,5 +1,7 @@
 # CCNP ENCOR in CML
 
+[**Automatische Bewertung für alle 48 Hauptlabs**](Bewertung.md)
+
 [**Labs 37–48 · Unbekannte Tickets mit automatischer Bewertung**](Pruefstrecke.md) · 12–15 Minuten pro Auftrag
 
 Für Lernende mit CCNA-Kenntnissen und CLI-Praxis. Die Referenz ist **350-401 ENCOR v1.2**, seit 19. März 2026, geprüft am 19. November 2026. Nummern und Gewichtungen folgen den Cisco-Zielen. [Blueprint](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf) · [Cisco Release Notes](https://learningcontent.cisco.com/documents/marketing/exam-topics/CCNP_Enterprise_v1.1_and_1.2_Release_Notes.pdf)

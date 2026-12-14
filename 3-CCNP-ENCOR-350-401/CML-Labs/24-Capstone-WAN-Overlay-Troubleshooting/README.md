@@ -1,5 +1,7 @@
 # Lab 24 – Capstone: WAN, eBGP und IPsec-Overlay, Fehlersuche
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 24` starten.
+
 **Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und prüfe mit `show ip interface brief` die ISP-seitige Adresse 198.51.100.1. Protokolliere als Ausgangsbefund, ob der direkte Nachbar auf dem Transportlink antwortet.
 
 **Dauer:** 150 min · **Niveau:** schwer · **Nodes:** 6× iosv

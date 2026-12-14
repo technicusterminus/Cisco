@@ -1,5 +1,7 @@
 # Lab 20 – Python- und API-Drills (ohne CML)
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 20` starten.
+
 [Praxis 20B und 21B](controller_lab/README.md) · Starte die lokale Webübung und untersuche den Datenpfad einer Filiale und einen fehlgeschlagenen Controller-Task.
 
 **Erster Durchgang:** Ohne CML. Öffne ex01_predict/p1.py. Notiere zuerst die erwartete Ausgabe und führe die Datei mit Python 3 aus. Vergleiche den tatsächlichen Wert mit deiner Vorhersage.

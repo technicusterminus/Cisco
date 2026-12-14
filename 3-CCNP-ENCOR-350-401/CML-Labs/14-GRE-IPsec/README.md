@@ -1,5 +1,7 @@
 # Lab 14 – GRE, IPsec und VTI
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 14` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf CE1 mit `ping 198.51.100.2` den ISP auf dem Transportweg erreichen. Zeichne diesen physischen Weg ein, bevor du den Tunnel ergänzt.
 
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 3× iosv

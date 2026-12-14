@@ -1,5 +1,7 @@
 # Lab 35 – IP SLA vertieft: Tracking mit Floating Static, UDP-Jitter mit Responder, TCP-Connect
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 35` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 192.168.1.1` R1 erreichen. Ordne in der Topologie die beiden Providerpfade zu und notiere vor der ersten Messung deren Ziel.
 
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 5× iosv

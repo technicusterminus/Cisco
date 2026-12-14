@@ -1,5 +1,7 @@
 # Lab 36 – EEM-Applets: Ereignisse, Aktionen und die typischen Fallen
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 36` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip ospf neighbor` zwei FULL-Nachbarschaften zu R2 prüfen. Markiere Gi0/0 als Kontrollpfad und Gi0/1 als Testpfad, bevor du ein Ereignis auslöst.
 
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 2× iosv

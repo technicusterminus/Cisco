@@ -1,5 +1,7 @@
 # Lab 15 – LISP: Map-Server, Map-Resolver, xTR
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 15` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf xTR1 mit `ping 10.0.1.2` CORE im Transportnetz prüfen. Ordne anschließend im Plan Endgeräteadresse und Transportadresse verschiedenen Interfaces zu.
 
 **Dauer:** 90 min · **Niveau:** schwer · **Nodes:** 6× iosv

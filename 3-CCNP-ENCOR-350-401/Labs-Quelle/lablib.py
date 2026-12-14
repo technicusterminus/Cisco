@@ -325,7 +325,8 @@ def head(lab, plat):
         cnt[names[n["type"]]] = cnt.get(names[n["type"]], 0) + 1
     ns = ", ".join(f"{v}× {k}" for k, v in sorted(cnt.items(), key=lambda x: -x[1]))
     if plat == "cml":
-        first = f"# Lab {lab['num']} – {lab['title']}\n\n**Dauer:** {lab['minutes']} min · **Niveau:** {lab['level']} · **Nodes:** {ns}"
+        grade = f"[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py {lab['num']}` starten."
+        first = f"# Lab {lab['num']} – {lab['title']}\n\n{grade}\n\n**Dauer:** {lab['minutes']} min · **Niveau:** {lab['level']} · **Nodes:** {ns}"
     else:
         first = f"# Lab {lab['num']} – {lab['title']}\n\n**Plattform:** EVE-NG · **Dauer:** {lab['minutes']} min · **Niveau:** {lab['level']}"
     goals = "\n".join("- " + g for g in lab["goals"])

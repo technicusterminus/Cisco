@@ -1,5 +1,7 @@
 # Lab 31 – MST vertieft: Regionen, Instanzen, Pfadkosten und PVST-Interop
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 31` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf DS1 mit `show spanning-tree summary` den aktiven STP-Modus ablesen. Vergleiche ihn mit LEG1 und markiere die spätere Regionsgrenze im Plan.
 
 **Dauer:** 100 min · **Niveau:** schwer · **Nodes:** 3× iosv, 5× iosvl2

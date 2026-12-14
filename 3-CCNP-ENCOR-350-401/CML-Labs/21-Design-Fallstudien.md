@@ -1,5 +1,7 @@
 # Lab 21 – Design-Fallstudien: Campus, WAN, SD-WAN, SD-Access, Virtualisierung, Catalyst Center
 
+[Automatische Bewertung](Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 21` starten.
+
 [Interaktiver Fall 21B im Browser](20-Python-REST-Drills/controller_lab/README.md) · Unterscheide KI-Hinweis, Task-Status und tatsächlich wirksame Änderung.
 
 [Weiter zu A–C](Transfer.md) · OMP und TLOC, Clientumzug in der Fabric und KI-Empfehlungen mit Messdaten überprüfen.

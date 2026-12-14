@@ -1,5 +1,7 @@
 # CCNP ENCOR 350-401 v1.2 – Labs zum Kompendium
 
+[**Automatische Bewertung für alle 48 Hauptlabs**](Bewertung.md)
+
 [**Labs 37–48 · Unbekannte Tickets mit automatischer Bewertung**](Pruefstrecke.md) · 12–15 Minuten pro Auftrag
 
 [Sieben Vertiefungen mit Live-Befunden](Praxischeck.md) · Wähle den Einstieg nach Prüfungsziel und verfügbaren Images.

@@ -1,5 +1,7 @@
 # Lab 08 – NTP, Syslog und SNMPv3
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 08` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` die Verbindung zu R2 prüfen. Lies anschließend mit `show clock` die Ausgangszeit ab und notiere sie für den späteren NTP-Vergleich.
 
 **Dauer:** 75 min aktive Arbeit für den Vollpfad, davon 45 min NTP. Plane bei einem Kaltstart zusätzliche Wartezeit je Stufe ein. Für eine kurze Einheit nutze den [10-Minuten-Fall](#schnelltest) · **Niveau:** leicht bis mittel · **Nodes:** 3× iosv

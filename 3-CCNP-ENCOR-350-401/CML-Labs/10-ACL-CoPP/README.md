@@ -1,5 +1,7 @@
 # Lab 10 – ACLs und Control-Plane Policing
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 10` starten.
+
 [Gegenprobe H](../Transfer.md) · Lokalen Routerverkehr und Transit anhand von Zählerdifferenzen trennen.
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf PC1 mit `ping 172.16.0.10` den freien Pfad zum DMZ-Server prüfen. Nach der Antwort mit Teil A, Schritt 2 zum Managementzugang fortfahren.

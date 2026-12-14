@@ -1,5 +1,7 @@
 # Lab 33 – Diagnose: Ping und Traceroute lesen, Debug und Conditional Debug sicher einsetzen
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 33` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` den ersten Hop prüfen. Notiere die Quelle für den späteren Vergleich mit einem Test bis SRV.
 
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 5× iosv

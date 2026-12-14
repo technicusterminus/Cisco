@@ -1,5 +1,7 @@
 # Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 17` starten.
+
 [Praxis 17B mit reproduzierbarer UDP-Last](Lasttest/README.md) · Vergleiche die Wirkung eines Shapers mit den Grenzen der virtuellen Plattform.
 
 [Messauftrag G](../Transfer.md) · Markierung vor und hinter R1 vergleichen und den Pufferbedarf berechnen.

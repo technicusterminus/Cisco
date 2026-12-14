@@ -1,5 +1,7 @@
 # Lab 01 – OSPFv2 Multi-Area
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 01` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkt angeschlossenen R2 prüfen. Erst wenn Antworten eintreffen, mit OSPF beginnen.
 
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 1× unmanaged_switch, 4× iosv

@@ -1,5 +1,7 @@
 # Lab 34 – OSPF: Routen filtern (ABR, ASBR, lokal) und Nachbarschaften mit Netztyp- und MTU-Fehlern
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 34` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den ersten Transitlink prüfen. Markiere dann in der Präfixtabelle, welche Einträge in der Nachbar-Area sichtbar werden sollen.
 
 **Dauer:** 110 min · **Niveau:** schwer · **Nodes:** 4× iosv

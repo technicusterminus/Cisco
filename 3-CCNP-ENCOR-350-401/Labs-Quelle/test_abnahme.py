@@ -1,0 +1,141 @@
+"""Regression checks for learner evidence, not an IOS emulator."""
+import io
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+import abnahme as a
+
+
+def neighbors(state):
+    return "\n".join(f"10.1.0.{i} 1 {state} 00:00:30 10.0.0.{i} Gi0/{i}" for i in range(1,4))
+
+
+OK = "Success rate is 100 percent (5/5)"
+NO = "Success rate is 0 percent (0/5)"
+BGP = "10.12.0.2 4 65010 2 2 1 0 0 00:22:11 1\n10.13.0.2 4 65020 2 2 1 0 0 00:22:11 1"
+EIGRP = "1 10.0.13.2 Gi0/1 12\n0 10.0.12.2 Gi0/0 14"
+TUN = "Tunnel0 is up, line protocol is up"
+TRACK = "Reachability is Up"
+BUNDLE = "1 Po1(SU) LACP Gi0/0(P) Gi0/1(P)"
+SYNC = "Clock is synchronized, stratum 4, reference is 10.0.12.1"
+FULL = neighbors("FULL/DR")
+SAMPLES = {
+ 1:[FULL,"Routing entry for 10.1.16.0/22"],2:[EIGRP,FULL],3:[BGP,"Paths: (2 available, best #1, table default)"],
+ 4:["GigabitEthernet0/0 PBR",TRACK],5:[BUNDLE],6:["Name [ENCOR]"],7:["Gi0/0.10 10 110 P Active local 10.10.10.3 10.10.10.1"],
+ 8:[SYNC]*3,9:["--- 203.0.113.10 172.16.0.10 --- ---"],10:[OK,NO],11:["Current privilege level is 15"],
+ 12:["10.1.1.2 GigabitEthernet0/1"],13:[OK,OK],14:[TUN,"#pkts encaps: 7\n#pkts decaps: 4"],
+ 15:[OK],16:["nve1 10.255.0.2 Up CP"],17:["Service-policy output: WAN\n 4 packets, 400 bytes"],
+ 18:["Current entries: 2"],19:["HTTP secure server status: Enabled","HTTP 200"],
+ 23:[BUNDLE,SYNC],24:[BGP,TUN],25:[EIGRP],26:[BGP],27:["Route tag 1"],28:[FULL],
+ 29:["Policy routing matches: 4 packets, 900 bytes"],30:[BGP,"B* 0.0.0.0/0 [20/0]"],
+ 31:["Revision 1"],32:["(192.168.1.10, 232.1.1.1)"],33:[OK,NO],34:[FULL],
+ 35:[TRACK,"Latest operation return code: OK","Threshold (milliseconds): 500"],36:["REPORT\nOSPF-DOWN\nFLAPGUARD\nNO-DEBUG-ALL"],
+}
+
+
+def evidence(n):
+    results = {(h,"show running-config"):a.configs(n)[h]+"\nend\n" for h in a.rules(n)}
+    keys = dict.fromkeys(row[:2] for row in a.OPS[n])
+    results.update(zip(keys,SAMPLES[n],strict=True))
+    return results
+
+
+class Assessment(unittest.TestCase):
+    def test_entry_points(self):
+        for n in range(1,49):
+            with self.subTest(lab=n), patch.object(sys,"argv",["abnahme.py",str(n)]), redirect_stdout(io.StringIO()):
+                place = a.folder(n)
+                guide = place if place.is_file() else place/"README.md"
+                if n <= 36:
+                    self.assertIn(f"abnahme.py {n:02}",guide.read_text(encoding="utf8"))
+                if n in a.IOS:
+                    with patch.object(a,"assess_ios",return_value={"test":True}) as assess:
+                        self.assertEqual(a.main(),0)
+                        assess.assert_called_once_with(n)
+                elif n <= 22:
+                    with patch.object(a,"programming" if n==20 else "decide",return_value={"test":False}):
+                        self.assertEqual(a.main(),1)
+                elif n in (38,39):
+                    self.assertEqual(a.main(),2)
+                    self.assertIn("/opt/lab.py",(place/"topology.yaml").read_text(encoding="utf8"))
+                else:
+                    with patch("subprocess.call",return_value=0) as launch:
+                        self.assertEqual(a.main(),0)
+                        command = launch.call_args.args[0]
+                        self.assertTrue((a.ROOT/command[1]).is_file())
+                        self.assertEqual(command[2],str(n))
+
+    def test_programming_with_reference_in_temporary_copy(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)/"20-test"
+            shutil.copytree(a.folder(20),root)
+            solutions = root/"solutions"
+            for n in (2,3,4):
+                src = next(solutions.glob(f"ex{n:02}_*.py"))
+                shutil.copyfile(src,next(root.glob(f"ex{n:02}_*"))/src.name)
+            for src, dst in [("ex06_interfaces.j2","interfaces.j2"),("ex06_playbook_fixed.yml","playbook_broken.yml")]:
+                shutil.copyfile(solutions/src,root/"ex06_templates"/dst)
+            ex7 = root/"ex07_verifikation"
+            code = (ex7/"loesung.md").read_text(encoding="utf8").split("```python")[1].split("```")[0]
+            (ex7/"pruefen.py").write_text(code,encoding="utf8")
+            answers = []
+            for path in sorted(root.glob("ex01_predict/p?.py")):
+                out = subprocess.check_output([sys.executable,"-X","utf8",str(path)],encoding="utf8")
+                answers.extend([*out.splitlines(),"DONE"])
+            with patch.object(a,"ROOT",Path(temp)), patch("random.SystemRandom.shuffle"), patch("builtins.input",side_effect=answers+["1"]*4), redirect_stdout(io.StringIO()):
+                results = a.programming()
+            self.assertEqual(len(results),18)
+            self.assertTrue(all(results.values()),results)
+
+    def test_every_main_lab(self):
+        self.assertEqual(set(a.OPS),set(a.IOS))
+        for n in a.IOS:
+            with self.subTest(lab=n):
+                data = evidence(n)
+                self.assertTrue(a.rules(n))
+                scores = a.evaluate(n,data)
+                self.assertTrue(all(scores.values()),scores)
+                for key in data:
+                    for bad in ("", "--More--", "% Invalid input detected"):
+                        self.assertFalse(all(a.evaluate(n,{**data,key:bad}).values()), (n,key))
+                for h in a.rules(n):
+                    bad = a.configs(n,True)[h]+"\nend\n"
+                    self.assertFalse(all(a.evaluate(n,{**data,(h,"show running-config"):bad}).values()), (n,h))
+
+    def test_operational_negatives(self):
+        for n, idx, output in [(2,1,neighbors("INIT")), (3,0,BGP.replace(" 1\n"," Idle\n")),
+                               (5,0,BUNDLE.replace("Gi0/1(P)","Gi0/1(D)")),
+                               (8,1,"Clock is unsynchronized"), (10,1,OK),
+                               (14,1,"#pkts encaps: 7\n#pkts decaps: 0"),
+                               (17,0,"Service-policy output: WAN\n0 packets, 0 bytes"),
+                               (19,1,"HTTP 401"), (33,1,OK), (35,1,"Timeout")]:
+            data = evidence(n)
+            data[a.OPS[n][idx][:2]] = output
+            self.assertFalse(all(a.evaluate(n,data).values()),n)
+
+    def test_archived_cml(self):
+        archive = json.loads((a.ROOT/"Live-Pruefung/Funktionsproben.json").read_text(encoding="utf8"))
+        for n in (3,4,5,9,12,17,23,25,29,30):
+            record = list(archive[a.folder(n).name+"/topology.yaml"].values())[-1]
+            key = record["geraet"],record["befehl"].replace("GigabitEthernet","Gi")
+            data = evidence(n)
+            self.assertIn(key,data)
+            data[key] = record["ausgabe"]
+            self.assertTrue(all(a.evaluate(n,data).values()),n)
+
+    def test_questions(self):
+        for n, count in [(18,2),(20,4),(21,10),(22,8)]:
+            for value, expected in [("1",count),("2",0)]:
+                with patch("random.SystemRandom.shuffle"), patch("builtins.input",return_value=value), redirect_stdout(io.StringIO()):
+                    self.assertEqual(sum(a.decide(n).values()),expected)
+
+
+if __name__ == "__main__":
+    unittest.main()

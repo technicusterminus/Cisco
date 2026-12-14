@@ -1,5 +1,7 @@
 # Lab 27 – Redistribution zwischen OSPF und EIGRP mit Tags und Filtern
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 27` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R2. Prüfe mit `show ip route 10.1.0.0` den von R1 über OSPF gelernten /24-Eintrag (O) und mit `show ip route 10.4.0.0` den von R4 über EIGRP gelernten /24-Eintrag (D). Beide existieren bereits vor der Redistribution.
 
 **Dauer:** 100 min · **Niveau:** schwer · **Nodes:** 4× iosv

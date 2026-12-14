@@ -1,5 +1,7 @@
 # Lab 25 – EIGRP klassisch: Nachbarschaft, Authentifizierung, Summary und Stub
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 25` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkten Nachbarn R2 prüfen. Halte den unkonfigurierten EIGRP-Nachbarzustand getrennt vom erfolgreichen Linktest fest.
 
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 4× iosv

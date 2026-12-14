@@ -1,5 +1,7 @@
 # Lab 28 – OSPF vertieft: Area-Typen, Summarisierung und Authentifizierung
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 28` starten.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den benachbarten R2 prüfen. Zeichne die vorgesehenen Area-Grenzen in den Plan ein, bevor du sie konfigurierst.
 
 **Dauer:** 100 min · **Niveau:** schwer · **Nodes:** 4× iosv

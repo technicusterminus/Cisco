@@ -1,5 +1,7 @@
 # Lab 18 – Flexible NetFlow, SPAN und RSPAN
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 18` starten.
+
 **Praktische Fortsetzung** · [18B SPAN und RSPAN auf IOL-L2](Spiegelung/README.md) und [18C ERSPAN auf CSR1000v](ERSPAN/README.md). Die folgenden Papierübungen gehören zur älteren IOSvL2-Topologie.
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.20.20.10` den Server erreichen. Finde R1–SRV im Canvas; dort beobachtest du später den Export.

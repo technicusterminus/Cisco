@@ -1,5 +1,7 @@
 # Lab 11 – Gerätezugriff und AAA
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 11` starten.
+
 [Praxis 11B mit TACACS+ und FreeRADIUS](AAA-Server/README.md) · Prüfe nach dem Fallback-Lab die Serverantworten und die tatsächlich zugewiesenen EXEC-Rechte.
 
 [Vertiefung E](../Transfer.md) · Serverablehnung, Timeout und Befehlsautorisierung unterscheiden.

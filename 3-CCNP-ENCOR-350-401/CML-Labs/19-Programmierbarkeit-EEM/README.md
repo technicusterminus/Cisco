@@ -1,5 +1,7 @@
 # Lab 19 – RESTCONF, NETCONF, YANG und EEM
 
+[Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 19` starten.
+
 [Prüfprotokoll 19B](Protokollvergleich.md) · Belege eine Änderung von Gi2 über zwei unabhängige Protokolle und trenne den Startfehler vom falschen Ressourcenpfad.
 
 [Weiter zu Übung 07](../20-Python-REST-Drills/ex07_verifikation/README.md) · API-Erfolg und wirksamen Gerätezustand getrennt prüfen.

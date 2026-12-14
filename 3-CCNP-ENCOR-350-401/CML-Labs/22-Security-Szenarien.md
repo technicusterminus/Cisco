@@ -1,5 +1,7 @@
 # Lab 22 – Security-Szenarien: REST-API, Threat Defense, Endpoint, NGFW, TrustSec/MACsec
 
+[Automatische Bewertung](Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 22` starten.
+
 [Weiter zu D–F](Transfer.md) · Identität, Linkschutz, Befehlsrechte und Dienstzugriff an getrennten Messpunkten prüfen.
 
 **Erster Durchgang:** Ohne CML. Lies Fall 1 zum API-Skript. Markiere die schützenswerte Information und beschreibe einen sinnvollen Umgang damit, bevor du den Lösungsschlüssel öffnest.
