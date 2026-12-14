@@ -92,11 +92,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml` und prüfe den SSH-Schlüssel wie oben. Reproduziere den HTTPS-Verbindungsfehler aus Ticket 3 vor dem Authentisierungsfehler aus Ticket 1. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** RESTCONF-Aufrufe liefern `401 Unauthorized`, obwohl Benutzer und Passwort stimmen.
+**Ticket 1:** Nach Ticket 3 nutzt ein altes Client-Profil den Benutzernamen `admin-old`. Teste auf API-CLIENT `curl -k -i --max-time 10 -u admin-old -H 'Accept: application/yang-data+json' https://192.0.2.1/restconf/data/ietf-interfaces:interfaces` und gib auf Nachfrage das CSR1-Laborkennwort ein. Wiederhole den Test mit dem dokumentierten Benutzernamen. Vergleiche HTTP-Status und Antwortinhalt. Welche Einstellung im Client muss sich ändern? Prüfe separat die HTTP-Anmeldemethode auf CSR1 und richte sie wie in Teil A ein. `-k` überspringt die Zertifikatsprüfung nur für diesen isolierten Labortest.
 
 **Ticket 2:** Die NETCONF-Verbindung auf Port 830 wird abgelehnt (`Connection refused`).
 
-**Ticket 3:** Der RESTCONF-Aufruf hängt oder bricht mit Connection refused ab, SSH funktioniert.
+**Ticket 3:** Teste nach der SSH-Grundeinrichtung vom API-CLIENT den HTTPS-GET mit `python3 /opt/encor/restconf.py`. Vergleiche `show ip http server secure status`, RESTCONF und den Fehler des Clients. Unterscheide eine verweigerte TCP-Verbindung von einem TLS-Fehler und einer HTTP-Antwort. Falls dein Image HTTPS beim Booten selbst aktiviert, stelle den Ausfall mit `no ip http secure-server` im Lab nach. Stelle die Verbindung wieder her und prüfe dann Ticket 1.
 
 **Ticket 4:** Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
 
@@ -124,7 +124,7 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 1. Was bedeutet HTTP 401, was 403?
 <details><summary>Antwort</summary>
 
-**401: nicht angemeldet. 403: angemeldet, aber nicht berechtigt.** Bei 401 fehlen die Zugangsdaten oder sie sind falsch. Bei 403 kennt der Server dich, dein Privileg oder deine Rolle reicht aber nicht.
+**401 verlangt gültige Authentisierung. 403 bedeutet, dass der Server die Anfrage verstanden hat und verweigert.** Eine unzureichende Rolle kann 403 erklären. Der Code allein beweist keine erfolgreiche Anmeldung.
 
 </details>
 

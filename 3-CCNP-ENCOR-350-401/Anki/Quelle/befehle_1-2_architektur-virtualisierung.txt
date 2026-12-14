@@ -40,7 +40,7 @@ A:
 router ospf <prozess-id>
  nsf
 ```
-**Modus:** Router. Die Nachbarn halten die Routen während des Wechsels (Graceful Restart), der Verkehr läuft weiter.
+**Modus:** global, dann Router. Bei funktionierendem SSO und NSF-fähigen Nachbarn können diese die Routen während des Wechsels vorübergehend halten.
 T: Befehl Schwer
 
 # 1.2.a | Befehle: SD-WAN am cEdge prüfen
@@ -51,7 +51,7 @@ A:
 ```
 show sdwan control connections
 ```
-**Modus:** privilegiert. Fehlt ein Controller, liegt es meist an Zertifikaten, Uhrzeit oder Erreichbarkeit des Transports.
+**Modus:** privilegiert. Die Verbindung zu vBond ist beim Edge typischerweise temporär. Fehlen erwartete vSmart-Verbindungen, prüfe Zertifikate, Uhrzeit und Erreichbarkeit des Transports.
 T: Befehl Mittel
 
 Q: Welcher Befehl zeigt auf einem cEdge die BFD-Sitzungen über die SD-WAN-Tunnel?
@@ -97,7 +97,7 @@ A:
 class-map match-any <name>
  match protocol <anwendung>
 ```
-**Modus:** Class-Map. Nutzt NBAR. Welche Anwendungen tatsächlich laufen, zeigt `ip nbar protocol-discovery` am Interface.
+**Modus:** Class-Map. Nutzt NBAR. Am Interface aktiviert `ip nbar protocol-discovery` die Erfassung. Im EXEC-Modus zeigt `show ip nbar protocol-discovery` die erkannten Anwendungen.
 T: Befehl Schwer
 
 Q: Wie markierst du Verkehr einer Klasse in einer Policy-Map mit einem DSCP-Wert?
@@ -155,7 +155,7 @@ policy-map <name>
  class class-default
   shape average 50000000
 ```
-**Modus:** Policy-Map. Shaping puffert statt zu verwerfen. Typisch, wenn der Provider weniger liefert als die Port-Geschwindigkeit.
+**Modus:** Policy-Map. Shaping puffert Bursts und sendet später. Ist die Queue voll, sind Drops möglich. Typisch, wenn der Provider weniger liefert als die Port-Geschwindigkeit.
 T: Befehl Mittel
 
 Q: Wie verschachtelst du eine Queuing-Policy unter einem Shaper (hierarchische QoS)?
@@ -174,7 +174,7 @@ A:
 ```
 random-detect dscp-based
 ```
-**Modus:** Policy-Map, Klasse. Verwirft bei füllender Queue früh und zufällig, Pakete mit höherer Drop-Precedence zuerst.
+**Modus:** Policy-Map, Klasse. WRED kann schon vor voller Queue zufällig Pakete verwerfen. Die DSCP-spezifischen Schwellen bestimmen, wann das Verlustrisiko steigt.
 T: Befehl Schwer
 
 Q: Wie wendest du eine Policy-Map ausgehend auf ein Interface an?
@@ -191,7 +191,7 @@ A:
 ```
 show policy-map interface <interface> [input | output]
 ```
-**Modus:** privilegiert. Steigen Drops in der Priority-Klasse, ist sie zu knapp bemessen.
+**Modus:** privilegiert. Steigen Drops in der Priority-Klasse, prüfe die zugeordnete Last, die Klassifizierung und das konfigurierte Limit.
 T: Befehl Leicht
 
 Q: Welcher Befehl zeigt alle Class-Maps mit ihren Match-Bedingungen?
@@ -256,7 +256,7 @@ A:
 ```
 ping vrf <name> <ziel-ip>
 ```
-**Modus:** privilegiert. Ein normaler Ping nutzt die globale Tabelle und scheitert bei VRF-Zielen.
+**Modus:** privilegiert. Ein normaler Ping nutzt die globale Tabelle und scheitert, wenn das Ziel nur in der VRF erreichbar ist.
 T: Befehl Leicht
 
 Q: Welcher Befehl zeigt alle VRFs mit Route Distinguisher und zugeordneten Interfaces?
@@ -311,7 +311,7 @@ A:
 ip mtu 1400
 ip tcp adjust-mss 1360
 ```
-**Modus:** Tunnel-Interface. GRE fügt 24 Byte hinzu, mit IPsec noch mehr. MSS = MTU − 40 Byte für IP- und TCP-Header.
+**Modus:** Tunnel-Interface. Beispiel für IPv4 bei ausreichender Underlay-MTU. Einfaches GRE über IPv4 benötigt 24 Byte zusätzlich. Bei innerer MTU 1400 ergibt sich für TCP über IPv4 eine MSS von 1400 − 40 = 1360 Byte. Die tatsächliche Pfad-MTU bestimmt die passenden Werte.
 T: Befehl Mittel
 
 Q: Wie erkennt ein GRE-Tunnel, dass die Gegenstelle nicht mehr antwortet?
@@ -319,7 +319,7 @@ A:
 ```
 keepalive <sekunden> <versuche>
 ```
-**Modus:** Tunnel-Interface. Beispiel `keepalive 10 3`. Ohne Keepalive bleibt der Tunnel „up“, solange die Route zum Ziel existiert.
+**Modus:** Tunnel-Interface. Beispiel `keepalive 10 3`. Bei aktiver lokaler Quelle und gültiger Underlay-Route kann der Tunnel ohne Keepalive auch bei Ausfall der Gegenstelle up bleiben.
 T: Befehl Mittel
 
 Q: Welcher Befehl zeigt Quelle, Ziel, Modus und Status eines Tunnels?
@@ -411,7 +411,7 @@ A:
 ```
 show crypto isakmp sa
 ```
-**Modus:** privilegiert. QM_IDLE heißt: Phase 1 ist fertig und wartet. MM_NO_STATE deutet auf einen Fehler in der Policy oder beim Key.
+**Modus:** privilegiert. QM_IDLE heißt: Phase 1 ist fertig und wartet. MM_NO_STATE ist zunächst der Anfangszustand. Bleibt er bestehen, prüfe Erreichbarkeit, Filter und die IKE-Policy.
 T: Befehl Mittel
 
 Q: Welcher Befehl zeigt die IPsec-SAs mit Zählern für ver- und entschlüsselte Pakete?
@@ -419,7 +419,7 @@ A:
 ```
 show crypto ipsec sa [peer <ip>]
 ```
-**Modus:** privilegiert. Steigt nur „encaps“ und nicht „decaps“, kommt von der Gegenseite nichts zurück.
+**Modus:** privilegiert. Steigt nur „encaps“, wurde lokal nichts zusätzlich entkapselt. Prüfe Rückweg, Peer-Zähler und Fehler bei der Entschlüsselung.
 T: Befehl Mittel
 
 Q: Welcher Befehl zeigt in einer Übersicht alle Crypto-Sitzungen mit Peer und Status?
@@ -537,7 +537,7 @@ A:
 ```
 show ip lisp map-cache
 ```
-**Modus:** privilegiert. Ein Eintrag entsteht erst nach dem ersten Paket zum Ziel (Map-Request).
+**Modus:** privilegiert. Ein dynamischer Eintrag entsteht typischerweise nach einer Map-Anfrage bei Bedarf. Daneben kann es statische Einträge geben.
 T: Befehl Mittel
 
 # 2.3.b | Befehle: VXLAN

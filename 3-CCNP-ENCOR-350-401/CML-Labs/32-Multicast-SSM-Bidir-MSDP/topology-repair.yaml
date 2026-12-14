@@ -116,6 +116,7 @@ nodes:
      ip pim sparse-mode
     interface Loopback1
      ip address 10.255.0.100 255.255.255.255
+     ip pim sparse-mode
     interface Loopback2
      ip address 10.255.0.200 255.255.255.255
      ip pim sparse-mode
@@ -127,6 +128,7 @@ nodes:
      network 10.255.0.100 0.0.0.0 area 0
      network 10.255.0.200 0.0.0.0 area 0
     ip msdp peer 10.255.0.3 connect-source Loopback0
+    ip msdp sa-filter out 10.255.0.3
     ip msdp originator-id Loopback0
   tags: []
   interfaces:

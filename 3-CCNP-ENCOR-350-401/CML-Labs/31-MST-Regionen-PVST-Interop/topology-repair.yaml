@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei. Prüfe zwischen MST-Switches nach der Konvergenz auch auf unerwartete Boundary-Ports.
 
     **Erste Messung** auf AS2 `show spanning-tree mst configuration`. Vergleiche Name, Revision und Zuordnung mit DS1.
 
@@ -16,7 +16,7 @@ lab:
 
     **Ticket 3:** VLAN 10 von H1 läuft über DS2 zur Root DS1, obwohl AS1 einen direkten Uplink zu DS1 hat. Instanz 2 ist unauffällig.
 
-    **Ticket 4:** H3 erreicht weder sein Gateway noch H1. AS2 und DS2 haben Ports im Zustand `BKN*`.
+    **Ticket 4:** H3 erreicht weder sein Gateway noch H1. Prüfe nach Ticket 1 auf AS2 und DS2 die Ports zu LEG1 mit `show spanning-tree inconsistentports`. Warte nach der Reparatur auf die Erholung beider Ports und wiederhole die Pings.
 
     Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
   version: 0.2.0
@@ -285,7 +285,7 @@ nodes:
      instance 2 vlan 20
     spanning-tree mode mst
     interface GigabitEthernet0/0
-     spanning-tree mst 1 cost 200000
+     spanning-tree mst 1 cost 10000000
   tags: []
   interfaces:
   - id: i0

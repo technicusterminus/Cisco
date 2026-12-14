@@ -76,11 +76,13 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 5 → 4 → 3 → 6 → 2. Behalte die Reparaturen bei und warte nach Filteränderungen auf die Aktualisierung der externen LSAs.
+
 **Ticket 1:** R4 lernt über R2 keine OSPF-Routen; `show ip route` auf R4 zeigt 10.1.0.0/24 nur (falls überhaupt) über R3.
 
-**Ticket 2:** Über R3 erscheinen keine EIGRP-Netze in OSPF; R1 sieht 10.4.0.0/24 nur über R2 mit Metrik 20.
+**Ticket 2:** Nach Ticket 6 wählt R1 für 10.4.0.0/24 den Weg über R3, obwohl R2 bevorzugt sein soll. Vergleiche beide externen LSAs und prüfe die Metriken aus der Vorgabe.
 
-**Ticket 3:** Auf R4 und R3 pendelt 10.1.0.0/24 zwischen den Domänen, R1 sieht die eigene Route als `O E2` mit Tag 2 zurück (Rückkopplung).
+**Ticket 3:** Vor Ticket 6 lernt R3 das OSPF-Netz 10.1.0.0/24 aus EIGRP und erzeugt selbst eine externe OSPF-LSA dafür. Vergleiche die Tags in Routingtabelle und LSDB auf R3. Prüfe, dass 10.4.0.0/24 weiterhin exportiert wird.
 
 **Ticket 4:** R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben sollte.
 

@@ -2,6 +2,8 @@ lab:
   title: 'Lab 16 – VXLAN: VTEP, VNI und Ingress Replication'
   description: Zwei NX-OS-Leafs spannen VLAN 10 über ein geroutetes Underlay als VXLAN-Segment (VNI 10010). Statische Ingress Replication statt EVPN, damit die Grundmechanik sichtbar bleibt. **Ressourcenhungrig:** N
   notes: |-
+    **Nach einem unterbrochenen Start** kann die NX-OS-Konsole bei `loader >` stehen bleiben. Das ist noch keine NX-OS-CLI. Lies in dieser CML-Kopie mit `dir` den Namen der zum Lab gehörenden NX-OS-Datei aus bootflash ab. Starte sie mit `boot <Dateiname>` und warte auf den Bootstrap. Auf dem getesteten 9300v hieß die Datei `nxos64-cs.10.5.3.F.bin`. Prüfe nach der Anmeldung den Hostnamen und die Konfiguration von Ethernet1/1. Fehlt die Startkonfiguration, arbeite mit einem frischen Import weiter.
+
     **Erstanmeldung in beiden Varianten:** Warte auf den Abschluss des NX-OS-Bootstraps. Erscheint `Enter the password for "admin"`, vergib ein eigenes Laborkennwort gemäß den angezeigten Regeln und bestätige es. Melde dich am Login-Prompt mit `admin` und diesem Kennwort an. Ein leerer Eintrag löst die Passwortabfrage erneut aus.
 
     ## Lab 16 — VLAN-zu-VNI-Mapping im VXLAN

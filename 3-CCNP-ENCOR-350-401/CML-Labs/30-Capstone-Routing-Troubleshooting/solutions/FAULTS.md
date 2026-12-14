@@ -42,14 +42,14 @@
 ## Ticket 4 (R2)
 
 - **Symptom:** Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Prüfe nach dem Fix dort die Type-5-LSA. Auf R3 in der Stub-Area bleibt sie aus; der Rückweg läuft über die Inter-Area-Default von R2.
-- **So findest du es:** `show ip ospf database external` auf R1 enthält 172.20.4.0 nicht. Auf R2 fehlt `subnets` beim `redistribute eigrp`.
-- **Ursache:** Ohne `subnets` redistribuiert OSPF nur klassenbehaftete Netze.
-- **Fix:** `subnets` ergänzen.
+- **So findest du es:** `show ip ospf database external` auf R1 enthält 172.20.4.0 nicht. Vergleiche die EIGRP-Routen von R2 mit den externen LSAs.
+- **Ursache:** R2 speist die EIGRP-Netze nicht in OSPF ein.
+- **Fix:** Unter `router ospf 1` den Befehl `redistribute eigrp 100 subnets` ergänzen.
 - **Eingebaut:**
 
 ```diff
 -  redistribute eigrp 100 subnets
-+  redistribute eigrp 100
++  ! Redistribution fehlt
 ```
 
 ## Ticket 5 (R2)
@@ -67,7 +67,7 @@
 
 ## Ticket 6 (R4)
 
-- **Symptom:** R4 erreicht 203.0.113.1 nicht, schon der erste Hop im Traceroute bleibt stumm. Die Default-Route steht aber in `show ip route`.
+- **Symptom:** R4 erreicht 203.0.113.1 trotz statischer Default-Route nicht. Teste mit Quelle Loopback10. Prüfe, ob der erste Hop wirklich R2 ist. Wiederhole den Test nach der Reparatur mit derselben Quelle.
 - **So findest du es:** `show ip route 0.0.0.0` auf R4 zeigt `directly connected, via Loopback10`. Die Pakete verlassen R4 also nie Richtung R2.
 - **Ursache:** Die statische Default zeigt auf das falsche Ausgangs-Interface. Eine Loopback leitet nichts weiter, R4 verwirft die Pakete. Weil die statische Route Distanz 1 hat, verdrängt sie auch eine Default, die per EIGRP kommt.
 - **Fix:** `no ip route 0.0.0.0 0.0.0.0 Loopback10`, dann `ip route 0.0.0.0 0.0.0.0 10.0.24.1` (R2).
@@ -92,7 +92,7 @@
 
 ## Ticket 8 (ISP)
 
-- **Symptom:** Pings aus den 10er-Netzen an 203.0.113.1 scheitern auf dem Rückweg, obwohl das Routing intern stimmt. Der Traceroute zeigt den Hinweg bis zum ISP.
+- **Symptom:** Pings aus den 10er-Netzen an 203.0.113.1 scheitern, obwohl das interne Routing stimmt. Vergleiche auf R2 die Traceroute mit Quelle Loopback0 und auf dem ISP den Rückweg zu dieser Quelle.
 - **So findest du es:** `show ip route 10.0.0.0` auf dem ISP findet nichts, obwohl `show run | include ip route` die Route enthält. Ihr Next-Hop 198.51.100.5 liegt in keinem angeschlossenen Netz.
 - **Ursache:** Tippfehler im Next-Hop der Rückroute (198.51.100.5 statt .1). Ein Next-Hop, den der Router nicht auflösen kann, macht die statische Route ungültig, sie landet nicht in der Routing-Tabelle.
 - **Fix:** Next-Hop 198.51.100.1 (R1).

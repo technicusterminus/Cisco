@@ -6,7 +6,7 @@ A:
 ```
 ping <ziel> source <interface> repeat 100 size 1500 df-bit
 ```
-**Modus:** privilegiert. Kommen große Pakete mit DF nicht durch, kleine aber schon, liegt ein MTU-Problem vor.
+**Modus:** privilegiert. Kommen große Pakete mit DF nicht durch, kleine aber schon, deutet das auf eine zu kleine Pfad-MTU hin.
 T: Befehl Mittel
 
 Q: Wie startest du einen erweiterten Ping mit Abfrage aller Parameter?
@@ -30,7 +30,7 @@ A:
 ```
 terminal monitor
 ```
-**Modus:** privilegiert. Ohne diesen Befehl gehen Meldungen nur an Konsole und Log.
+**Modus:** privilegiert. Der Befehl gilt für die aktuelle Sitzung. Auch die Schwelle von `logging monitor` muss Debugging zulassen.
 T: Befehl Leicht
 
 Q: Wie schaltest du alle laufenden Debugs auf einmal ab?
@@ -46,7 +46,7 @@ A:
 ```
 debug condition interface <interface>
 ```
-**Modus:** privilegiert. Viele Debugs berücksichtigen die Bedingung, das schont die CPU auf belasteten Geräten.
+**Modus:** privilegiert. Nur unterstützte Debugs berücksichtigen diese Bedingung. Vorher prüfen, da weiterhin hohe CPU-Last möglich ist.
 T: Befehl Schwer
 
 Q: Wie legst du auf IOS XE einen Paketmitschnitt (Embedded Packet Capture) an einem Interface an?
@@ -118,7 +118,7 @@ A:
 ```
 service sequence-numbers
 ```
-**Modus:** global. Fehlt eine Nummer, ist eine Meldung unterwegs verloren gegangen (Syslog läuft über UDP).
+**Modus:** global. Eine Lücke kann durch lokale Filter oder bei UDP durch Paketverlust entstehen.
 T: Befehl Schwer
 
 Q: Wie begrenzt du die Meldungen auf der Konsole auf Severity „warnings“ und schwerer?
@@ -237,7 +237,7 @@ A:
 show flow monitor <monitor> cache
 show flow exporter [<exporter>] [statistics]
 ```
-**Modus:** privilegiert. Steigt beim Exporter der Fehlerzähler, erreicht er den Collector nicht.
+**Modus:** privilegiert. Fehlerzähler zeigen lokale Exportprobleme. Bei UDP bestätigt selbst ein erfolgreicher Versand keinen Empfang.
 T: Befehl Mittel
 
 Q: Wie richtest du klassisches NetFlow v9 ohne Flexible NetFlow ein?
@@ -442,5 +442,5 @@ A:
 ```
 netconf-yang feature candidate-datastore
 ```
-**Modus:** global. Änderungen landen dann zuerst im Candidate und werden erst mit `<commit>` aktiv.
+**Modus:** global. Änderungen mit dem Ziel `<candidate>` werden erst mit `<commit>` aktiv.
 T: Befehl Schwer

@@ -33,19 +33,19 @@
 ## Ticket 3 (AS1)
 
 - **Symptom:** VLAN 10 von H1 läuft über DS2 zur Root DS1, obwohl AS1 einen direkten Uplink zu DS1 hat. Instanz 2 ist unauffällig.
-- **So findest du es:** `show spanning-tree mst 1` auf AS1: Root-Port ist Gi0/1, Gi0/0 ist Alternate mit Kosten 200000. `show spanning-tree mst 1 detail` oder `show running-config interface Gi0/0` zeigt die Ursache.
-- **Ursache:** An Gi0/0 sind die Kosten für Instanz 1 auf 200000 gesetzt. Der Weg über DS2 kostet 40000 und gewinnt. Instanz 2 ist nicht betroffen, weil die Kosten pro Instanz gelten.
+- **So findest du es:** `show spanning-tree mst 1` auf AS1: Root-Port ist Gi0/1, Gi0/0 ist Alternate mit Kosten 10000000. `show spanning-tree mst 1 detail` oder `show running-config interface Gi0/0` zeigt die Ursache.
+- **Ursache:** An Gi0/0 sind die Kosten für Instanz 1 auf 10000000 gesetzt. Der Weg über DS2 kostet bei zwei Gigabit-Links 40000 und gewinnt. Instanz 2 ist nicht betroffen, weil die Kosten pro Instanz gelten.
 - **Fix:** `no spanning-tree mst 1 cost` an Gi0/0.
 - **Eingebaut:**
 
 ```diff
 + interface GigabitEthernet0/0
-+  spanning-tree mst 1 cost 200000
++  spanning-tree mst 1 cost 10000000
 ```
 
 ## Ticket 4 (LEG1)
 
-- **Symptom:** H3 erreicht weder sein Gateway noch H1. AS2 und DS2 haben Ports im Zustand `BKN*`.
+- **Symptom:** H3 erreicht weder sein Gateway noch H1. Prüfe nach Ticket 1 auf AS2 und DS2 die Ports zu LEG1 mit `show spanning-tree inconsistentports`. Warte nach der Reparatur auf die Erholung beider Ports und wiederhole die Pings.
 - **So findest du es:** `show spanning-tree inconsistentports` auf AS2 und DS2: Gi0/2 bzw. Gi0/3 sind *PVST Sim. Inconsistent*. Log `%SPANTREE-2-PVSTSIM_FAIL ... VLAN 10`. Auf LEG1 `show spanning-tree vlan 10`: LEG1 hält sich selbst für die Root (Priorität 10).
 - **Ursache:** LEG1 hat für VLAN 10 die Priorität 0 und sendet eine bessere BPDU als die CIST-Root DS1 (4096). Weil die CIST-Root in der Region liegt, blockiert die Region beide Boundary-Ports, LEG1 ist abgeschnitten.
 - **Fix:** `no spanning-tree vlan 10 priority` auf LEG1. Die Ports erholen sich ohne shut/no shut.

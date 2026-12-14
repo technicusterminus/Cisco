@@ -33,7 +33,7 @@
 
 ## Ticket 3 (R1)
 
-- **Symptom:** `show policy-map control-plane` zeigt bei `CM-ICMP` null Treffer, Ping-Flut wird nicht begrenzt.
+- **Symptom:** Fünf Pings an R1 werden beantwortet, CM-ICMP zählt keine Treffer.
 - **So findest du es:** `show policy-map control-plane` zeigt bei CM-ICMP 0 Pakete. `show access-lists` zeigt in der zugehörigen ACL `permit udp`.
 - **Ursache:** Die ACL für die CoPP-Klasse matcht UDP statt ICMP.
 - **Fix:** Auf `permit icmp any any` korrigieren.

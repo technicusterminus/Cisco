@@ -39,7 +39,7 @@
 
 ## Ticket 3 (EDGE)
 
-- **Symptom:** Alles funktioniert, aber beim Test (Abschalten von R1) verlieren alle Hosts das Internet, obwohl R2 HSRP Active wird. `show ip ospf neighbor` auf EDGE zeigt nur R1.
+- **Symptom:** Vor dem Ausfalltest sieht EDGE in `show ip ospf neighbor` nur R1. Simuliere den Ausfall im CML-Lab, indem du auf R1 die drei physischen Router-Interfaces vorübergehend herunterfährst. R2 wird HSRP Active, aber H10 und H20 verlieren den Zugang zu 8.8.8.8. Prüfe die neue Nachbarschaft und beide Pings, solange R1 noch isoliert ist. Aktiviere danach alle drei Interfaces wieder und warte vor Ticket 5 auf die Rückkehr von R1 als Active.
 - **So findest du es:** `show ip ospf neighbor` auf EDGE listet nur R1. `show ip protocols` auf EDGE führt Gi0/1 unter „Passive Interface(s)“.
 - **Ursache:** EDGE belässt Gi0/1 (zu R2) passiv: Es gibt keine OSPF-Nachbarschaft zu R2 und damit keinen Rückweg über R2.
 - **Fix:** `no passive-interface GigabitEthernet0/1` unter `router ospf 1` auf EDGE.
@@ -105,10 +105,10 @@
 
 ## Ticket 8 (R2)
 
-- **Symptom:** `show ntp status` auf R2: `Clock is unsynchronized`, R1 ist synchron. `show ntp associations` zeigt Reach 0.
+- **Symptom:** R2 meldet `Clock is unsynchronized` und Reach 0. Vergleiche auf beiden Clients die konfigurierte Serveradresse mit EDGE. Prüfe den Status von EDGE selbst. Direkt nach dem Start kann auch R1 noch unsynchronisiert sein. Dokumentiere nach der Reparatur Peer-Adresse, Paketempfang, Reach und Synchronisation getrennt. Vergleiche in `show ntp associations detail` die Zunahme von Paketen und Fehlern. Prüfe auf EDGE und R2 jeweils `show ntp status`. Bei FREQ läuft die Driftmessung noch. Rechne bei einem Kaltstart mit Wartezeit auf beiden Geräten, auch bei Reach 377.
 - **So findest du es:** `show ntp associations` auf R2 zeigt Reach 0 zu einer Adresse, die es nicht gibt.
 - **Ursache:** Tippfehler in der NTP-Server-Adresse (…33 statt …3).
-- **Fix:** `ntp server 10.255.0.3` auf R2.
+- **Fix:** Auf R2 `no ntp server 10.255.0.33`, dann `ntp server 10.255.0.3`. Prüfe auf EDGE den lokalen Referenztakt. Bei `FREQ` kann die Driftmessung noch laufen. Unterscheide den Eingang von NTP-Paketen, den Reach-Wert und die Synchronisation.
 - **Eingebaut:**
 
 ```diff
@@ -118,10 +118,10 @@
 
 ## Ticket 9 (R2)
 
-- **Symptom:** SSH von R1 auf R2 wird abgewiesen (`Connection refused by remote host`), Telnet dagegen geht.
+- **Symptom:** Von R1 aus wird SSH zu R2 abgewiesen, Telnet öffnet die Anmeldung. Prüfe auf R2 die erlaubten VTY-Protokolle und getrennt davon mit `show ip ssh`, ob der SSH-Server betriebsbereit ist. Beachte Teil A, Schritt 6. Belege nach der Korrektur die SSH-Anmeldeaufforderung und die Ablehnung von Telnet.
 - **So findest du es:** `show running-config | section line vty` auf R2 zeigt `transport input telnet`.
 - **Ursache:** `transport input telnet` erlaubt auf den vty-Lines kein SSH, und Telnet überträgt Zugangsdaten im Klartext.
-- **Fix:** `transport input ssh` auf R2 `line vty 0 4`.
+- **Fix:** Auf R2 `transport input ssh` unter `line vty 0 4`. Wenn `show ip ssh` noch fehlende Schlüssel meldet, prüfe Host- und Domainnamen und erzeuge nur bei Bedarf mit `crypto key generate rsa modulus 2048` den fehlenden Schlüssel.
 - **Eingebaut:**
 
 ```diff

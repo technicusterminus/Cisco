@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei. Prüfe vor Ticket 2 mit `show ip interface brief` auf R1 und R2 den physischen Port Gi0/2. Bei `administratively down` aktiviere ihn auf beiden Seiten mit `no shutdown`. Warte auf up/up und vergleiche erst dann die Subinterfaces. Das ist die Startkontrolle und kein fünfter Fehler.
 
     **Erste Messung** auf R1 `show ip vrf interfaces`. Ordne die Anschlüsse den beiden Tabellen zu.
 
@@ -12,7 +12,7 @@ lab:
 
     **Ticket 1:** Prüfe auf R1 denselben lokalen Nachbarn 10.1.1.2 zweimal: `ping vrf RED 10.1.1.2 repeat 5` und `ping vrf BLUE 10.1.1.2 repeat 5`. Vergleiche `show vrf` und die Interfaces Gi0/0 und Gi0/1 mit dem Plan. Eine fehlende nutzbare Quelladresse in BLUE ist bereits ein Befund. Nach der Reparatur müssen beide Pings antworten. Ordne die Antworten über die Ausgangsports in den beiden VRF-Routingtabellen und `show cdp neighbors` den richtigen Kunden zu.
 
-    **Ticket 2:** RED läuft Ende zu Ende, BLUE hat zwischen R1 und R2 keine OSPF-Nachbarschaft.
+    **Ticket 2:** Auf dem Transit zu R2 funktioniert der Ping in RED. In BLUE scheitert derselbe Test zu 10.0.12.2 und die OSPF-Nachbarschaft über das Subinterface fehlt. Prüfe die Erreichbarkeit der Kunden-LANs erst nach den Folgetickets.
 
     **Ticket 3:** CB2 bildet keinen Nachbarn zu R2, die BLUE-Site 2 (192.168.2.0/24) fehlt in der Routing-Tabelle von R1.
 
@@ -166,6 +166,7 @@ nodes:
      ip address 10.1.1.2 255.255.255.252
      no shutdown
     interface Loopback100
+     ip ospf network point-to-point
      ip address 192.168.1.1 255.255.255.0
      no shutdown
     router ospf 1
@@ -209,6 +210,7 @@ nodes:
      ip address 10.1.1.2 255.255.255.252
      no shutdown
     interface Loopback100
+     ip ospf network point-to-point
      ip address 192.168.1.1 255.255.255.0
      no shutdown
     router ospf 1
@@ -252,6 +254,7 @@ nodes:
      ip address 10.2.2.2 255.255.255.252
      no shutdown
     interface Loopback100
+     ip ospf network point-to-point
      ip address 192.168.2.1 255.255.255.0
      no shutdown
     router ospf 1
@@ -295,6 +298,7 @@ nodes:
      ip address 10.2.2.2 255.255.255.252
      no shutdown
     interface Loopback100
+     ip ospf network point-to-point
      ip address 192.168.2.1 255.255.255.0
      no shutdown
     router ospf 1

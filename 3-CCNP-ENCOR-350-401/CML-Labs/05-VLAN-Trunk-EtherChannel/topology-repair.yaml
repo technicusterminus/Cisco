@@ -10,11 +10,11 @@ lab:
 
     **Gegenprobe** – Vergleiche das Protokoll mit SW2. Prüfe nach der Korrektur beide Seiten und die Weiterleitung bei Ausfall nur eines Mitglieds.
 
-    **Ticket 1:** Auf SW1 sind beide Mitglieder von Po1 suspendiert. Vergleiche auf beiden Seiten Protokoll und Mitgliedsstatus. Ein lokales `SU` allein beweist keine erfolgreiche Aushandlung. Bei einem Protokollwechsel löse zuerst die bisherige Kanalzuordnung an beiden betroffenen Ports. Warte danach auf Bündelung und STP-Weiterleitung. Prüfe VLAN 10 bei Ausfall eines einzelnen Mitglieds und stelle es wieder her.
+    **Ticket 1:** Prüfe zuerst auf R1 mit `show ip interface brief` den physischen Trunk Gi0/0 und aktiviere ihn bei administratively down. Vergleiche für Po1 Protokoll und Mitglieder auf SW1 und SW2. Ein lokales SU allein genügt nicht. Löse vor einem Protokollwechsel die alte Kanalzuordnung an beiden Mitgliedern der betroffenen Seite. Warte auf Bündelung und STP. Prüfe H1 → Gateway. Schalte für den Ausfalltest Gi0/0 auf beiden Switches ab, da der virtuelle Link einen einseitigen Ausfall verzögert melden kann. Prüfe die verbleibende Verbindung und aktiviere beide Ports wieder.
 
-    **Ticket 2:** H2 (VLAN 20) hat weder Gateway noch Verbindung, H3 (VLAN 10) funktioniert.
+    **Ticket 2:** Prüfe nach 1 zuerst Ticket 4, dann 2 und 3. H2 bleibt ohne Antwort von 10.10.20.1. Verfolge VLAN 20 über beide Enden von Po2 mit `show interfaces trunk`. Belege die Weiterleitung und prüfe auf SW1, ob die MAC von H2 in VLAN 20 ankommt. Das Gateway hat einen weiteren Fehler.
 
-    **Ticket 3:** Alle Hosts in VLAN 20 erreichen ihr Gateway 10.10.20.1 nicht, VLAN 10 ist in Ordnung.
+    **Ticket 3:** Nach Ticket 2 erreicht VLAN 20 den Trunk zu R1, aber H2 erreicht 10.10.20.1 weiterhin nicht. Vergleiche die Tags der beiden Subinterfaces mit dem VLAN-Plan. Prüfe am Ende beide Gateways.
 
     **Ticket 4:** H3 (10.10.10.13) erreicht weder H1 noch das Gateway.
 

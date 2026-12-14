@@ -62,7 +62,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Denkfrage:** Die Hello-Timer passen (10/40), deshalb kommt die Nachbarschaft zustande. Warum rechnet SPF den Link dann nicht ein?
 3. **MTU-Konflikt.** Setze auf R3 Gi0/0 `ip mtu 1400` und führe dort `clear ip ospf process` aus.
    - **Erst vorhersagen:** In welchem Zustand bleibt die Nachbarschaft R2–R3 stehen?
-   - **Prüfen:** `show ip ospf neighbor` auf R2 zeigt R3 dauerhaft in `EXSTART`. `debug ip ospf adj` meldet, dass der Nachbar eine größere bzw. kleinere Interface-MTU hat. Entferne `ip mtu 1400` wieder.
+   - **Prüfen:** `show ip ospf neighbor` zeigt je nach Seite EXSTART oder EXCHANGE. `debug ip ospf adj` meldet, dass der Nachbar eine größere bzw. kleinere Interface-MTU hat. Entferne `ip mtu 1400` wieder.
    - **Denkfrage:** `ip ospf mtu-ignore` würde die Nachbarschaft herstellen. Warum ist das meist die falsche Lösung?
 4. **Zusammenfassen.** Setze auf R2 `area 1 range 10.1.16.0 255.255.254.0`.
    - **Erst vorhersagen:** Welche Routen aus Area 1 sieht R1 jetzt, und welche neue Route erscheint auf R2 selbst?
@@ -107,6 +107,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist gewollt: Arbeite von unten nach oben (Underlay, Control Plane, Daten).
+
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4 → 5. Warte nach jeder Korrektur auf die Konvergenz.
 
 **Ticket 1:** R1 und R2 zeigen einander als `FULL`, aber R1 lernt keine einzige Route über R2 und umgekehrt.
 

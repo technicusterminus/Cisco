@@ -144,6 +144,9 @@ def learner_guide(readme, number, repair):
         raise ValueError(f"Keine Curriculum-Aufgabe für Lab {number}")
     login = re.search(r"^\*\*Erstanmeldung in beiden Varianten:\*\* .+$", readme, re.M)
     login_note = login.group() + "\n\n" if login else ""
+    recovery = re.search(r"^\*\*Nach einem unterbrochenen Start\*\* .+$", readme, re.M)
+    if recovery:
+        login_note = recovery.group() + "\n\n" + login_note
     if repair:
         table = CURRICULUM.with_name("DIAGNOSE.md").read_text(encoding="utf-8")
         row = re.search(rf"^\| {number} \| ([^|]+) \| ([^|]+) \|$", table, re.M)
@@ -151,13 +154,6 @@ def learner_guide(readme, number, repair):
             raise ValueError(f"Diagnoseeinstieg fehlt für Lab {number}")
         start = f"**Erste Messung** auf {row[1]}\n\n**Gegenprobe** – {row[2]}\n\n"
         tickets = re.findall(r"^\*\*Ticket \d+(?: \(Papier\))?:\*\* .+$", readme, re.M)
-        if number == "36":
-            tickets = [
-                "**Ticket 1:** Nach dem Speichern wird die Sicherung gemeldet. Die Sicherungsdatei fehlt.",
-                "**Ticket 2:** Nach dem dritten Ausfall des Testpfads wird der Eingriff gemeldet. Der Testpfad bleibt aktiv.",
-                "**Ticket 3:** Beim Abbruch einer OSPF-Nachbarschaft läuft die vorgesehene Diagnose nicht.",
-                "**Ticket 4:** Der Router meldet die Sperre eines Debug-Befehls. Trotzdem werden die Debugs aktiviert.",
-            ]
         brief = task.group().strip() + "\n\n" if number in {"23", "24", "30"} else ""
         bootstrap = ("Bei Lab 19 zuerst den dokumentierten Client- und SSH-Bootstrap ausführen.\n\n"
                      if number == "19" else "")

@@ -40,7 +40,7 @@ Vier Switches im Dreiecksverbund plus „Rogue“-Switch: Rapid-PVST, Root-Platz
 | SW2–SW4 | Gi0/2 ↔ Gi0/1 |
 | SW3–SW4 | Gi0/2 ↔ Gi0/2 |
 | H1 / H2 | SW3 Gi1/0 / SW4 Gi1/0 (VLAN 10) |
-| SW5 | SW3 Gi1/1 ↔ SW5 Gi0/0 (SW5 ist ab Werk `shutdown`) |
+| SW5 | SW3 Gi1/1 ↔ SW5 Gi0/0 (im Aufbaulab zunächst abgeschaltet, im Reparaturlab aktiv) |
 
 VLANs 10 und 20 sind angelegt, die sechs Verbindungen zwischen SW1 bis SW4 sind als Trunks vorkonfiguriert. Hosts: H1 10.10.10.11, H2 10.10.10.12 (/24).
 
@@ -84,13 +84,13 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **3 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** SW4 meldet an den Uplinks `Bound(RSTP)`, obwohl alle vier Switches zur selben MST-Region gehören sollen. Vergleiche Name, Revision und VLAN-Zuordnung auf SW1 und SW4. Prüfe nach der Korrektur, ob die Grenze verschwunden ist. Vergleiche erst dann die Root-IDs für Ticket 2.
+**Ticket 1:** Im Reparaturlab zuerst 3, dann 1 und 2. SW4 meldet an den Uplinks `Bound(RSTP)`, obwohl alle vier Switches in dieselbe MST-Region gehören. Vergleiche Name einschließlich Großschreibung, Revision und VLAN-Zuordnung auf SW1 und SW4. Prüfe nach der Korrektur die Regionsgrenze und erst dann die Root-IDs.
 
 **Ticket 2:** Instanz 2 hat dieselbe Root wie Instanz 1 (SW1), die VLAN-Lastverteilung fehlt.
 
 Falls `show spanning-tree mst 1` oder `2` keine Instanzinformationen liefert, prüfe auf SW1 und SW2 zuerst `show vlan brief` und die Zeile „Vlans allowed and active in management domain“ in `show interfaces trunk`. Die aktuellen Importdateien legen die VLANs lokal im VTP-Transparentmodus an. Bei einer älteren Instanz können VLAN 10 und 20 trotz korrektem Mapping fehlen. Lege in diesem Fall die VLANs gemäß Plan an und vergleiche dann die Root- und Bridge-Prioritäten beider Instanzen. Belege nach der Korrektur die geänderte Root von MST2 und die bestehende Root von MST1 auf beiden Switches.
 
-**Ticket 3:** Nachdem jemand an Gi1/1 einen kleinen Switch angeschlossen hat, wechselt die Root und das Netz flattert. SW3 zeigt eine neue Root über Gi1/1.
+**Ticket 3:** Im Reparaturstand ist SW5 die fremde BPDU-Quelle. Starte ihn mit. Prüfe auf SW3 mit `show spanning-tree root` den Root-Port von MST0 und mit `show spanning-tree inconsistentports` die Auswirkungen auf die Uplinks. Falls Gi1/1 noch keine BPDUs empfängt, prüfe den Link zu SW5. Schütze den Edge-Port so, dass fremde BPDUs zur Abschaltung führen. Belege den Grund mit `show interfaces status err-disabled` und prüfe die Root-ID erneut.
 
 ## Verifikation
 ```

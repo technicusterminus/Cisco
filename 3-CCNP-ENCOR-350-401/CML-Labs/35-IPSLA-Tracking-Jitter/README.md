@@ -76,7 +76,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Denkfrage:** Wozu dient `control disable` hier?
 9. **`state` gegen `reachability`.** Lege `track 2 ip sla 2 state` an. Setze dann in `ip sla 2` testweise `threshold 1`. (Dazu musst du die Messung stoppen: `no ip sla schedule 2 …`, ändern, neu starten.)
    - **Erst vorhersagen:** Die Jitter-Messung funktioniert weiter. Welchen Zustand zeigt `track 2`?
-   - **Prüfen:** `show ip sla statistics 2`: Return Code `Over threshold`. `show track 2`: `Down`. Ein `track … reachability` auf dieselbe Messung bliebe `Up`. Setze `threshold 500` zurück.
+   - **Prüfen:** Vergleiche in `show ip sla statistics 2` die Anzahl der RTT-Werte über der Schwelle mit dem Return Code. Beobachte `show track 2`. Bei `OK` bleibt das Objekt Up, auch wenn einzelne Werte oberhalb der Schwelle liegen. Bei `Over threshold` wird `state` Down, während `reachability` Up bleibt. Setze `threshold 500` zurück.
    - **Denkfrage:** Wann nimmst du `state`, wann `reachability`?
 10. **Melden lassen.** Setze `ip sla logging traps` und `ip sla reaction-configuration 1 react timeout threshold-type immediate action-type trapOnly`. Schalte R4 Gi0/0 kurz ab.
    - **Prüfen:** Im Log von R1 erscheint eine `%RTT-…`-Meldung zur Messung 1. `show ip sla reaction-configuration 1` nennt Reaktion und Schwelltyp.
@@ -90,7 +90,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 - **Zu 6:** Ein Ausfall soll schnell erkannt werden, die Rückkehr aber erst gelten, wenn der Weg eine Weile stabil ist. Sonst pendelt der Verkehr bei einer wackligen Leitung ständig hin und her, und jede Umschaltung kostet Verbindungen.
 - **Zu 7:** **`No connection`.** `udp-jitter` handelt vor jeder Messung über die Kontrollverbindung (UDP 1967) aus, auf welchem Port der Responder lauschen soll. Ohne Responder antwortet niemand auf dem UDP-Port. `icmp-echo` beantwortet jedes IP-Gerät von sich aus. Der Responder setzt außerdem Zeitstempel beim Empfang und beim Senden. So lässt sich seine eigene Bearbeitungszeit herausrechnen und die Laufzeit je Richtung bestimmen.
 - **Zu 8:** Port 23 beantwortet der Telnet-Dienst von R4 selbst. `control disable` schaltet die Kontrollverbindung zum Responder ab, die sonst vorab versucht würde. So misst du auch gegen Geräte, die gar kein Cisco-Router sind, etwa einen Webserver auf Port 443.
-- **Zu 9:** **`Down`.** `reachability` ist Up bei den Return Codes `OK` und `Over threshold`, `state` nur bei `OK`. Nimm `reachability`, wenn es um „Weg da oder nicht“ geht, etwa für eine Ersatzroute. Nimm `state`, wenn auch ein zu langsamer Weg als Ausfall zählen soll, etwa für Sprachverkehr.
+- **Zu 9:** **Der Return Code entscheidet.** `reachability` ist Up bei den Return Codes `OK` und `Over threshold`, `state` nur bei `OK`. Nimm `reachability`, wenn es um „Weg da oder nicht“ geht, etwa für eine Ersatzroute. Nimm `state`, wenn auch ein zu langsamer Weg als Ausfall zählen soll, etwa für Sprachverkehr.
 
 </details>
 
@@ -108,7 +108,7 @@ Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist g
 
 Pinge das Messziel zuerst mit Quelle 10.0.12.1. Vergleiche nach der Korrektur einen neuen Lauf auf R1 mit den Kontrollmeldungen im Responder auf R4. Notiere Anzahl der RTT-Werte, Paketverluste und Return Code getrennt. Das folgende Ticket kann den Return Code auch bei erfolgreich ausgetauschten Messpaketen beeinflussen.
 
-**Ticket 4:** Sobald Ticket 3 gelöst ist: `show track 2` bleibt `Down`, obwohl die Jitter-Messung Werte liefert.
+**Ticket 4:** Nach Ticket 3 liefert die Jitter-Messung Werte. Prüfe, ob die konfigurierte Schwelle dem Soll von 500 ms entspricht. Vergleiche für denselben Lauf die Anzahl der Überschreitungen, den Return Code und `show track 2`. Wiederhole den Vergleich nach der Korrektur.
 
 ## Verifikation
 ```

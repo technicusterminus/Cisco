@@ -43,11 +43,11 @@
 ## Ticket 4 (R2)
 
 - **Symptom:** Anycast-RP: Auch mit stehender MSDP-Sitzung antwortet REC nicht auf Pings an 239.1.1.1. Der SA-Cache auf R3 bleibt leer, während SRC sendet.
-- **So findest du es:** `show ip pim interface` auf R2 listet Loopback1 nicht. `show ip mroute 239.1.1.1` auf R2 zeigt keinen `(S,G)`-Eintrag, obwohl SRC sendet, und `debug ip pim` meldet Register, die R2 nicht als RP annimmt.
-- **Ursache:** Ein Router arbeitet nur dann als RP, wenn auf dem Interface mit der RP-Adresse PIM aktiv ist. R2 verarbeitet die Register von R1 nicht, kennt also keine aktive Quelle und erzeugt keine Source-Active-Meldung für R3.
-- **Fix:** `ip pim sparse-mode` auf R2 Loopback1.
+- **So findest du es:** Prüfe den (S,G)-Eintrag auf R2 und `show ip msdp peer` in beiden Richtungen. Auf R2 zeigt der ausgehende Filter `everything`.
+- **Ursache:** R2 unterdrückt alle ausgehenden SA-Meldungen an R3. Die Sitzung bleibt dabei Up.
+- **Fix:** Auf R2 `no ip msdp sa-filter out 10.255.0.3`. Lass die Quelle weiter senden und warte auf die nächste SA-Meldung. Prüfe den SA-Cache auf R3 und wiederhole den Ping.
 - **Eingebaut:**
 
 ```diff
-- ip pim sparse-mode
++ip msdp sa-filter out 10.255.0.3
 ```

@@ -2,16 +2,17 @@
 
 **Spoiler.** Erst nach eigener Fehlersuche lesen.
 
-## Ticket 1 (CSR1)
+## Ticket 1 (API-CLIENT)
 
-- **Symptom:** RESTCONF-Aufrufe liefern `401 Unauthorized`, obwohl Benutzer und Passwort stimmen.
-- **So findest du es:** Die API antwortet mit 401. `show running-config | include ip http` zeigt keine Zeile `ip http authentication local`.
-- **Ursache:** Ohne `ip http authentication local` prüft der HTTP-Server nicht gegen lokale Benutzer.
-- **Fix:** `ip http authentication local` setzen.
-- **Eingebaut:**
+- **Symptom:** Nach Wiederherstellung von HTTPS meldet der GET mit dem alten Profil 401.
+- **So findest du es:** Vergleiche Benutzername, URL und Status mit dem erfolgreichen Aufruf aus Teil A. Der HTTP-Modus enable allein verhinderte im CSR-Test den korrekten RESTCONF-Login nicht.
+- **Ursache:** Das Client-Profil nutzt den veralteten Namen admin-old.
+- **Fix:** Ersetze den Benutzernamen im Client-Aufruf. Lege keinen zusätzlichen Benutzer an. Stelle wie in Teil A mit `ip http authentication local` die vorgesehene lokale HTTP-Methode her. Wiederhole beide Aufrufe und prüfe 401 gegenüber 200 mit Interface-Daten.
+- **Eingebaut:** Im Testaufruf der Aufgabe.
 
 ```diff
-- ip http authentication local
+- curl -k -i -u admin
++ curl -k -i -u admin-old
 ```
 
 ## Ticket 2 (CSR1)
@@ -36,6 +37,7 @@
 
 ```diff
 - ip http secure-server
++ no ip http secure-server
 ```
 
 ## Ticket 4 (CSR1)
@@ -53,10 +55,10 @@
 
 ## Ticket 5 (R2)
 
-- **Symptom:** `show track 1` auf CSR1 ist Down (IP SLA 2.2.2.2 schlägt fehl), R2 antwortet nicht.
-- **So findest du es:** `show ip sla statistics` auf CSR1 meldet Timeouts. `show ip route 0.0.0.0` auf R2 zeigt einen Next-Hop, den es nicht gibt.
+- **Symptom:** `show track 1` auf CSR1 ist Down (IP SLA 2.2.2.2 schlägt fehl), der gewöhnliche Ping funktioniert aber.
+- **So findest du es:** `show ip sla statistics` auf CSR1 meldet Timeouts. Vergleiche `show ip route 1.1.1.1` mit der konfigurierten Default-Route auf R2. Ein unerreichbarer Next Hop kann die Installation ganz verhindern.
 - **Ursache:** R2 hat die Rückroute zu CSR1 verfehlt: Default-Route zeigt auf eine falsche Adresse, Echo-Reply kann nicht zurück.
-- **Fix:** Default-Route auf 10.0.12.1 korrigieren.
+- **Fix:** Entferne die falsche Default-Route und setze sie über 10.0.12.1. Auch eine spezifische Rückroute zu 1.1.1.1 stellt die Messung wieder her, lässt aber den Fehler an der Default-Route bestehen.
 - **Eingebaut:**
 
 ```diff

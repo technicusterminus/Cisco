@@ -12,9 +12,9 @@ lab:
 
     **Ticket 1:** R2 hat keinen EIGRP-Nachbarn zu R1 oder R3. Vergleiche die AS-Nummern in `show ip eigrp neighbors` auf allen drei Routern. Nach der Korrektur prüfe jeden Link einzeln. Für IPv6 besteht im gemeinsamen Startstand zusätzlich Ticket 4.
 
-    **Ticket 2:** R1–R2 funktioniert, aber der Direktlink R1–R3 bildet keine Nachbarschaft (Log: Authentifizierungsfehler).
+    **Ticket 2:** Nach Ticket 1 steht R1–R2. Auf R1–R3 fehlt weiterhin der direkte EIGRP-Nachbar. Vergleiche auf beiden Seiten die Einstellungen des Direktlinks und die Meldungen im Log.
 
-    **Ticket 3:** R2–R3 bildet keine EIGRP-Nachbarschaft, R3 ist nur über den Direktlink R1–R3 erreichbar (Pfadwahl bei R1 ungewöhnlich).
+    **Ticket 3:** Nach Ticket 2 erreicht R2 die Netze von R3 über R1. Warum fehlt der direkte EIGRP-Nachbar auf Gi0/1? Belege die Reparatur mit Nachbaradresse und Ausgangsinterface.
 
     **Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. Pinge von R2 mit Quelle Loopback0 die R3-Loopback 2001:db8:ff::3. Halte auch bei erfolgreichem Ping das Ausgangsinterface und die OSPF-Metrik der /128-Route vor und nach der Reparatur fest. Prüfe den IPv4-EIGRP-Zustand separat, da weitere Tickets gleichzeitig aktiv sind.
 

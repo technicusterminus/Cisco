@@ -175,10 +175,10 @@ interface GigabitEthernet0/0
              find="`show ip msdp peer` auf R3 nennt 10.255.0.4 als Peer. R4 spricht kein MSDP. Auf R2 steht der Peer 10.255.0.3 im Zustand `Down` oder `Connect`.",
              cause="R3 hat den falschen Peer eingetragen. MSDP ist eine TCP-Sitzung zwischen fest konfigurierten Adressen, beide Seiten müssen einander nennen.",
              fix="Auf R3 `no ip msdp peer 10.255.0.4`, dann `ip msdp peer 10.255.0.2 connect-source Loopback0`."),
-        dict(node="R2", ctx="interface Loopback1", old=" ip pim sparse-mode", new=None,
-             find="`show ip pim interface` auf R2 listet Loopback1 nicht. `show ip mroute 239.1.1.1` auf R2 zeigt keinen `(S,G)`-Eintrag, obwohl SRC sendet, und `debug ip pim` meldet Register, die R2 nicht als RP annimmt.",
-             cause="Ein Router arbeitet nur dann als RP, wenn auf dem Interface mit der RP-Adresse PIM aktiv ist. R2 verarbeitet die Register von R1 nicht, kennt also keine aktive Quelle und erzeugt keine Source-Active-Meldung für R3.",
-             fix="`ip pim sparse-mode` auf R2 Loopback1.")],
+        dict(node="R2", ctx="ip msdp peer 10.255.0.3 connect-source Loopback0", old=None, new="ip msdp sa-filter out 10.255.0.3",
+             find="Prüfe den (S,G)-Eintrag auf R2 und `show ip msdp peer` in beiden Richtungen. Auf R2 zeigt der ausgehende Filter `everything`.",
+             cause="R2 unterdrückt alle ausgehenden SA-Meldungen an R3. Die Sitzung bleibt dabei Up.",
+             fix="Auf R2 `no ip msdp sa-filter out 10.255.0.3`. Lass die Quelle weiter senden und warte auf die nächste SA-Meldung. Prüfe den SA-Cache auf R3 und wiederhole den Ping.")],
     verify=["show ip pim neighbor", "show ip pim rp mapping", "show ip igmp groups 232.1.1.1 detail      ! auf R4",
             "show ip mroute 232.1.1.1", "show ip mroute 239.2.1.1", "show ip pim interface df",
             "show ip msdp summary", "show ip msdp sa-cache", "show ip mroute 239.1.1.1",
@@ -194,7 +194,7 @@ interface GigabitEthernet0/0
            ("In `show ip mroute` steht `(*, 239.2.1.1)` mit Flag `B` und mehreren Interfaces, aber kein `(S,G)`, obwohl gerade zwanzig Quellen senden. Ist das ein Fehler?",
             "**Nein, das ist Bidir-PIM.** Alle Quellen teilen sich den einen `(*,G)`-Eintrag. Genau das ist der Vorteil: Der Zustand im Router wächst nicht mit der Zahl der Quellen. Der Preis ist, dass der Verkehr immer über den Weg zum RP läuft und nie auf einen kürzeren Quellbaum wechselt."),
            ("Zwei RPs mit Anycast-Adresse, MSDP-Sitzung ist `Up`, aber der SA-Cache bleibt leer. Nenne zwei mögliche Ursachen.",
-            "**(1) Der RP, bei dem die Quelle registriert, erkennt sich nicht als RP** (kein PIM auf dem RP-Interface, falsche Gruppen-ACL), er erzeugt also keine SA. **(2) Es sendet gerade keine Quelle.** SA-Einträge entstehen nur für aktive Quellen und altern nach kurzer Zeit aus. Dazu kommen SA-Filter und ein fehlgeschlagener RPF-Check auf den Peer, wenn es mehrere MSDP-Peers gibt."),
+            "**(1) Der RP, bei dem die Quelle registriert, erkennt sich nicht als RP** (etwa bei falscher Gruppen-ACL), er erzeugt also keine SA. **(2) Es sendet gerade keine Quelle.** SA-Einträge entstehen nur für aktive Quellen und altern nach kurzer Zeit aus. Dazu kommen SA-Filter und ein fehlgeschlagener RPF-Check auf den Peer, wenn es mehrere MSDP-Peers gibt."),
            ("Warum prüft Bidir-PIM eingehende Pakete nicht per RPF gegen die Quelle?",
             "**Weil Daten auf dem Shared Tree in beide Richtungen fließen.** Ein Paket von der Quelle zum RP kommt aus Sicht des klassischen RPF-Checks auf dem „falschen“ Interface an. Bidir ersetzt den Check durch den Designated Forwarder: Pro Segment darf nur der DF Pakete in Richtung RP annehmen und weiterleiten.")],
     exam=["SSM: Bereich 232.0.0.0/8, kein RP, nur `(S,G)`, braucht IGMPv3 (oder `ssm-map`).",
@@ -203,9 +203,7 @@ interface GigabitEthernet0/0
           "Anycast-RP: gleiche RP-Adresse auf mehreren Routern, Auswahl und Ausfallschutz über das Unicast-Routing, MSDP gleicht die Quellen ab.",
           "IGMPv2: Leave und gruppenspezifische Query. IGMPv3: Quellfilter INCLUDE/EXCLUDE, Reports an 224.0.0.22.",
           "Flags in `show ip mroute`: `s` SSM, `B` Bidir, `T` SPT-Bit, `M` per MSDP gelernt, `A` Kandidat für MSDP-Ankündigung."],
-    caveat=("Die Flags und Zustandsnamen stammen aus der IOS-15-Dokumentation. Zeigt dein IOSv-Image bei Ticket 4 ein anderes "
-            "Detail (etwa eine andere Debug-Meldung), zählt der Befund: Loopback1 fehlt in `show ip pim interface`. Bidir-PIM "
-            "läuft in IOSv in Software und reagiert nach einer Änderung manchmal erst nach `clear ip mroute *`."),
+    caveat=("Prüfe bei Ticket 4 die SA-Filter beider Peers getrennt vom Sitzungszustand. Bereits vorhandene Cache-Einträge können aus einem früheren Test stammen. Lass SRC weiter senden und warte nach der Reparatur auf die nächste SA-Meldung. Bidir-PIM läuft in IOSv in Software und reagiert nach einer Änderung manchmal erst nach `clear ip mroute *`."),
 )
 
 # Live-Test: je Fehler einspielen (inject), zurücknehmen (revert) und eine Probe, die nur im gesunden Zustand passt.
@@ -220,8 +218,8 @@ LIVE = [
     dict(inject=["no ip msdp peer 10.255.0.2", "ip msdp peer 10.255.0.4 connect-source Loopback0"],
          revert=["no ip msdp peer 10.255.0.4", "ip msdp peer 10.255.0.2 connect-source Loopback0"],
          probe=("R3", "show ip msdp summary", r"10\.255\.0\.2\s.*Up"), settle=100),
-    dict(inject=["interface Loopback1", "no ip pim sparse-mode"], revert=["interface Loopback1", "ip pim sparse-mode"],
-         probe=("R2", "show ip pim interface", r"Loopback1"), settle=10)]
+    dict(inject=["ip msdp sa-filter out 10.255.0.3"], revert=["no ip msdp sa-filter out 10.255.0.3"],
+         probe=("R2", "show ip msdp peer", r"Output \(S,G\) filter: none, route-map: none"), settle=10)]
 for _f, _l in zip(LAB["faults"], LIVE):
     _f.update(_l)
 LAB["settle"] = 150

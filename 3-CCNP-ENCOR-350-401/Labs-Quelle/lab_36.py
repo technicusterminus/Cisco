@@ -72,8 +72,8 @@ LAB = dict(
 """,
     nets=[("R1 Gi0/0 – R2 Gi0/0", "10.0.12.0/30 (.1/.2)"), ("R1 Gi0/1 – R2 Gi0/1", "10.0.21.0/30 (.1/.2)")],
     topo_text=("Loopback0: R1 10.255.0.1, R2 10.255.0.2. OSPF 1 (Area 0) läuft **fertig konfiguriert** auf beiden Links, "
-               "Netztyp Point-to-Point. Alle Applets baust du auf **R1**. R2 dient nur dazu, Ereignisse auszulösen: "
-               "`clear ip ospf process` auf R2 lässt auf R1 beide Nachbarschaften kurz abreißen.\n\n"
+               "Netztyp Point-to-Point. Alle Applets baust du auf **R1**. Verwende für reproduzierbare Syslog-Ereignisse "
+               "`clear ip ospf process` auf R1. Ein Neustart auf R2 kann auf R1 lediglich neue FULL-Meldungen erzeugen.\n\n"
                "| Applet | Ereignis | Aufgabe |\n|---|---|---|\n"
                "| REPORT | `none` (von Hand) | OSPF-Nachbarn ausgeben |\n"
                "| OSPF-DOWN | `syslog` | bei Nachbarverlust Daten in eine Datei sammeln |\n"
@@ -89,11 +89,11 @@ LAB = dict(
              predict="Welche Ausgabe liefert das Applet ohne `enable`?",
              check="Statt des Hostnamens erscheint eine Fehlermeldung des Parsers. Das Debug zeigt den Prompt `R1>`: Das Applet arbeitet im User-EXEC-Modus. Mit Aktion 1.0 erscheint `hostname R1`. Stelle den Stand aus Schritt 1 wieder her, `undebug all`.",
              think="Auf einem Router mit AAA-Autorisierung für Befehle reicht `enable` nicht. Was braucht das Applet dort zusätzlich?"),
-        dict(t="Auf Syslog reagieren.", body="Setze global `file prompt quiet`. Lege OSPF-DOWN an: `event syslog pattern \"OSPF-5-ADJCHG.*from FULL to\"`, danach `enable`, zwei `show`-Befehle mit `| append flash:ospf-down.txt` und eine Syslog-Aktion mit `priority warnings`. Löse es aus: `clear ip ospf process` auf R2.",
-             predict="Wie oft läuft das Applet bei einem einzigen `clear` auf R2?",
+        dict(t="Auf Syslog reagieren.", body="Setze global `file prompt quiet`. Lege OSPF-DOWN an: `event syslog pattern \"OSPF-5-ADJCHG.*from FULL to\"`, danach `enable`, zwei `show`-Befehle mit `| append flash:ospf-down.txt` und eine Syslog-Aktion mit `priority warnings`. Löse es auf R1 mit `clear ip ospf process` aus.",
+             predict="Wie oft läuft das Applet bei einem einzigen `clear` auf R1?",
              check="Im Log von R1 steht die EEM-Meldung zweimal, einmal je Link. `more flash:ospf-down.txt` zeigt die gesammelten Ausgaben. `show event manager history events` listet die Läufe mit Zeit und Ereignistyp.",
              think="Das Muster ist ein regulärer Ausdruck. Was wäre passiert, wenn du `Gi0/1` statt `GigabitEthernet0/1` in ein Muster geschrieben hättest?"),
-        dict(t="Zählen und eingreifen.", body="Lege FLAPGUARD an: `event syslog pattern \"OSPF-5-ADJCHG.*GigabitEthernet0/1 from FULL to\" occurs 3 period 300`. Aktionen 1.0 bis 5.0: `enable`, `configure terminal`, `interface GigabitEthernet0/1`, `shutdown`, `end`. Aktion 6.0: Syslog mit `priority critical`. Führe auf R2 dreimal `clear ip ospf process` aus und warte jeweils, bis die Nachbarn wieder FULL sind.",
+        dict(t="Zählen und eingreifen.", body="Lege FLAPGUARD an: `event syslog pattern \"OSPF-5-ADJCHG.*GigabitEthernet0/1 from FULL to\" occurs 3 period 300`. Aktionen 1.0 bis 5.0: `enable`, `configure terminal`, `interface GigabitEthernet0/1`, `shutdown`, `end`. Aktion 6.0: Syslog mit `priority critical`. Warte, bis frühere Abrisse außerhalb des 300-Sekunden-Fensters liegen. Führe auf R1 dreimal `clear ip ospf process` aus und warte jeweils, bis die Nachbarn wieder FULL sind.",
              predict="Nach dem wievielten `clear` greift das Applet ein, und was passiert mit dem Link Gi0/0?",
              check="Nach dem dritten Abriss ist R1 Gi0/1 `administratively down`, im Log steht die kritische Meldung. Gi0/0 bleibt in Betrieb. Schalte Gi0/1 danach wieder ein.",
              think="Warum ist ein Applet, das selbst in die Konfiguration eingreift, riskanter als eines, das nur Daten sammelt?"),
@@ -117,7 +117,7 @@ LAB = dict(
         ("1", "Immer nur die Ausgabe des **letzten** `cli command`. Wer mehrere Ausgaben braucht, wertet sie nach jedem Befehl aus oder schreibt sie mit `| append` in eine Datei."),
         ("2", "Eine **Fehlermeldung**: `show running-config` gibt es im User-EXEC-Modus nicht. Jedes Applet öffnet eine eigene VTY-Sitzung auf Privilegstufe 1, deshalb ist `enable` fast immer Aktion 1. Mit AAA-Autorisierung braucht das Applet einen Benutzer, dem die Befehle erlaubt sind: `event manager session cli username <Name>`. Ohne ihn scheitern die Befehle an der Autorisierung, oft erst nach einem langen Timeout."),
         ("3", "**Zweimal**, denn R1 verliert zwei Nachbarschaften und schreibt zwei Meldungen. Syslog-Meldungen nennen Interfaces immer mit vollem Namen. Ein Muster mit `Gi0/1` trifft nie, das Applet bleibt stumm, und nichts weist auf den Fehler hin. Prüfe ein Muster immer gegen eine echte Zeile aus `show logging`."),
-        ("4", "Nach dem **dritten** Abriss auf Gi0/1 innerhalb von 300 Sekunden. Gi0/0 bleibt unberührt, weil das Muster den Interface-Namen enthält. Zum Risiko: Ein Applet mit Eingriff kann sich selbst auslösen, im falschen Moment zuschlagen oder die Störung vergrößern (hier: Wenn beide Links flattern und beide Applets abschalten, ist der Standort offline). Sammeln ist ungefährlich, Eingreifen braucht Grenzen wie `occurs`, `period` und `ratelimit`."),
+        ("4", "Nach dem **dritten** Abriss auf Gi0/1 innerhalb von 300 Sekunden. Gi0/0 bleibt administrativ aktiv, auch wenn der Prozessneustart beide Nachbarschaften kurz unterbricht. Zum Risiko: Ein Applet mit Eingriff kann sich selbst auslösen, im falschen Moment zuschlagen oder die Störung vergrößern (hier: Wenn beide Links flattern und beide Applets abschalten, ist der Standort offline). Sammeln ist ungefährlich, Eingreifen braucht Grenzen wie `occurs`, `period` und `ratelimit`."),
         ("5", "**Zwischen 1.0 und 2.0.** EEM sortiert die Bezeichner als Zeichenketten, nicht als Zahlen: „10.0“ kommt vor „2.0“. Nummeriere mit führenden Nullen (010, 020, 030) oder bleibe einstellig mit Lücken. In Exhibits ist das eine beliebte Falle."),
         ("6", "**Nein.** `sync no` heißt: Das Applet läuft unabhängig vom Befehl, und `skip` entscheidet allein, ob der Befehl ausgeführt wird (`skip yes` = verwerfen). Bei `sync yes` wartet die CLI auf das Applet, und dessen `_exit_status` entscheidet. Das Muster wird gegen den **vollständig ausgeschriebenen** Befehl geprüft. `deb all` wird vor dem Vergleich zu `debug all` ergänzt."),
         ("7", "**Nein**, das Muster passt nur auf `write memory`. Wer beide Wege abdecken will, braucht ein zweites Applet oder ein Muster mit Alternative. Zu `_exit_status`: Bei 0 oder ohne Zuweisung wird der ursprüngliche Befehl **nicht** ausgeführt, bei 1 schon. Ein synchrones Applet ohne diese Zeile schluckt also den Befehl. Beachte auch: Die Syslog-Meldung behauptet nur, dass gesichert wurde. Ob `copy` Erfolg hatte, prüft das Applet nicht."),
@@ -127,9 +127,9 @@ LAB = dict(
            dict(name="R2", type="router", x=500, y=200, base=base(2, 1), sol="")],
     links=[("R1", "Gi0/0", "R2", "Gi0/0"), ("R1", "Gi0/1", "R2", "Gi0/1")],
     tickets=["Nach `write memory` meldet das Log „Sicherung … angestossen“, aber `dir flash:` zeigt keine `backup.cfg`.\n\nPrüfe nach demselben Speichervorgang die BACKUP-Zeile in `show event manager history events`, den Speicherdialog und den Verzeichniseintrag mit `dir flash: | include backup.cfg`. Welcher Beleg zeigt, dass die Datei tatsächlich geschrieben wurde?",
-             "Gi0/1 flattert im Test dreimal in fünf Minuten. FLAPGUARD schreibt seine kritische Meldung, das Interface bleibt aber in Betrieb.",
-             "OSPF-DOWN löst nie aus. `show event manager history events` enthält keinen Lauf dieses Applets, obwohl Nachbarschaften abreißen.",
-             "Wer `debug all` eingibt, bekommt die Sperrmeldung im Log. `show debugging` zeigt danach trotzdem alle Debugs als aktiv."],
+             "Nach drei Abrissen innerhalb von fünf Minuten meldet FLAPGUARD eine Abschaltung, Gi0/1 bleibt jedoch aktiv. Löse im Prüflab auf R1 dreimal `clear ip ospf process` aus. Warte jeweils auf beide FULL-Nachbarschaften. Zähle vorherige Ereignisse im selben Zeitfenster mit und kontrolliere, dass Gi0/0 aktiv bleibt.",
+             "OSPF-DOWN löst nie aus. `show event manager history events` enthält keinen Lauf dieses Applets, obwohl Nachbarschaften abreißen. Nutze die Ereignisse aus Ticket 2. Prüfe die Korrektur mit einem weiteren lokalen Prozessneustart auf R1.",
+             "Bei `debug all` erscheint trotz Sperrmeldung eine Bestätigungsfrage. Antworte mit `no`. Prüfe nach der Reparatur, dass die Frage entfällt, die Sperrmeldung erscheint und `show debugging` keine aktivierten Debugs zeigt."],
     faults=[
         dict(node="R1", ctx="event manager applet BACKUP", old=' action 1.0 cli command "enable"', new=None,
              find="`show running-config | section applet BACKUP`: Die erste CLI-Aktion ist schon `copy`. `debug event manager action cli` zeigt beim Lauf den Prompt `R1>` und eine Ablehnung des Befehls.",
@@ -145,7 +145,7 @@ LAB = dict(
              fix="`no action 10.0`, dann `action 4.0 cli command \"shutdown\"`.",
              inject=["event manager applet FLAPGUARD", "no action 4.0", 'action 10.0 cli command "shutdown"'],
              revert=["event manager applet FLAPGUARD", "no action 10.0", 'action 4.0 cli command "shutdown"'],
-             probe=("R1", "show running-config | section applet FLAPGUARD", r'action 3\.0[^\n]*\n\s*action 4\.0 cli command "shutdown"'),
+             probe=("R1", "show running-config | section applet FLAPGUARD", r'action 3\.0[^\n]*\n\s*action 4\.0\s+cli command "shutdown"'),
              settle=2),
         dict(node="R1", old=' event syslog pattern "OSPF-5-ADJCHG.*from FULL to"', new=' event syslog pattern "OSPF-5-ADJCHANGE.*from FULL to"',
              find="Vergleiche das Muster in `show event manager policy registered` mit einer echten Zeile aus `show logging`: Die Meldung heißt `%OSPF-5-ADJCHG`, das Muster sucht `ADJCHANGE`.",
@@ -153,7 +153,7 @@ LAB = dict(
              fix="Im Applet OSPF-DOWN: `event syslog pattern \"OSPF-5-ADJCHG.*from FULL to\"`.",
              inject=["event manager applet OSPF-DOWN", 'event syslog pattern "OSPF-5-ADJCHANGE.*from FULL to"'],
              revert=["event manager applet OSPF-DOWN", 'event syslog pattern "OSPF-5-ADJCHG.*from FULL to"'],
-             probe=("R1", "show event manager policy registered", r"ADJCHG"), settle=2),
+             probe=("R1", "show running-config | section applet OSPF-DOWN", r"ADJCHG"), settle=2),
         dict(node="R1", old=' event cli pattern "^debug all" sync no skip yes', new=' event cli pattern "^debug all" sync no skip no',
              find="`show running-config | section applet NO-DEBUG-ALL`: Das Ereignis endet auf `skip no`.",
              cause="Bei `sync no` entscheidet allein `skip`, ob der Befehl läuft. Mit `skip no` wird er ausgeführt, das Applet schreibt nur nebenher seine Meldung.",
@@ -167,7 +167,7 @@ LAB = dict(
                   ("`event manager run REPORT`", "die OSPF-Nachbartabelle"),
                   ("`debug all`", "Sperrmeldung im Log, `show debugging` bleibt leer"),
                   ("`write memory`", "`flash:backup.cfg` entsteht, danach wird normal gespeichert"),
-                  ("dreimal `clear ip ospf process` auf R2", "R1 Gi0/1 `administratively down`, kritische Meldung im Log")],
+                  ("dreimal `clear ip ospf process` auf R1", "R1 Gi0/1 `administratively down`, kritische Meldung im Log")],
     checks=[("R1", "show event manager policy registered", r"(?s)REPORT.*OSPF-DOWN.*FLAPGUARD.*NO-DEBUG-ALL.*BACKUP.*HEARTBEAT"),
             ("R1", "event manager run REPORT", r"10\.255\.0\.2"), ("R1", "show ip ospf neighbor", r"FULL")],
     settle=60,

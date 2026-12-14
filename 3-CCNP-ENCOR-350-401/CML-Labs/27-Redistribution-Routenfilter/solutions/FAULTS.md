@@ -17,23 +17,23 @@
 
 ## Ticket 2 (R3)
 
-- **Symptom:** Über R3 erscheinen keine EIGRP-Netze in OSPF; R1 sieht 10.4.0.0/24 nur über R2 mit Metrik 20.
-- **So findest du es:** `show ip ospf database external` auf R1 enthält keine Netze von R3. In der Konfiguration von R3 fehlt `subnets`.
-- **Ursache:** Ohne `subnets` redistribuiert OSPF nur klassische Netze, die /24-Subnetze werden verworfen.
-- **Fix:** `subnets` ergänzen.
+- **Symptom:** Nach Ticket 6 wählt R1 für 10.4.0.0/24 den Weg über R3, obwohl R2 bevorzugt sein soll. Vergleiche beide externen LSAs und prüfe die Metriken aus der Vorgabe.
+- **So findest du es:** Vergleiche auf R1 in `show ip ospf database external 10.4.0.0` die Metriken der beiden ASBRs.
+- **Ursache:** R3 bietet E2-Metrik 10 und unterbietet damit R2 (20).
+- **Fix:** Auf R3 in `route-map E2O permit 20` die Metrik auf 100 setzen. Nach Konvergenz muss R1 wieder R2 wählen.
 - **Eingebaut:**
 
 ```diff
--  redistribute eigrp 100 subnets route-map E2O
-+  redistribute eigrp 100 route-map E2O
+-  set metric 100
++  set metric 10
 ```
 
 ## Ticket 3 (R3)
 
-- **Symptom:** Auf R4 und R3 pendelt 10.1.0.0/24 zwischen den Domänen, R1 sieht die eigene Route als `O E2` mit Tag 2 zurück (Rückkopplung).
-- **So findest du es:** `show ip route 10.1.0.0` auf R1 zeigt eine externe Route mit Tag 2. Die Route-Map E2O auf R3 enthält keine Zeile `match tag 1`.
+- **Symptom:** Vor Ticket 6 lernt R3 das OSPF-Netz 10.1.0.0/24 aus EIGRP und erzeugt selbst eine externe OSPF-LSA dafür. Vergleiche die Tags in Routingtabelle und LSDB auf R3. Prüfe, dass 10.4.0.0/24 weiterhin exportiert wird.
+- **So findest du es:** `show ip ospf database external 10.1.0.0` auf R3 zeigt die eigene Typ-5-LSA mit Tag 2. Die Route-Map E2O auf R3 enthält keine Zeile `match tag 1`.
 - **Ursache:** Der Filter erkennt den Tag 1 nicht: Aus OSPF stammende, in EIGRP gesehene Routen werden von R3 erneut nach OSPF gegeben.
-- **Fix:** `match tag 1` in `E2O` auf R3.
+- **Fix:** Auf R3 in `route-map E2O deny 10` mit `no match tag 9` den alten Wert entfernen und `match tag 1` setzen. Nach Konvergenz darf die eigene externe LSA für 10.1.0.0 nicht mehr erscheinen.
 - **Eingebaut:**
 
 ```diff

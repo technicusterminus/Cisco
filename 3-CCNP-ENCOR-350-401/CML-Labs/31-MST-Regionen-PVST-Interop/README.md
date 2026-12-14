@@ -105,6 +105,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen, dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei. Prüfe zwischen MST-Switches nach der Konvergenz auch auf unerwartete Boundary-Ports.
+
 **Ticket 1:** Auf AS2 zeigt `show spanning-tree mst` Boundary-Ports zu DS1 und DS2, und AS2 hält sich für Instanz 2 selbst für die Root.
 
 Vergleiche Regionsname, Revision und VLAN-Zuordnung auf beiden Seiten eines betroffenen Trunks. Mit `show spanning-tree mst configuration digest` kannst du das Mapping vergleichen. Sichere in MST0 vor und nach der Korrektur die Portzeile sowie die regionale Root. Wiederhole den Vergleich auf dem zweiten Uplink.
@@ -113,7 +115,7 @@ Vergleiche Regionsname, Revision und VLAN-Zuordnung auf beiden Seiten eines betr
 
 **Ticket 3:** VLAN 10 von H1 läuft über DS2 zur Root DS1, obwohl AS1 einen direkten Uplink zu DS1 hat. Instanz 2 ist unauffällig.
 
-**Ticket 4:** H3 erreicht weder sein Gateway noch H1. AS2 und DS2 haben Ports im Zustand `BKN*`.
+**Ticket 4:** H3 erreicht weder sein Gateway noch H1. Prüfe nach Ticket 1 auf AS2 und DS2 die Ports zu LEG1 mit `show spanning-tree inconsistentports`. Warte nach der Reparatur auf die Erholung beider Ports und wiederhole die Pings.
 
 ## Verifikation
 ```

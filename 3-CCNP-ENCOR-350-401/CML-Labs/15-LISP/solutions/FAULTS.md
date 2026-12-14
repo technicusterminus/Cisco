@@ -4,7 +4,7 @@
 
 ## Ticket 1 (xTR2)
 
-- **Symptom:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht (Map-Reply negativ).
+- **Symptom:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht.
 - **So findest du es:** `show lisp site` auf dem MSMR zeigt SITE2 als nicht registriert. `debug lisp control-plane map-server-registration` meldet einen Authentisierungsfehler.
 - **Ursache:** Der Authentifizierungs-Schlüssel auf xTR2 passt nicht zum Site-Key auf dem MSMR: Map-Register wird abgelehnt.
 - **Fix:** Key auf xTR2 anpassen.
@@ -29,8 +29,8 @@
 
 ## Ticket 3 (xTR2)
 
-- **Symptom:** Der MSMR zeigt SITE2 nicht registriert, im Log `EID-prefix not configured`.
-- **So findest du es:** Das Log auf dem MSMR meldet „EID-prefix not configured“. `show running-config | section router lisp` auf xTR2 zeigt ein anderes Präfix im `database-mapping`.
+- **Symptom:** Die lokale Datenbank auf xTR2 meldet NO ROUTE TO EID PREFIX.
+- **So findest du es:** Vergleiche das EID-Präfix auf dem MSMR mit dem LAN von xTR2. `show running-config | section router lisp` auf xTR2 zeigt ein anderes Präfix im `database-mapping`.
 - **Ursache:** xTR2 registriert ein anderes EID-Präfix (192.168.22.0/24) als im MSMR-Site erlaubt.
 - **Fix:** `database-mapping` auf 192.168.2.0/24 korrigieren.
 - **Eingebaut:**
@@ -42,13 +42,13 @@
 
 ## Ticket 4 (xTR1)
 
-- **Symptom:** H1 erreicht H2 nie, `show ip lisp map-cache` ist leer (keine Map-Requests).
-- **So findest du es:** `show ip lisp map-cache` auf xTR1 ist leer. `show ip lisp` zeigt keinen Map-Resolver.
-- **Ursache:** Ohne `ipv4 itr map-resolver` weiß der ITR nicht, wen er für Mappings fragen soll.
-- **Fix:** Map-Resolver 10.0.99.1 eintragen.
+- **Symptom:** Trotz zweier registrierter Standorte bleibt der Eintrag für 192.168.2.10/32 incomplete.
+- **So findest du es:** Vergleiche die Adresse bei ITR Map-Resolver(s) in `show ip lisp` mit dem per Ping erreichten MSMR. Ein statischer Standard-Cacheneintrag allein beweist keine Auflösung.
+- **Ursache:** Der explizit konfigurierte Resolver 10.0.99.9 ist falsch. Beim bloßen Weglassen des Befehls verwendete IOSv hier automatisch den Map-Server.
+- **Fix:** Entferne den falschen Resolver unter eid-table und setze 10.0.99.1. Warte auf den Ablauf des unvollständigen Eintrags oder entferne ihn gezielt. Prüfe nach erneutem Verkehr 192.168.2.0/24 complete über 10.0.2.1.
 - **Eingebaut:**
 
 ```diff
 -   ipv4 itr map-resolver 10.0.99.1
++   ipv4 itr map-resolver 10.0.99.9
 ```
-

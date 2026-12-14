@@ -10,13 +10,13 @@ lab:
 
     **Gegenprobe** – Vergleiche nach dem Speichern Ereignisverlauf, Zeitstempel und Dateigröße in `dir flash:`. Eine Erfolgsmeldung allein belegt die Sicherung nicht.
 
-    **Ticket 1:** Nach dem Speichern wird die Sicherung gemeldet. Die Sicherungsdatei fehlt.
+    **Ticket 1:** Nach `write memory` meldet das Log „Sicherung … angestossen“, aber `dir flash:` zeigt keine `backup.cfg`.
 
-    **Ticket 2:** Nach dem dritten Ausfall des Testpfads wird der Eingriff gemeldet. Der Testpfad bleibt aktiv.
+    **Ticket 2:** Nach drei Abrissen innerhalb von fünf Minuten meldet FLAPGUARD eine Abschaltung, Gi0/1 bleibt jedoch aktiv. Löse im Prüflab auf R1 dreimal `clear ip ospf process` aus. Warte jeweils auf beide FULL-Nachbarschaften. Zähle vorherige Ereignisse im selben Zeitfenster mit und kontrolliere, dass Gi0/0 aktiv bleibt.
 
-    **Ticket 3:** Beim Abbruch einer OSPF-Nachbarschaft läuft die vorgesehene Diagnose nicht.
+    **Ticket 3:** OSPF-DOWN löst nie aus. `show event manager history events` enthält keinen Lauf dieses Applets, obwohl Nachbarschaften abreißen. Nutze die Ereignisse aus Ticket 2. Prüfe die Korrektur mit einem weiteren lokalen Prozessneustart auf R1.
 
-    **Ticket 4:** Der Router meldet die Sperre eines Debug-Befehls. Trotzdem werden die Debugs aktiviert.
+    **Ticket 4:** Bei `debug all` erscheint trotz Sperrmeldung eine Bestätigungsfrage. Antworte mit `no`. Prüfe nach der Reparatur, dass die Frage entfällt, die Sperrmeldung erscheint und `show debugging` keine aktivierten Debugs zeigt.
 
     Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
   version: 0.2.0

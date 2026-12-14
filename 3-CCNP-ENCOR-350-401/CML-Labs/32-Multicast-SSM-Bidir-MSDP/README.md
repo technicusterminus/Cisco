@@ -151,7 +151,7 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 3. Zwei RPs mit Anycast-Adresse, MSDP-Sitzung ist `Up`, aber der SA-Cache bleibt leer. Nenne zwei mögliche Ursachen.
 <details><summary>Antwort</summary>
 
-**(1) Der RP, bei dem die Quelle registriert, erkennt sich nicht als RP** (kein PIM auf dem RP-Interface, falsche Gruppen-ACL), er erzeugt also keine SA. **(2) Es sendet gerade keine Quelle.** SA-Einträge entstehen nur für aktive Quellen und altern nach kurzer Zeit aus. Dazu kommen SA-Filter und ein fehlgeschlagener RPF-Check auf den Peer, wenn es mehrere MSDP-Peers gibt.
+**(1) Der RP, bei dem die Quelle registriert, erkennt sich nicht als RP** (etwa bei falscher Gruppen-ACL), er erzeugt also keine SA. **(2) Es sendet gerade keine Quelle.** SA-Einträge entstehen nur für aktive Quellen und altern nach kurzer Zeit aus. Dazu kommen SA-Filter und ein fehlgeschlagener RPF-Check auf den Peer, wenn es mehrere MSDP-Peers gibt.
 
 </details>
 
@@ -172,7 +172,7 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 ## Hinweis zum Image
 
-Die Flags und Zustandsnamen stammen aus der IOS-15-Dokumentation. Zeigt dein IOSv-Image bei Ticket 4 ein anderes Detail (etwa eine andere Debug-Meldung), zählt der Befund: Loopback1 fehlt in `show ip pim interface`. Bidir-PIM läuft in IOSv in Software und reagiert nach einer Änderung manchmal erst nach `clear ip mroute *`.
+Prüfe bei Ticket 4 die SA-Filter beider Peers getrennt vom Sitzungszustand. Bereits vorhandene Cache-Einträge können aus einem früheren Test stammen. Lass SRC weiter senden und warte nach der Reparatur auf die nächste SA-Meldung. Bidir-PIM läuft in IOSv in Software und reagiert nach einer Änderung manchmal erst nach `clear ip mroute *`.
 
 ## Lösungen
 

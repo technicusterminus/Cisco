@@ -18,7 +18,7 @@ lab:
 
     **Ticket 4:** R3 zeigt `show ip bgp community 65001:100` leer, obwohl R2 die Community setzt und R1 sie hat.
 
-    **Ticket 5:** Die eBGP-Session R3–ISP2 steht auf `Idle`; im Log `Notification … (peer in wrong AS)`.
+    **Ticket 5:** Die eBGP-Sitzung R3–ISP2 kommt nicht dauerhaft hoch. Beobachte mehrere Verbindungsversuche und prüfe die Notification im Log.
 
     **Ticket 6:** R1 und R3 erreichen 10.255.0.2 nicht, die iBGP-Session zu R2 bleibt unten, obwohl der Link steht.
 

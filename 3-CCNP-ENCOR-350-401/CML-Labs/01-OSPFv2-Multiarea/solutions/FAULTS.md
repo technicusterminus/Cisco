@@ -17,8 +17,8 @@
 
 ## Ticket 2 (R3)
 
-- **Symptom:** R3 erscheint nirgends als Nachbar, R2 und R4 sehen nur sich gegenseitig.
-- **So findest du es:** `show ip ospf interface brief` auf R3 listet Gi0/0 nicht oder `show ip protocols` zeigt es unter „Passive Interface(s)“.
+- **Symptom:** R3 fehlt als Nachbar auf dem gemeinsamen LAN. R4 hat unabhängig davon abweichende Timer.
+- **So findest du es:** Prüfe mit `show ip ospf interface Gi0/0`, ob Hellos gesendet werden. Ein passives Interface kann in der Kurzansicht weiterhin erscheinen.
 - **Ursache:** `passive-interface default` ohne Ausnahme: R3 sendet auf Gi0/0 keine Hellos.
 - **Fix:** `no passive-interface GigabitEthernet0/0` unter `router ospf 1`.
 - **Eingebaut:**

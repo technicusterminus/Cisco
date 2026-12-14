@@ -42,9 +42,9 @@
 
 ## Ticket 4 (R1)
 
-- **Symptom:** Nach der Underlay-Korrektur ist Tunnel0 auf R1 `up/up`, aber R2 sieht keinen Tunnel-Verkehr und `show crypto isakmp sa` ist leer.
+- **Symptom:** Beide Transportadressen sind erreichbar. Über Tunnel0 fließen keine Nutzdaten. Vergleiche bei R1 und R2 die Tunnelziele mit den physischen Gegenstellen. Halte Line Protocol, IKE-Zustand und IPsec-Zähler getrennt fest. Prüfe nach der Korrektur erneut, bevor du Ticket 5 bearbeitest.
 - **So findest du es:** `show interfaces Tunnel0` auf R1 zeigt als Ziel die Adresse des ISP, nicht die von R2.
-- **Ursache:** Die Tunnel-Destination auf R1 zeigt auf die Adresse des ISP statt auf R2: GRE-Pakete landen beim ISP und werden dort nicht weiterverarbeitet.
+- **Ursache:** Die Tunnel-Destination auf R1 zeigt auf die Adresse des ISP statt auf R2: Die konfigurierte Gegenstelle passt nicht zum Tunnelpartner. R2 kann unabhängig davon bereits IKE-Verhandlungen in Richtung R1 starten.
 - **Fix:** `tunnel destination 203.0.113.1`.
 - **Eingebaut:**
 
@@ -69,8 +69,8 @@
 ## Ticket 6 (R2)
 
 - **Symptom:** Nach der Authentisierungskorrektur bleibt der OSPF-Nachbar in `EXSTART`/`EXCHANGE` hängen (`%OSPF-5-ADJCHG` wechselt, `Neighbor ... stuck`).
-- **So findest du es:** `show ip ospf neighbor` zeigt EXSTART oder EXCHANGE. `show ip interface Tunnel0 | include MTU` zeigt auf R1 1400, auf R2 1476.
-- **Ursache:** MTU-Mismatch: R1 hat Tunnel-MTU 1400, R2 den Standard (1476): OSPF verwirft die DBD-Pakete.
+- **So findest du es:** `show ip ospf neighbor` zeigt EXSTART oder EXCHANGE. `show ip interface Tunnel0 | include MTU` zeigt auf R1 1400 und auf R2 einen größeren Wert (hier 1434 mit aktivem IPsec).
+- **Ursache:** MTU-Mismatch: R1 hat Tunnel-MTU 1400, R2 einen höheren automatisch ermittelten Wert: OSPF verwirft die DBD-Pakete.
 - **Fix:** `ip mtu 1400` auf Tunnel0 von R2.
 - **Eingebaut:**
 
@@ -80,8 +80,8 @@
 
 ## Ticket 7 (R2)
 
-- **Symptom:** Nach der IPsec-Korrektur kommt kein OSPF-Nachbar hoch; das Log meldet `%OSPF-4-ERRRCV: Received invalid packet: Mismatch Authentication Key`.
-- **So findest du es:** Das Log meldet „Mismatch Authentication Key“. `show ip ospf interface Tunnel0` zeigt auf beiden Seiten MD5, die Keys vergleichst du in der Konfiguration.
+- **Symptom:** Nach der IPsec-Korrektur funktioniert der Ping durch den Tunnel, aber es erscheint kein OSPF-Nachbar. Vergleiche die OSPF-Authentisierung auf beiden Seiten. Prüfe nach der Reparatur den neuen Zustand in der Nachbartabelle.
+- **So findest du es:** `show ip ospf interface Tunnel0` zeigt auf beiden Seiten MD5, die Keys vergleichst du in der Konfiguration.
 - **Ursache:** Der MD5-Key auf R2 weicht ab: OSPF verwirft jedes Paket.
 - **Fix:** Gleichen Key `OspfKey` auf beiden Seiten setzen.
 - **Eingebaut:**

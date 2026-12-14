@@ -4,7 +4,7 @@
 
 ## Ticket 1 (SW4)
 
-- **Symptom:** Alle Hosts erreichen sich, aber `show spanning-tree mst` auf SW4 meldet Boundary-Ports zur eigenen MST-Region; die Lastverteilung nach Instanz funktioniert nicht.
+- **Symptom:** SW4 hat nach Absicherung des Edge-Ports weiterhin Boundary-Ports in Richtung der übrigen Switches.
 - **So findest du es:** `show spanning-tree mst configuration` auf SW4 und SW1 vergleichen: Der Name unterscheidet sich (Groß- und Kleinschreibung zählt). `show spanning-tree mst configuration digest` zeigt bei unverändertem Mapping denselben Digest.
 - **Ursache:** Der Region-Name auf SW4 weicht ab (case-sensitive), bei gleichem Digest: SW4 bildet eine eigene Region und alle VLANs hängen am IST.
 - **Fix:** Name auf `ENCOR` korrigieren, Namen und Revision vergleichen, Mapping mit `show spanning-tree mst configuration digest` vergleichen.
@@ -29,7 +29,7 @@
 
 ## Ticket 3 (SW3)
 
-- **Symptom:** Nachdem jemand an Gi1/1 einen kleinen Switch angeschlossen hat, wechselt die Root und das Netz flattert. SW3 zeigt eine neue Root über Gi1/1.
+- **Symptom:** SW3 sieht die CIST-Root über Gi1/1 zum fremden Switch.
 - **So findest du es:** `show spanning-tree root` auf SW3 zeigt eine neue Root mit Priorität 0 über den Edge-Port. `show spanning-tree interface <Port> detail` zeigt, dass BPDU Guard nicht aktiv ist.
 - **Ursache:** BPDU Guard fehlt am Edge-Port: SW5 (Priorität 0) darf BPDUs senden und wird Root.
 - **Fix:** `spanning-tree bpduguard enable` am Port setzen (Port ggf. mit shut/no shut zurücksetzen).

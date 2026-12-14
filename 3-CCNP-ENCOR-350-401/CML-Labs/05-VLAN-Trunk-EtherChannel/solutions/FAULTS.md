@@ -17,7 +17,7 @@
 
 ## Ticket 2 (SW3)
 
-- **Symptom:** H2 (VLAN 20) hat weder Gateway noch Verbindung, H3 (VLAN 10) funktioniert.
+- **Symptom:** Nach Ticket 4 erreicht H3 sein Gateway. VLAN 20 fehlt weiterhin an einem Ende des Bündels. Erst Ticket 3 stellt zusätzlich die Gateway-Funktion her.
 - **So findest du es:** `show interfaces trunk` auf SW3: In der Zeile „Vlans allowed on trunk“ fehlt VLAN 20 bei Po2.
 - **Ursache:** VLAN 20 fehlt in der Allowed-Liste von Po2 auf SW3.
 - **Fix:** `switchport trunk allowed vlan 10,20` auf Po2 setzen.

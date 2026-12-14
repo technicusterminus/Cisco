@@ -41,10 +41,10 @@
 
 ## Ticket 4 (R1)
 
-- **Symptom:** Sobald Ticket 3 gelöst ist: `show track 2` bleibt `Down`, obwohl die Jitter-Messung Werte liefert.
-- **So findest du es:** `show ip sla statistics 2`: Return Code `Over threshold`. `show ip sla configuration 2` nennt als Schwelle 1 ms. `show track 2` überwacht `state`, nicht `reachability`.
-- **Ursache:** Die Schwelle von 1 ms unterschreitet kein realer Weg. Jede Messung gilt als zu langsam, und `track … state` wertet das als Ausfall.
-- **Fix:** Messung 2 stoppen, `threshold 500` setzen, neu starten. (Oder bewusst auf `track 2 ip sla 2 reachability` wechseln.)
+- **Symptom:** Nach Ticket 3 liefert die Jitter-Messung Werte. Prüfe, ob die konfigurierte Schwelle dem Soll von 500 ms entspricht. Vergleiche für denselben Lauf die Anzahl der Überschreitungen, den Return Code und `show track 2`. Wiederhole den Vergleich nach der Korrektur.
+- **So findest du es:** `show ip sla configuration 2` nennt 1 ms. Vergleiche den Zähler `Number Of RTT Over Threshold` mit dem Return Code und `show track 2`.
+- **Ursache:** Die Schwelle weicht von der Vorgabe ab. Einzelne Überschreitungen bedeuten nicht zwingend den Return Code `Over threshold`. Bei `OK` bleibt das Objekt Up.
+- **Fix:** Mit `no ip sla schedule 2` stoppen, unter `ip sla 2` den Wert `threshold 500` setzen und mit `ip sla schedule 2 life forever start-time now` neu starten. Den nächsten Lauf kontrollieren.
 - **Eingebaut:**
 
 ```diff

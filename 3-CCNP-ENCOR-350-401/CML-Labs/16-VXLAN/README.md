@@ -4,11 +4,13 @@
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
 
+**Nach einem unterbrochenen Start** kann die NX-OS-Konsole bei `loader >` stehen bleiben. Das ist noch keine NX-OS-CLI. Lies in dieser CML-Kopie mit `dir` den Namen der zum Lab gehörenden NX-OS-Datei aus bootflash ab. Starte sie mit `boot <Dateiname>` und warte auf den Bootstrap. Auf dem getesteten 9300v hieß die Datei `nxos64-cs.10.5.3.F.bin`. Prüfe nach der Anmeldung den Hostnamen und die Konfiguration von Ethernet1/1. Fehlt die Startkonfiguration, arbeite mit einem frischen Import weiter.
+
 **Erstanmeldung in beiden Varianten:** Warte auf den Abschluss des NX-OS-Bootstraps. Erscheint `Enter the password for "admin"`, vergib ein eigenes Laborkennwort gemäß den angezeigten Regeln und bestätige es. Melde dich am Login-Prompt mit `admin` und diesem Kennwort an. Ein leerer Eintrag löst die Passwortabfrage erneut aus.
 
 **Dauer:** 75 min · **Niveau:** schwer · **Nodes:** 2× iosv, 2× nxosv9000
 
-Zwei NX-OS-Leafs spannen VLAN 10 über ein geroutetes Underlay als VXLAN-Segment (VNI 10010). Statische Ingress Replication statt EVPN, damit die Grundmechanik sichtbar bleibt. **Ressourcenhungrig:** Prüfe in CML vor dem Start die RAM-Vorgabe des ausgewählten NX-OS-Images und die Compute-Kapazität. Beim geprüften NX-OS 9300v 10.5.3.F waren es 12 GiB je Leaf. Mit zwei IOSv à 512 MiB ergibt das 25 GiB Gast-RAM zuzüglich Controller und Virtualisierung. Ein einzeln gestarteter Leaf erlaubt lokale Interface- und VNI-Prüfungen; für Verkehr zwischen H1 und H2 müssen beide Leafs gleichzeitig laufen.
+Zwei NX-OS-Leafs spannen VLAN 10 über ein geroutetes Underlay als VXLAN-Segment (VNI 10010). Statische Ingress Replication statt EVPN, damit die Grundmechanik sichtbar bleibt. **Ressourcenhungrig:** Prüfe in CML vor dem Start die RAM-Vorgabe des ausgewählten NX-OS-Images und die Compute-Kapazität. Beim geprüften NX-OS 9300v 10.5.3.F waren es 12 GiB je Leaf. Mit zwei IOSv à 512 MiB ergibt das 25 GiB Gast-RAM zuzüglich Controller und Virtualisierung. In einer temporären CML-Kopie funktionierten beide 9300v mit je 10 GiB und zwei IOL-XE-Hosts. Das ist eine Beobachtung für diese Version, keine allgemeine Mindestanforderung. Ein einzeln gestarteter Leaf erlaubt lokale Interface- und VNI-Prüfungen; für Verkehr zwischen H1 und H2 müssen beide Leafs gleichzeitig laufen.
 
 **Lernziele:** Nach diesem Lab kannst du …
 
@@ -109,7 +111,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 1:** H1 und H2 im selben Subnetz erreichen sich nicht. Vergleiche auf beiden Leafs `show running-config vlan 10` und `show running-config interface nve1`. Lies bei `show nve vni` auch die Spalte `[BD/VRF]`. Eine identische VNI-Nummer kann auf einem Leaf mit `[UC]` (Unconfigured) statt mit dem lokalen VLAN erscheinen. Belege nach der Korrektur die Zuordnung `L2 [10]` und prüfe den Peer separat.
 
-**Ticket 2:** `show nve peers` ist auf LEAF1 leer oder zeigt einen Peer ohne Verkehr.
+**Ticket 2:** Prüfe auf beiden Leafs die Peer-Adressen und ihren Zustand. Welche Zieladresse hat im Underlay eine Route? Vergleiche nach der Reparatur `show nve peers` und `show mac address-table vlan 10`. Prüfe in beiden Richtungen, über welchen Port die lokale und die entfernte MAC gelernt werden. Wiederhole den Host-Ping nach der ersten ARP-Auflösung.
 
 **Ticket 3:** Die Verbindung steht nie. Prüfe auf beiden Leafs den Betriebszustand mit `show nve interface`. Lies zusätzlich in `show interface nve1` die Zeile `admin state` und vergleiche beide Ausgaben nach der Korrektur. Ein lokal aktives NVE belegt noch keine Verbindung zur Gegenstelle.
 

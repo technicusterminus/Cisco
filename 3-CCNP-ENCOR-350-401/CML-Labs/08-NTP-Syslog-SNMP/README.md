@@ -81,7 +81,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R1 hat keine Referenzuhr. Prüfe auf R1 nach der Korrektur den lokalen Status über mehrere Intervalle. Im IOSv-Test dauerte die Driftmessung rund 15 Minuten. Ein Stern bei der Quelle und Stratum 3 können bereits vorher erscheinen. Warte auf `Clock is synchronized` und prüfe dann R2 separat mit Ticket 2.
+**Ticket 1:** R1 hat keine Referenzuhr. Prüfe auf R1 nach der Korrektur den lokalen Status über mehrere Intervalle. Im IOSv-Test dauerte die Driftmessung rund 15 Minuten. Ein Stern bei der Quelle und Stratum 3 können bereits vorher erscheinen. Warte auf `Clock is synchronized` und prüfe dann R2 separat mit Ticket 2. Die Driftmessung kann auf R2 und R3 nacheinander erneut beginnen. Nutze die Wartezeit für Ticket 4. Unterscheide auf jedem Router Reach, ausgewählte Quelle und lokalen Synchronstatus.
 
 **Ticket 2:** R2 erreicht R1 per Ping. Eine Assoziation ist eingerichtet, aber R2 übernimmt die Zeit nicht. Prüfe zuerst den lokalen Status des Zeitservers und werte dann auf R2 mehrere NTP-Abfragen und die zugehörigen Meldungen aus.
 

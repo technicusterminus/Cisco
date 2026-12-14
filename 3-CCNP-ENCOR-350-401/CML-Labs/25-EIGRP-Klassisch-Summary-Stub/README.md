@@ -80,17 +80,19 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 6 → 5 → 4. Behalte die Reparaturen bei.
+
 **Ticket 1:** R1 und R2 bilden keine Nachbarschaft (`show ip eigrp neighbors` leer am Link); `debug eigrp packets` meldet einen Authentifizierungsfehler.
 
-**Ticket 2:** R3 hat keine Nachbarn: `show ip eigrp neighbors` ist leer, auf R1 und R2 steht `K-value mismatch`.
+**Ticket 2:** R3 hat keine Nachbarn: `show ip eigrp neighbors` ist leer, auf R1 steht `K-value mismatch`. Prüfe die Meldungen auf R2 getrennt.
 
 **Ticket 3:** R4 hat keinen Nachbarn zu R2, 192.168.4.0/24 fehlt überall.
 
-**Ticket 4:** R3 zeigt für das 172.16er-Netz zwei verschiedene Routen: `172.16.0.0/22` (über R2) und `172.16.0.0/23` (direkt von R1). Verkehr in 172.16.2.0/24 nimmt den Umweg.
+**Ticket 4:** Nach den Tickets 1, 2 und 6 zeigt R3 sowohl `172.16.0.0/22` über R2 als auch `172.16.0.0/23` und zwei einzelne /24 über R1. Welches Präfix gewinnt für 172.16.2.1? Stelle sicher, dass beide Nachbarn nur die vorgesehene Summary liefern.
 
 **Ticket 5:** Nach Behebung der Nachbarschaft: R1 erreicht 192.168.4.1 nicht, obwohl R4 Nachbar von R2 ist.
 
-**Ticket 6:** R2 und R3 sind direkt verbunden, aber `show ip eigrp neighbors` auf R2 zeigt R3 nicht (Nachbarschaft nur über R1).
+**Ticket 6:** R2 und R3 sind direkt verbunden, aber `show ip eigrp neighbors` auf R2 zeigt R3 nicht (nach Ticket 2 sind beide Nachbarn von R1).
 
 ## Verifikation
 ```
@@ -104,7 +106,7 @@ show ip eigrp interfaces detail
 | Befehl | Das solltest du sehen |
 |---|---|
 | `show ip eigrp neighbors` | R1 zwei Nachbarn (R2, R3), R2 drei (R1, R3, R4) |
-| `show ip route eigrp` auf R3 | 172.16.0.0/22 über beide Wege (nach Schritt 4 und 5) |
+| `show ip route eigrp` auf R3 | Nur 172.16.0.0/22. Im Reparaturlab steht der direkte Weg in der Routingtabelle, beide Wege in `show ip eigrp topology all-links`. Vergleiche RD und FD vor dem Einsatz von `variance`. |
 | `show ip eigrp neighbors detail` auf R2 | R4 als Stub |
 
 ## Teil C – Üben

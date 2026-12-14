@@ -5,7 +5,7 @@
 ## Ticket 1 (R1)
 
 - **Symptom:** Weder R2 noch R3 synchronisieren; `show ntp associations` zeigt auf R2 `~` und Stratum 16 (R1 selbst hat keine Quelle).
-- **So findest du es:** `show ntp status` auf R1 meldet „Clock is unsynchronized, stratum 16, no reference clock“. R1 ist aber als Server für R2 und R3 gedacht.
+- **So findest du es:** `show ntp status` auf R1 meldet „Clock is unsynchronized, stratum 16, no reference clock“. R1 versorgt R2, R2 wiederum R3.
 - **Ursache:** R1 hat keine Zeitquelle und ist unsynchronisiert, der `ntp master`-Befehl fehlt.
 - **Fix:** `ntp master 3` auf R1 setzen (und eine Weile warten).
 - **Eingebaut:**
@@ -16,8 +16,8 @@
 
 ## Ticket 2 (R2)
 
-- **Symptom:** R2 hat eine Assoziation mit R1, aber sie wird nie als Sys.Peer gewählt; `authenticated` steht auf `no`.
-- **So findest du es:** `show ntp associations detail` auf R2 zeigt „authenticated: no“ oder „bad authentication“. In der Konfiguration fehlt `ntp trusted-key 1`.
+- **Symptom:** R2 erreicht R1, synchronisiert aber trotz eingerichtetem Server nicht.
+- **So findest du es:** Prüfe zuerst auf R1 den lokalen Synchronstatus. Vergleiche auf R2 die für den Server verwendete Schlüssel-ID mit den vertrauenswürdigen IDs. Lies `show ntp associations detail` und `show ntp status` zusammen. Die Texte für abgelehnte Pakete sind imageabhängig.
 - **Ursache:** Key 1 ist definiert, aber nicht als `trusted-key` freigegeben: Pakete mit dieser Key-ID werden nicht akzeptiert.
 - **Fix:** `ntp trusted-key 1` auf R2.
 - **Eingebaut:**

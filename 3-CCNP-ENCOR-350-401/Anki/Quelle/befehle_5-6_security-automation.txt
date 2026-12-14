@@ -68,7 +68,7 @@ A:
 ```
 privilege exec level <stufe> <befehl>
 ```
-**Modus:** global. Beispiel: `privilege exec level 5 show running-config`. Der Benutzer braucht dann `privilege 5`.
+**Modus:** global. Beispiel: `privilege exec level 5 show running-config`. Dafür braucht der Benutzer mindestens Stufe 5. Die sichtbare Konfiguration hängt von seinen Rechten ab.
 T: Befehl Schwer
 
 Q: Welche Befehle zeigen SSH-Einstellungen und offene SSH-Sitzungen?
@@ -88,7 +88,7 @@ A:
 ```
 aaa new-model
 ```
-**Modus:** global. Danach gilt auf allen Lines die Methodenliste `default`, sobald sie existiert. Vorher lokalen Benutzer anlegen.
+**Modus:** global. Eine konfigurierte Login-Liste `default` gilt für Lines ohne eigene Login-Liste. Vorher lokalen Benutzer anlegen.
 T: Befehl Leicht
 
 Q: Wie trägst du einen TACACS+-Server ein und fasst ihn in eine Servergruppe?
@@ -169,7 +169,7 @@ A:
 ```
 test aaa group <gruppe> <benutzer> <passwort> new-code
 ```
-**Modus:** privilegiert. Zeigt sofort, ob der Server den Benutzer annimmt.
+**Modus:** privilegiert. Dieses Beispiel nutzt RADIUS. Für TACACS+ verwende `legacy` statt `new-code`. Der Test prüft die Anmeldung, keine Befehlsrechte.
 T: Befehl Mittel
 
 Q: Welcher Befehl zeigt den Zustand der AAA-Server mit Antwortzeiten und Fehlern?
@@ -251,7 +251,7 @@ vlan access-map <name> 20
  action forward
 vlan filter <name> vlan-list <vlan-id>
 ```
-**Modus:** global. Ohne den letzten Eintrag mit `forward` verwirft die VACL alles andere.
+**Modus:** global. Ohne den letzten Eintrag mit `forward` verwirft die VACL auch den übrigen IPv4-Verkehr. Andere Pakettypen ohne passende Filterklasse werden dadurch nicht automatisch verworfen.
 T: Befehl Schwer
 
 Q: Wie filterst du Frames anhand von MAC-Adressen auf einem Switch-Port?
@@ -296,7 +296,7 @@ policy-map <copp-policy>
  class <klasse>
   police <bit/s> conform-action transmit exceed-action drop
 ```
-**Modus:** Policy-Map. `class-default` nicht vergessen, sonst ist aller übrige Verkehr zur CPU unbegrenzt.
+**Modus:** Policy-Map. Für Verkehr, der keiner expliziten Klasse entspricht, prüfe die Aktionen in `class-default` und die plattformspezifischen Limits.
 T: Befehl Mittel
 
 Q: Wie wendest du eine CoPP-Policy auf die Control Plane an?
@@ -313,7 +313,7 @@ A:
 ```
 show policy-map control-plane
 ```
-**Modus:** privilegiert. Steigen die Drops bei Routing-Protokollen, ist die Rate zu knapp.
+**Modus:** privilegiert. Steigen die Drops bei Routing-Protokollen, prüfe die angebotene Last und mögliche Verkehrsspitzen vor einer Änderung der Rate.
 T: Befehl Mittel
 
 # 5.4.b | Befehle: 802.1X und MAB
@@ -530,7 +530,7 @@ action 2.0 cli command "configure terminal"
 action 3.0 cli command "interface <interface>"
 action 4.0 cli command "no shutdown"
 ```
-**Modus:** Applet. Die Labels werden als Text sortiert, deshalb 1.0, 2.0 statt 1, 2, 10. Zuerst immer `enable`.
+**Modus:** Applet. Die Labels werden als Text sortiert, deshalb bei zehn Schritten etwa 01.0, 02.0 bis 10.0. Der Wechsel in den privilegierten Modus erfolgt hier mit `enable`.
 T: Befehl Mittel
 
 Q: Wie schreibt ein EEM-Applet eine eigene Meldung ins Syslog?
@@ -552,9 +552,9 @@ T: Befehl Mittel
 Q: Wie reagiert ein EEM-Applet auf einen CLI-Befehl und verhindert, dass er ausgeführt wird?
 A:
 ```
-event cli pattern "<regex>" sync yes skip yes
+event cli pattern "<regex>" sync no skip yes
 ```
-**Modus:** Applet. `skip yes` unterdrückt den eingegebenen Befehl, geht aber nur mit `sync yes`: Der Befehl wartet, bis das Applet fertig ist.
+**Modus:** Applet. `skip yes` unterdrückt den Befehl beim asynchronen Auslösen. Bei `sync yes` entscheidet stattdessen das Applet über den Exit-Status.
 T: Befehl Schwer
 
 Q: Wie startet ein EEM-Applet, wenn ein Tracking-Objekt down geht?

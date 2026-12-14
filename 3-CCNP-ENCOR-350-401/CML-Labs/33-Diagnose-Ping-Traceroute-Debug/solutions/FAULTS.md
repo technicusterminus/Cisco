@@ -4,9 +4,9 @@
 
 ## Ticket 1 (R3)
 
-- **Symptom:** H1 erreicht SRV nicht. Der Ping von H1 zeigt `U.U.U`.
-- **So findest du es:** `U` heißt: Ein Router hat geantwortet, dass er das Ziel nicht kennt. `traceroute 192.168.3.10` von H1 zeigt schon in Zeile 1 `!H` von 192.168.1.1. `show ip route 192.168.3.0` auf R1 und R2 ist leer, auf R3 ist das Netz nur `connected`. `show ip ospf interface brief` auf R3 listet Gi0/1 nicht.
-- **Ursache:** R3 gibt sein Server-Netz nicht in OSPF bekannt. R1 hat keine Route und meldet das dem Absender.
+- **Symptom:** H1 erreicht SRV nicht. Notiere die Ping-Symbole und prüfe die Route zu 192.168.3.10 auf jedem Router, nachdem die OSPF-Nachbarschaften FULL sind.
+- **So findest du es:** Je nach Image und ICMP-Verhalten erscheint `U` oder nur ein Timeout. Prüfe die Route auf jedem Hop. `show ip route 192.168.3.0` auf R1 und R2 ist leer, auf R3 ist das Netz nur `connected`. `show ip ospf interface brief` auf R3 listet Gi0/1 nicht.
+- **Ursache:** R3 gibt sein Server-Netz nicht in OSPF bekannt. R1 hat keine Route zum Ziel.
 - **Fix:** Auf R3 unter `router ospf 1`: `network 192.168.3.0 0.0.0.255 area 0`.
 - **Eingebaut:**
 
@@ -19,7 +19,7 @@
 - **Symptom:** Der Ping von H1 zu SRV geht, aber Traceroute bricht in Zeile 3 mit `!A` ab. Das Monitoring meldet den Standort deshalb als gestört.
 - **So findest du es:** `!A` heißt *administratively prohibited*, also eine ACL. Die Meldung kommt von 10.0.23.2. `show access-lists TRANSIT` auf R3 zeigt steigende Treffer auf `deny ip any any log`, im Log stehen die verworfenen UDP-Pakete mit Zielport ab 33434.
 - **Ursache:** Die ACL erlaubt ICMP und TCP, aber nicht die UDP-Proben von Traceroute. Der Ping bleibt deshalb unauffällig.
-- **Fix:** In `ip access-list extended TRANSIT` vor dem `deny`: `permit udp any any range 33434 33534`.
+- **Fix:** In `ip access-list extended TRANSIT` vor dem `deny`: `35 permit udp any any range 33434 33534`.
 - **Eingebaut:**
 
 ```diff
@@ -40,7 +40,7 @@
 
 ## Ticket 4 (R1)
 
-- **Symptom:** Auf R1 läuft `debug ip icmp` laut `show debugging`, aber `show logging` zeigt keine einzige Debug-Zeile.
+- **Symptom:** Auch bei aktiviertem `debug ip icmp` zeigt der Puffer auf R1 keine ICMP-Debug-Zeilen.
 - **So findest du es:** `show logging` auf R1 nennt in der Kopfzeile „Buffer logging: level warnings“. Debug-Meldungen haben Stufe 7 und werden nicht gespeichert.
 - **Ursache:** Der Puffer nimmt nur Stufe 0 bis 4 an. Die Konsole ist auf `informational` begrenzt, also landen Debugs nirgends.
 - **Fix:** `logging buffered 16384 debugging` auf R1.

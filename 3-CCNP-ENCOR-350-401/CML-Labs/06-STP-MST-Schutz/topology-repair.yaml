@@ -10,11 +10,11 @@ lab:
 
     **Gegenprobe** – Prüfe auf SW1 und SW2 die Root-ID für MST1 und MST2 getrennt. Gleiche zusätzlich bei einer Regionsgrenze Name, Revision und VLAN-Zuordnung ab.
 
-    **Ticket 1:** SW4 meldet an den Uplinks `Bound(RSTP)`, obwohl alle vier Switches zur selben MST-Region gehören sollen. Vergleiche Name, Revision und VLAN-Zuordnung auf SW1 und SW4. Prüfe nach der Korrektur, ob die Grenze verschwunden ist. Vergleiche erst dann die Root-IDs für Ticket 2.
+    **Ticket 1:** Im Reparaturlab zuerst 3, dann 1 und 2. SW4 meldet an den Uplinks `Bound(RSTP)`, obwohl alle vier Switches in dieselbe MST-Region gehören. Vergleiche Name einschließlich Großschreibung, Revision und VLAN-Zuordnung auf SW1 und SW4. Prüfe nach der Korrektur die Regionsgrenze und erst dann die Root-IDs.
 
     **Ticket 2:** Instanz 2 hat dieselbe Root wie Instanz 1 (SW1), die VLAN-Lastverteilung fehlt.
 
-    **Ticket 3:** Nachdem jemand an Gi1/1 einen kleinen Switch angeschlossen hat, wechselt die Root und das Netz flattert. SW3 zeigt eine neue Root über Gi1/1.
+    **Ticket 3:** Im Reparaturstand ist SW5 die fremde BPDU-Quelle. Starte ihn mit. Prüfe auf SW3 mit `show spanning-tree root` den Root-Port von MST0 und mit `show spanning-tree inconsistentports` die Auswirkungen auf die Uplinks. Falls Gi1/1 noch keine BPDUs empfängt, prüfe den Link zu SW5. Schütze den Edge-Port so, dass fremde BPDUs zur Abschaltung führen. Belege den Grund mit `show interfaces status err-disabled` und prüfe die Root-ID erneut.
 
     Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
   version: 0.2.0

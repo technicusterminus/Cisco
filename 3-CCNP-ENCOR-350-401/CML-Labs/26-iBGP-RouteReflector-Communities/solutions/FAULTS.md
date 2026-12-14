@@ -56,7 +56,7 @@
 
 ## Ticket 5 (R3)
 
-- **Symptom:** Die eBGP-Session R3–ISP2 steht auf `Idle`; im Log `Notification … (peer in wrong AS)`.
+- **Symptom:** Die eBGP-Sitzung R3–ISP2 kommt nicht dauerhaft hoch. Beobachte mehrere Verbindungsversuche und prüfe die Notification im Log.
 - **So findest du es:** Das Log auf R3 meldet „peer in wrong AS“. `show ip bgp summary` nennt bei ISP2 eine falsche AS.
 - **Ursache:** Falsche AS-Nummer des Nachbarn auf R3.
 - **Fix:** `remote-as 65200`.

@@ -4,8 +4,8 @@
 
 ## Ticket 1 (R1)
 
-- **Symptom:** Im Log steht `Address 10.1.1.1 overlaps with GigabitEthernet0/0`, BLUE-Site 1 (CB1) ist nicht erreichbar.
-- **So findest du es:** Die Log-Meldung „overlaps with GigabitEthernet0/0“ zeigt den Konflikt. `show ip vrf interfaces` listet das BLUE-Interface unter RED.
+- **Symptom:** R1 erreicht CB1 in BLUE nicht. Prüfe beide Kunden unabhängig voneinander.
+- **So findest du es:** `show vrf` listet beide Kundenports unter RED. Eine Adresskonfliktmeldung ist imageabhängig.
 - **Ursache:** Das BLUE-Interface wurde der VRF RED zugewiesen; die gleiche IP kollidiert dort mit Gi0/0.
 - **Fix:** `vrf forwarding BLUE` setzen und IP neu vergeben.
 - **Eingebaut:**
@@ -19,8 +19,8 @@
 
 ## Ticket 2 (R2)
 
-- **Symptom:** RED läuft Ende zu Ende, BLUE hat zwischen R1 und R2 keine OSPF-Nachbarschaft.
-- **So findest du es:** `show ip ospf vrf BLUE neighbor` auf R2 ist leer. `show interfaces` am BLUE-Subinterface zeigt eine andere VLAN-ID als auf R1.
+- **Symptom:** Auf dem Transit zu R2 funktioniert der Ping in RED. In BLUE scheitert derselbe Test zu 10.0.12.2 und die OSPF-Nachbarschaft über das Subinterface fehlt. Prüfe die Erreichbarkeit der Kunden-LANs erst nach den Folgetickets.
+- **So findest du es:** `show ip ospf 2 neighbor` auf R2 zeigt keinen Nachbarn über Gi0/2.200. `show interfaces` am BLUE-Subinterface zeigt eine andere VLAN-ID als auf R1.
 - **Ursache:** VLAN-Tag des BLUE-Subinterfaces ist 201 statt 200: R1 und R2 sprechen nicht im selben VLAN.
 - **Fix:** Tag auf 200 korrigieren.
 - **Eingebaut:**

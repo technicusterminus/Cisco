@@ -2,7 +2,22 @@
 
 [Aktuelle Zusatztests für sieben ENCOR-Ziele](../Praxischeck.md) · Die folgenden älteren Importzahlen beziehen sich auf den damaligen Bestand.
 
-## Reparaturaufgaben vom 13. Dezember 2026
+## Ticketprüfung vom 13. und 14. Dezember 2026
+
+Für einen eigenen Versuch öffne zuerst [die Diagnoseaufträge](../DIAGNOSE.md). Die folgenden Berichte enthalten Fehlerursachen und Eingriffe. Die frühere Stichprobe überschneidet sich mit diesem Durchgang und wird nicht addiert.
+
+| Prüfbericht | Praktische Tickets |
+|---|---:|
+| [01–12 und 14–19](Tickets-01-19.md) | 72 |
+| [13 · VRF-Lite](Tickets-13.md) | 4 |
+| [23 und 24 · Abschlussfälle](Tickets-23-24.md) | 19 |
+| [25–36 · Vertiefung](Tickets-25-36.md) | 62 |
+
+Gezählt wird jede Kombination aus Lab und Ticket einmal. Lab 18 enthält zusätzlich zwei Papierfälle. Für die Diagnose wurden die Aufgaben und die laufenden Geräte verwendet. Die Berichte unterscheiden Originalplattformen, temporäre Varianten, Teilaufbauten und Gegenproben. Die Zusatzläufe mit IOSv in 12, 13 und 19 sowie die Paketmitschnitte in 17 stehen bei den jeweiligen Tickets. Eine Änderung an der laufenden Konfiguration belegt ihre Wirkung auf dem jeweiligen Gerät. Ein Dateiimport allein belegt weder den Start aller Knoten noch die Konvergenz.
+
+Im aktuellen Durchgang wurden alle 80 YAML-Dateien einzeln als temporäre Kopien auf dem Controller importiert. Die Anzahlen von Knoten und Links sowie der vollständige Inhalt der Lab-Notizen stimmten bei jedem Vergleich. Die Importkopien wurden danach entfernt.
+
+## Frühere Stichprobe vom 13. Dezember 2026
 
 Starte für den eigenen Versuch mit der [ersten Messung im jeweiligen Lab](../DIAGNOSE.md). Die folgenden Prüfberichte verraten Fehlerursachen. Vergleiche nach deinem Versuch zuerst die beobachteten Zustände und anschließend die Korrekturen.
 

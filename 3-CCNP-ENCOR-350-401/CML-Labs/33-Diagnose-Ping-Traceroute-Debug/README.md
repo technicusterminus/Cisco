@@ -92,7 +92,7 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist gewollt: Arbeite von unten nach oben (Underlay, Control Plane, Daten).
 
-**Ticket 1:** H1 erreicht SRV nicht. Der Ping von H1 zeigt `U.U.U`.
+**Ticket 1:** H1 erreicht SRV nicht. Notiere die Ping-Symbole und prüfe die Route zu 192.168.3.10 auf jedem Router, nachdem die OSPF-Nachbarschaften FULL sind.
 
 **Ticket 2:** Der Ping von H1 zu SRV geht, aber Traceroute bricht in Zeile 3 mit `!A` ab. Das Monitoring meldet den Standort deshalb als gestört.
 

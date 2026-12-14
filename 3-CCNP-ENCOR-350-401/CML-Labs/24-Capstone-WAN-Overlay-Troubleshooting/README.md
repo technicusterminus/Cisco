@@ -79,13 +79,13 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 **Ticket 3:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es ankündigt. Auf R1 steht der Präfix in den advertised-routes zum ISP. Vergleiche ihn mit der Eingangsfilterung und dem BGP-Eintrag auf ISP.
 
-**Ticket 4:** Nach der Underlay-Korrektur ist Tunnel0 auf R1 `up/up`, aber R2 sieht keinen Tunnel-Verkehr und `show crypto isakmp sa` ist leer.
+**Ticket 4:** Beide Transportadressen sind erreichbar. Über Tunnel0 fließen keine Nutzdaten. Vergleiche bei R1 und R2 die Tunnelziele mit den physischen Gegenstellen. Halte Line Protocol, IKE-Zustand und IPsec-Zähler getrennt fest. Prüfe nach der Korrektur erneut, bevor du Ticket 5 bearbeitest.
 
 **Ticket 5:** `show crypto isakmp sa` bleibt in `MM_KEY_EXCH`/`MM_NO_STATE`, der OSPF-Nachbar fehlt, Pings durch den Tunnel scheitern.
 
 **Ticket 6:** Nach der Authentisierungskorrektur bleibt der OSPF-Nachbar in `EXSTART`/`EXCHANGE` hängen (`%OSPF-5-ADJCHG` wechselt, `Neighbor ... stuck`).
 
-**Ticket 7:** Nach der IPsec-Korrektur kommt kein OSPF-Nachbar hoch; das Log meldet `%OSPF-4-ERRRCV: Received invalid packet: Mismatch Authentication Key`.
+**Ticket 7:** Nach der IPsec-Korrektur funktioniert der Ping durch den Tunnel, aber es erscheint kein OSPF-Nachbar. Vergleiche die OSPF-Authentisierung auf beiden Seiten. Prüfe nach der Reparatur den neuen Zustand in der Nachbartabelle.
 
 **Ticket 8:** OSPF-Nachbar `FULL`, aber H1 erreicht H2 nicht; R1 hat keine Route nach 192.168.2.0/24.
 
@@ -133,7 +133,7 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 </details>
 
 ## Prüfungsbezug
-- Ein GRE-Tunnel ohne Keepalive bleibt up/up, solange das Quell-Interface up ist, auch wenn die Gegenstelle fehlt.
+- Ein GRE-Tunnel ohne Keepalive kann trotz ausgefallener Gegenstelle up/up bleiben. Prüfe bei Tunnel Protection zusätzlich den IPsec-Zustand.
 - Ist das Tunnelziel im Underlay nicht erreichbar, geht der Tunnel auf up/down.
 - OSPF über einen Tunnel hängt in EXSTART, wenn die MTU auf beiden Seiten verschieden ist.
 - IPsec: Phase 1 (Policy, PSK) und Phase 2 (Transform-Set, Profil) müssen auf beiden Seiten passen.

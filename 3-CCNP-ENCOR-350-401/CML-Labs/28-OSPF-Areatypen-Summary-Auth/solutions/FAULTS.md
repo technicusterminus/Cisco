@@ -16,7 +16,7 @@
 
 ## Ticket 2 (R2)
 
-- **Symptom:** R1 sieht drei einzelne Routen 192.168.1.0/24, 192.168.2.0/24, 192.168.3.0/24 und nur 192.168.0.0/24 als Summary.
+- **Symptom:** R1 lernt vier einzelne 192.168.x.0/24 aus Area 1. Laut Vorgabe soll genau eine Route für diesen Bereich erscheinen.
 - **So findest du es:** `show ip route ospf` auf R1 zeigt drei einzelne /24 und ein Summary für nur ein /24. Die `area range` auf R2 hat die Maske 255.255.255.0.
 - **Ursache:** Der Range deckt nur 192.168.0.0/24 ab, die anderen Netze werden einzeln ausgegeben.
 - **Fix:** Maske 255.255.252.0 im `area range`.
@@ -29,8 +29,8 @@
 
 ## Ticket 3 (R1)
 
-- **Symptom:** R1 und R2 sind in `INIT`/ohne Nachbarschaft, Log: `Mismatched Authentication key`.
-- **So findest du es:** Das Log meldet „Mismatched Authentication Key“. `show ip ospf interface` zeigt auf beiden Seiten MD5, die Passwörter vergleichst du in der Konfiguration.
+- **Symptom:** R1 und R2 bilden keine Nachbarschaft. Vergleiche auf beiden Seiten Authentisierungsverfahren, Key-ID und Schlüssel.
+- **So findest du es:** `show ip ospf interface` zeigt auf beiden Seiten MD5, die Passwörter vergleichst du in der Konfiguration.
 - **Ursache:** Das MD5-Passwort auf R1 weicht von R2 ab.
 - **Fix:** Passwort angleichen.
 - **Eingebaut:**
@@ -43,14 +43,14 @@
 ## Ticket 4 (R4)
 
 - **Symptom:** 172.31.0.0/24 fehlt in Area 0, R1 sieht keine externe Route.
-- **So findest du es:** `show ip ospf database external` enthält 172.31.0.0 nicht. Die Konfiguration auf R4 zeigt `redistribute static` ohne `subnets`.
-- **Ursache:** Ohne `subnets` wird das /24-Netz nicht redistribuiert (nur klassische Netze).
+- **So findest du es:** `show ip ospf database external` enthält 172.31.0.0 nicht. Auf R4 ist die statische Route vorhanden, aber die Typ-7-LSA fehlt.
+- **Ursache:** R4 speist keine statischen Routen in OSPF ein.
 - **Fix:** `redistribute static subnets`.
 - **Eingebaut:**
 
 ```diff
 -  redistribute static subnets
-+  redistribute static
++  ! Redistribution fehlt
 ```
 
 ## Ticket 5 (R4)

@@ -16,7 +16,7 @@ lab:
 
     **Ticket 3:** Die Jitter-Messung (IP SLA 2) liefert seit dem letzten Wartungsfenster nur `No connection`.
 
-    **Ticket 4:** Sobald Ticket 3 gelöst ist: `show track 2` bleibt `Down`, obwohl die Jitter-Messung Werte liefert.
+    **Ticket 4:** Nach Ticket 3 liefert die Jitter-Messung Werte. Prüfe, ob die konfigurierte Schwelle dem Soll von 500 ms entspricht. Vergleiche für denselben Lauf die Anzahl der Überschreitungen, den Return Code und `show track 2`. Wiederhole den Vergleich nach der Korrektur.
 
     Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
   version: 0.2.0

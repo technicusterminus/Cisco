@@ -70,11 +70,13 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 3 → 5 → 2 → 6 → 4. Behalte die Reparaturen bei.
+
 **Ticket 1:** R2 und R3 bilden keine Nachbarschaft. Lies auf beiden Routern mit `show ip ospf interface brief` die Area des Transitlinks und mit `show ip ospf` ihren Typ ab. Belege nach der Korrektur auf R2 die Nachbarschaft und die gelernte Route 192.168.1.0/24. Ordne die Router-ID aus der Nachbartabelle und die Transitadresse aus der Routingtabelle demselben Gerät zu.
 
-**Ticket 2:** R1 sieht drei einzelne Routen 192.168.1.0/24, 192.168.2.0/24, 192.168.3.0/24 und nur 192.168.0.0/24 als Summary.
+**Ticket 2:** R1 lernt vier einzelne 192.168.x.0/24 aus Area 1. Laut Vorgabe soll genau eine Route für diesen Bereich erscheinen.
 
-**Ticket 3:** R1 und R2 sind in `INIT`/ohne Nachbarschaft, Log: `Mismatched Authentication key`.
+**Ticket 3:** R1 und R2 bilden keine Nachbarschaft. Vergleiche auf beiden Seiten Authentisierungsverfahren, Key-ID und Schlüssel.
 
 **Ticket 4:** 172.31.0.0/24 fehlt in Area 0, R1 sieht keine externe Route.
 

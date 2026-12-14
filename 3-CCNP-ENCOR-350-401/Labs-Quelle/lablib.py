@@ -290,6 +290,8 @@ def part_b(lab, plat):
         out.append("")
         out.append("Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist gewollt: Arbeite von "
                    "unten nach oben (Underlay, Control Plane, Daten).")
+    if lab.get("repair_order"):
+        out += ["", lab["repair_order"]]
     for k, t in enumerate(lab["tickets"], 1):
         out += ["", f"**Ticket {k}:** {t}"]
     return "\n".join(out)

@@ -96,7 +96,7 @@ A:
 ```
 show interfaces trunk
 ```
-**Modus:** privilegiert. Die letzte Spalte „forwarding state and not pruned“ zeigt, was wirklich über den Trunk läuft.
+**Modus:** privilegiert. Der letzte Abschnitt „forwarding state and not pruned“ zeigt die VLANs, die der Port weiterleiten kann. Welche tatsächlich Verkehr führen, zeigen die Zähler.
 T: Befehl Leicht
 
 Q: Welcher Befehl zeigt die VLANs mit ihren Access-Ports, wahlweise kurz, einzeln oder als Zusammenfassung?
@@ -131,7 +131,7 @@ A:
 ```
 show ip cef [<präfix> [<maske>]] [detail]
 ```
-**Modus:** privilegiert. Die FIB wird aus der RIB gebaut. Fehlt ein Eintrag hier, leitet die Hardware nicht weiter.
+**Modus:** privilegiert. Die FIB wird aus der RIB gebaut. Fehlt das genaue Präfix, prüfe, ob ein weniger spezifischer Eintrag oder die Default-Route greift.
 T: Befehl Mittel
 
 Q: Welcher Befehl zeigt die CEF-Adjazenztabelle mit den vorgefertigten Layer-2-Headern?
@@ -215,7 +215,7 @@ A:
 switchport trunk allowed vlan <liste>
 switchport trunk allowed vlan {add | remove} <vlan-id>
 ```
-**Modus:** Interface. Falle: Ohne `add` ersetzt der Befehl die gesamte Liste.
+**Modus:** Interface. Falle: Die direkte Angabe der Liste ersetzt den bisherigen Inhalt. `add` und `remove` ändern die Liste gezielt.
 T: Befehl Mittel
 
 Q: Wie schaltest du DTP auf einem Port ab?
@@ -265,7 +265,7 @@ A:
 ```
 show vtp status
 ```
-**Modus:** privilegiert. Eine höhere Revisionsnummer überschreibt bei VTPv1/v2 die VLAN-Datenbank anderer Switches.
+**Modus:** privilegiert. Bei VTPv1/v2 kann ein gültiges Update derselben Domäne mit höherer Revision die Datenbank teilnehmender Server und Clients überschreiben.
 T: Befehl Mittel
 
 Q: In welcher Reihenfolge baust du einen festen Trunk ohne DTP auf einem Switch, der ISL und 802.1Q kennt?
@@ -388,7 +388,7 @@ A:
 ```
 lacp rate fast
 ```
-**Modus:** Interface. Fehler werden nach 3 Sekunden statt nach 90 Sekunden erkannt.
+**Modus:** Interface. Fast fordert vom Partner LACPDUs im Sekundentakt an. Bleiben sie aus, greift der kurze Timeout nach etwa 3 statt 90 Sekunden.
 T: Befehl Schwer
 
 # 3.1.c | Befehle: Spanning Tree, RSTP und Schutzfunktionen
@@ -439,7 +439,7 @@ A:
 ```
 spanning-tree pathcost method long
 ```
-**Modus:** global. Nötig, damit 10 und 100 Gbit/s unterscheidbare Kosten bekommen. Auf allen Switches gleich setzen.
+**Modus:** global. Die lange Methode unterscheidet auch sehr schnelle Links feiner, etwa 40 und 100 Gbit/s. Auf allen Switches gleich setzen.
 T: Befehl Schwer
 
 Q: Wie schaltest du PortFast an einem Endgeräte-Port ein?
@@ -498,7 +498,7 @@ udld aggressive
 interface <interface>
  udld port aggressive
 ```
-**Modus:** global (für Glasfaser) bzw. Interface. Im Aggressive Mode geht der Port in err-disabled, sobald keine Echos zurückkommen.
+**Modus:** global (für Glasfaser) bzw. Interface. Wenn die Nachbarschaft verloren geht, versucht UDLD Aggressive zunächst erneut Kontakt aufzunehmen. Bleiben die Antworten aus, kann der Port in err-disabled gehen.
 T: Befehl Schwer
 
 Q: Wie holst du Ports automatisch aus err-disabled zurück, z. B. nach BPDU Guard?
@@ -605,7 +605,7 @@ A:
 router ospf <prozess-id>
  router-id <a.b.c.d>
 ```
-**Modus:** global, dann Router. Ohne feste ID nimmt OSPF die höchste Loopback- oder Interface-Adresse beim Start.
+**Modus:** global, dann Router. Ohne feste ID bevorzugt OSPF beim Start die höchste aktive Loopback-IPv4-Adresse. Fehlt sie, nimmt es die höchste IPv4-Adresse der übrigen aktiven Interfaces.
 T: Befehl Leicht
 
 Q: Wie aktivierst du OSPF mit dem `network`-Befehl für ein Netz in einer Area?
@@ -613,7 +613,7 @@ A:
 ```
 network <adresse> <wildcard> area <area-id>
 ```
-**Modus:** Router. Jedes Interface, dessen Adresse passt, wird aktiv. `network 0.0.0.0 255.255.255.255 area 0` trifft alle.
+**Modus:** Router. Der Befehl wählt Interfaces anhand ihrer primären IPv4-Adresse aus. Eine direkte OSPF-Zuweisung am Interface hat Vorrang. `network 0.0.0.0 255.255.255.255 area 0` trifft alle.
 T: Befehl Leicht
 
 Q: Wie aktivierst du OSPF direkt auf einem Interface?
@@ -647,7 +647,7 @@ A:
 ```
 auto-cost reference-bandwidth 100000
 ```
-**Modus:** Router. Wert in Mbit/s. Muss auf allen Routern gleich sein, sonst werden die Pfade uneinheitlich bewertet.
+**Modus:** Router. Wert in Mbit/s. Verwende einen einheitlichen Wert, damit alle Router Pfade vergleichbar bewerten. Eine Abweichung verhindert die Nachbarschaft nicht.
 T: Befehl Mittel
 
 Q: Wie beeinflusst du die DR-Wahl auf einem Ethernet-Segment?
@@ -663,7 +663,7 @@ A:
 ```
 ip ospf network {point-to-point | broadcast | point-to-multipoint | non-broadcast}
 ```
-**Modus:** Interface. Die Typen müssen nicht gleich sein, aber die Hello- und Dead-Timer der Typen müssen passen.
+**Modus:** Interface. Stimme Netzwerktyp und Timer auf beiden Seiten ab. Selbst wenn bei ungleichen Typen eine Adjazenz entsteht, können unterschiedliche DR-Regeln und Topologiebeschreibungen die Routenberechnung stören.
 T: Befehl Mittel
 
 Q: Wie stellst du die OSPF-Timer eines Interfaces auf schnellere Erkennung ein?
@@ -680,7 +680,7 @@ A:
 ```
 area <area-id> range <netz> <maske>
 ```
-**Modus:** Router (auf dem ABR). Fasst Typ-1- und Typ-2-LSAs der Area zu einem Typ-3-LSA zusammen.
+**Modus:** Router (auf dem ABR). Der ABR kündigt passende Intra-Area-Präfixe zusammengefasst per Typ-3-LSA in andere Areas an. Die Typ-1- und Typ-2-LSAs der Quell-Area bleiben bestehen.
 T: Befehl Mittel
 
 Q: Wie fasst du auf einem ASBR redistribuierte externe Netze zusammen?
@@ -702,9 +702,9 @@ T: Befehl Mittel
 Q: Wie machst du eine Area zur NSSA, damit ein ASBR in ihr externe Routen einspeisen darf?
 A:
 ```
-area <area-id> nssa [no-summary] [default-information-originate]
+area <area-id> nssa
 ```
-**Modus:** Router, auf allen Routern der Area. Externe Routen laufen als Typ 7 und werden am ABR zu Typ 5.
+**Modus:** Router, auf allen Routern der Area. Der NSSA-ASBR erzeugt Typ-7-LSAs. Der zuständige ABR übersetzt zur Weitergabe geeignete Typ-7-LSAs in Typ 5. Optionale Zusätze am ABR sind für eine einfache NSSA nicht erforderlich.
 T: Befehl Schwer
 
 Q: Wie verteilt OSPF eine Default-Route, auch wenn der Router selbst keine hat?
@@ -721,7 +721,7 @@ A:
 ip ospf authentication message-digest
 ip ospf message-digest-key <key-id> md5 <schlüssel>
 ```
-**Modus:** Interface. Für die ganze Area: `area <id> authentication message-digest` im Router-Modus.
+**Modus:** Interface. Für die ganze Area: `area <id> authentication message-digest` im Router-Modus. Die Schlüssel musst du weiterhin pro Interface setzen. Für neue Konfigurationen bei Unterstützung HMAC-SHA-256 bevorzugen.
 T: Befehl Mittel
 
 Q: Wie aktivierst du OSPF-Authentisierung mit HMAC-SHA-256 über eine Key Chain?
@@ -750,7 +750,7 @@ A:
 ```
 area <area-id> filter-list prefix <prefix-list> in
 ```
-**Modus:** Router (auf dem ABR). Anders als die Distribute-List entfernt das die Routen aus der LSDB der Area.
+**Modus:** Router (auf dem ABR). Der ABR unterdrückt passende Typ-3-Ankündigungen in die Area. Weitere ABRs können dasselbe Präfix weiter ankündigen, wenn sie nicht ebenfalls filtern.
 T: Befehl Schwer
 
 Q: Welcher Befehl zeigt die OSPF-Nachbarn mit Zustand und Rolle?
@@ -790,7 +790,7 @@ A:
 ```
 clear ip ospf process
 ```
-**Modus:** privilegiert. Nötig, damit eine geänderte Router-ID greift. Alle Nachbarschaften werden neu aufgebaut.
+**Modus:** privilegiert. Ohne Prozess-ID betrifft der Neustart alle OSPFv2-Prozesse und unterbricht deren Nachbarschaften. Ab IOS XE 17.13.1a greift eine geänderte Router-ID auch ohne diesen Neustart.
 T: Befehl Mittel
 
 Q: Mit welchem Debug verfolgst du den Aufbau von OSPF-Nachbarschaften?
@@ -890,15 +890,15 @@ A:
 ```
 variance <multiplikator>
 ```
-**Modus:** Router (Classic) bzw. `topology base` (Named). Nur Feasible Successors mit Metrik ≤ Multiplikator × FD werden genutzt.
+**Modus:** Router (Classic) bzw. `topology base` (Named). Zusatzpfade müssen die Feasibility Condition erfüllen. Ihre Metrik darf höchstens Multiplikator × aktuelle beste Metrik betragen.
 T: Befehl Mittel
 
 Q: Wie machst du einen Zweigstellen-Router zum EIGRP-Stub?
 A:
 ```
-eigrp stub [connected] [summary] [static] [receive-only]
+eigrp stub [connected] [summary] [static]
 ```
-**Modus:** Router bzw. Address Family. Ohne Zusatz gilt `connected summary`. Der Hub fragt den Stub nicht mehr bei Queries.
+**Modus:** Router bzw. Address Family. Ohne Zusatz gilt `connected summary`. Alternativ kündigt eigrp stub receive-only gar keine Routen an. Diese Option ist mit den übrigen nicht kombinierbar. Der Hub sendet keine Queries an den Stub.
 T: Befehl Mittel
 
 Q: Welcher Befehl zeigt die EIGRP-Nachbarn mit Hold-Zeit, Uptime und SRTT?
@@ -935,7 +935,7 @@ router bgp <eigene-as>
  bgp router-id <a.b.c.d>
  neighbor <peer-ip> remote-as <peer-as>
 ```
-**Modus:** global, dann Router. Andere AS als die eigene heißt eBGP, gleiche AS heißt iBGP.
+**Modus:** global, dann Router. Unterschiedliche AS-Nummern bedeuten eBGP, gleiche AS-Nummern iBGP.
 T: Befehl Leicht
 
 Q: Wie gibst du ein Netz in BGP bekannt?
@@ -1024,7 +1024,7 @@ A:
 ```
 neighbor <peer-ip> prefix-list <name> in
 ```
-**Modus:** Router bzw. Address Family. Die neue Policy greift erst nach einem Soft Reset.
+**Modus:** Router bzw. Address Family. Neue Updates durchlaufen die Policy. Für bereits empfangene Präfixe kannst du mit einem Soft Reset inbound die Neubewertung anstoßen.
 T: Befehl Mittel
 
 Q: Wie filterst du BGP-Routen anhand des AS-Pfads?
@@ -1034,7 +1034,7 @@ ip as-path access-list <nr> permit <regex>
 router bgp <as>
  neighbor <peer-ip> filter-list <nr> in
 ```
-**Modus:** global bzw. Router. Beispiel `^$` trifft Routen aus der eigenen AS, `^65002_` Routen direkt vom Nachbarn 65002.
+**Modus:** global bzw. Router. Beispiel `^$` trifft einen leeren AS-Pfad, `^65002_` Routen direkt vom Nachbarn 65002.
 T: Befehl Schwer
 
 Q: Wie wendest du eine Route-Map auf Routen von oder zu einem BGP-Nachbarn an?
@@ -1059,7 +1059,7 @@ A:
 route-map <name> permit 10
  set local-preference <wert>
 ```
-**Modus:** Route-Map. Standard 100, höher gewinnt. Gilt für die ganze eigene AS, steuert also den ausgehenden Verkehr.
+**Modus:** Route-Map. Standard 100, höher gewinnt. Wird im eigenen AS über iBGP weitergegeben und beeinflusst die Wahl des Ausgangs.
 T: Befehl Mittel
 
 Q: Wie verlängerst du in einer Route-Map den AS-Pfad, um eingehenden Verkehr auf einen anderen Link zu lenken?
@@ -1077,7 +1077,7 @@ A:
 route-map <name> permit 10
  set metric <wert>
 ```
-**Modus:** Route-Map, ausgehend anwenden. Kleiner gewinnt. Der Nachbar vergleicht MED standardmäßig nur bei Routen aus derselben AS.
+**Modus:** Route-Map, ausgehend anwenden. Kleiner gewinnt. Der Nachbar vergleicht MED standardmäßig nur bei Routen aus demselben Nachbar-AS.
 T: Befehl Schwer
 
 Q: Wie erlaubst du BGP, Verkehr über mehrere gleichwertige eBGP-Pfade zu verteilen?
@@ -1109,7 +1109,7 @@ A:
 ```
 show ip bgp summary
 ```
-**Modus:** privilegiert. Steht in der letzten Spalte eine Zahl, ist die Sitzung Established. Sonst steht dort Idle, Active oder Connect.
+**Modus:** privilegiert. Steht in der letzten Spalte eine Zahl, ist die Sitzung Established. Sonst erscheint ein Sitzungszustand, etwa Idle, Active, Connect, OpenSent oder OpenConfirm.
 T: Befehl Leicht
 
 Q: Welcher Befehl zeigt die BGP-Tabelle mit Next Hop, Metrik, Local Preference, Weight und AS-Pfad?
@@ -1155,7 +1155,7 @@ A:
 interface <interface>
  ip policy route-map <name>
 ```
-**Modus:** Interface, auf dem Eingangsinterface. PBR wirkt nur auf eingehende Pakete.
+**Modus:** Interface, auf dem Eingangsinterface. Die Interface-Policy gilt für eingehende Pakete. Lokal erzeugter Verkehr braucht eine eigene Local Policy.
 T: Befehl Mittel
 
 Q: Wie wendest du PBR auf Pakete an, die der Router selbst erzeugt?
@@ -1272,7 +1272,7 @@ A:
 ip nat inside
 ip nat outside
 ```
-**Modus:** Interface. Ohne diese Markierung greift keine NAT-Regel.
+**Modus:** Interface. Beim klassischen Inside/Outside-NAT konfigurierst du die beiden Befehle auf unterschiedlichen Interfaces.
 T: Befehl Leicht
 
 Q: Wie richtest du statisches NAT für einen Server ein?
@@ -1337,7 +1337,7 @@ A:
 ```
 clear ip nat translation *
 ```
-**Modus:** privilegiert. Nötig, bevor du eine Pool- oder ACL-Regel ändern kannst, die gerade benutzt wird.
+**Modus:** privilegiert. Der Stern erfasst alle dynamischen Einträge. Laufende Verbindungen können abbrechen. Prüfe vor einer Regeländerung, ob du nur die betroffenen Einträge löschen kannst.
 T: Befehl Mittel
 
 Q: Wie änderst du, wie lange eine dynamische NAT-Übersetzung ohne Verkehr bestehen bleibt?
@@ -1392,7 +1392,7 @@ track <objekt> interface <uplink> line-protocol
 interface <lan-interface>
  standby <gruppe> track <objekt> decrement <wert>
 ```
-**Modus:** global bzw. Interface. Wirkt nur, wenn der andere Router `preempt` hat.
+**Modus:** global bzw. Interface. Die Priorität sinkt auch ohne Preemption. Für die Übernahme bei weiterhin aktivem Router braucht der andere Router die höhere Priorität und `preempt`.
 T: Befehl Mittel
 
 Q: Wie gibst du einer IPv6-Gruppe in HSRP automatisch eine virtuelle Link-Local-Adresse?
@@ -1429,7 +1429,7 @@ A:
 ```
 show vrrp brief
 ```
-**Modus:** privilegiert. Master und Backup heißen bei VRRP so, nicht Active und Standby.
+**Modus:** privilegiert. Viele Cisco-Ausgaben verwenden Master und Backup. RFC 9568 nennt die Rollen Active und Backup.
 T: Befehl Mittel
 
 Q: Wie richtest du GLBP ein und verteilst die Clients reihum auf die Router?
@@ -1548,5 +1548,5 @@ A:
 ```
 show ip rpf <quell-ip>
 ```
-**Modus:** privilegiert. Kommt Multicast auf einem anderen Interface an als dem RPF-Interface, wird er verworfen.
+**Modus:** privilegiert. Beim Quellbaum prüfst du den Weg zur Quelle. Beim reinen PIM-SM Shared Tree ist der RPF-Weg zum RP maßgeblich.
 T: Befehl Schwer

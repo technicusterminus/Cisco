@@ -29,11 +29,11 @@ H: Falle: Das gilt nur bei wirklich unabhängigen Leitungen. Liegen beide in der
 T: Rechnen Mittel
 
 Q: Ein Chassis-Switch mit zwei Supervisors soll eine neue Software bekommen, ohne dass der Verkehr unterbrochen wird. Welches Verfahren nutzt die Redundanz dafür, und was setzt es voraus?
-A: **In-Service Software Upgrade (ISSU), das SSO voraussetzt.** Zuerst wird der Standby-Supervisor aktualisiert, dann übernimmt er per Switchover, danach folgt der zweite Supervisor. Weil SSO den Zustand synchron hält und NSF die Weiterleitung überbrückt, läuft der Datenverkehr weiter.
+A: **In-Service Software Upgrade (ISSU), das SSO voraussetzt.** Zuerst wird der Standby-Supervisor aktualisiert, dann übernimmt er per Switchover, danach folgt der zweite Supervisor. Prüfe, ob Plattform, Funktionen und Versionswechsel ISSU unterstützen. SSO und NSF können Unterbrechungen der Weiterleitung minimieren.
 T: Wissen Mittel
 
 Q: Redundanz im Gerät (zwei Supervisors, zwei Netzteile) oder Redundanz im Netz (zwei Geräte, zwei Pfade): Wogegen schützt jede, und was braucht jede für eine schnelle Umschaltung?
-A: **Im Gerät schützt sie vor dem Ausfall einer Komponente, im Netz auch vor dem Ausfall des ganzen Geräts oder Standorts.** Geräte-Redundanz braucht SSO und NSF, damit die Umschaltung nicht auffällt. Netz-Redundanz braucht schnelle Konvergenz: FHRP für das Gateway, Routing mit ECMP und BFD für die Erkennung.
+A: **Im Gerät schützt sie vor dem Ausfall einer Komponente, im Netz auch vor dem Ausfall des ganzen Geräts oder Standorts.** Bei einem Supervisor-Wechsel helfen SSO und NSF. Für redundante Netzteile muss die verbleibende Leistung ausreichen. Netz-Redundanz braucht schnelle Konvergenz: FHRP für das Gateway, Routing mit ECMP und BFD für die Erkennung.
 H: Merke: Ein Gerät mit zwei Supervisors bleibt ein Single Point of Failure für Strom am Rack, Fehlkonfiguration und Softwarefehler, die beide Supervisors treffen.
 T: Vergleich Mittel
 
@@ -60,20 +60,20 @@ A: **Nichts, ohne einen zweiten Transport gibt es keinen Ausweichpfad.** SD-WAN 
 T: Szenario Leicht
 
 Q: MPLS-VPN vom Provider oder SD-WAN über Internet: Wer sorgt jeweils für die Qualität des Pfads?
-A: **Bei MPLS garantiert der Provider eine SLA, bei SD-WAN über Internet misst der Edge die Qualität selbst und weicht aus.** Internet ist günstiger, garantiert aber nichts. SD-WAN gleicht das aus, indem es per BFD laufend misst und mehrere Transporte nutzt. Garantieren kann es die Qualität eines einzelnen Internetpfads nicht.
+A: **Bei MPLS-VPN gelten die vertraglich vereinbarten SLA-Werte. Bei SD-WAN kann der Edge bei Qualitätsverlust auf einen geeigneten Alternativpfad wechseln.** Ein gewöhnlicher Internetzugang bietet oft nur Best Effort. SD-WAN misst die Pfadqualität per BFD. Garantieren kann es die Qualität eines einzelnen Internetpfads nicht.
 T: Vergleich Mittel
 
 Q: Ein Kunde hat zwei WAN-Leitungen und erwartet, dass eine einzelne große Dateiübertragung mit SD-WAN doppelt so schnell läuft. Stimmt das?
-A: **Nein, ein einzelner Flow läuft über einen Tunnel.** SD-WAN verteilt Flows auf gleichwertige Pfade, es teilt aber keinen einzelnen Flow auf mehrere Leitungen auf. Viele parallele Flows nutzen beide Leitungen, eine einzelne Übertragung nicht.
+A: **Nein, ein einzelner Flow läuft über einen Tunnel.** Bei Lastverteilung pro Flow bleibt eine einzelne TCP-Verbindung auf einem Pfad. Nutzt die Anwendung mehrere parallele Verbindungen, kann auch eine Dateiübertragung beide Leitungen nutzen.
 H: Falle: Lastverteilung pro Flow heißt nicht Bündelung pro Flow.
 T: Pruefungsfalle Mittel
 
 Q: Warum kostet das SD-WAN-Overlay bei Sprache (viele kleine Pakete) anteilig mehr Bandbreite als bei Dateiübertragungen?
-A: **Weil jedes Paket denselben festen Overhead für IPsec und den äußeren Header bekommt.** Bei einem kleinen Sprachpaket macht dieser feste Aufschlag einen großen Teil aus, bei einem 1.400-Byte-Paket nur einen kleinen. Bei der Planung von Sprachbandbreite muss man diesen Aufschlag pro Paket mitrechnen.
+A: **Weil IPsec und der äußere Header pro Paket zusätzliche Bytes benötigen.** Bei einem kleinen Sprachpaket macht dieser Aufschlag einen großen Teil aus, bei einem 1.400-Byte-Paket nur einen kleinen. Bei der Planung von Sprachbandbreite muss man diesen Aufschlag pro Paket mitrechnen.
 T: Vertiefung Mittel
 
 Q: Mitarbeiter- und Gästenetz sollen über 80 Standorte getrennt bleiben. Was spart Segmentierung mit Service-VPNs im SD-WAN gegenüber VRF-lite im klassischen WAN?
-A: **Die Konfiguration auf jedem Hop dazwischen.** Bei VRF-lite muss jeder Router auf dem Weg jedes VRF mit eigenem Subinterface und eigener Routing-Instanz kennen. Im SD-WAN trägt OMP die VPN-Kennung mit jeder Route, und die Tunnel transportieren die Segmente getrennt Ende zu Ende, egal über welchen Transport.
+A: **Die Konfiguration auf jedem Hop dazwischen.** Bei durchgehendem VRF-lite braucht jeder beteiligte Router pro Segment eine Routing-Instanz und passende Interfaces, etwa Subinterfaces. Im SD-WAN trägt OMP die VPN-Kennung mit jeder Route, und die Tunnel transportieren die Segmente getrennt Ende zu Ende, egal über welchen Transport.
 T: Vergleich Mittel
 
 Q: Eine Änderung an der DNS-Konfiguration soll auf 100 Filialrouter. Was macht SD-WAN dabei einfacher als der klassische Weg?
@@ -134,14 +134,14 @@ A: **Zuerst mit `exceed-action transmit` messen, dann die Raten festlegen.** So 
 T: Szenario Mittel
 
 Q: Ein Router wird mit ICMP an seine Interface-Adressen geflutet. Interface-ACL oder CoPP: Was ist der Unterschied in der Wirkung?
-A: **Die Interface-ACL wirkt nur auf dem Interface, an dem sie steht, CoPP schützt die CPU zentral für alle Pakete an den Router.** Eine Infrastruktur-ACL am Netzrand verwirft unerwünschten Verkehr schon früh. CoPP fängt alles ab, was trotzdem zur CPU will, egal über welches Interface es kommt. Beides ergänzt sich.
+A: **Die Interface-ACL wirkt nur auf dem Interface, an dem sie steht, CoPP begrenzt zentral die behandelten Verkehrsklassen zur CPU.** Eine Infrastruktur-ACL am Netzrand verwirft unerwünschten Verkehr schon früh. Die CoPP-Policy gilt für den erfassten Control-Plane-Verkehr über mehrere Eingangsinterfaces hinweg. Beides ergänzt sich.
 T: Vergleich Mittel
 
 # 5.3 | REST-API-Sicherheit
 S: https://developer.cisco.com/docs/dna-center/2-3-7-9/authentication-and-authorization/ | Authentication and Authorization - Cisco Catalyst Center API 2.3.7.9 - Cisco DevNet
 
 Q: Ein gültiges API-Token ist versehentlich in einem öffentlichen Git-Repository gelandet. Was tust du zuerst?
-A: **Das Token sofort widerrufen bzw. das zugehörige Passwort oder den Schlüssel ändern.** Das Löschen aus dem Repository reicht nicht, die Datei bleibt in der Historie und kann längst kopiert sein. Danach prüfst du in den Logs, ob das Token in der Zwischenzeit benutzt wurde.
+A: **Das Token sofort sperren oder widerrufen. Falls das nicht einzeln möglich ist, den betroffenen Zugriff beim Anbieter deaktivieren.** Ein Passwortwechsel macht bestehende Tokens nicht zwingend ungültig. Auch nach dem Löschen aus dem Repository können Kopien existieren. Danach prüfst du in den Logs, ob das Token in der Zwischenzeit benutzt wurde.
 T: Szenario Mittel
 
 Q: Warum gehören Tokens und Passwörter nicht in die URL einer API-Anfrage, auch wenn die Verbindung per TLS verschlüsselt ist?
@@ -205,7 +205,7 @@ Q: Ein RESTCONF-Aufruf liefert dieses JSON. Warum steht vor dem Schlüssel ein M
 ```
 {"Cisco-IOS-XE-native:native": {"hostname": "R1"}}
 ```
-A: **Der Modulname ist der Namensraum des YANG-Modells, auf oberster Ebene wird er vor den Namen gesetzt.** Der Zugriff lautet `data["Cisco-IOS-XE-native:native"]["hostname"]`. Darunter wird der Modulname weggelassen, solange die Elemente aus demselben Modul stammen.
+A: **In der JSON-Kodierung von YANG-Daten kennzeichnet der Modulname den Namensraum. Auf oberster Ebene steht er vor dem Knotennamen.** Der Zugriff lautet `data["Cisco-IOS-XE-native:native"]["hostname"]`. Darunter wird der Modulname weggelassen, solange die Elemente aus demselben Modul stammen.
 T: Interpretation Mittel
 
 Q: Derselbe Inhalt soll einmal als JSON für eine API und einmal als YAML für Ansible geschrieben werden. Was unterscheidet die Schreibweise, und ist gültiges JSON auch gültiges YAML?
@@ -273,7 +273,7 @@ A: **RESTCONF für ein einzelnes Gerät und YANG-Modelle, die Intent API für vi
 T: Vergleich Mittel
 
 Q: Ein Konfigurations-Template soll per Catalyst-Center-API auf 50 Switches ausgerollt werden. Welche Schritte macht dein Skript?
-A: **Template deployen, Task-ID entgegennehmen, Task abfragen bis sie fertig ist, dann das Ergebnis pro Gerät prüfen.** Der Deploy-Aufruf antwortet sofort, die eigentliche Arbeit läuft im Hintergrund. Erst die abgeschlossene Task zeigt, auf welchen Switches das Template erfolgreich war und wo nicht.
+A: **Template mit Zielgeräten und Parametern ausrollen, Auftragskennung speichern, Status abfragen und Ergebnis pro Gerät prüfen.** Der Deploy-Aufruf antwortet sofort, die eigentliche Arbeit läuft im Hintergrund. Verwende bei einer `deploymentId` die Statusabfrage für Template-Deployments. Bei einer `taskId` verfolge zuerst den zugehörigen Task.
 T: Szenario Mittel
 
 Q: Du willst die APIs von Catalyst Center ausprobieren, ohne ein produktives System zu benutzen. Wo findest du Dokumentation und eine Testumgebung?
@@ -302,11 +302,11 @@ HTTP/1.1 409 Conflict
   "error-tag": "data-exists",
   "error-message": "object already exists"}]}}
 ```
-A: **Loopback10 gibt es schon, POST legt nur neu an.** Ein POST auf eine vorhandene Ressource endet mit 409 Conflict. IOS XE meldet dazu das error-tag `data-exists`, RFC 8040 nennt für diesen Fall `resource-denied`. Um eine vorhandene Ressource zu ändern, nimmst du PATCH (zusammenführen) oder PUT (ersetzen).
+A: **Loopback10 gibt es schon, POST legt nur neu an.** Beim POST auf die Elternressource führt ein bereits existierender Listeneintrag mit demselben Schlüssel zu 409 Conflict. IOS XE meldet dazu das error-tag `data-exists`, RFC 8040 nennt für diesen Fall `resource-denied`. Um eine vorhandene Ressource zu ändern, nimmst du PATCH (zusammenführen) oder PUT (ersetzen).
 T: Exhibit Mittel
 
 Q: Ein Skript an der Catalyst-Center-API läuft problemlos, nach etwa einer Stunde bekommen alle Aufrufe plötzlich HTTP 401. Was ist passiert?
-A: **Das Token ist abgelaufen.** Das Token von `/dna/system/api/v1/auth/token` gilt standardmäßig etwa 60 Minuten. Das Skript muss bei 401 ein neues Token holen und den Aufruf wiederholen, statt mit dem alten weiterzumachen.
+A: **Wahrscheinlich ist das Token abgelaufen.** Das Token von `/dna/system/api/v1/auth/token` gilt standardmäßig etwa 60 Minuten. Bei Ablauf ein neues Token holen und die abgewiesene Anfrage einmal wiederholen. Bleibt der Fehler bestehen, Anmeldedaten und Token-Header prüfen.
 T: Szenario Leicht
 
 Q: Ein GET sendet `Accept: text/html` an eine RESTCONF-Ressource und bekommt HTTP 406. Was heißt das?
@@ -341,7 +341,7 @@ T: CLI Schwer
 S: https://docs.ansible.com/projects/ansible/latest/network/getting_started/network_differences.html | How Network Automation is Different — Ansible Community Documentation
 
 Q: Ansible, Puppet, Chef und SaltStack: Welches Tool arbeitet mit Push, welches mit Pull, und über welchen Standardport?
-A: **Push: Ansible (SSH, TCP 22) und SaltStack (TCP 4505 und 4506). Pull: Puppet (TCP 8140) und Chef (HTTPS).** Bei Ansible verbindet sich die Zentrale zum Gerät und schickt die Änderung. Beim Salt-Master geht der Auftrag ebenfalls von der Zentrale aus. Puppet-Agent und Chef-Client holen sich ihren Sollzustand dagegen regelmäßig selbst vom Server.
+A: **Push: Ansible (SSH, TCP 22) und SaltStack (TCP 4505 und 4506). Pull: Puppet (TCP 8140) und Chef (HTTPS, TCP 443).** Bei Ansible verbindet sich die Zentrale zum Gerät und schickt die Änderung. Beim Salt-Master geht der Auftrag ebenfalls von der Zentrale aus. Puppet-Agent und Chef-Client holen sich ihren Sollzustand dagegen regelmäßig selbst vom Server.
 H: Falle: Bei Salt baut der Minion die TCP-Verbindung zum Master auf, trotzdem gilt Salt als Push, weil der Master die Befehle über diese Verbindung schickt.
 T: Vergleich Mittel
 
@@ -350,7 +350,7 @@ A: **Deklarativ: Puppet und Terraform. Prozedural: Chef. Ansible liegt dazwische
 T: Vergleich Mittel
 
 Q: Ein Ansible-Playbook soll eine Änderung auf 200 Switches rollen. Wie verhinderst du, dass ein Fehler in der Änderung gleich alle Geräte trifft?
-A: **Mit `serial` in kleinen Gruppen und `max_fail_percentage` als Abbruchgrenze.** `serial: 10` ändert immer nur zehn Geräte, dann die nächsten. Scheitern in einer Gruppe zu viele, bricht `max_fail_percentage` den Lauf ab. Vorher zeigt ein Lauf mit `--check --diff`, was sich ändern würde.
+A: **Mit `serial` in kleinen Gruppen und `max_fail_percentage` als Abbruchgrenze.** `serial: 10` ändert immer nur zehn Geräte, dann die nächsten. Scheitern in einer Gruppe zu viele, bricht `max_fail_percentage` den Lauf ab. Die Fehlerquote muss die Grenze überschreiten. Ein vorheriger Lauf mit `--check --diff` zeigt geplante Änderungen bei Modulen, die diese Optionen unterstützen.
 T: Szenario Mittel
 
 Q: Puppet arbeitet mit Agenten, viele Netzgeräte erlauben aber keinen Agenten. Wie verwaltet Puppet sie trotzdem?

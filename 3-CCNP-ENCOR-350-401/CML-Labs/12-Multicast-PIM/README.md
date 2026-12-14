@@ -82,9 +82,9 @@ Arbeitsfolge für den gemeinsamen Startstand: 4 → 3 → 2 → 1. Behalte jede 
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R3 hat keinen PIM-Nachbarn zu R2; REC1 bekommt keine Pakete, REC2 funktioniert.
+**Ticket 1:** Prüfe vor der Reparatur Unicast-Nachbar, lokale IGMP-Mitgliedschaft und PIM auf R3 getrennt. Warum fehlt der Nachbar zu R2 trotz funktionierendem Unicast? Verifiziere am Ende auf R2 beide Ausgänge im (S,G)-Eintrag und auf SRC mit `ping 239.1.1.1 repeat 4 timeout 1` Antworten von 192.168.3.10 und 192.168.4.10 für dieselbe Sequenznummer.
 
-**Ticket 2:** REC2 empfängt keine Pakete, `show ip pim rp mapping` auf R4 zeigt einen anderen RP als auf den übrigen Routern.
+**Ticket 2:** REC2 soll der Gruppe beigetreten sein. Prüfe auf R4 den Last Reporter, das RP-Mapping und den RPF-Weg. Warum reicht der lokale IGMP-Beitritt nicht? Prüfe nach der Änderung den Eingang und den Ausgang für (S,G) auf R4 und die Antwort von REC2.
 
 **Ticket 3:** Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine `(S,G)`-Einträge.
 
