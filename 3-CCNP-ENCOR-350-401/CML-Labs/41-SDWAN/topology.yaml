@@ -1,0 +1,170 @@
+lab:
+  title: 41 · Branch · SD-WAN
+  version: 0.3.0
+  notes: 'OPS · cisco / cisco → cloud-init status --wait → python3 /opt/case.py 41
+
+    English: python3 /opt/case.py 41 en
+
+    12 min · Simulierte Messwerte / simulated evidence. Read all four panels, then submit.
+
+    VPN 10 · Branch → HQ 10.90.0.0/16 via TLOC 10.0.0.8 / biz-internet. Branch ↔ Controller → OMP → local policy
+    → RIB.'
+  description: Offline case console · simulated evidence
+nodes:
+- id: n0
+  label: OPS
+  node_definition: ubuntu
+  x: 240
+  y: 160
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+  configuration:
+  - name: user-data
+    content: "#cloud-config\nhostname: ops\nsystem_info:\n  default_user:\n    name: cisco\nusers: [default]\npassword:\
+      \ cisco\nchpasswd:\n  expire: false\nwrite_files:\n  - path: /opt/case.py\n    content: |\n      \"\"\"Bilingual\
+      \ offline incident console. The CML builder packages one case family per node.\"\"\"\n      import json\n\
+      \      import random\n      import sys\n      import time\n\n\n      def cases(n):\n          # Each row combines\
+      \ a measurement, its two possible states, intervention and retest.\n          if n == 40:\n              return\
+      \ (\n                  \"Campus · SD-Access\",\n                  \"Client 10.8.0.7 (SGT 12) → ERP 10.9.0.8\
+      \ (SGT 30), TCP/443 must pass. \"\n                  \"EID = endpoint IP, RLOC = fabric edge. ERP @ Edge-B\
+      \ 10.0.0.2. VN BLUE = VNI 5100.\",\n                  \"LISP maps EID → RLOC | VXLAN carries VN | TrustSec\
+      \ filters SGT → SGT\",\n                  [\n                      (\"LISP control-plane + map-cache\", \"\
+      10.9.0.8 → 10.0.0.2\", \"10.9.0.8 → 10.0.0.9 (old edge)\",\n                       \"ERP-Eintrag am Edge-B\
+      \ neu registrieren und Cache aktualisieren|Register ERP on Edge-B and refresh cache\",\n                 \
+      \      \"ERP EID → Edge-B RLOC\"),\n                      (\"VXLAN independent test frame @ Edge-B\", \"BLUE\
+      \ expects 5100, received 5100\", \"BLUE expects 5100, received 5101 (unknown VNI)\",\n                   \
+      \    \"BLUE am Quell-Edge auf 5100 setzen|Set BLUE to 5100 on source edge\",\n                       \"BLUE\
+      \ decap counter +1\"),\n                      (\"SGACL effective\", \"12 → 30 tcp/443 permit\", \"12 → 30\
+      \ tcp/443 deny\",\n                       \"Nur 12 → 30 HTTPS erlauben|Permit only 12 → 30 HTTPS\",\n    \
+      \                   \"12 → 30 permit counter +1\"),\n                  ], \"Guest SGT 99 → ERP tcp/443 DENY\
+      \ · Underlay RLOC ping 5/5\")\n          if n == 41:\n              return (\n                  \"Branch ·\
+      \ SD-WAN\",\n                  \"VPN 10 · Branch → HQ 10.90.0.0/16 via TLOC 10.0.0.8 / biz-internet. \"\n\
+      \                  \"Branch ↔ Controller → OMP → local policy → RIB.\",\n                  \"OMP = route exchange\
+      \ | TLOC = transport endpoint | BFD = data tunnel health\",\n                  [\n                      (\"\
+      Control connections\", \"Controller UP · OMP peer UP\", \"Controller DOWN · certificate expired · OMP peer\
+      \ DOWN\",\n                       \"Zertifikat des Branch-Edge erneuern|Renew branch edge certificate\",\n\
+      \                       \"Controller UP + OMP peer UP\"),\n                      (\"HQ → Controller · OMP\
+      \ received\", \"vpn 10 10.90.0.0/16 via 10.0.0.8\",\n                       \"vpn 10 0 prefixes · HQ connected\
+      \ /16 · advertise connected OFF\",\n                       \"Connected-Präfix am HQ in OMP aufnehmen|Advertise\
+      \ HQ connected prefix into OMP\",\n                       \"Controller receives HQ /16\"),\n             \
+      \         (\"Branch · inbound policy preview\", \"VPN 10 HQ /16 accept\", \"VPN 10 HQ /16 reject seq 5\",\n\
+      \                       \"Nur HQ /16 in VPN 10 vor Regel 5 zulassen|Accept HQ /16 in VPN 10 ahead of rule\
+      \ 5\",\n                       \"Local policy preview HQ /16 ACCEPT\"),\n                  ], \"VPN 20 → HQ\
+      \ /16 isolated · BFD biz-internet UP\")\n          if n == 42:\n              return (\n                 \
+      \ \"Inventory · Python / REST\",\n                  \"GET /inventory → HTTP 200 JSON. Expected stdout ['R1'].\
+      \ \"\n                  \"Contract: data = list of objects, up = boolean, name = string.\",\n            \
+      \      \"response → json.loads(body) → list comprehension → stdout\",\n                  [\n             \
+      \         (\"HTTP\", \"HTTP 200 application/json\", \"HTTP 401 application/json · expired token\",\n     \
+      \                  \"Token erneuern und GET wiederholen|Refresh token and retry GET\",\n                 \
+      \      \"HTTP 200 application/json\"),\n                      (\"JSON decoder\", \"json.loads(body)\", \"\
+      json.loads(body)['devices']\",\n                       \"Dekodiertes Objekt ohne devices-Zugriff nutzen|Use\
+      \ decoded object without devices lookup\",\n                       \"type(doc) == dict and 'data' in doc\"\
+      ),\n                      (\"Python filter\", \"if r['up'] is True\", \"if r['up'] == 'true'\",\n        \
+      \               \"Booleschen Wert statt String vergleichen|Compare with boolean True\",\n                \
+      \       \"stdout ['R1']\"),\n                  ], \"Separate control: GET /management → HTTP 403\")\n    \
+      \      if n == 43:\n              return (\n                  \"Design review · Campus\",\n              \
+      \    \"A ↔ B: link confidentiality incl. non-IP. Staff SGT 5 may use ERP across VLANs, \"\n              \
+      \    \"Guest SGT 9 must not. Internet: block FileShare app over shared TCP/443, allow CRM.\",\n          \
+      \        \"MACsec = L2 link encryption | TrustSec = group policy | NGFW = app inspection\",\n            \
+      \      [\n                      (\"A ↔ B · Ethernet capture\", \"802.1AE secured, payload encrypted\", \"\
+      plain Ethernet, payload visible\",\n                       \"MACsec auf beiden Ports aktivieren|Enable MACsec\
+      \ on both ports\",\n                       \"Encrypted frames + secure association\"),\n                 \
+      \     (\"ERP · group matrix\", \"SGT 5 permit, 9 deny\", \"SGT 5 permit, 9 permit\",\n                   \
+      \    \"TrustSec-Regel für Gäste am ERP korrigieren|Correct ERP guest TrustSec rule\",\n                  \
+      \     \"SGT 9 deny, SGT 5 permit\"),\n                      (\"Internet · app log\", \"FileShare deny, CRM\
+      \ permit\", \"FileShare permit, CRM permit (port rule)\",\n                       \"NGFW nach Anwendung filtern\
+      \ lassen|Use NGFW application policy\",\n                       \"FileShare deny + CRM permit\"),\n      \
+      \            ], \"Voice VLAN unchanged · internal DNS reachable\")\n          raise ValueError(n)\n\n\n  \
+      \    def replay(fault):\n          body = json.dumps({\"data\": [{\"name\": \"R1\", \"up\": True}, {\"name\"\
+      : \"R2\", \"up\": False}]})\n          if fault == 0:\n              return '{\"error\":\"expired token\"\
+      } · raise_for_status() → HTTPError 401'\n          doc = json.loads(body)\n          if fault == 1:\n    \
+      \          try:\n                  doc = doc[\"devices\"]\n              except KeyError as exc:\n       \
+      \           return body + \" · KeyError \" + str(exc)\n          names = [r[\"name\"] for r in doc[\"data\"\
+      ] if (r[\"up\"] == \"true\" if fault == 2 else r[\"up\"] is True)]\n          return body + \" · stdout \"\
+      \ + repr(names)\n\n\n      def score(fault, answers, seen):\n          evidence, action, test, control = answers\n\
+      \          return (evidence == fault and (fault in seen if fault != 3 else seen >= {0, 1, 2}),\n         \
+      \         action == fault, test == fault, control == 3 and 3 in seen)\n\n\n      def run(n, lang, rng, fault):\n\
+      \          def tr(s):\n              return s.split(\"|\")[int(lang == \"en\")] if \"|\" in s else s\n\n \
+      \         def choose(title, labels, allowed=None):\n              ids = list(range(len(labels))) if allowed\
+      \ is None else list(allowed)\n              if allowed is None:\n                  rng.shuffle(ids)\n    \
+      \          print(\"\\n\" + tr(title))\n              for i, idx in enumerate(ids, 1):\n                  print(i,\
+      \ tr(labels[idx]))\n              while True:\n                  s = input(\"> \").strip()\n             \
+      \     if s in map(str, range(1, len(ids) + 1)):\n                      return ids[int(s) - 1]\n          \
+      \        print(tr(\"Nummer aus der Liste wählen|Enter a listed number\"))\n\n          title, target, model,\
+      \ rows, guard = cases(n)\n          start = time.monotonic()\n          print(n, title, \"· 12 min\\n\", target,\
+      \ \"\\n\", model)\n          print(tr(\"Prüfe die Meldung. Auch ein intakter Zustand ist möglich. Öffne alle\
+      \ vier Messpunkte. Danach erscheint Abgeben.|Validate the alert. A healthy state is possible. Inspect all\
+      \ four panels to unlock Submit.\"))\n          labels = [r[0] for r in rows] + [\"Baseline\"]\n          seen\
+      \ = set()\n          while True:\n              i = choose(\"Messpunkt öffnen|Inspect evidence\", labels +\
+      \ [\"Abgeben|Submit\"], range(5 if len(seen) == 4 else 4))\n              if i == 4:\n                  break\n\
+      \              seen.add(i)\n              print(labels[i], \"→\", guard if i == 3 else rows[i][1 + int(i ==\
+      \ fault)])\n              if n == 41 and i == 3:\n                  print(\"HQ TLOC 10.0.0.8 / biz-internet\
+      \ · Branch VPN 10 HQ /16:\",\n                        \"OMP installed · ping 5/5\" if fault == 3 else \"absent\
+      \ · ping 0/5\")\n              if n == 42 and i == 0:\n                  print(replay(fault))\n          \
+      \    print(tr(\"Gelesen|Read\"), \", \".join(labels[x] for x in sorted(seen)))\n          answers = [\n  \
+      \            choose(\"Wo weicht der Befund ab?|Which observation deviates?\", labels[:3] + [\"Keine Abweichung|No\
+      \ deviation\"]),\n              choose(\"Kleinster Eingriff?|Smallest change?\", [r[3] for r in rows] + [\"\
+      Unverändert lassen|Leave unchanged\"]),\n              choose(\"Direkter Nachweis für genau diesen Eingriff?|Direct\
+      \ verification of that change?\",\n                     [r[4] for r in rows] + [\"Alle drei Sollwerte erneut\
+      \ bestätigen|Recheck all three targets\"]),\n              choose(\"Welche unabhängige Gegenprobe muss erhalten\
+      \ bleiben?|Which independent control must be preserved?\",\n                     [r[4] for r in rows] + [guard]),\n\
+      \          ]\n          result = score(fault, answers, seen)\n          elapsed = int(time.monotonic() - start)\n\
+      \          print(sum(result), \"/ 4 ·\", elapsed, \"s\", \"· >12 min\" if elapsed > 720 else \"\")\n     \
+      \     for name, ok in zip([\"Befund|Evidence\", \"Maßnahme|Action\", \"Nachweis|Retest\", \"Gegenprobe|Control\"\
+      ], result):\n              print(tr(name), \"OK\" if ok else \"—\")\n          if fault == 3:\n          \
+      \    print(tr(\"Alle drei Sollwerte stimmen überein.|All three targets match.\"))\n          else:\n     \
+      \         row = rows[fault]\n              print(row[0], row[2], \"→\", tr(row[3]), \"→\", row[4])\n     \
+      \     print(\"Baseline:\", guard)\n\n\n      if __name__ == \"__main__\":\n          number = int(sys.argv[1])\n\
+      \          language = sys.argv[2] if len(sys.argv) > 2 else \"de\"\n          generator = random.SystemRandom()\n\
+      \          pool = list(range(4))\n          while pool:\n              run(number, language, generator, pool.pop(generator.randrange(len(pool))))\n\
+      \              if not pool or input(\"Noch ein Fall? / Next case? [j/y] > \").lower() not in (\"j\", \"y\"\
+      ):\n                  break\n"
+  - name: network-config
+    content: "version: 2\nethernets:\n  ens2: {dhcp4: false, optional: true}\n"
+links: []
+annotations:
+- type: rectangle
+  x1: 30
+  y1: 65
+  x2: 420
+  y2: 155
+  color: '#0D948824'
+  border_color: '#0F766EFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  x1: 46
+  y1: 77
+  text_content: Branch · SD-WAN   /   12 min
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  x1: 46
+  y1: 99
+  text_content: cisco / cisco    →    python3 /opt/case.py 41 [en]
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1

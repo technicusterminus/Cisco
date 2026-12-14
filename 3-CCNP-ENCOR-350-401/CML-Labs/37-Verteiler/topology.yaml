@@ -1,0 +1,324 @@
+lab:
+  title: ENCOR 37-Verteiler
+  description: Blind ticket · 15 min
+  notes: |
+    # ENCOR 37-Verteiler · 15 min
+
+    Importiere `topology.yaml` als neues Lab, starte alle Knoten und warte auf die Konvergenz. Öffne die Konsole und wechsle mit `enable` zu `#`. Starte jetzt die Uhr. Ein Ticket kann unbegründet sein. Notiere vor jeder Änderung Hypothese, Befund und Gegenprobe. Behalte Verkabelung, Adressen und Gerätenamen bei. Ändere nur, was du belegen kannst.
+
+    SW1 und SW2 verbinden zwei Verteiler. Prüfe zuerst auf SW1 mit `show etherchannel summary`, welche Ports wirklich gebündelt sind. (P) bedeutet gebündelt. Vergleiche beide Seiten mit `show interfaces gi0/0 switchport` und `show interfaces trunk`.
+
+    Gi0/0 und Gi0/1 gehören auf beiden Seiten statisch zu Po1 (kein LACP oder PAgP). Alle drei Schnittstellen tragen ausschließlich VLAN 10 und 20 als feste dot1q-Trunks ohne DTP. VLAN 30 bleibt lokal. Beide VLAN-Interfaces von SW1 (10.37.10.1 und 10.37.20.1) erreichen jeweils die .2 auf SW2. Ein Ping allein sagt nichts über den zweiten Link oder DTP aus.
+
+    **IOSvL2-Startcheck vor der Bewertung** · Prüfe `show vlan brief` und `show ip interface brief` auf beiden Seiten. Sind VLAN 10 und 20 aktiv und laut `show interfaces trunk` auf Po1 bereits forwarding, aber ein SVI bleibt down/down, aktualisiere nur dieses SVI mit `configure terminal`, `interface Vlan10` bzw. `interface Vlan20`, `shutdown`, `no shutdown`, `end`. Warte auf up/up. Das virtuelle Image kann den ersten Zustandswechsel verpassen. Sende je einen Aufwärm-Ping für ARP vor der Erfassung.
+
+    ## English
+
+    Import `topology.yaml` into a new lab, start all nodes and wait for convergence. Open the console and use `enable` for privileged mode. Start your timer. There may be no fault. Record hypothesis, evidence and a countercheck before changing anything. Preserve cabling, addresses and hostnames.
+
+    Start on SW1 with `show etherchannel summary`. (P) means bundled. Compare `show interfaces gi0/0 switchport` and `show interfaces trunk` on both sides. Require a static Po1 with Gi0/0 and Gi0/1, fixed dot1q trunks carrying only VLANs 10 and 20, DTP disabled throughout. Keep VLAN 30 local. Verify that both SW1 SVIs (10.37.10.1 and 10.37.20.1) reach their .2 peers on SW2. A ping cannot prove redundancy or DTP state.
+
+    **IOSvL2 preflight** · Check `show vlan brief` and `show ip interface brief` on both sides. If VLANs are active and forwarding on Po1 but an SVI stays down/down, enter `configure terminal`, select the affected `interface Vlan10` or `interface Vlan20`, issue `shutdown`, `no shutdown` and `end`. Wait for up/up. Warm up ARP with one ping per destination before grading.
+
+    ## Automatische Auswertung · Automatic grading
+
+    Im Lab-Ordner mit Python 3.10+ ausführen. Nach Änderungen abwarten, bis Routing und Messungen stabil sind. Wiederhole die Pingprobe nach der ersten ARP-Auflösung. Run from this lab directory. Allow convergence and repeat pings after initial ARP resolution.
+
+    ```text
+    python ../../Labs-Quelle/mixed_cases.py 37 grade
+    ```
+
+    Kopiere je Gerät den angezeigten Befehlsblock in die CML-Konsole. Füge den vollständigen Mitschnitt samt Befehlen und Prompts in das Programm ein. Schließe jedes Gerät mit einer eigenen Zeile `DONE` ab. Nur vollständige Punktzahl besteht. Bei fehlenden Messwerten die Erfassung wiederholen.
+
+    For each node, run the displayed commands in CML. Paste the complete console transcript including commands and prompts into the grader and enter `DONE` on a new line. Repeat incomplete captures. All checks must pass.
+
+    Neue Runde mit PyYAML (`python -m pip install pyyaml`). Importiere die erzeugte Datei in ein frisches Lab. Vier Ausgangslagen, darunter ein störungsfreier Kontrollfall. New round with four possible starting states including a healthy control. Import the generated file separately.
+
+    ```text
+    python ../../Labs-Quelle/mixed_cases.py 37 new
+    ```
+  version: 0.2.0
+nodes:
+- id: n0
+  label: SW1
+  node_definition: iosvl2
+  configuration: |
+    hostname SW1
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    exit
+    spanning-tree mode rapid-pvst
+    vtp mode transparent
+    vlan 10
+    vlan 20
+    vlan 30
+    interface Port-channel1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport trunk allowed vlan 10,20
+     switchport nonegotiate
+     no shutdown
+    interface GigabitEthernet0/0
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport trunk allowed vlan 10,20
+     switchport nonegotiate
+     channel-group 1 mode on
+     no shutdown
+    interface GigabitEthernet0/1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport trunk allowed vlan 10,20
+     switchport nonegotiate
+     channel-group 1 mode on
+     no shutdown
+    interface Vlan10
+     ip address 10.37.10.1 255.255.255.0
+     no shutdown
+    interface Vlan20
+     ip address 10.37.20.1 255.255.255.0
+     no shutdown
+  x: 0
+  y: 0
+  tags: []
+  interfaces:
+  - id: i0
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i1
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i2
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i3
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+  - id: i4
+    label: GigabitEthernet1/0
+    type: physical
+    slot: 4
+  - id: i5
+    label: GigabitEthernet1/1
+    type: physical
+    slot: 5
+  - id: i6
+    label: GigabitEthernet1/2
+    type: physical
+    slot: 6
+  - id: i7
+    label: GigabitEthernet1/3
+    type: physical
+    slot: 7
+  - id: i8
+    label: GigabitEthernet2/0
+    type: physical
+    slot: 8
+  - id: i9
+    label: GigabitEthernet2/1
+    type: physical
+    slot: 9
+  - id: i10
+    label: GigabitEthernet2/2
+    type: physical
+    slot: 10
+  - id: i11
+    label: GigabitEthernet2/3
+    type: physical
+    slot: 11
+  - id: i12
+    label: GigabitEthernet3/0
+    type: physical
+    slot: 12
+  - id: i13
+    label: GigabitEthernet3/1
+    type: physical
+    slot: 13
+  - id: i14
+    label: GigabitEthernet3/2
+    type: physical
+    slot: 14
+  - id: i15
+    label: GigabitEthernet3/3
+    type: physical
+    slot: 15
+- id: n1
+  label: SW2
+  node_definition: iosvl2
+  configuration: |
+    hostname SW2
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    exit
+    spanning-tree mode rapid-pvst
+    vtp mode transparent
+    vlan 10
+    vlan 20
+    vlan 30
+    interface Port-channel1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport trunk allowed vlan 10,20
+     no shutdown
+    interface GigabitEthernet0/0
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport trunk allowed vlan 10,20
+     channel-group 1 mode on
+     no shutdown
+    interface GigabitEthernet0/1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport trunk allowed vlan 10,20
+     channel-group 1 mode on
+     no shutdown
+    interface Vlan10
+     ip address 10.37.10.2 255.255.255.0
+     no shutdown
+    interface Vlan20
+     ip address 10.37.20.2 255.255.255.0
+     no shutdown
+  x: 300
+  y: 0
+  tags: []
+  interfaces:
+  - id: i0
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i1
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i2
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i3
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+  - id: i4
+    label: GigabitEthernet1/0
+    type: physical
+    slot: 4
+  - id: i5
+    label: GigabitEthernet1/1
+    type: physical
+    slot: 5
+  - id: i6
+    label: GigabitEthernet1/2
+    type: physical
+    slot: 6
+  - id: i7
+    label: GigabitEthernet1/3
+    type: physical
+    slot: 7
+  - id: i8
+    label: GigabitEthernet2/0
+    type: physical
+    slot: 8
+  - id: i9
+    label: GigabitEthernet2/1
+    type: physical
+    slot: 9
+  - id: i10
+    label: GigabitEthernet2/2
+    type: physical
+    slot: 10
+  - id: i11
+    label: GigabitEthernet2/3
+    type: physical
+    slot: 11
+  - id: i12
+    label: GigabitEthernet3/0
+    type: physical
+    slot: 12
+  - id: i13
+    label: GigabitEthernet3/1
+    type: physical
+    slot: 13
+  - id: i14
+    label: GigabitEthernet3/2
+    type: physical
+    slot: 14
+  - id: i15
+    label: GigabitEthernet3/3
+    type: physical
+    slot: 15
+links:
+- id: l0
+  n1: n0
+  i1: i0
+  n2: n1
+  i2: i0
+  label: Link 1
+- id: l1
+  n1: n0
+  i1: i1
+  n2: n1
+  i2: i1
+  label: Link 2
+annotations:
+- type: rectangle
+  x1: -95
+  y1: -110
+  x2: 190
+  y2: 190
+  color: '#2563EB24'
+  border_color: '#475569FF'
+  border_radius: 15
+  thickness: 2
+  z_index: 0
+  border_style: ''
+  rotation: 0
+- type: text
+  x1: -82
+  y1: -94
+  text_content: A · Distribution
+  color: '#1E293BFF'
+  border_color: '#00000000'
+  thickness: 1
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+  border_style: ''
+  rotation: 0
+- type: rectangle
+  x1: 205
+  y1: -110
+  x2: 190
+  y2: 190
+  color: '#0D948824'
+  border_color: '#475569FF'
+  border_radius: 15
+  thickness: 2
+  z_index: 0
+  border_style: ''
+  rotation: 0
+- type: text
+  x1: 218
+  y1: -94
+  text_content: B · Distribution
+  color: '#1E293BFF'
+  border_color: '#00000000'
+  thickness: 1
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+  border_style: ''
+  rotation: 0

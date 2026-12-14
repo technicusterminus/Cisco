@@ -1,5 +1,7 @@
 # CCNP ENCOR 350-401 v1.2 Vorbereitung
 
+[**Labs 37–48 · Unbekannte Tickets mit automatischer Bewertung**](CML-Labs/Pruefstrecke.md) · 12–15 Minuten pro Auftrag
+
 Material für die Prüfung **350-401 ENCOR v1.2** (Implementing and Operating Cisco Enterprise Network Core Technologies). ENCOR ist die Kernprüfung für den CCNP Enterprise und zugleich die Qualifikationsprüfung für die CCIE-Enterprise-Infrastructure-Labprüfung.
 
 | Inhalt | Umfang |

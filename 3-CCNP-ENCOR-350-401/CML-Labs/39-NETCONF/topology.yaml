@@ -1,0 +1,362 @@
+lab:
+  title: Lab 39 – NETCONF · YANG
+  description: OPS ↔ CSR1 · 192.0.2.0/30
+  notes: |
+    # 39 · Freigabe für ein Wartungsfenster
+
+    **15 min nach dem Start · Aufbau auf Lab 19 · isoliertes CML-Netz**
+
+    Der Betrieb möchte genau eine Loopback-Beschreibung ändern. Ein Kollege hat ein XML-Fragment vorbereitet. Entscheide vor dem Schreiben, ob der Entwurf den Auftrag erfüllt. Auf der Routerkonsole wird nur der Zugang eingerichtet und der Zustand geprüft.
+
+    ## Start
+
+    1. [topology.yaml](topology.yaml) importieren und beide Geräte starten. Warte auf den vollständigen IOS-XE-Start (im Test rund drei Minuten). Auf **OPS** mit `cisco` / `cisco` anmelden. `cloud-init status --wait`, anschließend `ping -c 3 192.0.2.1`. Bei Problemen auf CSR1 mit `show ip interface brief` Gi1 prüfen.
+    2. Auf **CSR1** mit `admin` / `Lab#2026!` anmelden, am Prompt `CSR1>` zuerst `enable`. Prüfe `show crypto key mypubkey rsa`. Nur wenn der Schlüssel fehlt, in `configure terminal` mit `crypto key generate rsa general-keys modulus 2048` erzeugen, danach `ip ssh version 2` und `end`. Prüfe `show platform software yang-management process`. Warte, bis die Dienste laufen. Ein erfolgreicher Ping allein bestätigt NETCONF noch nicht.
+    3. Starte auf **OPS** `python3 /opt/lab.py`. Das Programm öffnet eine SSH-Sitzung auf TCP/830 und fragt nach dem CSR1-Kennwort. Lies zuerst **hello** und **get-config**. Bei `INCOMPLETE` die Infrastruktur prüfen. Nach einem separaten Wipe von CSR1 kann sich der SSH-Schlüssel geändert haben. Prüfe die Geräteidentität vor einem erneuten Verbindungsaufbau.
+
+    ## Entscheiden und ändern
+
+    YANG beschreibt die Datenstruktur. NETCONF transportiert die Änderungen als XML. Der Server muss das direkte Schreiben in running unterstützen. Im IOS-XE-Modell wählt der Schlüssel `<name>` den Loopback-Eintrag aus. `<description>` ist das zu ändernde Blatt. Der erste Teil der Anzeige zeigt pro Interface die bisherige Beschreibung und IP-Adresse.
+
+    Vergleiche den neuen Auftrag (**Ticket**) mit dem Entwurf (**proposal**). Wähle `key` bei falschem Listeneintrag, `leaf` bei falscher Beschreibung oder `clean` bei korrektem Entwurf. Gib dann die freigegebene Loopback-Nummer und den vollständigen neuen Text ein. Eine Eingabe außerhalb des Auftrags wird vor dem Schreiben abgewiesen. Auch ein korrekter Entwurf muss umgesetzt werden.
+
+    Der Client baut aus deinen Eingaben ein echtes **edit-config** mit Standardoperation merge. Er bewertet Diagnose, `<ok/>`, den erneut aus running gelesenen Zielzustand samt IP und den unveränderten zweiten Eintrag. Prüfe zusätzlich auf CSR1 `show interfaces description` und `show ip interface brief`. Warum reicht `<ok/>` allein nicht? Ein neuer Start zieht einen neuen Auftrag auf Basis des aktuellen Zustands. Es wird nicht in startup-config gespeichert.
+
+    **Lesehilfe** · Die Capability `:writable-running` im Server-hello erlaubt Änderungen an running. Ein `<ok/>` bestätigt die Ausführung. Vergleiche danach beide Loopbacks mit dem Auftrag.
+
+    ## English · Maintenance approval
+
+    Sign in to CSR1 with `admin` / `Lab#2026!`, use `enable` if needed. Run `show crypto key mypubkey rsa`. Only if missing, use `configure terminal`, `crypto key generate rsa general-keys modulus 2048`, `ip ssh version 2`, `end`. Wait for `show platform software yang-management process` to show running services. Check for `:writable-running` in the server hello.
+
+    Import the lab. Log into OPS with `cisco` / `cisco`, wait for cloud-init and ping 192.0.2.1. On CSR1 verify the RSA key and YANG services using step 2. Run `python3 /opt/lab.py` on OPS and enter the router password. Compare the live running configuration and the proposed edit with your ticket. Classify a wrong Loopback name as key, a wrong description as leaf or an accurate proposal as clean. Supply the approved number and description. The client sends the scoped NETCONF edit and reads running again. Both IP addresses and the other description must remain unchanged. Verify from the console. Re-run for a fresh request. Aim for 900 seconds.
+  version: 0.3.0
+nodes:
+- id: n0
+  label: OPS
+  node_definition: ubuntu
+  x: 110
+  y: 150
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: ops
+      system_info:
+        default_user:
+          name: cisco
+      users:
+      - default
+      password: cisco
+      chpasswd:
+        expire: false
+      write_files:
+      - path: /opt/lab.py
+        permissions: '0644'
+        content: |
+          """OPS • NETCONF 1.0 over the Ubuntu OpenSSH client."""
+          import random
+          import signal
+          import subprocess
+          import time
+          import xml.etree.ElementTree as ET
+
+          NC = "urn:ietf:params:xml:ns:netconf:base:1.0"
+          XE = "http://cisco.com/ns/yang/Cisco-IOS-XE-native"
+          END = b"]]>]]>"
+          CAP = "urn:ietf:params:netconf:base:1.0"
+          HELLO = f'<hello xmlns="{NC}"><capabilities><capability>{CAP}</capability></capabilities></hello>'
+          FILTER = f'<native xmlns="{XE}"><interface><Loopback/></interface></native>'
+          READ = f'<get-config><source><running/></source><filter type="subtree">{FILTER}</filter></get-config>'
+
+
+          def edit(number, value):
+              return (f'<edit-config><target><running/></target><config><native xmlns="{XE}">'
+                      f'<interface><Loopback><name>{number}</name><description>{value}</description>'
+                      '</Loopback></interface></native></config></edit-config>')
+
+
+          def rpc(session, text):
+              signal.alarm(60)
+              session.stdin.write(text.encode() + END)
+              session.stdin.flush()
+              raw = bytearray()
+              while not raw.endswith(END):
+                  chunk = session.stdout.read(1)
+                  if not chunk:
+                      raise RuntimeError("SSH disconnected. Check RSA, AAA, TCP/830.")
+                  raw += chunk
+              signal.alarm(0)
+              root = ET.fromstring(raw[:-len(END)].strip())
+              if root.find(f'{{{NC}}}rpc-error') is not None:
+                  raise RuntimeError(ET.tostring(root, encoding="unicode"))
+              return root
+
+
+          def state(reply):
+              found = {}
+              for lo in reply.iter(f'{{{XE}}}Loopback'):
+                  key = lo.findtext(f'{{{XE}}}name')
+                  address = lo.findtext(f'.//{{{XE}}}primary/{{{XE}}}address')
+                  found[key] = (lo.findtext(f'{{{XE}}}description'), address)
+              if any(not all(found.get(i, (None,))) for i in ['38', '39']):
+                  raise RuntimeError("Missing Loopback name/description/IP. Check get-config and CSR1.")
+              return found
+
+
+          def exercise(session):
+              def request(mid, body):
+                  return rpc(session, f'<rpc xmlns="{NC}" message-id="{mid}">{body}</rpc>')
+              hello = rpc(session, HELLO)
+              caps = [x.text for x in hello.iter(f'{{{NC}}}capability')]
+              print("hello", [c for c in caps if c in [CAP, "urn:ietf:params:netconf:capability:writable-running:1.0"]])
+              if "urn:ietf:params:netconf:capability:writable-running:1.0" not in caps:
+                  raise RuntimeError("Server lacks :writable-running")
+              print("get-config → running", FILTER)
+              before = state(request(1, READ))
+              print("Loopback → description, IPv4", before)
+              target, control = random.sample(['38', '39'], 2)
+              name = "SITE-" + str(random.randrange(100, 1000))
+              while name == before[target][0]:
+                  name = "SITE-" + str(random.randrange(100, 1000))
+              fault = random.choice(['key', 'leaf', 'clean'])
+              number = control if fault == 'key' else target
+              value = "SITE-000" if fault == 'leaf' else name
+              print(f"Ticket · Loopback{target} → description {name} · KEEP all IPv4 + Loopback{control}")
+              print("Entwurf / proposal", edit(number, value))
+              start = time.monotonic()
+              diagnosis = input("Abweichung / mismatch [key/leaf/clean] > ").strip()
+              key = input("Loopback name [38/39] > ").strip()
+              leaf = input("description [SITE-nnn] > ").strip()
+              if (key, leaf) != (target, name):
+                  print("FAIL • Scope or value mismatch. Keine Änderung / write blocked.")
+                  return
+              print("TX", edit(key, leaf))
+              reply = request(2, edit(key, leaf))
+              ok = reply.find(f'{{{NC}}}ok') is not None
+              after = state(request(3, READ))
+              print("get-config → running", after)
+              results = {"diagnosis": diagnosis == fault, "edit-config <ok/>": ok,
+                         "target": after.get(target) == (name, before[target][1]),
+                         "control": after.get(control) == before[control]}
+              print(results, "PASS" if all(results.values()) else "FAIL",
+                    round(time.monotonic() - start), "s / 900 s")
+              request(4, "<close-session/>")
+
+
+          if __name__ == "__main__":
+              def timeout(*_):
+                  raise TimeoutError("NETCONF reply timeout")
+              signal.signal(signal.SIGALRM, timeout)
+              print("SSH → CSR1 / admin · Lab#2026! · NETCONF TCP/830")
+              with subprocess.Popen(["ssh", "-T", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=30",
+                                     "-o", "StrictHostKeyChecking=accept-new", "-s", "-p", "830",
+                                     "admin@192.0.2.1", "netconf"], stdin=subprocess.PIPE,
+                                    stdout=subprocess.PIPE) as process:
+                  try:
+                      exercise(process)
+                  except (RuntimeError, OSError, ET.ParseError) as exc:
+                      print("INCOMPLETE", exc)
+                  finally:
+                      signal.alarm(0)
+                      process.terminate()
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses:
+            - 192.0.2.2/30
+  tags: []
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+- id: n1
+  label: CSR1
+  node_definition: csr1000v
+  x: 490
+  y: 150
+  configuration:
+  - name: iosxe_config.txt
+    content: |
+      hostname CSR1
+      no ip domain-lookup
+      username admin privilege 15 secret Lab#2026!
+      ip domain name lab.local
+      aaa new-model
+      aaa authentication login default local
+      aaa authorization exec default local
+      line con 0
+       exec-timeout 0 0
+       logging synchronous
+       exit
+      line vty 0 4
+       transport input ssh
+       exit
+      interface GigabitEthernet1
+       ip address 192.0.2.1 255.255.255.252
+       no shutdown
+       exit
+      interface Loopback38
+       description BLUE
+       ip address 10.38.0.1 255.255.255.255
+       exit
+      interface Loopback39
+       description GREEN
+       ip address 10.39.0.1 255.255.255.255
+       exit
+      netconf-yang
+  tags: []
+  interfaces:
+  - id: i0
+    label: GigabitEthernet1
+    slot: 0
+    type: physical
+  - id: i1
+    label: GigabitEthernet2
+    slot: 1
+    type: physical
+  - id: i2
+    label: GigabitEthernet3
+    slot: 2
+    type: physical
+  - id: i3
+    label: GigabitEthernet4
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n0
+  n2: n1
+  i1: i0
+  i2: i0
+  label: OPS-ens2<->CSR1-GigabitEthernet1
+annotations:
+- type: rectangle
+  x1: -4
+  y1: -40
+  x2: 625
+  y2: 120
+  color: '#FFF4DEFA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: ENCOR   /   15 min
+  x1: 12
+  y1: -31
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: NETCONF · YANG
+  x1: 12
+  y1: -10
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 14
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: OPS   •   cisco / cisco     →     ping -c 3 192.0.2.1
+  x1: 12
+  y1: 22
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: CSR1   •   README / Notes     →     OPS   •   python3 /opt/lab.py
+  x1: 12
+  y1: 49
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 64
+  y1: 94
+  x2: 92
+  y2: 98
+  color: '#60A5FA28'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: OPS  .2
+  x1: 73
+  y1: 101
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 444
+  y1: 94
+  x2: 92
+  y2: 98
+  color: '#2DD4BF28'
+  border_color: '#0F766EFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: CSR1  .1
+  x1: 453
+  y1: 101
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
