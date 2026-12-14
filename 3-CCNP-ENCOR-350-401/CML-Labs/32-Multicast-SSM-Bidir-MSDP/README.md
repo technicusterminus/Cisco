@@ -101,6 +101,8 @@ Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist g
 
 **Ticket 1:** SSM: REC ist 232.1.1.1 mit Quelle 192.168.1.10 beigetreten, bekommt aber nichts. Auf R4 gibt es keinen `(S,G)`-Eintrag für die Gruppe.
 
+**Nach der Änderung** prüfst du auf REC mit `show ip igmp interface Gi0/0 | include version` beide Versionsangaben. Steht die Router-Version schon auf 3 und die Host-Version noch auf 2, warte einige Minuten, bis der Kompatibilitätstimer abläuft. Erst wenn beide 3 zeigen, prüfst du auf R4 mit `show ip mroute 232.1.1.1` erneut die Quelle und das ausgehende Interface. Fehlt der Eintrag weiter, erneuere den Beitritt mit Quelle auf REC und sende erneut Verkehr von SRC.
+
 **Ticket 2:** Bidir: Der Ping von SRC an 239.2.1.1 bleibt unbeantwortet. Die Gruppe 239.1.1.1 ist davon nicht betroffen, sobald die übrigen Tickets gelöst sind.
 
 **Ticket 3:** Anycast-RP: `show ip msdp summary` zeigt auf R2 und R3 keinen Peer im Zustand `Up`.

@@ -7,7 +7,7 @@
 - **Symptom:** Seit der ACL am Edge funktioniert aus dem LAN nichts mehr (kein Ping nach 8.8.8.8, kein HTTP von außen), Zähler der ersten Zeile steigt.
 - **So findest du es:** `show access-lists` zeigt steigende Treffer auf der ersten Zeile `deny ip any any`, alle anderen Zeilen bleiben bei 0.
 - **Ursache:** Ein `deny ip any any` steht vor allen Permit-Zeilen und verwirft alles (Shadowing).
-- **Fix:** Das frühe Deny entfernen, Reihenfolge der Zeilen prüfen.
+- **Fix:** Das frühe Deny entfernen und mit `show ip access-lists OUTSIDE-IN` die verbleibenden Zeilen prüfen. IOSv kann beim Import die beiden Sperren zusammenfassen. Fehlt nach dem Entfernen die abschließende Sperre, unter `ip access-list extended OUTSIDE-IN` die Zeile `50 deny ip any any log` ergänzen. Erst den erlaubten Rückverkehr testen, dann die Sperre mit eigenem Trefferzähler nachweisen.
 - **Eingebaut:**
 
 ```diff

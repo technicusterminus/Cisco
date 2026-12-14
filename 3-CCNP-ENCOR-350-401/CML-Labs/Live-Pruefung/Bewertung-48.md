@@ -1,0 +1,65 @@
+# Automatische Bewertung der 48 ENCOR-Hauptlabs
+
+Prüflauf vom 14. Dezember 2026 · [Anleitung zur eigenen Abgabe](../Bewertung.md)
+
+## So liest du die Ergebnisse
+
+**Vorher** ist der fehlerhafte Startstand oder eine gezielt falsche Abgabe. **Nachher** ist die erneute Prüfung nach der Reparatur oder einer korrekten Abgabe. Erst die volle Punktzahl oder PASS besteht. Ein Punkt für einen vollständigen Mitschnitt zählt auch bei falscher Konfiguration. Die Punktzahl ist kein Prozentsatz der gelösten Tickets.
+
+- In isolierten CML-Kopien liefen die Geräte mit den Lab-Konfigurationen. Die Bewertung der CLI-Ausgaben erfolgte lokal mit den Prüffunktionen des Trainers. Nach Änderungen an der Auswertung wurden die aufgezeichneten Vorher- und Nachher-Ausgaben nochmals ausgewertet. Für 01 zählt die Wiederholung ab frischem Import.
+- In 16 liefen beide NX-OS-Leafs mit je 10 GiB RAM in der Testkopie. In 23 liefen die sechs Infrastrukturknoten, H10 und H20 blieben aus. Die Bewertung von 23 verlangt keinen Hostverkehr.
+- Bei 18 stammen drei Punkte aus CML und zwei aus lokalen SPAN-Fragen. Lab 20 lief in einer temporären Kopie mit Aufgabenstand und anschließend Referenzdateien. 21 und 22 sind lokale Entscheidungsübungen.
+- Bei 38 und 39 lief der Prüfer auf OPS gegen CSR1. Bei 40–43 lief die Fallkonsole in CML mit simulierten Befunden. Bei diesen Zufallsaufgaben können sich die Fälle zwischen beiden Abgaben unterscheiden.
+
+Die Ergebnisse gelten für die automatischen Kriterien des jeweiligen Hauptlabs. Zusätzliche Varianten, freie Erklärungen und die vollständige Ende-zu-Ende-Funktion jedes Dienstes sind damit nicht umfassend geprüft.
+
+| Lab | Umgebung | Vorher | Nachher | Beobachtung |
+|---|---|---:|---:|---|
+| 01 | CML | 4/10 | 10/10 | Vier Konfigurationsfehler, fehlende FULL-Nachbarn und fehlende Summenroute im frischen Import erkannt. |
+| 02 | CML | 3/6 | 6/6 | EIGRP und OSPFv3 getrennt geprüft. |
+| 03 | CML | 2/6 | 6/6 | IOSv lässt die natürliche BGP-Maske weg. Beide Pfade erschienen im BGP-Befund. |
+| 04 | CML | 2/6 | 6/6 | PBR am Eingangsport und Tracking geprüft. |
+| 05 | CML | 3/7 | 7/7 | Bündel und Trunkparameter geprüft. |
+| 06 | CML | 3/7 | 7/7 | MST-Region einschließlich Großschreibung, Priorität und Schutzfunktion geprüft. |
+| 07 | CML | 2/5 | 5/5 | Gi0/0 auf beiden Routern aktiviert. R1 Active mit unbekanntem Standby reichte nicht. Danach R2 als Standby sichtbar. |
+| 08 | CML | 3/9 | 9/9 | Die Zeitquelle durchlief FREQ. Der ausgewählte Peer allein reicht nicht. |
+| 09 | CML | 1/3 | 3/3 | Statische Übersetzung und Zuordnung der Innenseite geprüft. |
+| 10 | CML | 2/5 | 5/5 | Ping vom Client und gesperrte Gegenrichtung separat gemessen. |
+| 11 | CML | 2/3 | 3/3 | An der lokalen Konsole mit Level 15 geprüft. Kein produktiver AAA-Server. |
+| 12 | CML | 4/9 | 9/9 | Zwei Nachbarn genügten nicht. Nach der Reparatur alle drei PIM-Nachbarn und die RP-Konfiguration geprüft. |
+| 13 | CML | 4/8 | 8/8 | Beide VRFs mit derselben Zieladresse geprüft. |
+| 14 | CML | 2/7 | 7/7 | Tunnelzustand und IPsec-Zähler in beiden Richtungen geprüft. |
+| 15 | CML | 2/5 | 5/5 | EID-Erreichbarkeit zwischen H1 und H2 und xTR-Konfiguration geprüft. |
+| 16 | CML | 2/6 | 6/6 | OSPF bereits FULL bei 0/5. Nach der Korrektur VNI 10010 auf beiden Leafs Up, NVE-Peer Up. H1 → H2 zunächst 3/5, nach Konvergenz 5/5. |
+| 17 | CML | 1/4 | 4/4 | WAN-Policy und Paketaktivität nach Verkehr von H1/H3 geprüft. |
+| 18 | CML + lokal | 1/5 | 5/5 | NetFlow nach Verkehr von H1 geprüft. Die SPAN-Fragen sind separat. |
+| 19 | CML | 2/6 | 6/6 | HTTPS, EEM-Konfiguration und Client-Status geprüft. |
+| 20 | lokal | 0/18 | 18/18 | Lokale Kopie vor und nach Einsatz der Referenzdateien, Ausgaben und YANG separat. |
+| 21 | lokal | 0/10 | 10/10 | Zehn Fallentscheidungen lokal mit falschen und richtigen Antworten. |
+| 22 | lokal | 0/8 | 8/8 | Acht Sicherheitsentscheidungen lokal mit falschen und richtigen Antworten. |
+| 23 | CML | 4/10 | 10/10 | Bündel, Konfiguration und NTP gemeinsam geprüft. |
+| 24 | CML | 3/8 | 8/8 | eBGP und Tunnelzustand geprüft. |
+| 25 | CML | 4/9 | 9/9 | Die EIGRP-Netzanweisung für 192.168.4.0 erscheint auf IOSv ohne Wildcard. |
+| 26 | CML | 3/7 | 7/7 | Zwei Established-Sitzungen am Route Reflector geprüft. |
+| 27 | CML | 3/7 | 7/7 | Tag der importierten Route auf R4 geprüft. |
+| 28 | CML | 4/9 | 9/9 | Drei vollständige Nachbarschaften auf R2 geprüft. |
+| 29 | CML | 2/5 | 5/5 | H2-Verkehr und PBR-Zähler geprüft. |
+| 30 | CML | 5/12 | 12/12 | Standardroute und ISP-Sitzung geprüft. |
+| 31 | CML | 5/11 | 11/11 | MST-Revision und Portkosten geprüft. |
+| 32 | CML | 3/7 | 7/7 | IGMP-Hostversion auf REC wechselte verzögert auf 3. Danach war der SSM-Eintrag auf R4 sichtbar. |
+| 33 | CML | 4/8 | 8/8 | Erreichbares und unbenutztes Ziel geprüft. |
+| 34 | CML | 5/9 | 9/9 | OSPF-Nachbarschaft und Filterparameter geprüft. |
+| 35 | CML | 2/7 | 7/7 | Track, Jitter-Messung und Schwellwert geprüft. |
+| 36 | CML | 5/6 | 6/6 | Registrierte Applets genügten bei falschen Aktionen nicht. |
+| 37 | CML | 7/10 | 10/10 | SVIs auf SW1 nach dem Startcheck neu aktiviert, danach beide VLANs 5/5. |
+| 38 | CML | FAIL | PASS | GET korrekt, WALK im falschen Teilbaum abgelehnt. Danach fünf Prüfungen inklusive wrongDigest und erneuter positiver Abfrage bestanden. |
+| 39 | CML | FAIL | PASS | Falsches Ziel abgelehnt. Richtige Änderung mit Rücklesen und unveränderter Gegenstelle geprüft. |
+| 40 | CML · Simulation | 0/4 | 4/4 | Falsche und richtige Abgabe über die Ubuntu-Konsole. |
+| 41 | CML · Simulation | 0/4 | 4/4 | Falsche und richtige Abgabe über die Ubuntu-Konsole. |
+| 42 | CML · Simulation | 0/4 | 4/4 | Falsche und richtige Abgabe über die Ubuntu-Konsole. |
+| 43 | CML · Simulation | 0/4 | 4/4 | Falsche und richtige Abgabe über die Ubuntu-Konsole. |
+| 44 | CML | 5/9 | 9/9 | Beide OSPF-Zielrouten und getrennte ICMP-Ergebnisse. |
+| 45 | CML | 4/9 | 9/9 | Exportgrenze nach ausgehendem Soft-Refresh geprüft. |
+| 46 | CML | 4/7 | 7/7 | GRE, OSPF und Trennung des Transits. |
+| 47 | CML | 5/7 | 7/7 | OSPFv3 über IPv6, IPv4 blieb lokal. |
+| 48 | CML | 5/12 | 12/12 | Beide Dienste, ACL, Track und SLA gemeinsam geprüft. |

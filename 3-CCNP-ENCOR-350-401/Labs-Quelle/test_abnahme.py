@@ -29,11 +29,13 @@ FULL = neighbors("FULL/DR")
 SAMPLES = {
  1:[FULL,"Routing entry for 10.1.16.0/22"],2:[EIGRP,FULL],3:[BGP,"Paths: (2 available, best #1, table default)"],
  4:["GigabitEthernet0/0 PBR",TRACK],5:[BUNDLE],6:["Name [ENCOR]"],7:["Gi0/0.10 10 110 P Active local 10.10.10.3 10.10.10.1"],
- 8:[SYNC]*3,9:["--- 203.0.113.10 172.16.0.10 --- ---"],10:[OK,NO],11:["Current privilege level is 15"],
- 12:["10.1.1.2 GigabitEthernet0/1"],13:[OK,OK],14:[TUN,"#pkts encaps: 7\n#pkts decaps: 4"],
- 15:[OK],16:["nve1 10.255.0.2 Up CP"],17:["Service-policy output: WAN\n 4 packets, 400 bytes"],
+ 8:["Clock is synchronized, stratum 3, reference is 127.127.1.1", SYNC,
+    "Clock is synchronized, stratum 5, reference is 10.0.23.1"],
+ 9:["--- 203.0.113.10 172.16.0.10 --- ---"],10:[OK,NO],11:["Current privilege level is 15"],
+ 12:["10.0.12.1 Gi0/0\n10.0.23.2 Gi0/1\n10.0.24.2 Gi0/2"],13:[OK,OK],14:[TUN,"#pkts encaps: 7\n#pkts decaps: 4"],
+ 15:[OK],16:["nve1 10.255.0.2 Up CP",OK],17:["Service-policy output: WAN\n Class-map: VOICE (match-any)\n 5 packets, 570 bytes"],
  18:["Current entries: 2"],19:["HTTP secure server status: Enabled","HTTP 200"],
- 23:[BUNDLE,SYNC],24:[BGP,TUN],25:[EIGRP],26:[BGP],27:["Route tag 1"],28:[FULL],
+ 23:[BUNDLE,SYNC.replace("10.0.12.1","10.255.0.3")],24:[BGP,TUN],25:[EIGRP],26:[BGP],27:["Route tag 1"],28:[FULL],
  29:["Policy routing matches: 4 packets, 900 bytes"],30:[BGP,"B* 0.0.0.0/0 [20/0]"],
  31:["Revision 1"],32:["(192.168.1.10, 232.1.1.1)"],33:[OK,NO],34:[FULL],
  35:[TRACK,"Latest operation return code: OK","Threshold (milliseconds): 500"],36:["REPORT\nOSPF-DOWN\nFLAPGUARD\nNO-DEBUG-ALL"],
@@ -48,6 +50,17 @@ def evidence(n):
 
 
 class Assessment(unittest.TestCase):
+    def test_live_ios_notation(self):
+        for mask,expected in [("",True),(" mask 255.255.255.0",True),(" mask 255.255.255.128",False)]:
+            seen = a.facts("router bgp 65100\n network 198.51.100.0"+mask)
+            self.assertEqual(("router bgp 65100","network 198.51.100.0 mask 255.255.255.0") in seen,expected)
+        for wildcard,expected in [("",True),(" 0.0.0.255",True),(" 0.0.0.127",False)]:
+            seen = a.facts("router eigrp 100\n network 192.168.4.0"+wildcard)
+            self.assertEqual(("router eigrp 100","network 192.168.4.0 0.0.0.255") in seen,expected)
+        data = evidence(8)
+        data["R3","show ntp status"] = SYNC
+        self.assertFalse(all(a.evaluate(8,data).values()))
+
     def test_entry_points(self):
         for n in range(1,49):
             with self.subTest(lab=n), patch.object(sys,"argv",["abnahme.py",str(n)]), redirect_stdout(io.StringIO()):
@@ -109,9 +122,20 @@ class Assessment(unittest.TestCase):
                     bad = a.configs(n,True)[h]+"\nend\n"
                     self.assertFalse(all(a.evaluate(n,{**data,(h,"show running-config"):bad}).values()), (n,h))
 
+    def test_active_lacp_peer(self):
+        data = evidence(23)
+        key = ("SW2","show running-config")
+        self.assertIn("channel-group 1 mode passive", data[key])
+        data[key] = data[key].replace("channel-group 1 mode passive","channel-group 1 mode active")
+        self.assertTrue(all(a.evaluate(23,data).values()))
+
     def test_operational_negatives(self):
         for n, idx, output in [(2,1,neighbors("INIT")), (3,0,BGP.replace(" 1\n"," Idle\n")),
                                (5,0,BUNDLE.replace("Gi0/1(P)","Gi0/1(D)")),
+                               (5,0,BUNDLE.replace("LACP","PAgP")), (23,1,SYNC),
+                               (17,0,"Service-policy output: WAN\n Class-map: VOICE\n 0 packets, 0 bytes\n Class-map: class-default\n 10 packets, 990 bytes"),
+                               (6,0,"Name      [Encor]"), (16,1,NO),
+                               (7,0,"Gi0/0.10 10 110 P Active local unknown 10.10.10.1"),
                                (8,1,"Clock is unsynchronized"), (10,1,OK),
                                (14,1,"#pkts encaps: 7\n#pkts decaps: 0"),
                                (17,0,"Service-policy output: WAN\n0 packets, 0 bytes"),
@@ -128,7 +152,8 @@ class Assessment(unittest.TestCase):
             data = evidence(n)
             self.assertIn(key,data)
             data[key] = record["ausgabe"]
-            self.assertTrue(all(a.evaluate(n,data).values()),n)
+            # Only two PIM neighbors in 12, background traffic but no EF in VOICE in 17.
+            self.assertEqual(all(a.evaluate(n,data).values()),n not in (12,17),n)
 
     def test_questions(self):
         for n, count in [(18,2),(20,4),(21,10),(22,8)]:

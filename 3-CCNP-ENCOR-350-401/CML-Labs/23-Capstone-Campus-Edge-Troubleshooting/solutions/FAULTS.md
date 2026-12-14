@@ -95,7 +95,7 @@
 - **Symptom:** Po1 bündelt nicht: `show etherchannel summary` zeigt auf SW1 `(s)`/`(I)`-Ports, die Verbindung zu H10 und H20 ist unzuverlässig oder fällt ganz aus.
 - **So findest du es:** `show etherchannel summary` auf SW1 zeigt Ports mit `(s)` oder `(I)`. Auf SW2 steht der Modus `on`, auf SW1 `active`.
 - **Ursache:** SW1 verhandelt per LACP (`active`), SW2 steht auf `on` und sendet keine LACPDUs: Die Seiten finden nicht zusammen.
-- **Fix:** `channel-group 1 mode passive` (oder `active`) auf SW2, beide Seiten LACP.
+- **Fix:** Auf SW2 die beiden Mitglieder Gi0/2 und Gi0/3 mit `no channel-group` lösen. Bleibt Po1 als leeres statisches Bündel bestehen, die Trunkparameter sichern und den leeren Port-Channel im Übungslab neu anlegen. Beide Ports mit `channel-group 1 mode passive` oder `active` aufnehmen und Po1 als dot1q-Trunk für 10,20 einrichten. Auf beiden Seiten müssen LACP, `Po1(SU)` und zweimal `(P)` erscheinen.
 - **Eingebaut:**
 
 ```diff

@@ -60,6 +60,14 @@ def facts(text):
         while scope and scope[-1][0] >= depth:
             scope.pop()
         context = tuple(x[1] for x in scope)
+        # IOS suppresses natural masks. EIGRP uses wildcard notation, BGP uses a netmask.
+        if context and context[0].startswith(("router bgp ", "router eigrp ")) and re.fullmatch(r"network (?:\d+\.){3}\d+", cmd):
+            first = int(cmd.split()[1].split(".")[0])
+            mask = "255.0.0.0" if first < 128 else "255.255.0.0" if first < 192 else "255.255.255.0"
+            if context[0].startswith("router bgp "):
+                cmd += " mask " + mask
+            else:
+                cmd += " " + ".".join(str(255-int(octet)) for octet in mask.split("."))
         numbered = re.fullmatch(r"ip access-list (standard|extended) (\d+)", context[0]) if context else None
         if numbered and cmd.startswith(("permit ", "deny ")):
             result.add((f"access-list {numbered[2]} {cmd}",))
@@ -109,30 +117,32 @@ PING = r"Success rate is 100 percent \(5/5\)"
 FULL = r"^\s*\d+(?:\.\d+){3}\s+\d+\s+FULL/"
 EIGRP = r"^\s*\d+\s+\d+\.\d+\.\d+\.\d+\s+\S+"
 BGP = r"^\s*\d+(?:\.\d+){3}\s+4\s+\d+\s+(?:\d+\s+){5}\S+\s+\d+\s*$"
-PO = r"Po1\(SU\).*\(P\).*\(P\)"
+PO = r"Po1\(SU\)\s+LACP\s+.*\(P\).*\(P\)"
 UP = r"Tunnel0 is up, line protocol is up"
-NTP = r"Clock is synchronized, stratum [1-9]\d?\b"
+NTP_EDGE = r"Clock is synchronized, stratum 4, reference is 10\.255\.0\.3\b"
 OPS = {
   1: [("R1","show ip ospf neighbor",FULL), ("R1","show ip route 10.1.16.0",r"Routing entry for 10\.1\.16\.0/22")],
   2: [("R2","show ip eigrp neighbors",EIGRP,2), ("R2","show ospfv3 neighbor",FULL,2)],
   3: [("R1","show ip bgp summary",BGP,2), ("R1","show ip bgp 198.51.100.0",r"Paths: \(2 available, best #\d")],
   4: [("R1","show ip policy",r"^Gi(?:gabitEthernet)?0/0\s+PBR\b"), ("R1","show track 1",r"Reachability is Up")],
   5: [("SW1","show etherchannel summary",PO)],
-  6: [("SW4","show spanning-tree mst configuration",r"Name\s+\[ENCOR\]")],
-  7: [("R1","show standby brief",r"\b10\s+110\s+P\s+Active\s+local\s+\S+\s+10\.10\.10\.1\b")],
-  8: [(h,"show ntp status",NTP) for h in ("R1","R2","R3")],
+  6: [("SW4","show spanning-tree mst configuration",r"Name\s+\[(?-i:ENCOR)\]")],
+  7: [("R1","show standby brief",r"\b10\s+110\s+P\s+Active\s+local\s+10\.10\.10\.3\s+10\.10\.10\.1\b")],
+  8: [(h,"show ntp status",rf"Clock is synchronized, stratum {level}, reference is {re.escape(peer)}\b")
+      for level,(h,peer) in enumerate((("R1","127.127.1.1"),("R2","10.0.12.1"),("R3","10.0.23.1")),3)],
   9: [("R1","show ip nat translations",r"203\.0\.113\.10\s+172\.16\.0\.10\b")],
  10: [("PC1","ping 172.16.0.10",PING), ("SRV","ping 192.168.10.11",r"Success rate is 0 percent \(0/5\)")],
  11: [("R1","show privilege",r"Current privilege level is 15\b")],
- 12: [("R2","show ip pim neighbor",r"^\s*\d+(?:\.\d+){3}\s+\S+")],
+ 12: [("R2","show ip pim neighbor",r"^\s*10\.0\.(?:12\.1|23\.2|24\.2)(?=\s+\S+)",3)],
  13: [("R1",f"ping vrf {v} 10.1.1.2",PING) for v in ("RED","BLUE")],
  14: [("CE1","show interfaces Tunnel0",UP), ("CE1","show crypto ipsec sa",r"#pkts encaps: [1-9]\d*"), ("CE1","show crypto ipsec sa",r"#pkts decaps: [1-9]\d*")],
  15: [("H1","ping 192.168.2.10",PING)],
- 16: [("LEAF1","show nve peers",r"\b10\.255\.0\.2\s+Up\b")],
- 17: [("R1","show policy-map interface Gi0/1",r"Service-policy output: WAN\b"), ("R1","show policy-map interface Gi0/1",r"\b[1-9]\d* packets,")],
+ 16: [("LEAF1","show nve peers",r"\b10\.255\.0\.2\s+Up\b"), ("H1","ping 10.10.10.12",PING)],
+ 17: [("R1","show policy-map interface Gi0/1",r"Service-policy output: WAN\b"),
+      ("R1","show policy-map interface Gi0/1",r"Class-map:\s*VOICE\b[^\n]*\n\s*[1-9]\d* packets,")],
  18: [("R1","show flow monitor MON cache",r"Current entries:\s*[1-9]\d*")],
  19: [("CSR1","show ip http server status",r"HTTP secure server status:\s*Enabled"), ("API-CLIENT","RESTCONF",r"^HTTP(?:/(?:1\.[01]|2))? 200\b")],
- 23: [("SW1","show etherchannel summary",PO), ("R2","show ntp status",NTP)],
+ 23: [("SW1","show etherchannel summary",PO), ("R2","show ntp status",NTP_EDGE)],
  24: [("R1","show ip bgp summary",BGP), ("R1","show interfaces Tunnel0",UP)],
  25: [("R1","show ip eigrp neighbors",EIGRP,2)],
  26: [("R1","show ip bgp summary",BGP,2)],
@@ -163,6 +173,9 @@ def evaluate(n, evidence):
                     and any(x[0].startswith("interface ") for x in data))
         scores[f"{host} · vollständiger Mitschnitt"] = bool(complete)
         missing, extra = required - data, forbidden & data
+        if n == 23 and host == "SW2":
+            missing = {x for x in missing if not (x[-1] == "channel-group 1 mode passive"
+                       and (*x[:-1], "channel-group 1 mode active") in data)}
         scores[f"{host} · Sollzustand"] = complete and not missing and not extra
         if complete and (missing or extra):
             # Never display values from credentials or answer files.

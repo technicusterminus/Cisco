@@ -2,6 +2,8 @@
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 16` starten.
 
+**Vor der Abgabe** prüfe auf beiden Leafs mit `show nve vni` die Zuordnung von VNI 10010 zu `L2 [10]` und mit `show nve peers` den jeweiligen Peer. Auch bei `Up` kann der erste Ping noch Pakete verlieren. Sende auf H1 `ping 10.10.10.12`, warte auf stabile Weiterleitung und wiederhole die Messung. Die Abnahme verlangt 5/5. Bleiben Verluste, prüfe die Access-Ports, VLAN 10 und die MAC-Tabelle beider Leafs.
+
 [Praxis 16B mit zwei Linux-VTEPs](VXLAN-Kompakt/README.md) · Für kleinere Hosts kannst du den kompletten Datenweg einschließlich Paketmitschnitt separat testen.
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.

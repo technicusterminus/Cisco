@@ -1,6 +1,6 @@
 # CCNP ENCOR 350-401 v1.2 – Labs zum Kompendium
 
-[**Automatische Bewertung für alle 48 Hauptlabs**](Bewertung.md)
+[**Automatische Bewertung für alle 48 Hauptlabs**](Bewertung.md) · [Ergebnisse vor und nach der Reparatur](Live-Pruefung/Bewertung-48.md)
 
 [**Labs 37–48 · Unbekannte Tickets mit automatischer Bewertung**](Pruefstrecke.md) · 12–15 Minuten pro Auftrag
 

@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 LABS = HERE.parent / 'CML-Labs'
 BASE = next(LABS.glob('19-*/topology-repair.yaml'))
 ROUTER = """hostname CSR1
-no ip domain-lookup
+no ip domain lookup
 username admin privilege 15 secret Lab#2026!
 ip domain name lab.local
 aaa new-model

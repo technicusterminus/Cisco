@@ -182,7 +182,7 @@ nodes:
   - name: iosxe_config.txt
     content: |
       hostname CSR1
-      no ip domain-lookup
+      no ip domain lookup
       username admin privilege 15 secret Lab#2026!
       ip domain name lab.local
       aaa new-model

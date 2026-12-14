@@ -109,6 +109,8 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei. Prüfe zwischen MST-Switches nach der Konvergenz auch auf unerwartete Boundary-Ports.
 
+**Vor der automatischen Bewertung** hole auch im Reparaturpfad Schritt 6 nach. Lege VLAN 40 auf allen fünf Switches an, lass die Instanzzuordnung unverändert und prüfe mit `show vlan brief` die Existenz. Auf den MST-Switches gehört es damit zu Instanz 0. Die Zuordnung allein beweist noch nicht, dass das VLAN lokal angelegt wurde.
+
 **Ticket 1:** Auf AS2 zeigt `show spanning-tree mst` Boundary-Ports zu DS1 und DS2, und AS2 hält sich für Instanz 2 selbst für die Root.
 
 Vergleiche Regionsname, Revision und VLAN-Zuordnung auf beiden Seiten eines betroffenen Trunks. Mit `show spanning-tree mst configuration digest` kannst du das Mapping vergleichen. Sichere in MST0 vor und nach der Korrektur die Portzeile sowie die regionale Root. Wiederhole den Vergleich auf dem zweiten Uplink.

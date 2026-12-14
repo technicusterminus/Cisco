@@ -7,7 +7,7 @@
 - **Symptom:** Po1 kommt nicht hoch: Auf SW1 sind die Ports `s` (suspended), H1 hat keine Verbindung.
 - **So findest du es:** `show etherchannel summary` auf SW1 zeigt die Ports mit `(s)`. Auf SW2 zeigt derselbe Befehl den Modus `on`, also kein Protokoll, während SW1 LACP spricht.
 - **Ursache:** Statischer Modus `on` auf SW2 trifft LACP `active` auf SW1: LACPDUs werden nicht beantwortet, der Channel wird nicht gebildet.
-- **Fix:** SW2 auf `passive` oder `active` zurückstellen.
+- **Fix:** Auf SW2 zuerst unter beiden Mitgliedern `no channel-group` ausführen. Bleibt ein leeres statisches Po1 bestehen, die Trunkparameter sichern und das leere Bündel im Lab neu anlegen. Gemäß Aufgabe beide Ports auf `channel-group 1 mode passive` setzen. Native VLAN 99 sowie die erlaubten VLANs 10,20 prüfen. `active` wäre technisch möglich, im Aufbau ist die passive Seite ausdrücklich gefordert.
 - **Eingebaut:**
 
 ```diff

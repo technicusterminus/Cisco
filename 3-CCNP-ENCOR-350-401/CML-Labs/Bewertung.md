@@ -1,5 +1,7 @@
 # Automatische Bewertung für ENCOR 01–48
 
+[Prüfprotokoll für alle 48 Labs mit Vorher- und Nachher-Werten](Live-Pruefung/Bewertung-48.md)
+
 Öffne ein Terminal im Ordner **3-CCNP-ENCOR-350-401** des vollständigen Repositorys. Python 3.10 oder neuer genügt. Installiere die Pakete einmal. Requests und Jinja2 brauchst du nur in Lab 20.
 
 ```text
@@ -31,9 +33,11 @@ Die Prüfung liest ausschließlich deine Eingaben und lokale Labdateien. Sie mel
 ## Vor der Messung
 
 - **01–07 und 23–31** · Nach Routing-, STP- und FHRP-Änderungen die Konvergenz abwarten. Bei 29 zuerst den H2-Verkehr für PBR erzeugen. Für 31 gehört VLAN 40 zur abgeschlossenen IST-Übung.
-- **08 und 23** · NTP kann nach dem Start mehrere Abfrageintervalle benötigen. Prüfe die Synchronisierung an der Quelle zuerst.
+- **07** · Prüfe auf R1 und R2 den Zustand von Gi0/0. Aktiviere das physische Interface bei `administratively down`. Warte auf R1 bei `show standby brief`, bis neben `Active local` die Adresse von R2 als Standby erscheint. `unknown` belegt keine Redundanz.
+- **08 und 23** · Prüfe die Synchronisierung zuerst an der Quelle, dann auf jedem Client. Auch mit korrekter Referenz und Stratum kann während der Driftmessung (`FREQ`) noch `Clock is unsynchronized` erscheinen. Das kann pro Stufe mehrere Minuten dauern. Erst bei `Clock is synchronized` erneut bewerten.
+- **12** · Auf R2 müssen alle drei PIM-Nachbarn sichtbar sein. Vergleiche die Adressen mit den drei Verbindungen im Netzplan.
 - **09–16** · ARP vor dem gemessenen Ping aufwärmen. Für 14 Nutzverkehr durch den Tunnel erzeugen. Für 15 und 16 beide Endpunkte starten. Die einzelne VXLAN-Diagnose ohne zweiten Leaf genügt für den praktischen Nachweis nicht.
-- **17–19** · In 17 Last auf den WAN-Ausgang schicken. In 18 kurz vor der Cache-Abfrage H1 zu SRV pingen. Die Einträge altern schnell aus. Die zwei Spiegelungsfragen beziehen sich auf die Papieraufgabe des Basislabs. In 19 den HTTP-Status des vorinstallierten Clients einfügen.
+- **17–19** · In 17 auf H1 und H3 jeweils `ping 10.0.20.10 repeat 5 timeout 1 tos 184` ausführen. Im WAN-Ausgang muss VOICE Pakete zählen. Die Gegenprobe für die Gastmarkierung bleibt eine separate Paketmessung. In 18 kurz vor der Cache-Abfrage H1 zu SRV pingen. Die Einträge altern schnell aus. Die zwei Spiegelungsfragen beziehen sich auf die Papieraufgabe des Basislabs. In 19 den HTTP-Status des vorinstallierten Clients einfügen.
 - **20** · Übungen 02–04, 06 und 07 in ihren Arbeitsdateien bearbeiten. Der Prüfer führt den lokalen Python-Code samt Tests aus. Die REST-Tests starten einen lokalen Mock-Server. Für das Playbook VLAN 10 mit Namen USERS und den Trunk auf GigabitEthernet0/1 beibehalten. Bei Vorhersagen zählen auch Leerzeichen.
 - **32–36** · In 32 die SSM-Quelle senden lassen und den Empfänger anmelden. In 33 muss die unbenutzte Vergleichsadresse frei bleiben. In 35 den ersten vollständigen Messlauf abwarten. In 36 die Applets vor der Prüfung registrieren.
 
