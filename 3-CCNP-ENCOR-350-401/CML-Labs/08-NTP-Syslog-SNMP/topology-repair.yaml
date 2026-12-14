@@ -4,19 +4,19 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 4 → 2 → 3. Notiere auf jedem Gerät `show ntp status`, `show ntp associations` und `show ntp associations detail`. Vergleiche vor und nach jeder Änderung Quelle, Reach, Paket- und Fehlerzuwachs sowie lokale Referenz und Stratum. Prüfe die Zeitkette von R1 über R2 nach R3. Nutze Wartezeit für Ticket 4. FREQ kann bei gültiger Quelle die laufende Driftmessung anzeigen.
 
-    **Erste Messung** auf R1 `show ntp status`. Ist die lokale Uhr schon synchronisiert oder misst sie noch die Drift?
+    **Erste Messung** auf R1 `show ntp status`. Fehlt die Referenz oder läuft die Driftmessung?
 
-    **Gegenprobe** – Prüfe auf R2 die gewählte Quelle und danach den lokalen Status. Vergleiche bei erfolgreichem Ping auch Reach und neue NTP-Logmeldungen.
+    **Gegenprobe** – Prüfe pro Client zwei Abfragen mit `show ntp associations detail`. Steigen Empfang und Fehler gemeinsam? Vergleiche danach den Stern mit dem lokalen Synchronstatus.
 
-    **Ticket 1:** R1 hat keine Referenzuhr. Prüfe auf R1 nach der Korrektur den lokalen Status über mehrere Intervalle. Im IOSv-Test dauerte die Driftmessung rund 15 Minuten. Ein Stern bei der Quelle und Stratum 3 können bereits vorher erscheinen. Warte auf `Clock is synchronized` und prüfe dann R2 separat mit Ticket 2. Die Driftmessung kann auf R2 und R3 nacheinander erneut beginnen. Nutze die Wartezeit für Ticket 4. Unterscheide auf jedem Router Reach, ausgewählte Quelle und lokalen Synchronstatus.
+    **Ticket 1:** Beginne auf R1 mit `show ntp status`. Gibt es eine Referenz für die vorgesehene Laborquelle auf Stratum 3? Vergleiche einen fehlenden Referenzgeber mit einer bereits ausgewählten Quelle in FREQ. Belege am Ende den lokalen Synchronstatus. Ändere dafür keine Client-Konfiguration.
 
-    **Ticket 2:** R2 erreicht R1 per Ping. Eine Assoziation ist eingerichtet, aber R2 übernimmt die Zeit nicht. Prüfe zuerst den lokalen Status des Zeitservers und werte dann auf R2 mehrere NTP-Abfragen und die zugehörigen Meldungen aus.
+    **Ticket 2:** R2 übernimmt die Zeit von R1 nicht. Prüfe zuerst R1 und dann auf R2 `ping 10.0.12.1 source Loopback0 repeat 3`. Vergleiche die Serverzuordnung und die Vertrauensstellung der verwendeten Schlüssel-ID auf R2. Notiere keine Schlüsselwerte. Ändere nur die nachweislich abweichende Einstellung. Belege über mehrere Abfragen die Annahme von Antworten und anschließend die lokale Synchronisation auf Stratum 4.
 
-    **Ticket 3:** R3 bleibt unsynchronisiert, `show ntp associations` zeigt Reach 0 zu 10.0.23.10.
+    **Ticket 3:** Auf R3 bleibt Reach 0. Welches Gerät soll R3 versorgen? Vergleiche das konfigurierte Ziel mit der Adresse von R2 am gemeinsamen Link. Prüfe beide Ziele mit Quelle Loopback0. Entferne einen falschen Eintrag vollständig. Belege anschließend genau eine konfigurierte Serveradresse, eine gewählte Quelle und lokal Stratum 5. Prüfe vorher, ob R2 bereits synchron ist.
 
-    **Ticket 4:** In `show logging` auf R2 fehlen Link-Up-Meldungen (`%LINEPROTO-5-UPDOWN`), obwohl der Link geflappt hat.
+    **Ticket 4:** Auf R2 fehlt eine lokale Meldung der Severity 5. Prüfe `show logging` im Abschnitt Buffer logging. Nutze nur die freie Test-Schnittstelle Loopback88. Schalte sie aus und wieder ein, notiere den Zustand und suche die neue LINEPROTO-Meldung. Wiederhole dieselbe Probe nach der Korrektur. Entferne die Testschnittstelle anschließend. Die Transitports und Loopback0 bleiben aktiv.
 
     Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
   version: 0.2.0

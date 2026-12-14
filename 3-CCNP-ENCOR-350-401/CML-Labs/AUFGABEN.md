@@ -166,21 +166,17 @@ Wähle die Bau- oder Reparaturvariante nach Lernstufe. Die Angaben sind Training
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` die Verbindung zu R2 prüfen. Lies anschließend mit `show clock` die Ausgangszeit ab und notiere sie für den späteren NTP-Vergleich.
 
-**Stufe:** Geführt · **Zeitbox:** 45 Minuten
+**Stufe:** Geführt · 45 Minuten aktive NTP-Übung, 75 Minuten mit Syslog, SNMPv3 und PTP. Beim Kaltstart kommt Wartezeit je Router hinzu.
 
 **Blueprint:** 3.3.a, 4.1.
 
-**Voraussetzung:** IP-Erreichbarkeit, Stratum- und Severity-Grundlagen
+**Start:** Prüfe auf R2 `ping 10.0.12.1 source Loopback0 repeat 3` und auf R3 `ping 10.0.23.1 source Loopback0 repeat 3`. Die Rückwege sind vorbereitet.
 
-**Start:** Statisches Routing und Management-Quelladressen sind dokumentiert.
+**Auftrag:** Baue eine authentifizierte Zeitkette mit R1 als lokaler Laborquelle auf Stratum 3. R2 fragt R1, R3 fragt R2. Nutze jeweils Loopback0 als Client-Quelle. Vergleiche auf allen Routern `show ntp associations`, `show ntp associations detail` und `show ntp status`. Notiere Peer-Adresse, Peer-Stratum, Reach, empfangene Pakete, Fehler, lokale Referenz und lokales Stratum. Wiederhole nach zwei neuen Abfragen. Bei FREQ kann die Driftmessung noch laufen. Nutze die Wartezeit für den Syslog-Test mit einer freien Loopback88 auf R2 und die weiteren Aufgaben im README.
 
-**Auftrag:** Lies den Zeitpfad und diagnostiziere ein NTP- oder Logging-Symptom. Erkläre an der PTP-Ersatzübung, wann Domain und Profil die Synchronisation verhindern.
+**Erfolgskriterium:** R1, R2 und R3 melden lokal synchronisiert mit Stratum 3, 4 und 5. R2 wählt 10.0.12.1 und R3 10.0.23.1. Belege eine neue Meldung der Severity 5 im lokalen Logpuffer. Erkläre bei PTP die Auswirkung unterschiedlicher Domains.
 
-**Grenzen:** Behalte Adressplan und bereitgestellte Infrastruktur bei. Nimm für Gegenproben vorübergehend erzeugte Fehler zurück.
-
-**Erfolgskriterium:** Du weist die tatsächlich ausgewählte NTP-Zeitquelle und eine kontrolliert erzeugte Meldung nach. Den PTP-Fall begründest du am Auszug.
-
-**Gegenprobe:** Ein erreichbarer, aber nicht akzeptierter Zeitserver darf nicht als synchronisiert gelten.
+**Gegenprobe:** Ändere nach erfolgreicher Abnahme allein auf R3 vorübergehend den Laborschlüssel. Bleibt der Ping möglich? Vergleiche die Zähler über neue Abfragen. Stelle den ursprünglichen Schlüssel wieder her und prüfe die Erholung. Entferne nur die selbst angelegte Testschnittstelle.
 
 **Wiederholung oder Transfer:** 33 und 23
 
