@@ -43,14 +43,14 @@
 ## Ticket 4 (R4)
 
 - **Symptom:** 172.31.0.0/24 fehlt in Area 0, R1 sieht keine externe Route.
-- **So findest du es:** `show ip ospf database external` enthält 172.31.0.0 nicht. Die Konfiguration auf R4 zeigt `redistribute static` ohne `subnets`.
-- **Ursache:** Ohne `subnets` wird das /24-Netz nicht redistribuiert (nur klassische Netze).
+- **So findest du es:** `show ip ospf database external` enthält 172.31.0.0 nicht. Unter `router ospf 1` auf R4 fehlt `redistribute static subnets`.
+- **Ursache:** R4 gibt seine statische Route nicht an OSPF weiter.
 - **Fix:** `redistribute static subnets`.
 - **Eingebaut:**
 
 ```diff
 -  redistribute static subnets
-+  redistribute static
+
 ```
 
 ## Ticket 5 (R4)

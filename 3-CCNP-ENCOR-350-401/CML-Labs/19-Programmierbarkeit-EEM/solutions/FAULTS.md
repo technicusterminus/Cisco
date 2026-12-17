@@ -36,6 +36,7 @@
 
 ```diff
 - ip http secure-server
++ no ip http secure-server
 ```
 
 ## Ticket 4 (CSR1)

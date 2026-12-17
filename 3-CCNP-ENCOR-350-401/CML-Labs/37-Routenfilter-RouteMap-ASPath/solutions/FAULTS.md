@@ -55,7 +55,7 @@
 - **Symptom:** R4 kennt neben der Default-Route plötzlich zahlreiche externe Netze aus dem Internet.
 - **So findest du es:** `show ip prefix-list DEFAULT-ONLY` nennt `0.0.0.0/0 le 32`. `show ip route eigrp` auf R4 enthält zahlreiche `D EX`-Routen.
 - **Ursache:** `0.0.0.0/0 le 32` passt auf jedes Präfix. Die Distribute-List lässt deshalb alle redistribuierten BGP-Routen zu R4 durch statt nur der Default-Route.
-- **Fix:** Prefix-List auf `permit 0.0.0.0/0` ohne `le` korrigieren.
+- **Fix:** `no ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0 le 32` und anschließend `ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0` setzen.
 - **Eingebaut:**
 
 ```diff

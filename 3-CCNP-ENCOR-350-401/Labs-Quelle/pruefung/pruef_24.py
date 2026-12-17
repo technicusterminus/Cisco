@@ -10,21 +10,21 @@ LAB = dict(
         ("R1", "show ip bgp", r"203\.0\.113\.0/30"),
         ("R1", "show crypto isakmp sa", r"QM_IDLE"),
         ("R1", "show ip ospf neighbor", r"\d+\.\d+\.\d+\.\d+\s+\d+\s+FULL"),
-        ("R1", "show ip route ospf", r"192\.168\.2\.0/24"),
+        ("R1", "show ip route ospf", r"192\.168\.2\.0(?:/24)?\s+\["),
     ],
     faults=[
         # Ticket 1: falsche Remote-AS (65010) zum ISP auf R1.
         dict(probe=("R1", "show ip bgp neighbors 198.51.100.2", r"BGP state = Established"),
              inject=["router bgp 65001", "neighbor 198.51.100.2 remote-as 65010"],
-             revert=["router bgp 65001", "neighbor 198.51.100.2 remote-as 65000"], settle=60),
+             revert=["router bgp 65001", "neighbor 198.51.100.2 remote-as 65000"], settle=150),
         # Ticket 2: das network-Statement für das Transportnetz fehlt auf R2. Braucht die BGP-Session von R1 (Ticket 1).
         dict(probe=("R1", "show ip bgp", r"203\.0\.113\.0/30"), needs=[1],
              inject=["router bgp 65002", "no network 203.0.113.0 mask 255.255.255.252"],
              revert=["router bgp 65002", "network 203.0.113.0 mask 255.255.255.252"], settle=45),
         # Ticket 3: die Prefix-Liste FROM-R1 auf dem ISP nennt 198.51.100.4/30 statt .0/30.
         dict(probe=("ISP", "show ip prefix-list FROM-R1", r"permit 198\.51\.100\.0/30"),
-             inject=["no ip prefix-list FROM-R1 seq 5", "ip prefix-list FROM-R1 seq 5 permit 198.51.100.4/30"],
-             revert=["no ip prefix-list FROM-R1 seq 5", "ip prefix-list FROM-R1 seq 5 permit 198.51.100.0/30"],
+             inject=["no ip prefix-list FROM-R1 seq 5 permit 198.51.100.0/30", "ip prefix-list FROM-R1 seq 5 permit 198.51.100.4/30"],
+             revert=["no ip prefix-list FROM-R1 seq 5 permit 198.51.100.4/30", "ip prefix-list FROM-R1 seq 5 permit 198.51.100.0/30"],
              settle=30),
         # Ticket 4: die Tunnel-Destination auf R1 zeigt auf 203.0.113.2 statt .1.
         dict(probe=("R1", TUN, r"(?m)tunnel destination 203\.0\.113\.1\s*$"),
@@ -55,3 +55,5 @@ LAB = dict(
                      "ip address 192.168.3.1 255.255.255.0", "no shutdown"], settle=10),
     ],
 )
+
+LAB["diagnose"] = [(node, cmd) for node in ['R1', 'R2'] for cmd in ['show ip route', 'show crypto isakmp sa', 'show crypto ipsec sa', 'show running-config interface Tunnel0']]

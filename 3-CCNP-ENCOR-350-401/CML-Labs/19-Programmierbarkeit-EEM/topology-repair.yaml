@@ -185,6 +185,7 @@ nodes:
        transport input ssh
        exit
       restconf
+      no ip http secure-server
       ip sla 1
        icmp-echo 2.2.2.2 source-interface Loopback0
        frequency 10

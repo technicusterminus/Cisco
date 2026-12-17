@@ -210,10 +210,12 @@ interface GigabitEthernet0/0
 
 # Live-Test: je Fehler einspielen (inject), zurücknehmen (revert) und eine Probe, die nur im gesunden Zustand passt.
 _BOUNCE = ["interface GigabitEthernet0/0", "shutdown", "no shutdown"]
+_JOIN = "ip igmp join-group 232.1.1.1 source 192.168.1.10"
+_REJOIN = ["interface GigabitEthernet0/0", "no " + _JOIN, "ip igmp version 3", _JOIN]
 LIVE = [
     dict(inject={"R4": ["interface GigabitEthernet0/1", "no ip igmp version 3"], "REC": _BOUNCE},
-         revert={"R4": ["interface GigabitEthernet0/1", "ip igmp version 3"], "REC": _BOUNCE},
-         probe=("R4", "show ip mroute 232.1.1.1", r"192\.168\.1\.10, 232\.1\.1\.1"), settle=90),
+         revert={"R4": ["interface GigabitEthernet0/1", "ip igmp version 3"], "REC": _REJOIN},
+         probe=("R4", "show ip mroute 232.1.1.1", r"192\.168\.1\.10, 232\.1\.1\.1"), settle=180),
     dict(inject=["no ip pim rp-address 10.255.0.200 20 bidir", "ip pim rp-address 10.255.0.200 20"],
          revert=["no ip pim rp-address 10.255.0.200 20", "ip pim rp-address 10.255.0.200 20 bidir"],
          probe=("R3", "show ip pim rp mapping", r"(?i)bidir"), settle=10),
@@ -229,3 +231,5 @@ LAB["checks"] = [("R2", "show ip msdp summary", r"10\.255\.0\.3\s.*Up"), ("R2", 
                  ("R4", "show ip mroute 232.1.1.1", r"192\.168\.1\.10, 232\.1\.1\.1"),
                  ("SRC", "ping 232.1.1.1 repeat 5", r"Reply to request"), ("SRC", "ping 239.2.1.1 repeat 5", r"Reply to request"),
                  ("SRC", "ping 239.1.1.1 repeat 10", r"Reply to request")]
+
+LAB["diagnose"] = [(node, cmd) for node in ['REC', 'R4'] for cmd in ['show ip igmp interface', 'show ip igmp groups detail', 'show ip igmp membership', 'show running-config | include igmp', 'show ip rpf 192.168.1.10']]

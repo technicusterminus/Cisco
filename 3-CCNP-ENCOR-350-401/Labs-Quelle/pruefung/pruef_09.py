@@ -23,8 +23,8 @@ LAB = dict(
         # Ticket 3: `overload` fehlt, nur ein Host wird übersetzt.
         dict(probe=("R1", "show running-config | include ip nat inside source", PAT),
              inject=["no ip nat inside source list 1 interface GigabitEthernet0/1 overload",
-                     "ip nat inside source list 1 interface GigabitEthernet0/1"],
-             revert=["no ip nat inside source list 1 interface GigabitEthernet0/1",
+                     "ip nat pool SINGLE 203.0.113.17 203.0.113.17 netmask 255.255.255.0", "ip nat inside source list 1 pool SINGLE"],
+             revert=["no ip nat inside source list 1 pool SINGLE", "no ip nat pool SINGLE",
                      "ip nat inside source list 1 interface GigabitEthernet0/1 overload"], settle=5),
         # Ticket 4: statisches NAT zeigt auf .11 statt .10.
         dict(probe=("R1", "show running-config | include ip nat inside source", r"static 172\.16\.0\.10 203\.0\.113\.10"),

@@ -78,7 +78,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Denkfrage:** Prefix-List und Route-Map hängen jetzt beide am selben Nachbarn. Muss eine Route beide bestehen?
 6. **Kein Transit, Prepending nach außen.** Vorgabe 4. Lege `ip as-path access-list 1 permit ^$` an und binde sie an beide Nachbarn mit `filter-list 1 out`. Baue `route-map ISPB-OUT permit 10` mit `set as-path prepend 65001 65001` und binde sie an ISP-B ausgehend. Wende alles mit `clear ip bgp * soft out` an.
    - **Erst vorhersagen:** Wie lang ist der AS-Pfad zu 10.4.0.0/22, den R3 sieht?
-   - **Prüfen:** R2 kennt nur noch 10.4.0.0/22 von R1, `show ip bgp 200.2.0.0` meldet dort `Network not in table`. R3 zeigt für 10.4.0.0/22 den Pfad `65001 65001 65001`.
+   - **Prüfen:** R2 kennt nur noch 10.4.0.0/22 von R1, `show ip bgp 200.2.0.0 255.255.255.0` meldet dort `Network not in table`. R3 zeigt für 10.4.0.0/22 den Pfad `65001 65001 65001`.
    - **Denkfrage:** Warum steht `^$` für „selbst erzeugt“? In welchem Moment fügt R1 seine eigene AS-Nummer ein?
 7. **Default-Route nach innen.** Vorgabe 5. Setze unter `router eigrp 100` `redistribute bgp 65001 metric 10000 100 255 1 1500`. Lege `ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0` an und binde sie mit `distribute-list prefix DEFAULT-ONLY out GigabitEthernet0/2`.
    - **Erst vorhersagen:** Wie viele externe EIGRP-Routen sieht R4 vor und nach der Distribute-List?

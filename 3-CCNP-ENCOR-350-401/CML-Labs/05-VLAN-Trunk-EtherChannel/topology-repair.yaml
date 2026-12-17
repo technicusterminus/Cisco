@@ -2,6 +2,8 @@ lab:
   title: Lab 05 – VLANs, Trunks und EtherChannel (Repair)
   description: 'Drei Switches, Router-on-a-Stick und drei Hosts: 802.1Q-Trunks (Native VLAN, Allowed VLANs, DTP, VTP) und EtherChannel mit LACP, PAgP und statischem Modus.'
   notes: |-
+    **Vor der Fehlersuche in CML** prüfe auf R1 mit `show ip interface brief` den Elternport `Gi0/0`. Meldet IOSv dort `administratively down`, aktiviere ihn mit `no shutdown` im Interface-Modus. Warte auf `up/up`, bevor du die VLAN-Subinterfaces prüfst.
+
     ## Reparieren
 
     Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.

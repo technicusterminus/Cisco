@@ -1,5 +1,5 @@
 lab:
-  title: Lab 37 – Routenfilter · Prefix-List, AS-Path, Route-Map, Distribute-List (Repair)
+  title: Lab 37 – Routenfilter mit BGP und EIGRP (Repair)
   description: 'Ein Standort-Router hängt an zwei Providern und an einem internen EIGRP-Router. Jedes Filterwerkzeug sitzt dort, wo es im Betrieb hingehört: Prefix-Lists gegen Bogons und zu lange Präfixe, AS-Path-Filter mit regulären Ausdrücken, Route-Maps, die nach AS-Pfad Attribute setzen, ein Filter gegen Transit und Distribute-Lists, die festlegen, was in EIGRP hinein und hinaus darf. Lab 03, 27 und 34 zeigen einzelne dieser Werkzeuge, hier arbeiten sie zusammen.'
   notes: |-
     ## Reparieren

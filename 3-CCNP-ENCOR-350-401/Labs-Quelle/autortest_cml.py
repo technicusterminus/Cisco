@@ -103,6 +103,7 @@ def ein_lab(cml, num, url, user, insecure, log, behalten_lab=False, debug=False)
     titel = f"Lab {num} – Autortest (Repair)"
     lab_id = None
     try:
+        beginn = time.monotonic()
         log(f"  Importiere {yaml_pfad.name} als „{titel}“ …")
         lab_id = cml.importieren(yaml_pfad.read_text(encoding="utf-8"), titel)
         cml.rufen("PUT", f"/api/v0/labs/{lab_id}/start", timeout=300)
@@ -146,6 +147,10 @@ def ein_lab(cml, num, url, user, insecure, log, behalten_lab=False, debug=False)
         if lab_id and not behalten_lab:
             log("  Stoppe und lösche das Lab …")
             def aufraeumen():
+                # Bei langen NTP-Tests kann die Sitzung vor dem Aufräumen ablaufen.
+                if time.monotonic() - beginn > 2700 and os.environ.get("CML_PASSWORD"):
+                    cml.token = cml.rufen("POST", "/api/v0/authenticate",
+                                          {"username": user, "password": os.environ["CML_PASSWORD"]})
                 cml.rufen("PUT", f"/api/v0/labs/{lab_id}/stop", timeout=300)
                 return True
             ok = warten(aufraeumen, 10 * 60, "CML nimmt den Stopp nicht an", log)

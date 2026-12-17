@@ -545,5 +545,47 @@ class Definitionen(unittest.TestCase):
                             self.assertTrue(1 <= n <= len(lab["faults"]) and n != k, (lab["num"], k, "needs"))
 
 
+class CmlRegression(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.labs = {lab["num"]: lab for lab in load_labs([], alt=True)}
+
+    def test_mehrere_geraete(self):
+        dev = mock.Mock()
+        f = self.labs["32"]["faults"][0]
+        for richtung in ("inject", "revert"):
+            pruefe_lab.ticket_konfigurieren(dev, f, richtung)
+            self.assertEqual(dev.config.call_args_list, [
+                mock.call(node, f[richtung][node]) for node in ("R4", "REC")])
+            dev.reset_mock()
+
+    def test_elternport(self):
+        dev = mock.Mock()
+        dev.run.side_effect = ["Gi0/0 up up\nGi0/2 administratively down down",
+                               "Gi0/2 up up", "GigabitEthernet0/2 up up"]
+        with mock.patch("pruefe_lab.time.sleep"):
+            pruefe_lab.cml_elternports_pruefen(self.labs["13"], dev, lambda _: None)
+        dev.config.assert_called_once_with("R1", ["interface GigabitEthernet0/2", "no shutdown"])
+
+    def test_praefixlisten(self):
+        for lab in self.labs.values():
+            for f in lab["faults"]:
+                for key in ("inject", "revert"):
+                    for cmd in f.get(key, []):
+                        self.assertNotRegex(cmd, r"^no ip prefix-list \S+ seq \d+$", lab["num"])
+
+    def test_ios_ausgabe(self):
+        for num, ticket, gut, falsch in [
+            ("28", 1, "192.168.3.1 1 FULL/DR 00:00:38 10.0.23.2 Gi0/1", "10.0.23.2 1 FULL/DR 00:00:38 10.0.23.20 Gi0/1"),
+            ("29", 1, "Gi0/2   PBR", "Gi0/20 PBR"),
+            ("30", 4, "172.20.0.0/24 is subnetted, 1 subnets\nO E2 172.20.4.0 [110/20]", "O E2 172.20.4.0/25"),
+            ("36", 3, "OSPF-5-ADJCHG.*from FULL to", "OSPF-5-ADJCHANGE.*from FULL to"),
+            ("37", 5, "seq 5 permit 0.0.0.0/0", "seq 5 permit 0.0.0.0/0 le 32"),
+        ]:
+            pattern = self.labs[num]["faults"][ticket - 1]["probe"][2]
+            self.assertRegex(gut, pattern, num)
+            self.assertNotRegex(falsch, pattern, num)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -1,7 +1,7 @@
 """Prüfdefinition Lab 19 – Programmierbarkeit (RESTCONF, NETCONF) und EEM. Texte liest alt_labs aus den Lab-Dateien."""
 
 LAB = dict(
-    num="19",
+    num="19", konsole_login=("admin", "Lab#2026!", "Lab#2026!"),
     checks=[
         ("CSR1", "show running-config | include ip http", r"ip http authentication local"),
         ("CSR1", "show running-config | include restconf|netconf-yang", r"(?m)^netconf-yang\s*$"),

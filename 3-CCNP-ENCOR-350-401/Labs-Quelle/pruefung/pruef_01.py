@@ -28,6 +28,8 @@ LAB = dict(
         # Ticket 4: Hello-Intervall auf R4 weicht ab.
         dict(probe=("R2", "show ip ospf neighbor", r"4\.4\.4\.4\s+\d+\s+FULL"),
              inject=["interface GigabitEthernet0/0", "ip ospf hello-interval 5"],
-             revert=["interface GigabitEthernet0/0", "no ip ospf hello-interval"], settle=60),
+             # R3 muss zuerst DR werden. Eine höhere Priorität verdrängt keinen aktiven DR.
+             vorlauf=50,
+             revert=["interface GigabitEthernet0/0", "shutdown", "no ip ospf hello-interval", "no shutdown"], settle=60),
     ],
 )

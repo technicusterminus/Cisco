@@ -235,7 +235,7 @@ nodes:
      network 10.0.12.0 0.0.0.3 area 0
      network 10.255.0.2 0.0.0.0 area 0
      network 10.0.23.0 0.0.0.3 area 1
-     redistribute eigrp 100
+     redistribute eigrp 101 subnets
     router eigrp 100
      network 10.0.24.0 0.0.0.3
      no auto-summary

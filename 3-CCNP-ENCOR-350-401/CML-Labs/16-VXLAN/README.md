@@ -1,5 +1,7 @@
 # Lab 16 – VXLAN: VTEP, VNI und Ingress Replication
 
+**CML-Ressourcen.** Beide Topologien reservieren je 10 GiB RAM pro NX-OS-Leaf. Zusätzlich brauchen die beiden Hosts und CML selbst Arbeitsspeicher. Der Repair-Autortest mit fünf Tickets wurde mit dieser Einstellung erfolgreich ausgeführt.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
 
 **Dauer:** 75 min · **Niveau:** schwer · **Nodes:** 2× iosv, 2× nxosv9000

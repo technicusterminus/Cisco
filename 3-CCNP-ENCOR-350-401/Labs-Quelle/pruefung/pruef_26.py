@@ -16,7 +16,7 @@ LAB = dict(
         ("R3", "show ip bgp neighbors 192.0.2.6", ESTAB),
         ("R1", "show ip bgp 198.51.100.0", PFAD_VON_R2),
         ("R2", "show ip bgp 203.0.113.0", LP200_ISP1),
-        ("R3", "show ip bgp community 65001:100", r"198\.51\.100\.0/24"),
+        ("R3", "show ip bgp community 65001:100", r"(?<![\d.])198\.51\.100\.0(?:/24)?(?=\s|$)"),
     ],
     faults=[
         # Ticket 1: `update-source Loopback0` fehlt auf R1 und R3. Die iBGP-Sitzung R1-R3 bleibt unten.
@@ -36,7 +36,7 @@ LAB = dict(
              revert=["route-map ISP1-IN permit 10", "set local-preference 200", "do clear ip bgp 192.0.2.2 soft in"],
              settle=30),
         # Ticket 4: R1 sendet keine Communities an R3. Der Weg bis dahin muss stehen (Tickets 1, 2, 6).
-        dict(probe=("R3", "show ip bgp community 65001:100", r"198\.51\.100\.0/24"), needs=[1, 2, 6],
+        dict(probe=("R3", "show ip bgp community 65001:100", r"(?<![\d.])198\.51\.100\.0(?:/24)?(?=\s|$)"), needs=[1, 2, 6],
              inject=["router bgp 65001", "no neighbor 10.255.0.3 send-community", "do clear ip bgp 10.255.0.3 soft out"],
              revert=["router bgp 65001", "neighbor 10.255.0.3 send-community", "do clear ip bgp 10.255.0.3 soft out"],
              settle=40),

@@ -4,6 +4,7 @@ HSRP_VIP = r"(?m)standby 10 ip 10\.10\.10\.1\s*$"
 
 LAB = dict(
     num="07",
+    cml_elternports=["R1", "R2"],
     checks=[
         ("R1", "show standby brief", r"Gi0/0\.10\s+10\s+110\s+P\s+Active"),
         ("R2", "show standby brief", r"Gi0/0\.10\s+10\s+100\s+P\s+Standby"),

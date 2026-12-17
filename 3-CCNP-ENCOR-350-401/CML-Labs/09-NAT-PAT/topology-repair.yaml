@@ -219,7 +219,8 @@ nodes:
      ip nat inside
     interface GigabitEthernet0/1
      ip nat outside
-    ip nat inside source list 1 interface GigabitEthernet0/1
+    ip nat pool SINGLE 203.0.113.17 203.0.113.17 netmask 255.255.255.0
+    ip nat inside source list 1 pool SINGLE
     ip nat inside source static 172.16.0.11 203.0.113.10
     ip nat inside source static tcp 172.16.0.10 80 interface GigabitEthernet0/1 8080
   tags: []

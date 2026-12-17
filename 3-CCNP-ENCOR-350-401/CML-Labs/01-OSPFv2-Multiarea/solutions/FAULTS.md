@@ -45,7 +45,7 @@
 - **Symptom:** R4 bleibt in `INIT`/taucht nicht als Nachbar auf, während R3 und R2 sich sehen.
 - **So findest du es:** `show ip ospf interface Gi0/0` auf R4 und auf dem Nachbarn vergleichen: Die Zeile „Timer intervals configured, Hello …, Dead …“ unterscheidet sich.
 - **Ursache:** Hello-Intervall 5 s auf R4 passt nicht zu den anderen (10 s): Hello-Parameter-Mismatch.
-- **Fix:** Hello-Intervall auf R4 entfernen (Default 10 s).
+- **Fix:** Zuerst R3 als DR bestätigen. Dann auf R4 Gi0/0 kurz mit `shutdown` deaktivieren, `no ip ospf hello-interval` setzen und mit `no shutdown` aktivieren. Eine höhere OSPF-Priorität verdrängt keinen bereits gewählten DR.
 - **Eingebaut:**
 
 ```diff

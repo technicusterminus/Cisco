@@ -2,6 +2,8 @@ lab:
   title: Lab 23 – Campus und Edge · Fehlersuche (Repair)
   description: 'Ein komplettes kleines Campus-Netz mit Internet-Edge: Access-Switch mit EtherChannel, Distribution-Router mit HSRP, OSPF, NAT, ACL, NTP und SSH. Der Schwerpunkt liegt auf der Reparatur: Zehn Fehler au'
   notes: |-
+    **Vor der Fehlersuche in CML** prüfe auf R1 und R2 mit `show ip interface brief` den Elternport `Gi0/0`. Meldet IOSv dort `administratively down`, aktiviere ihn mit `no shutdown` im Interface-Modus. Warte auf `up/up`, bevor du die VLAN-Subinterfaces prüfst.
+
     ## Lab 23 — Abschlusslab Campus und Edge
 
     **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Öffne SW1 und führe `show etherchannel summary` aus. Notiere, welche Ports tatsächlich gebündelt sind. Beginne dann mit dem Vorgehen pro Ticket weiter unten.

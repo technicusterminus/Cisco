@@ -1,7 +1,7 @@
 """Prüfdefinition Lab 13 – VRF-Lite. Texte liest alt_labs aus den Lab-Dateien."""
 
 LAB = dict(
-    num="13",
+    num="13", cml_elternports=["R1", "R2"], cml_parent_port="0/2",
     checks=[
         ("R1", "show running-config interface GigabitEthernet0/1", r"vrf forwarding BLUE"),
         ("R2", "show running-config interface GigabitEthernet0/2.200", r"encapsulation dot1Q 200\b"),
@@ -30,3 +30,5 @@ LAB = dict(
                      "network 192.168.2.0 0.0.0.255 area 0"], settle=40),
     ],
 )
+
+LAB["diagnose"] = [(node, cmd) for node in ['R1', 'R2'] for cmd in ['show ip ospf neighbor', 'show ip interface brief', 'show vrf']]

@@ -2,6 +2,8 @@
 
 **Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne SW1 und führe `show etherchannel summary` aus. Notiere, welche Ports tatsächlich gebündelt sind. Beginne dann mit der Arbeitsfolge im Reparatur-Guide.
 
+**Vor der Fehlersuche in CML** prüfe auf R1 und R2 mit `show ip interface brief` den Elternport `Gi0/0`. Meldet IOSv dort `administratively down`, aktiviere ihn mit `no shutdown` im Interface-Modus. Warte auf `up/up`, bevor du die VLAN-Subinterfaces prüfst.
+
 **Dauer:** 150 min · **Niveau:** schwer · **Nodes:** 2× iosvl2, 6× iosv
 
 Ein komplettes kleines Campus-Netz mit Internet-Edge: Access-Switch mit EtherChannel, Distribution-Router mit HSRP, OSPF, NAT, ACL, NTP und SSH. Der Schwerpunkt liegt auf der Reparatur: Zehn Fehler aus allen Schichten, teils voneinander verdeckt, wie in einem echten Troubleshooting-Ticket der Prüfung.

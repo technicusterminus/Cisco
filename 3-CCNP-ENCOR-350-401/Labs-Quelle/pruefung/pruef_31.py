@@ -8,8 +8,8 @@ LAB = dict(
     num="31",
     checks=[
         ("AS2", "show spanning-tree mst configuration", r"Revision\s+1\b"),
-        ("DS1", "show spanning-tree mst 1", r"This bridge is the root"),
-        ("DS2", "show spanning-tree mst 2", r"This bridge is the root"),
+        ("DS1", "show spanning-tree mst 1", r"This bridge is the root|Root\s+this switch for MST1\b"),
+        ("DS2", "show spanning-tree mst 2", r"This bridge is the root|Root\s+this switch for MST2\b"),
         ("LEG1", "show spanning-tree vlan 10", LEG1_KEIN_ROOT),
     ],
     faults=[
@@ -18,7 +18,7 @@ LAB = dict(
              inject=["spanning-tree mst configuration", "revision 2"],
              revert=["spanning-tree mst configuration", "revision 1"], settle=20),
         # Ticket 2: Priorität für Instanz 2 fehlt auf DS2, DS1 bleibt Root.
-        dict(probe=("DS2", "show spanning-tree mst 2", r"This bridge is the root"),
+        dict(probe=("DS2", "show spanning-tree mst 2", r"This bridge is the root|Root\s+this switch for MST2\b"),
              inject=["no spanning-tree mst 2 priority"], revert=["spanning-tree mst 2 priority 4096"], settle=25),
         # Ticket 3: Kosten 200000 für Instanz 1 an AS1 Gi0/0 lenken VLAN 10 über den Umweg.
         dict(probe=("AS1", AS1_GI00, r"(?s)\A(?!.*mst 1 cost).*interface GigabitEthernet0/0"),

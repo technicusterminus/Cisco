@@ -18,7 +18,7 @@ LAB = dict(
     ],
     faults=[
         # Ticket 1: beim Einspeisen von OSPF in EIGRP fehlt die Seed-Metrik, die Routen bleiben unendlich.
-        dict(probe=("R4", "show ip eigrp topology 10.1.0.0/24", r"via 10\.0\.24\.1 \("),
+        dict(probe=("R4", "show ip eigrp topology 10.1.0.0/24", r"(?m)^\s*(?:via )?10\.0\.24\.1 \("),
              inject=["router eigrp 100", "no redistribute ospf 1", "redistribute ospf 1 route-map O2E"],
              revert=["router eigrp 100", "redistribute ospf 1 metric 10000 100 255 1 1500 route-map O2E"], settle=30),
         # Ticket 2: `subnets` fehlt beim Einspeisen von EIGRP in OSPF auf R3. Braucht die Adjazenzen (5, 6).
@@ -32,8 +32,8 @@ LAB = dict(
              revert=["route-map E2O deny 10", "no match tag 9", "match tag 1"], settle=5),
         # Ticket 4: die Prefix-Liste auf R2 nennt 10.4.2.0/24 statt 10.4.1.0/24.
         dict(probe=("R2", "show ip prefix-list LOCAL-ONLY", r"permit 10\.4\.1\.0/24"),
-             inject=["no ip prefix-list LOCAL-ONLY seq 5", "ip prefix-list LOCAL-ONLY seq 5 permit 10.4.2.0/24"],
-             revert=["no ip prefix-list LOCAL-ONLY seq 5", "ip prefix-list LOCAL-ONLY seq 5 permit 10.4.1.0/24"],
+             inject=["no ip prefix-list LOCAL-ONLY seq 5 permit 10.4.1.0/24", "ip prefix-list LOCAL-ONLY seq 5 permit 10.4.2.0/24"],
+             revert=["no ip prefix-list LOCAL-ONLY seq 5 permit 10.4.2.0/24", "ip prefix-list LOCAL-ONLY seq 5 permit 10.4.1.0/24"],
              settle=5),
         # Ticket 5: der Link R3-R4 fehlt im EIGRP-Prozess von R4.
         dict(probe=("R4", "show ip eigrp neighbors", r"10\.0\.34\.1\s+Gi0/1"),

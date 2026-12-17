@@ -6,6 +6,7 @@ V20_NEU = ["ip access-list extended V20-IN", "no deny ip 10.10.20.0 0.0.0.255 10
 
 LAB = dict(
     num="23",
+    cml_elternports=["R1", "R2"],
     checks=[
         ("SW1", "show etherchannel summary", r"Po1\(SU\)"),
         ("SW1", "show running-config interface GigabitEthernet0/0", r"allowed vlan 10,20"),

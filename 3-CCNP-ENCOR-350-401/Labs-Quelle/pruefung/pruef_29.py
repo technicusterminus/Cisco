@@ -6,15 +6,15 @@ SEQ10_HOP = r"(?s)permit, sequence 10(?:(?!sequence 20).)*?ip next-hop 10\.0\.13
 LAB = dict(
     num="29",
     checks=[
-        ("R1", "show ip policy", r"GigabitEthernet0/2\s+PBR"),
+        ("R1", "show ip policy", r"(?:Gi|GigabitEthernet)0/2\s+PBR\b"),
         ("R1", "show ip access-lists H2-ONLY", r"permit ip host 10\.1\.0\.12 any"),
         ("R1", "show route-map PBR", SEQ10_HOP),
-        ("R3", "show ip route 192.0.2.44", r"via 10\.0\.34\.2"),
+        ("R3", "show ip route 192.0.2.44", r"(?m)(?:\bvia |^\s*\* )10\.0\.34\.2\b"),
         ("H2", "traceroute 192.0.2.44 numeric", r"10\.0\.13\.2"),
     ],
     faults=[
         # Ticket 1: die Policy hängt nicht mehr an R1 Gi0/2.
-        dict(probe=("R1", "show ip policy", r"GigabitEthernet0/2\s+PBR"),
+        dict(probe=("R1", "show ip policy", r"(?:Gi|GigabitEthernet)0/2\s+PBR\b"),
              inject=["interface GigabitEthernet0/2", "no ip policy route-map PBR"],
              revert=["interface GigabitEthernet0/2", "ip policy route-map PBR"], settle=5),
         # Ticket 2: die ACL nennt .21 statt .12.
@@ -33,7 +33,7 @@ LAB = dict(
              revert=["no route-map PBR deny 10", "route-map PBR permit 10", "match ip address H2-ONLY",
                      "set ip next-hop 10.0.13.2"], settle=5),
         # Ticket 5: R3 hat keine Route zum Server 192.0.2.44.
-        dict(probe=("R3", "show ip route 192.0.2.44", r"via 10\.0\.34\.2"),
+        dict(probe=("R3", "show ip route 192.0.2.44", r"(?m)(?:\bvia |^\s*\* )10\.0\.34\.2\b"),
              inject=["no ip route 192.0.2.44 255.255.255.255 10.0.34.2"],
              revert=["ip route 192.0.2.44 255.255.255.255 10.0.34.2"], settle=5),
     ],

@@ -12,8 +12,8 @@ LAB = dict(
     checks=[
         ("R1", "show ip bgp neighbors 10.12.0.2", r"BGP state = Established"),
         ("R1", "show ip bgp neighbors 10.13.0.2", r"BGP state = Established"),
-        ("R3", "show ip bgp", r"203\.0\.113\.0/24"),
-        ("R3", "show ip bgp", r"198\.51\.100\.0/24"),
+        ("R3", "show ip bgp", r"(?<![\d.])203\.0\.113\.0(?:/24)?(?=\s|$)"),
+        ("R3", "show ip bgp", r"(?<![\d.])198\.51\.100\.0(?:/24)?(?=\s|$)"),
         ("R1", "show ip bgp 198.51.100.0", LP200_ISPA),
         ("R1", "show ip bgp neighbors 10.12.0.2", AUSGANGSFILTER),
     ],
@@ -34,13 +34,13 @@ LAB = dict(
              revert=["router bgp 65001", "neighbor 10.12.0.2 route-map TO-ISPA out", "do clear ip bgp 10.12.0.2 soft out"],
              settle=20),
         # Ticket 4: network-Statement auf R4 mit Maske /25, die Route in der RIB ist /24.
-        dict(probe=("R3", "show ip bgp", r"198\.51\.100\.0/24"),
+        dict(probe=("R3", "show ip bgp", r"(?<![\d.])198\.51\.100\.0(?:/24)?(?=\s|$)"),
              inject=["router bgp 65100", "no network 198.51.100.0 mask 255.255.255.0",
                      "network 198.51.100.0 mask 255.255.255.128"],
              revert=["router bgp 65100", "no network 198.51.100.0 mask 255.255.255.128",
                      "network 198.51.100.0 mask 255.255.255.0"], settle=60),
         # Ticket 5: Null0-Anker auf R1 mit /25 statt /24. R1 kündigt 203.0.113.0/24 nicht an.
-        dict(probe=("R3", "show ip bgp", r"203\.0\.113\.0/24"),
+        dict(probe=("R3", "show ip bgp", r"(?<![\d.])203\.0\.113\.0(?:/24)?(?=\s|$)"),
              inject=["no ip route 203.0.113.0 255.255.255.0 Null0", "ip route 203.0.113.0 255.255.255.128 Null0"],
              revert=["no ip route 203.0.113.0 255.255.255.128 Null0", "ip route 203.0.113.0 255.255.255.0 Null0"],
              settle=60),

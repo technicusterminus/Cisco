@@ -72,7 +72,7 @@ R4_BASE = "\n".join([
     "router eigrp 100", " eigrp router-id 10.255.0.4", " network 10.0.0.0"])
 
 LAB = dict(
-    cml_title="Routenfilter · Prefix-List, AS-Path, Route-Map, Distribute-List",
+    cml_title="Routenfilter mit BGP und EIGRP",
     slug="37-Routenfilter-RouteMap-ASPath", num="37",
     title="Routenfilter: Prefix-Lists, AS-Path-Filter, Route-Maps und Distribute-Lists an einem Standort mit zwei Providern",
     minutes=110, level="schwer",
@@ -137,7 +137,7 @@ LAB = dict(
              think="Prefix-List und Route-Map hängen jetzt beide am selben Nachbarn. Muss eine Route beide bestehen?"),
         dict(t="Kein Transit, Prepending nach außen.", body="Vorgabe 4. Lege `ip as-path access-list 1 permit ^$` an und binde sie an beide Nachbarn mit `filter-list 1 out`. Baue `route-map ISPB-OUT permit 10` mit `set as-path prepend 65001 65001` und binde sie an ISP-B ausgehend. Wende alles mit `clear ip bgp * soft out` an.",
              predict="Wie lang ist der AS-Pfad zu 10.4.0.0/22, den R3 sieht?",
-             check="R2 kennt nur noch 10.4.0.0/22 von R1, `show ip bgp 200.2.0.0` meldet dort `Network not in table`. R3 zeigt für 10.4.0.0/22 den Pfad `65001 65001 65001`.",
+             check="R2 kennt nur noch 10.4.0.0/22 von R1, `show ip bgp 200.2.0.0 255.255.255.0` meldet dort `Network not in table`. R3 zeigt für 10.4.0.0/22 den Pfad `65001 65001 65001`.",
              think="Warum steht `^$` für „selbst erzeugt“? In welchem Moment fügt R1 seine eigene AS-Nummer ein?"),
         dict(t="Default-Route nach innen.", body="Vorgabe 5. Setze unter `router eigrp 100` `redistribute bgp 65001 metric 10000 100 255 1 1500`. Lege `ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0` an und binde sie mit `distribute-list prefix DEFAULT-ONLY out GigabitEthernet0/2`.",
              predict="Wie viele externe EIGRP-Routen sieht R4 vor und nach der Distribute-List?",
@@ -193,7 +193,7 @@ LAB = dict(
         dict(node="R1", old="ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0", new="ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0 le 32",
              find="`show ip prefix-list DEFAULT-ONLY` nennt `0.0.0.0/0 le 32`. `show ip route eigrp` auf R4 enthält zahlreiche `D EX`-Routen.",
              cause="`0.0.0.0/0 le 32` passt auf jedes Präfix. Die Distribute-List lässt deshalb alle redistribuierten BGP-Routen zu R4 durch statt nur der Default-Route.",
-             fix="Prefix-List auf `permit 0.0.0.0/0` ohne `le` korrigieren."),
+             fix="`no ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0 le 32` und anschließend `ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0` setzen."),
         dict(node="R1", old="ip prefix-list NO-MGMT seq 10 permit 0.0.0.0/0 le 32", new=None,
              find="`show ip prefix-list NO-MGMT` enthält nur die `deny`-Zeile. `show ip eigrp topology` auf R1 ist bis auf die eigenen Netze leer, obwohl der Nachbar steht.",
              cause="Ohne die `permit`-Zeile verwirft die Prefix-List am Ende alles. `distribute-list in` lässt deshalb keine einzige Route von R4 in die Tabelle.",
@@ -207,8 +207,8 @@ LAB = dict(
                   ("`show ip bgp 10.4.0.0` auf R3", "Pfad `65001 65001 65001`"),
                   ("`show ip route eigrp` auf R4", "nur `D*EX 0.0.0.0/0`"),
                   ("`show ip route 10.4.10.0` auf R1", "`Network not in table`, 10.4.1.0/24 vorhanden")],
-    checks=[("R1", "show ip bgp 100.1.1.0", r"localpref 200"), ("R1", "show ip bgp 203.0.113.0", r"not in table"),
-            ("R1", "show ip bgp 192.168.50.0", r"not in table"), ("R3", "show ip bgp 10.4.0.0", r"65001 65001 65001")],
+    checks=[("R1", "show ip bgp 100.1.1.0", r"localpref 200"), ("R1", "show ip bgp 203.0.113.0 255.255.255.0", r"not in table"),
+            ("R1", "show ip bgp 192.168.50.0 255.255.255.0", r"not in table"), ("R3", "show ip bgp 10.4.0.0", r"65001 65001 65001")],
     teilc=[("Warum ist `ip as-path access-list 5 permit 65200` ohne `^`, `$` oder `_` gefährlich?",
             "**Weil es auf jede Zeichenfolge passt, die 65200 enthält.** Der Ausdruck trifft auch 165200, 65200x oder einen Pfad, in dem 65200 irgendwo in der Mitte steht. Mit `_65200_` passt er nur auf die ganze AS-Nummer an beliebiger Stelle, mit `^65200` nur auf den direkten Nachbarn."),
            ("Was kann eine Prefix-List, was eine Standard-ACL in einer Distribute-List nicht kann?",
@@ -227,7 +227,7 @@ LAB = dict(
 
 # Live-Test: je Fehler einspielen (inject), zurücknehmen (revert) und eine Probe, die nur im gesunden Zustand passt.
 LIVE = [
-    dict(inject=["no ip prefix-list BOGON-IN seq 15", "do clear ip bgp 10.0.12.2 soft in"],
+    dict(inject=["no ip prefix-list BOGON-IN seq 15 permit 0.0.0.0/0 le 24", "do clear ip bgp 10.0.12.2 soft in"],
          revert=["ip prefix-list BOGON-IN seq 15 permit 0.0.0.0/0 le 24", "do clear ip bgp 10.0.12.2 soft in"],
          probe=("R1", "show ip bgp 100.1.0.0", r"entry for 100\.1\.0\.0/24"), settle=30),
     dict(inject=["no ip as-path access-list 10", "ip as-path access-list 10 permit ^65200$", "do clear ip bgp 10.0.13.2 soft in"],
@@ -238,17 +238,18 @@ LIVE = [
          probe=("R1", "show ip bgp 0.0.0.0", r"entry for 0\.0\.0\.0/0"), settle=30),
     dict(inject=["router bgp 65001", "no neighbor 10.0.12.2 filter-list 1 out", "do clear ip bgp 10.0.12.2 soft out"],
          revert=["router bgp 65001", "neighbor 10.0.12.2 filter-list 1 out", "do clear ip bgp 10.0.12.2 soft out"],
-         probe=("R2", "show ip bgp 200.2.0.0", r"not in table"), settle=30),
-    dict(inject=["no ip prefix-list DEFAULT-ONLY seq 5", "ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0 le 32",
+         probe=("R2", "show ip bgp 200.2.0.0 255.255.255.0", r"not in table"), settle=30),
+    dict(inject=["no ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0", "ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0 le 32",
                  "do clear ip eigrp neighbors soft"],
-         revert=["no ip prefix-list DEFAULT-ONLY seq 5", "ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0",
+         revert=["no ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0 le 32", "ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0",
                  "do clear ip eigrp neighbors soft"],
-         probe=("R4", "show ip route 100.1.0.0", r"not in table"), settle=30),
-    dict(inject=["no ip prefix-list NO-MGMT seq 10", "do clear ip eigrp neighbors soft"],
+         probe=("R1", "show ip prefix-list DEFAULT-ONLY", r"(?m)seq 5 permit 0\.0\.0\.0/0\s*$"), settle=30),
+    dict(inject=["no ip prefix-list NO-MGMT seq 10 permit 0.0.0.0/0 le 32", "do clear ip eigrp neighbors soft"],
          revert=["ip prefix-list NO-MGMT seq 10 permit 0.0.0.0/0 le 32", "do clear ip eigrp neighbors soft"],
          probe=("R1", "show ip route 10.4.1.0", r"entry for 10\.4\.1\.0/24"), settle=30)]
 for _f, _l in zip(LAB["faults"], LIVE):
     _f.update(_l)
 LAB["settle"] = 60
-LAB["checks"] += [("R4", "show ip route 100.1.0.0", r"not in table"), ("R1", "show ip route 10.4.10.0", r"not in table"),
-                  ("R2", "show ip bgp 200.2.0.0", r"not in table")]
+LAB["checks"] += [("R4", "show ip route eigrp", r"D\*EX\s+0\.0\.0\.0/0\b"),
+                  ("R4", "show ip route 100.1.0.0", r"not in table"), ("R1", "show ip route 10.4.10.0", r"not in table"),
+                  ("R2", "show ip bgp 200.2.0.0 255.255.255.0", r"not in table")]

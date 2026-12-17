@@ -30,7 +30,7 @@ from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from live_test import Telnet, healthy, load_labs
+from live_test import Telnet, healthy, load_labs, as_dict
 
 TIPPSTUFEN = (("Weg", "find"), ("Ursache", "cause"), ("Fix", "fix"))
 PUNKTE, ABZUG = 10, 3
@@ -344,6 +344,35 @@ def bericht_b(lab, ergebnisse, stand, log=print):
         log("Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist.")
 
 
+def cml_elternports_pruefen(lab, dev, log=print):
+    """IOSv kann einen unnummerierten Elternport beim Import deaktivieren."""
+    for node in lab.get("cml_elternports", []):
+        port = lab.get("cml_parent_port", "0/0")
+        def status():
+            text = dev.run(node, "show ip interface brief")
+            return next((line.strip() for line in text.splitlines()
+                         if re.match(rf"^\s*(?:GigabitEthernet|Gi){re.escape(port)}\s+", line)), "")
+
+        zeile = status()
+        log(f"Transport vor Ticketprüfung auf {node}: {zeile}")
+        if "administratively down" in zeile:
+            dev.config(node, [f"interface GigabitEthernet{port}", "no shutdown"])
+        for _ in range(10):
+            if re.search(r"\bup\s+up$", zeile):
+                break
+            time.sleep(2)
+            zeile = status()
+        else:
+            raise SystemExit(f"{node} Gi{port} ist vor der Ticketprüfung nicht up/up: {zeile or 'keine Statuszeile'}")
+        log(f"Transport bereit auf {node}: {zeile}")
+
+
+def ticket_konfigurieren(dev, f, richtung):
+    # Mehrere Geräte pro Ticket, z.B. Querier und Empfänger in Lab 32.
+    for node, zeilen in as_dict(f[richtung], f["node"]).items():
+        dev.config(node, zeilen)
+
+
 def autortest(lab, dev, behalten=False, log=print):
     """Für Autoren: Prüft die Prüfdefinition selbst am laufenden Repair-Lab. SCHREIBT auf die Geräte.
 
@@ -365,13 +394,29 @@ def autortest(lab, dev, behalten=False, log=print):
         if not f.get("revert"):
             probleme.append((f"Ticket {k}: keine Rücknahme (`revert`) definiert", ""))
             continue
-        log(f"     Ticket {k} auf {f['node']}: {' / '.join(f['revert'])}")
-        dev.config(f["node"], f["revert"])
+        for node, lines in as_dict(f["revert"], f["node"]).items():
+            log(f"     Ticket {k} auf {node}: {' / '.join(lines)}")
+        if f.get("vorlauf"):
+            time.sleep(f["vorlauf"])
+        ticket_konfigurieren(dev, f, "revert")
         for node, zeilen, _ in f.get("auch", []):  # weitere Router, auf denen derselbe Fehler steckt
             dev.config(node, zeilen)
         wartezeit = max(wartezeit, f.get("settle", 15))
     log(f"3/4  {wartezeit} s warten, dann prüfen …")
     time.sleep(wartezeit)
+    if lab.get("ntp_kette"):
+        # IOSv durchläuft die Driftmessung je Stufe der Zeitkette.
+        # Bis zu 70 Minuten, frühzeitig beenden, sobald alle drei synchron sind.
+        for versuch in range(71):
+            stand = []
+            for router in lab["ntp_kette"]:
+                status = dev.run(router, "show ntp status")
+                match = re.search(r"Clock is (\w+), stratum (\d+)", status)
+                stand.append(f"{router} " + (" ".join(match.groups()) if match else "unbekannt"))
+            log("     NTP: " + ", ".join(stand))
+            if all(" synchronized " in eintrag for eintrag in stand) or versuch == 70:
+                break
+            time.sleep(60)
     for k, status, text in pruefe_teil_b(lab, dev, log=still):
         if status != "gelöst":
             probleme.append((f"Ticket {k}: nach der Reparatur `{status}`, erwartet `gelöst` "
@@ -379,13 +424,35 @@ def autortest(lab, dev, behalten=False, log=print):
     for probe, ok, text in pruefe_teil_a(lab, dev):
         if ok is not True and tuple(probe[:2]) not in map(tuple, lab.get("nur_bau", [])):
             probleme.append((f"Teil A: {probe[0]} `{probe[1]}` {erwartung(probe)} im reparierten Lab nicht erfüllt", text))
+    if probleme:
+        for node, cmd in lab.get("diagnose", []):
+            try:
+                log(f"Diagnose {node} · {cmd}\n{dev.run(node, cmd)}")
+            except Exception as exc:
+                log(f"Diagnose {node} · {cmd} fehlgeschlagen: {exc}")
+    if probleme and lab["num"] in ("05", "23"):
+        # Vor dem Wiedereinbau erfassen, solange der reparierte Zustand besteht.
+        checks = [("SW1", "show interfaces trunk"), ("SW1", "show vlan brief"),
+                  ("SW1", "show spanning-tree vlan 10"), ("SW1", "show spanning-tree vlan 20"),
+                  ("R1", "show ip interface brief"), ("R1", "show ip arp")]
+        if lab["num"] == "05":
+            checks.extend((sw, "show interfaces trunk") for sw in ("SW2", "SW3"))
+            checks.extend((host, "show ip arp") for host in ("H1", "H2", "H3"))
+        else:
+            checks.extend([("R2", "show ip interface brief"), ("R2", "show standby brief"),
+                           ("SW2", "show interfaces trunk")])
+        for node, cmd in checks:
+            try:
+                log(f"Diagnose {node} · {cmd}\n{dev.run(node, cmd)}")
+            except Exception as exc:
+                log(f"Diagnose {node} · {cmd} fehlgeschlagen: {exc}")
     if behalten:
         log("4/4  Fehler bleiben behoben (--behalten).")
     else:
         log("4/4  Fehler wieder einbauen …")
         for f in reversed(lab["faults"]):
             if f.get("inject"):
-                dev.config(f["node"], f["inject"])
+                ticket_konfigurieren(dev, f, "inject")
             for node, _, zeilen in f.get("auch", []):
                 dev.config(node, zeilen)
     return probleme
@@ -411,13 +478,15 @@ def zufall_ziehen(lab, dev, anzahl, seed, stand, log=print):
                  "dafür ist der Zufallsmodus nicht möglich.")
     log("Räume das Lab auf (alle Fehler zurücknehmen) …")
     for f in lab["faults"]:
-        dev.config(f["node"], f["revert"])
+        if f.get("vorlauf"):
+            time.sleep(f["vorlauf"])
+        ticket_konfigurieren(dev, f, "revert")
         for node, zeilen, _ in f.get("auch", []):
             dev.config(node, zeilen)
     log(f"Baue {anzahl} Fehler ein …")
     for k in reversed(wahl):  # wie im Autorentest: absteigend, so gewinnt Ticket 1 (Monitor lösen) in Lab 18
         f = lab["faults"][k - 1]
-        dev.config(f["node"], f["inject"])
+        ticket_konfigurieren(dev, f, "inject")
         for node, _, zeilen in f.get("auch", []):
             dev.config(node, zeilen)
     time.sleep(min(60, max(lab["faults"][k - 1].get("settle", 15) for k in wahl)))
@@ -661,6 +730,8 @@ def main(argv=None):
         if a.autortest:
             if teil != "b":
                 sys.exit("--autortest braucht das Repair-Lab (Teil B), denn nur dort sind die Fehler eingebaut.")
+            if a.aktion == "cml":
+                cml_elternports_pruefen(lab, dev)
             probleme = autortest(lab, dev, a.behalten)
             print(f"\nAutor-Test Lab {lab['num']}: " +
                   ("alle Prüfungen verhalten sich wie vorgesehen." if not probleme else f"{len(probleme)} Auffälligkeit(en):"))

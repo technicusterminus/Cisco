@@ -180,15 +180,17 @@ LIVE = [
     dict(inject=["interface GigabitEthernet0/0", "ip mtu 1400", "shutdown", "no shutdown"],
          revert=["interface GigabitEthernet0/0", "no ip mtu 1400", "shutdown", "no shutdown"],
          probe=("R2", "show ip ospf neighbor", r"10\.255\.0\.3\s+\d+\s+FULL"), settle=40),
-    dict(inject=["no ip prefix-list A1-OUT seq 10"], revert=["ip prefix-list A1-OUT seq 10 permit 0.0.0.0/0 le 32"],
+    dict(inject=["no ip prefix-list A1-OUT seq 10 permit 0.0.0.0/0 le 32"], revert=["ip prefix-list A1-OUT seq 10 permit 0.0.0.0/0 le 32"],
          probe=("R1", "show ip route ospf", r"10\.1\.16\.0/23"), settle=20),
     dict(inject=["router ospf 1", "no area 2 filter-list prefix A2-IN in", "area 2 filter-list prefix A2-IN out"],
          revert=["router ospf 1", "no area 2 filter-list prefix A2-IN out", "area 2 filter-list prefix A2-IN in"],
-         probe=("R4", "show ip route 10.1.18.0", r"not in table"), settle=20),
-    dict(inject=["no ip prefix-list EXT-OK seq 5", "ip prefix-list EXT-OK seq 5 permit 198.51.100.0/25"],
-         revert=["no ip prefix-list EXT-OK seq 5", "ip prefix-list EXT-OK seq 5 permit 198.51.100.0/24"],
+         probe=("R1", "show running-config | section router ospf", r"(?m)area 2 filter-list prefix A2-IN in\s*$"), settle=20),
+    dict(inject=["no ip prefix-list EXT-OK seq 5 permit 198.51.100.0/24", "ip prefix-list EXT-OK seq 5 permit 198.51.100.0/25"],
+         revert=["no ip prefix-list EXT-OK seq 5 permit 198.51.100.0/25", "ip prefix-list EXT-OK seq 5 permit 198.51.100.0/24"],
          probe=("R3", "show ip route ospf", r"198\.51\.100\.0/24"), settle=20)]
 for _f, _l in zip(LAB["faults"], LIVE):
     _f.update(_l)
 LAB["settle"] = 90
 LAB["checks"] += [("R4", "show ip route ospf", r"10\.1\.16\.0/23"), ("R3", "show ip route 10.2.21.0", r"not in table")]
+
+LAB["checks"] += [("R4", "show ip route 10.1.18.0", r"not in table")]

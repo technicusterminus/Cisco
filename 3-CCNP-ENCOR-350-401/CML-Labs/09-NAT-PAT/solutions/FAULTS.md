@@ -33,13 +33,14 @@
 
 - **Symptom:** PC1 kommt raus, PC2 danach nicht mehr; `show ip nat statistics` zeigt Misses.
 - **So findest du es:** `show ip nat statistics` zeigt steigende Misses. `show running-config | include ip nat inside source` endet ohne `overload`.
-- **Ursache:** Ohne `overload` kann die Interface-Adresse nur einem Host zugeordnet werden (1:1).
-- **Fix:** `overload` ergänzen.
+- **Ursache:** Ohne `overload` kann die einzige Adresse des Pools SINGLE nur einem Host zugeordnet werden (1:1).
+- **Fix:** Die Bindung mit `no ip nat inside source list 1 pool SINGLE` lösen, `no ip nat pool SINGLE` ausführen und `ip nat inside source list 1 interface GigabitEthernet0/1 overload` setzen.
 - **Eingebaut:**
 
 ```diff
 - ip nat inside source list 1 interface GigabitEthernet0/1 overload
-+ ip nat inside source list 1 interface GigabitEthernet0/1
++ ip nat pool SINGLE 203.0.113.17 203.0.113.17 netmask 255.255.255.0
++ ip nat inside source list 1 pool SINGLE
 ```
 
 ## Ticket 4 (R1)

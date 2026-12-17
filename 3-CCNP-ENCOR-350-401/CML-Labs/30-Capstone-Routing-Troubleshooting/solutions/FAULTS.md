@@ -42,14 +42,14 @@
 ## Ticket 4 (R2)
 
 - **Symptom:** Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Auf R3 in der Stub-Area bleibt sie auch danach aus, dort läuft der Rückweg über die Default-Route von R2.
-- **So findest du es:** `show ip ospf database external` auf R1 enthält 172.20.4.0 nicht. Auf R2 fehlt `subnets` beim `redistribute eigrp`.
-- **Ursache:** Ohne `subnets` redistribuiert OSPF nur klassenbehaftete Netze.
-- **Fix:** `subnets` ergänzen.
+- **So findest du es:** `show ip ospf database external` auf R1 enthält 172.20.4.0 nicht. Auf R2 die AS-Nummern in `show ip protocols` und `show running-config | section router ospf` vergleichen.
+- **Ursache:** OSPF übernimmt Routen aus EIGRP 101. Die Nachbarschaft zu R4 läuft in AS 100.
+- **Fix:** Unter `router ospf 1` zuerst `no redistribute eigrp 101`, dann `redistribute eigrp 100 subnets` setzen.
 - **Eingebaut:**
 
 ```diff
 -  redistribute eigrp 100 subnets
-+  redistribute eigrp 100
++  redistribute eigrp 101 subnets
 ```
 
 ## Ticket 5 (R2)

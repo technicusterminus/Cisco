@@ -6,6 +6,7 @@ PING_OK = r"Success rate is (100|[2-9]\d) percent"
 
 LAB = dict(
     num="05",
+    cml_elternports=["R1"],
     checks=[
         ("SW1", "show etherchannel summary", r"Po1\(SU\)"),
         ("SW1", "show etherchannel summary", r"Po2\(SU\)"),
@@ -41,12 +42,14 @@ LAB = dict(
              inject=["interface GigabitEthernet1/0", "no switchport nonegotiate", "switchport mode dynamic auto"],
              revert=["interface GigabitEthernet1/0", "switchport mode trunk", "switchport nonegotiate"], settle=10),
         # Ticket 6: Gi0/3 liegt in Channel-Gruppe 3 statt 2, Po2 bündelt nur noch Gi0/2.
-        dict(probe=("SW1", "show etherchannel summary", r"Gi0/2\(P\)\s+Gi0/3\(P\)"),
+        dict(probe=("SW1", "show etherchannel summary", r"(?m)^\s*2\s+Po2\(SU\)\s+PAgP\s+(?:Gi0/2\(P\)\s+Gi0/3\(P\)|Gi0/3\(P\)\s+Gi0/2\(P\))"),
              inject=["interface GigabitEthernet0/3", "no channel-group 2 mode desirable", "channel-group 3 mode desirable"],
-             revert=["interface GigabitEthernet0/3", "no channel-group 3 mode desirable"] + TRUNK
-                    + ["channel-group 2 mode desirable", "shutdown", "no shutdown", "exit", "no interface Port-channel3"],
-             # Die Gegenseite kann den Port nach dem Gruppenwechsel suspendiert haben.
-             auch=[("SW3", ["interface GigabitEthernet0/1", "shutdown", "no shutdown"],
+             revert=["interface range GigabitEthernet0/2 - 3", "shutdown", "exit",
+                     "interface GigabitEthernet0/3", "no channel-group 3 mode desirable"] + TRUNK
+                    + ["channel-group 2 mode desirable", "exit", "no interface Port-channel3",
+                       "interface range GigabitEthernet0/2 - 3", "no shutdown"],
+             # Nach dem Gruppenwechsel kann auch das bisherige Mitglied Gi0/2 down bleiben.
+             auch=[("SW3", ["interface range GigabitEthernet0/0 - 1", "shutdown", "no shutdown"],
                     ["interface GigabitEthernet0/1", "shutdown", "no shutdown"])],
              settle=60),
     ],

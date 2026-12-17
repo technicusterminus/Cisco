@@ -153,7 +153,7 @@ LAB = dict(
              fix="Im Applet OSPF-DOWN: `event syslog pattern \"OSPF-5-ADJCHG.*from FULL to\"`.",
              inject=["event manager applet OSPF-DOWN", 'event syslog pattern "OSPF-5-ADJCHANGE.*from FULL to"'],
              revert=["event manager applet OSPF-DOWN", 'event syslog pattern "OSPF-5-ADJCHG.*from FULL to"'],
-             probe=("R1", "show event manager policy registered", r"ADJCHG"), settle=2),
+             probe=("R1", "show running-config | section applet OSPF-DOWN", r"OSPF-5-ADJCHG\.\*from FULL to"), settle=2),
         dict(node="R1", old=' event cli pattern "^debug all" sync no skip yes', new=' event cli pattern "^debug all" sync no skip no',
              find="`show running-config | section applet NO-DEBUG-ALL`: Das Ereignis endet auf `skip no`.",
              cause="Bei `sync no` entscheidet allein `skip`, ob der Befehl läuft. Mit `skip no` wird er ausgeführt, das Applet schreibt nur nebenher seine Meldung.",
