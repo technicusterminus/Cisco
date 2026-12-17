@@ -1,0 +1,580 @@
+lab:
+  title: Lab 30 – Routing · OSPF, EIGRP, BGP und Redistribution (Repair)
+  description: 'Ein Unternehmensnetz mit OSPF (Area 0 und Stub-Area 1), einem EIGRP-Standort, eBGP zum Provider und Default-Route-Weitergabe. Acht Fehler quer durch alle Protokolle, teils voneinander verdeckt: Die Au'
+  notes: |-
+    ## Lab 30 — Abschluss Routing im kombinierten Netz
+
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Öffne R1 und lies `show ip bgp summary`. Notiere den tatsächlichen Zustand des Provider-Peerings, bevor du eine Fehlerursache vermutest.
+
+    **Stufe:** Transfer · **Zeitbox:** 90 Minuten
+
+    **Blueprint:** 3.2.a, 3.2.b (IPv4), 3.2.c.
+
+    **Voraussetzung:** 01, 03, 25, 27 und 34
+
+    **Start:** Reparaturvariante mit Provider und internen Routingdomänen.
+
+    **Auftrag:** Rekonstruiere schrittweise die Pfade vom Provider zu den internen Netzen. Bearbeite die Tickets in begründeter Reihenfolge und wähle pro Mechanismus den stärksten Nachweis.
+
+    **Grenzen:** Behalte Adressplan und bereitgestellte Infrastruktur bei. Nimm für Gegenproben vorübergehend erzeugte Fehler zurück.
+
+    **Erfolgskriterium:** Erreichbarkeit, Präfixursprung und vorgesehene Routingentscheidung sind pro Ticket nachvollziehbar.
+
+    **Gegenprobe:** Ein Ersatzpfad darf eine fehlerhafte Nachbarschaft oder unerwünschte Rückverteilung nicht verdecken.
+
+    **Wiederholung oder Transfer:** 24 und 23 für andere Architekturgrenzen
+
+    ## Reparieren
+
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 3 → 2 → 4 → 7 → 5 → 6 → 8. Behalte Reparaturen bei. Prüfe Default-Routen jeweils am genannten Router.
+
+    **Ticket 1:** Kein BGP: R1 hat keine Default-Route, R2/R3/R4 erreichen 203.0.113.1 nicht.
+
+    **Ticket 2:** BGP steht und R1 hat eine Default-Route. Auf R2 fehlt die externe OSPF-Default von R1. R3 kann nach Reparatur der Stub-Nachbarschaft bereits eine Inter-Area-Default von R2 haben.
+
+    **Ticket 3:** R2 und R3 bilden keine Nachbarschaft; Mismatched Stub/Transit-Option im Debug.
+
+    **Ticket 4:** Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Auf R3 in der Stub-Area bleibt sie auch danach aus, dort läuft der Rückweg über die Default-Route von R2. **Nachweis:** Auf R1 die Type-5-LSA für das Netz.
+
+    **Ticket 5:** Auf R4 fehlen die OSPF-Routen (R3-Loopback, 10.0.12.0/30); nur die statische Default erreicht R2.
+
+    **Ticket 6:** R4 erreicht 203.0.113.1 nicht, schon der erste Hop im Traceroute bleibt stumm. Die Default-Route steht aber in `show ip route`.
+
+    **Ticket 7:** Das Netz 192.168.3.0/24 fehlt auf R1/R2, Pings von R3-Lo10 ins Internet scheitern am Rückweg.
+
+    **Ticket 8:** Pings aus den 10er-Netzen an 203.0.113.1 scheitern auf dem Rückweg, obwohl das Routing intern stimmt. Der Traceroute zeigt den Hinweg bis zum ISP.
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Ein Netz mit BGP, OSPF (inklusive Stub-Area), EIGRP und Redistribution durchgängig verfolgen.
+    - Hinweg und Rückweg getrennt prüfen.
+    - Unter Zeitdruck Fehler in der richtigen Reihenfolge abarbeiten.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.a** · EIGRP und OSPF vergleichen. Die Prüfung verlangt: EIGRP und OSPF vergleichen.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
+
+    ### Topologie und Adressen
+
+    ```
+       ISP (65000, Lo10 203.0.113.0/24)
+         │ 198.51.100.0/30
+         R1 (AS 65001, OSPF ASBR, default-originate)
+         │ 10.0.12.0/30 (Area 0)
+         R2 (ABR + ASBR zu EIGRP)
+      Gi0/1 /      \ Gi0/2
+     10.0.23.0/30   10.0.24.0/30
+     R3 (Area 1 stub)   R4 (EIGRP 100, Lo10 172.20.4.0/24)
+     Lo10 192.168.3.0/24
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | ISP Gi0/0 – R1 Gi0/0 | 198.51.100.0/30 (ISP .2, R1 .1), eBGP |
+    | R1 Gi0/1 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2), OSPF Area 0 |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2), OSPF Area 1 (Stub) |
+    | R2 Gi0/2 – R4 Gi0/0 | 10.0.24.0/30 (.1/.2), EIGRP 100 |
+
+    Loopback0: R1 10.255.0.1, R2 .2, R3 .3 (Area 1), R4 .4 (EIGRP). R3 Lo10 192.168.3.1/24, R4 Lo10 172.20.4.1/24, ISP Lo10 203.0.113.1/24. **Soll:** Alle internen Netze erreichen 203.0.113.1 über eine Default-Route (aus BGP in OSPF, R4 per statischer Default auf R2); R4s Netz ist in OSPF sichtbar; der ISP hat statische Rückrouten für die internen Netze.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip bgp summary           show ip route bgp
+    show ip ospf neighbor         show ip route ospf
+    show ip eigrp neighbors       show ip route eigrp
+    ping 203.0.113.1 source Loopback10
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip bgp summary` auf R1 | ISP Established |
+    | `show ip route` auf R2 und R3 | eine Default-Route (`O*E2` bzw. `O*IA`) |
+    | `show ip route ospf` auf R1 | `O E2 172.20.4.0/24` |
+    | Ping von R3 und R4 an 203.0.113.1 | erfolgreich |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: ISP
+  node_definition: iosv
+  x: 300
+  y: -100
+  configuration: |
+    hostname ISP
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 2.2.2.2 255.255.255.255
+     no shutdown
+    interface Loopback10
+     ip address 203.0.113.1 255.255.255.0
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 198.51.100.2 255.255.255.252
+     no shutdown
+    ip route 10.0.0.0 255.0.0.0 198.51.100.5
+    ip route 172.20.0.0 255.255.0.0 198.51.100.1
+    ip route 192.168.0.0 255.255.0.0 198.51.100.1
+    router bgp 65000
+     neighbor 198.51.100.1 remote-as 65001
+     neighbor 198.51.100.1 default-originate
+     network 203.0.113.0 mask 255.255.255.0
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n1
+  label: R1
+  node_definition: iosv
+  x: 300
+  y: 50
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.1 255.255.255.255
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 198.51.100.1 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.12.1 255.255.255.252
+     no shutdown
+    router bgp 65001
+     neighbor 198.51.100.2 remote-as 65010
+    router ospf 1
+     network 10.0.12.0 0.0.0.3 area 0
+     network 10.255.0.1 0.0.0.0 area 0
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: R2
+  node_definition: iosv
+  x: 300
+  y: 200
+  configuration: |
+    hostname R2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.2 255.255.255.255
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 10.0.12.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.23.1 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/2
+     ip address 10.0.24.1 255.255.255.252
+     no shutdown
+    router ospf 1
+     network 10.0.12.0 0.0.0.3 area 0
+     network 10.255.0.2 0.0.0.0 area 0
+     network 10.0.23.0 0.0.0.3 area 1
+     redistribute eigrp 101 subnets
+    router eigrp 100
+     network 10.0.24.0 0.0.0.3
+     no auto-summary
+     redistribute ospf 1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n3
+  label: R3
+  node_definition: iosv
+  x: 120
+  y: 350
+  configuration: |
+    hostname R3
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.3 255.255.255.255
+     no shutdown
+    interface Loopback10
+     ip address 192.168.3.1 255.255.255.0
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 10.0.23.2 255.255.255.252
+     no shutdown
+    interface Loopback10
+     ip ospf network point-to-point
+    router ospf 1
+     network 10.0.23.0 0.0.0.3 area 1
+     network 10.255.0.3 0.0.0.0 area 1
+     area 1 stub
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n4
+  label: R4
+  node_definition: iosv
+  x: 480
+  y: 350
+  configuration: |
+    hostname R4
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.4 255.255.255.255
+     no shutdown
+    interface Loopback10
+     ip address 172.20.4.1 255.255.255.0
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 10.0.24.2 255.255.255.252
+     no shutdown
+    ip route 0.0.0.0 0.0.0.0 Loopback10
+    router eigrp 100
+     network 10.0.24.0 0.0.0.3
+     network 172.20.4.0 0.0.0.255
+     network 10.255.0.4 0.0.0.0
+     no auto-summary
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n1
+  n2: n0
+  i1: i1
+  i2: i1
+  label: R1-GigabitEthernet0/0<->ISP-GigabitEthernet0/0
+- id: l1
+  n1: n1
+  n2: n2
+  i1: i2
+  i2: i1
+  label: R1-GigabitEthernet0/1<->R2-GigabitEthernet0/0
+- id: l2
+  n1: n2
+  n2: n3
+  i1: i2
+  i2: i1
+  label: R2-GigabitEthernet0/1<->R3-GigabitEthernet0/0
+- id: l3
+  n1: n2
+  n2: n4
+  i1: i3
+  i2: i1
+  label: R2-GigabitEthernet0/2<->R4-GigabitEthernet0/0
+annotations:
+- type: rectangle
+  x1: 66
+  y1: -290
+  x2: 800
+  y2: 120
+  color: '#FFF4DEFA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Teil B · Reparieren
+  x1: 82
+  y1: -281
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Lab 30 – Routing · OSPF, EIGRP, BGP und Redistribution
+  x1: 82
+  y1: -260
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 14
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Routing-Fehler von den Nachbarschaften bis zur Ende-zu-Ende-Route eingrenzen.
+  x1: 82
+  y1: -228
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
+  x1: 82
+  y1: -201
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 254
+  y1: -156
+  x2: 92
+  y2: 98
+  color: '#60A5FA28'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Provider
+  x1: 263
+  y1: -149
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 254
+  y1: -6
+  x2: 92
+  y2: 98
+  color: '#2DD4BF28'
+  border_color: '#0F766EFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Edge
+  x1: 263
+  y1: 1
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 74
+  y1: 144
+  x2: 452
+  y2: 248
+  color: '#FBBF2428'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Interne Router
+  x1: 83
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 896
+  y1: -290
+  x2: 640
+  y2: 435
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 912
+  y1: -280
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Kein BGP: R1 hat keine Default-Route, R2/R3/R4 erreichen 203.0.113.1\n    nicht.\nTicket 2: BGP steht und R1 hat eine Default-Route. Auf R2 fehlt die externe\n    OSPF-Default von R1. R3 kann nach Reparatur der Stub-Nachbarschaft bereits eine\n    Inter-Area-Default von R2 haben.\nTicket 3: R2 und R3 bilden keine Nachbarschaft; Mismatched Stub/Transit-Option im\n    Debug.\nTicket 4: Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Auf R3 in der\n    Stub-Area bleibt sie auch danach aus, dort läuft der Rückweg über die\n    Default-Route von R2. Nachweis: Auf R1 die Type-5-LSA für das Netz.\nTicket 5: Auf R4 fehlen die OSPF-Routen (R3-Loopback, 10.0.12.0/30); nur die\n    statische Default erreicht R2.\nTicket 6: R4 erreicht 203.0.113.1 nicht, schon der erste Hop im Traceroute bleibt\n    stumm. Die Default-Route steht aber in show ip route.\nTicket 7: Das Netz 192.168.3.0/24 fehlt auf R1/R2, Pings von R3-Lo10 ins Internet\n    scheitern am Rückweg.\nTicket 8: Pings aus den 10er-Netzen an 203.0.113.1 scheitern auf dem Rückweg, obwohl\n    das Routing intern stimmt. Der Traceroute zeigt den Hinweg bis zum ISP.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 912
+  y1: -256
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1

@@ -67,24 +67,29 @@ Die Hosts sind in den Aufgaben IOS-Geräte mit `no ip routing` (Dateien `build/<
 Der CORE kennt nur die drei /30-Netze (RLOC-Space). Die EID-Netze 192.168.x.0/24 sind dort **nicht** geroutet. xTRs haben eine Default-Route zum CORE, der MSMR ebenfalls.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **Underlay prüfen.** Pinge auf xTR1 `ping 10.0.2.1 source 10.0.1.1` und `ping 10.0.99.1`. Danach pingt H1 seinen Kollegen H2.
    - **Prüfen:** Die beiden Pings von xTR1 klappen, der Ping von H1 zu H2 nicht.
    - **Denkfrage:** Warum erreicht H1 seinen Kollegen H2 noch nicht?
 2. **Map-Server und Map-Resolver.** Konfiguriere auf dem MSMR `router lisp` mit `site SITE1` und `site SITE2`, jeweils mit `authentication-key` und `eid-prefix`. Schalte `ipv4 map-server` und `ipv4 map-resolver` ein.
+   - **Prüfen:** `show lisp site` auf dem MSMR listet SITE1 und SITE2. Registriert sind sie erst, wenn in Schritt 3 die xTRs stehen.
    - **Denkfrage:** Was macht der Map-Server, was der Map-Resolver?
 3. **xTRs konfigurieren.** Lege auf jedem xTR an: ein `locator-set` mit der eigenen RLOC-Adresse, unter `eid-table default instance-id 0` ein `database-mapping` für das eigene LAN, dazu `ipv4 itr map-resolver 10.0.99.1`, `ipv4 etr map-server 10.0.99.1 key …`, `ipv4 itr` und `ipv4 etr`.
+   - **Prüfen:** `show lisp site` auf dem MSMR zeigt beide Sites mit `yes` in der Spalte `Up`. `show ip lisp` auf jedem xTR meldet ITR und ETR als eingeschaltet.
    - **Denkfrage:** Was ist ein ITR, ein ETR, ein PITR und ein PETR?
 4. **Registrierung prüfen.**
    - **Prüfen:** `show lisp site` auf dem MSMR zeigt beide Sites mit „yes“. `show ip lisp database` auf den xTRs zeigt das eigene EID-Netz mit dem RLOC.
 5. **Daten senden.** Pinge von H1 zu H2.
+   - **Erst vorhersagen:** Kommt der erste Ping von H1 zu H2 durch? Was steht danach im Map-Cache von xTR1?
    - **Prüfen:** Der erste Ping geht oft verloren, danach klappt es. `show ip lisp map-cache` auf xTR1 zeigt 192.168.2.0/24 mit RLOC 10.0.2.1.
    - **Denkfrage:** Was passiert zwischen dem ersten Paket von H1 und dem Eintrag im Map-Cache?
 6. **Unbekanntes Ziel.** Pinge von H1 eine Adresse, die es nirgends gibt, z. B. 192.168.99.1.
+   - **Erst vorhersagen:** Welchen Eintrag legt xTR1 für ein Ziel an, das der Mapping-Dienst nicht kennt?
    - **Prüfen:** `show ip lisp map-cache` zeigt dafür einen negativen Eintrag.
    - **Denkfrage:** Warum lohnt es sich, auch ein „gibt es nicht“ zu speichern?
 7. **Bezug zu SD-Access.**
+   - **Prüfen:** Jede LISP-Rolle aus diesem Lab hat bei dir eine Entsprechung in SD-Access, und du kannst den Umzug eines Hosts in drei Schritten beschreiben.
    - **Denkfrage:** Welche LISP-Rollen findest du in SD-Access wieder, und wie hilft LISP bei wandernden Hosts?
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -100,16 +105,18 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 ## Teil B – Reparieren
 
-Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
+Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht (Map-Reply negativ).
 
-**Ticket 2:** xTR1 registriert sein EID-Netz nicht beim MSMR (SITE1 `no`), Rückverkehr von H2 funktioniert nicht.
+**Ticket 2:** SITE1 erscheint auf dem MSMR in `show lisp site` nicht als registriert, obwohl xTR1 den MSMR erreicht. **Nachweis:** Die SITE1-Zeile zeigt danach EID-Präfix und registrierenden RLOC.
 
 **Ticket 3:** Der MSMR zeigt SITE2 nicht registriert, im Log `EID-prefix not configured`.
 
-**Ticket 4:** H1 erreicht H2 nie, `show ip lisp map-cache` ist leer (keine Map-Requests).
+**Ticket 4:** H1 erreicht H2 nicht. `show ip lisp map-cache` auf xTR1 enthält auch nach einem Ping von H1 auf 192.168.2.10 kein Mapping für 192.168.2.0/24. **Nachweis:** Danach steht dort 192.168.2.0/24 mit dem RLOC von xTR2. Ein Eintrag für 0.0.0.0/0 zählt nicht.
 
+
+**Ticket 5:** Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2 sind registriert, aber `show ip lisp map-cache` bleibt leer und H1 erreicht H2 nicht.
 ## Verifikation
 ```
 show lisp site                   ! auf MSMR
@@ -148,6 +155,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Er verbindet Nicht-LISP-Netze mit LISP-Sites.** Der PITR nimmt Verkehr aus dem Internet an und kapselt ihn zur LISP-Site. Die Gegenrichtung übernimmt der PETR: Er entkapselt Verkehr aus der LISP-Site zu Zielen ohne LISP.
+
+</details>
+
+4. Was ist der Unterschied zwischen EID und RLOC, und welcher Wert ändert sich, wenn ein Host den Standort wechselt?
+<details><summary>Antwort</summary>
+
+**Die EID ist die Identität des Hosts, der RLOC der Ort, an dem er erreichbar ist.** Beim Umzug behält der Host seine EID. Neu ist der RLOC: Der neue xTR registriert die EID beim Map-Server, und die anderen xTRs lernen die neue Zuordnung beim nächsten Map-Request oder durch eine SMR-Nachricht.
 
 </details>
 

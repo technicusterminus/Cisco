@@ -70,22 +70,27 @@ Die Hosts sind in den Aufgaben IOS-Geräte mit `no ip routing` (Dateien `build/<
 SW1 Port-Belegung: Gi0/0 → R1 (Access VLAN 10), Gi0/1 → SW2 (Trunk), Gi1/0 → H1, Gi1/1 → H2, Gi1/2 → ANA1. SW2: Gi0/0 → SW1 (Trunk), Gi1/1 → ANA2.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 **Teil 1: Flexible NetFlow auf R1**
 
 1. **Record anlegen.** Lege `flow record REC` an mit den Key-Feldern `match ipv4 source address`, `match ipv4 destination address`, `match ipv4 protocol`, `match transport source-port` und `match transport destination-port`. Dazu die Zähler `collect counter bytes` und `collect counter packets`.
+   - **Prüfen:** `show flow record REC` listet fünf `match`-Felder und zwei `collect`-Zähler.
    - **Denkfrage:** Was ist ein Flow, und was bewirken die `match`-Zeilen?
 2. **Exporter anlegen.** Lege `flow exporter EXP` an mit `destination 10.20.20.10`, `transport udp 2055`, `source Gi0/1` und `export-protocol netflow-v9`.
+   - **Prüfen:** `show running-config | section flow exporter` zeigt `destination 10.20.20.10`, `transport udp 2055` und `export-protocol netflow-v9`.
    - **Denkfrage:** Wozu braucht NetFlow v9 Templates?
 3. **Monitor anlegen und binden.** Verbinde Record und Exporter in `flow monitor MON`. Binde ihn an Gi0/0 mit `ip flow monitor MON input` (und `output`). Erzeuge Verkehr: Ping von H1 zu SRV, dazu einen Telnet-Versuch.
+   - **Erst vorhersagen:** Für welche Verkehrsarten erwartest du eigene Zeilen im Cache?
    - **Prüfen:** `show flow monitor MON cache` zeigt eigene Zeilen für ICMP und für TCP mit Zielport 23.
 4. **Einordnen.**
+   - **Prüfen:** Du kannst für jedes der vier Verfahren sagen, ob es Pakete stichprobenartig erfasst oder Flows vollständig zählt und ob das Exportformat fest oder per Template beschrieben ist.
    - **Denkfrage:** Was unterscheidet klassisches NetFlow, Flexible NetFlow, sFlow und IPFIX?
 
 **Teil 2: Lokales SPAN**
 
 5. **Port spiegeln.** Konfiguriere auf SW1 `monitor session 1 source interface Gi1/0 both` und `monitor session 1 destination interface Gi1/2`.
+   - **Erst vorhersagen:** Welchen Verkehr sieht ANA1, und welchen nicht?
    - **Prüfen:** `show monitor session 1` zeigt Quelle und Ziel. ANA1 sieht den Verkehr von H1.
    - **Denkfrage:** Was passiert mit dem Zielport?
 
@@ -117,15 +122,17 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 ## Teil B – Reparieren
 
-Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
+Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** `show flow monitor MON cache` ist leer, obwohl Verkehr läuft; der Exporter zählt keine Pakete.
+**Ticket 1:** `show flow monitor MON cache` bleibt leer, obwohl Verkehr durch R1 läuft. **Nachweis:** Nach einer Pingprobe zeigt der Cache sofort Einträge, später steigen Statistik und Export auf dem Link R1–SRV.
 
 **Ticket 2:** Im Flow-Cache stehen nur noch Einträge je Host-Paar und Protokoll, Anwendungen (Ports) lassen sich nicht unterscheiden.
 
-**Ticket 3:** ANA2 sieht nichts vom RSPAN-Verkehr von H2, lokales SPAN auf SW1 funktioniert.
+**Ticket 3:** Der Flow-Cache füllt sich, aber auf SRV kommen keine NetFlow-Daten an. Im Capture auf dem Link R1–SRV mit Filter `udp port 2055` fehlt der Verkehr an 10.20.20.10.
 
-**Ticket 4:** ANA1 sieht H1-Verkehr nicht, `show monitor session 1` zeigt ein anderes Ziel.
+**Ticket 4:** ANA2 empfängt keine RSPAN-Kopien. Die Sessions nutzen VLAN 999. Auf SW1 erlaubt der Trunk VLAN 10 und 999, auf SW2 nur VLAN 10. Welche Änderung und welche Prüfausgabe passen?
+
+**Ticket 5:** ANA1 hängt an SW1 Gi1/2. `show monitor session 1` meldet Gi1/0 als Source und Gi1/3 als Destination. Welche Zeile änderst du und was prüfst du danach?
 
 ## Verifikation
 ```
@@ -163,6 +170,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Weil SPAN bei Überlast Pakete verliert und NetFlow nur Statistik liefert.** SPAN-Kopien haben niedrige Priorität. Wird es eng, verwirft der Switch sie. NetFlow zählt Flows, zeigt aber keine Paketinhalte. Merke: Fehlt etwas im Mitschnitt, fehlt es nicht unbedingt im echten Verkehr.
+
+</details>
+
+4. Wie transportieren SPAN, RSPAN und ERSPAN die gespiegelten Pakete?
+<details><summary>Antwort</summary>
+
+**SPAN bleibt auf einem Switch, RSPAN nutzt ein eigenes VLAN, ERSPAN einen GRE-Tunnel.** RSPAN trägt die Kopien per Layer 2 über Trunks zu einem anderen Switch. ERSPAN verpackt sie in GRE und kann sie deshalb auch über ein geroutetes Netz schicken.
 
 </details>
 

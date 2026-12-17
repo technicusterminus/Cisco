@@ -1,0 +1,612 @@
+lab:
+  title: 'Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ (Repair)'
+  description: 'Branch-Router mit schmaler WAN-Strecke (2 Mbit/s): Klassifizieren und Markieren am Rand, Hierarchical Shaping mit Child-Queueing (LLQ/CBWFQ) am WAN-Ausgang, Policing auf dem Gast-Netz und WRED. Verkeh'
+  notes: |-
+    ## Reparieren
+
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 2 → 3 → 1 → 4. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
+
+    **Ticket 1:** Am WAN-Ausgang ist EF sichtbar, aber der VOICE-Zähler auf R1 Gi0/1 wächst nicht, wenn H1 EF-markierte Pings sendet. **Nachweis:** Fünf EF-Pings von H1 erhöhen den VOICE-Zähler.
+
+    **Ticket 2:** Die Pakete von H1 zu SRV werden am WAN-Ausgang weder geformt noch eingereiht. `show policy-map interface Gi0/1` zeigt keine Policy. **Nachweis:** Die WAN-Policy ist am WAN-Ausgang aktiv und zeigt ihre Child-Policy.
+
+    **Ticket 3:** Der Verkehr zum WAN ist viel langsamer als die vereinbarten 2 Mbit/s. **Nachweis:** `target shape rate` am WAN-Ausgang vorher und nachher, verglichen mit 2 Mbit/s. Eine einzelne Ping-Laufzeit reicht zur Ratenmessung nicht.
+
+    **Ticket 4:** Auch EF-Pings vom Gast H3 landen in der Klasse VOICE. **Nachweis:** Nur der Strom von H1 erhöht den VOICE-Zähler und behält am WAN-Ausgang EF.
+
+    **Ticket 5:** Unter Last schwankt die Verzögerung der Sprache, obwohl VOICE klassifiziert wird und Pakete zählt. Prüfe in `show policy-map interface Gi0/1`, wie die Klasse VOICE bedient wird.
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Verkehr mit MQC klassifizieren und markieren.
+    - LLQ, Policing und Shaping konfigurieren und ihre Wirkung an den Zählern ablesen.
+    - Die Trust Boundary begründen und Fehler in Klassen und Bindungen finden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **1.4** · QoS-Konfigurationen. Die Prüfung verlangt: QoS-Konfiguration interpretieren.
+
+    ### Topologie und Adressen
+
+    ```
+     H1 (Voice) ─┐
+     H2 (Video) ─┼─ SW ── R1 ═══ WAN (shaped 2 Mbit/s) ═══ R2 ── SRV
+     H3 (Gast)  ─┘      Gi0/0    Gi0/1                       Gi0/0
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | LAN | 192.168.10.0/24 (R1 .1, H1 .11, H2 .12, H3 .13) |
+    | R1 Gi0/1 – R2 Gi0/0 | 10.0.12.0/30 (R1 .1, R2 .2) |
+    | R2 Gi0/1 – SRV | 10.0.20.0/24 (R2 .1, SRV .10) |
+
+    Statische Routen sind vorhanden. Ping-Quellen: H1 Ping mit `tos 184` (EF, DSCP 46), H2 mit `tos 136` (AF41), H3 zunächst ohne Markierung, für die Gegenprobe mit ToS 184.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show policy-map interface GigabitEthernet0/1
+    show policy-map interface GigabitEthernet0/0
+    show class-map
+    show policy-map WAN
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show policy-map interface Gi0/1` | VOICE zählt die EF-Probe von H1. Lies für die LLQ zusätzlich `b/w exceed drops` ab. |
+    | | Policer- und Queue-Drops getrennt als Vorher/Nachher-Differenzen erfassen |
+    | `show policy-map interface Gi0/0` | Teil A nach Schritt 5: Die H3-Probe erhöht die Summe aus conform und exceed. Im Reparaturstand ohne Policer lies stattdessen die Gast-Klassentreffer und „Packets marked“ ab. Ein Anstieg von exceed belegt eine Überschreitung, null zusätzliche exceed-Pakete sind bei kleiner Last plausibel. |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: SW
+  node_definition: unmanaged_switch
+  x: 150
+  y: 200
+  configuration: ''
+  tags: []
+  interfaces:
+  - id: i0
+    label: port0
+    slot: 0
+    type: physical
+  - id: i1
+    label: port1
+    slot: 1
+    type: physical
+  - id: i2
+    label: port2
+    slot: 2
+    type: physical
+  - id: i3
+    label: port3
+    slot: 3
+    type: physical
+  - id: i4
+    label: port4
+    slot: 4
+    type: physical
+  - id: i5
+    label: port5
+    slot: 5
+    type: physical
+  - id: i6
+    label: port6
+    slot: 6
+    type: physical
+  - id: i7
+    label: port7
+    slot: 7
+    type: physical
+- id: n1
+  label: H1
+  node_definition: iosv
+  x: 0
+  y: 50
+  configuration: |
+    hostname H1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.10.11 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.10.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: H2
+  node_definition: iosv
+  x: 0
+  y: 200
+  configuration: |
+    hostname H2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.10.12 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.10.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n3
+  label: H3
+  node_definition: iosv
+  x: 0
+  y: 350
+  configuration: |
+    hostname H3
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.10.13 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.10.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n4
+  label: R1
+  node_definition: iosv
+  x: 350
+  y: 200
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 192.168.10.1 255.255.255.0
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.12.1 255.255.255.252
+     no shutdown
+    ip route 0.0.0.0 0.0.0.0 10.0.12.2
+    ip access-list extended GUEST
+     permit ip host 192.168.10.13 any
+    class-map match-all VOICE
+     match dscp ef
+     match dscp cs5
+    class-map match-any VIDEO
+     match dscp af41
+    class-map match-any CRIT
+     match dscp af31
+    class-map match-all GUEST-CM
+     match access-group name GUEST
+    policy-map MARK
+     class GUEST-CM
+      set dscp ef
+    policy-map QUEUE
+     class VOICE
+      bandwidth percent 20
+     class VIDEO
+      bandwidth percent 30
+     class CRIT
+      bandwidth percent 25
+     class class-default
+      fair-queue
+      random-detect dscp-based
+    policy-map WAN
+     class class-default
+      shape average 20000
+      service-policy QUEUE
+    interface GigabitEthernet0/0
+     service-policy input MARK
+    interface GigabitEthernet0/0
+     service-policy output WAN
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n5
+  label: R2
+  node_definition: iosv
+  x: 600
+  y: 200
+  configuration: |
+    hostname R2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.0.12.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.20.1 255.255.255.0
+     no shutdown
+    ip route 192.168.10.0 255.255.255.0 10.0.12.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n6
+  label: SRV
+  node_definition: iosv
+  x: 800
+  y: 200
+  configuration: |
+    hostname SRV
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 10.0.20.10 255.255.255.0
+     no shutdown
+    ip default-gateway 10.0.20.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n4
+  n2: n0
+  i1: i1
+  i2: i0
+  label: R1-GigabitEthernet0/0<->SW-port0
+- id: l1
+  n1: n1
+  n2: n0
+  i1: i1
+  i2: i1
+  label: H1-GigabitEthernet0/0<->SW-port1
+- id: l2
+  n1: n2
+  n2: n0
+  i1: i1
+  i2: i2
+  label: H2-GigabitEthernet0/0<->SW-port2
+- id: l3
+  n1: n3
+  n2: n0
+  i1: i1
+  i2: i3
+  label: H3-GigabitEthernet0/0<->SW-port3
+- id: l4
+  n1: n4
+  n2: n5
+  i1: i2
+  i2: i1
+  label: R1-GigabitEthernet0/1<->R2-GigabitEthernet0/0
+- id: l5
+  n1: n5
+  n2: n6
+  i1: i2
+  i2: i1
+  label: R2-GigabitEthernet0/1<->SRV-GigabitEthernet0/0
+annotations:
+- type: rectangle
+  x1: -54
+  y1: -140
+  x2: 908
+  y2: 120
+  color: '#FFF4DEFA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Teil B · Reparieren
+  x1: -38
+  y1: -131
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: 'Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ'
+  x1: -38
+  y1: -110
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 14
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: DSCP und MQC-Zähler vor und nach der Policy vergleichen.
+  x1: -38
+  y1: -78
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
+  x1: -38
+  y1: -51
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: -46
+  y1: -6
+  x2: 242
+  y2: 398
+  color: '#60A5FA28'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Traffic-Quellen
+  x1: -37
+  y1: 1
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 304
+  y1: 144
+  x2: 109
+  y2: 98
+  color: '#2DD4BF28'
+  border_color: '#0F766EFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Policy-Router
+  x1: 313
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 554
+  y1: 144
+  x2: 292
+  y2: 98
+  color: '#FBBF2428'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: WAN-Ziel
+  x1: 563
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 940
+  y1: -140
+  x2: 640
+  y2: 367
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 956
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Am WAN-Ausgang ist EF sichtbar, aber der VOICE-Zähler auf R1 Gi0/1 wächst\n    nicht, wenn H1 EF-markierte Pings sendet. Nachweis: Fünf EF-Pings von H1 erhöhen\n    den VOICE-Zähler.\nTicket 2: Die Pakete von H1 zu SRV werden am WAN-Ausgang weder geformt noch\n    eingereiht. show policy-map interface Gi0/1 zeigt keine Policy. Nachweis: Die\n    WAN-Policy ist am WAN-Ausgang aktiv und zeigt ihre Child-Policy.\nTicket 3: Der Verkehr zum WAN ist viel langsamer als die vereinbarten 2 Mbit/s.\n    Nachweis: target shape rate am WAN-Ausgang vorher und nachher, verglichen mit 2\n    Mbit/s. Eine einzelne Ping-Laufzeit reicht zur Ratenmessung nicht.\nTicket 4: Auch EF-Pings vom Gast H3 landen in der Klasse VOICE. Nachweis: Nur der\n    Strom von H1 erhöht den VOICE-Zähler und behält am WAN-Ausgang EF.\nTicket 5: Unter Last schwankt die Verzögerung der Sprache, obwohl VOICE\n    klassifiziert wird und Pakete zählt. Prüfe in show policy-map interface Gi0/1,\n    wie die Klasse VOICE bedient wird.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 956
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1

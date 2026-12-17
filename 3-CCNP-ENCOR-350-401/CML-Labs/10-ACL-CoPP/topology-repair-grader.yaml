@@ -1,0 +1,617 @@
+lab:
+  title: Lab 10 – ACLs und Control-Plane Policing (Repair)
+  description: Layer-3/4-Filter mit Standard-, Extended- und benannten ACLs, `established`, Logging und vty-Schutz, dazu CoPP (MQC auf der Control-Plane) zur Begrenzung von ICMP und Management-Verkehr.
+  notes: |-
+    ## Reparieren
+
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+
+    **Ticket 1:** Seit der ACL am Edge funktioniert aus dem LAN nichts mehr (kein Ping nach 8.8.8.8, kein HTTP von außen), Zähler der ersten Zeile steigt.
+
+    **Ticket 2:** SRV kann trotz `deny` ins LAN pingen.
+
+    **Ticket 3:** `show policy-map control-plane` zeigt bei `CM-ICMP` null Treffer, Ping-Flut wird nicht begrenzt.
+
+    **Ticket 4:** Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz liegen soll.
+
+    **Ticket 5:** Ein Ping-Flut-Test gegen R1 wird nicht begrenzt. `show policy-map control-plane` liefert keine Ausgabe, obwohl die CoPP-Policy definiert ist.
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Standard- und Extended-ACLs richtig aufbauen und platzieren.
+    - Die Richtung (in/out) einer ACL am Interface begründen.
+    - Control-Plane Policing einrichten und an den Zählern prüfen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **5.2.a** · ACLs. Die Prüfung verlangt: ACLs konfigurieren/verifizieren.
+    - **5.2.b** · CoPP. Die Prüfung verlangt: CoPP konfigurieren/verifizieren.
+
+    ### Topologie und Adressen
+
+    ```
+     PC1 ─┐
+          ├─ SW ── R1 (Gi0/0 inside) ──Gi0/1── ISP (Lo0 8.8.8.8)
+     PC2 ─┘        └ Gi0/2 ─ SRV (DMZ)
+    ```
+
+    | Gerät | Interface | Adresse |
+    |---|---|---|
+    | R1 | Gi0/0 / Gi0/1 / Gi0/2 | 192.168.10.1/24 / 203.0.113.1/30 / 172.16.0.1/24 |
+    | ISP | Gi0/0 / Lo0 | 203.0.113.2/30 / 8.8.8.8/32 |
+    | PC1/PC2 | – | 192.168.10.11/.12 |
+    | SRV | – | 172.16.0.10 (HTTP an) |
+
+    Alle Netze sind ohne NAT erreichbar (der ISP routet das Kundennetz statisch zurück). Die vty-Lines von R1 erlauben Telnet nur für dieses Lab, in Produktion immer SSH.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show access-lists
+    show ip interface Gi0/1 | include access list
+    show policy-map control-plane
+    show class-map
+    telnet 192.168.10.1                 ! von PC1 und vom ISP
+    ```
+
+    | Test | Das solltest du sehen |
+    |---|---|
+    | Telnet von PC1 / vom ISP auf R1 | PC1 kommt durch, der ISP nicht |
+    | `show access-lists` | steigende Zähler bei den Zeilen, die du getestet hast |
+    | `show policy-map control-plane` | Treffer der ICMP-Klasse nach Pings an R1, bei Überschreitung der Policerrate zusätzlich Pakete unter exceeded |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: SW
+  node_definition: unmanaged_switch
+  x: 150
+  y: 200
+  configuration: ''
+  tags: []
+  interfaces:
+  - id: i0
+    label: port0
+    slot: 0
+    type: physical
+  - id: i1
+    label: port1
+    slot: 1
+    type: physical
+  - id: i2
+    label: port2
+    slot: 2
+    type: physical
+  - id: i3
+    label: port3
+    slot: 3
+    type: physical
+  - id: i4
+    label: port4
+    slot: 4
+    type: physical
+  - id: i5
+    label: port5
+    slot: 5
+    type: physical
+  - id: i6
+    label: port6
+    slot: 6
+    type: physical
+  - id: i7
+    label: port7
+    slot: 7
+    type: physical
+- id: n1
+  label: PC1
+  node_definition: iosv
+  x: 50
+  y: 100
+  configuration: |
+    hostname PC1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.10.11 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.10.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: PC2
+  node_definition: iosv
+  x: 50
+  y: 300
+  configuration: |
+    hostname PC2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.10.12 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.10.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n3
+  label: R1
+  node_definition: iosv
+  x: 350
+  y: 200
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 192.168.10.1 255.255.255.0
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 203.0.113.1 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/2
+     ip address 172.16.0.1 255.255.255.0
+     no shutdown
+    ip route 0.0.0.0 0.0.0.0 203.0.113.2
+    line vty 0 4
+     login
+     password cisco
+     transport input telnet
+    ip access-list standard MGMT
+     permit 192.168.1.0 0.0.0.255
+    line vty 0 4
+     access-class MGMT in
+    ip access-list extended OUTSIDE-IN
+     5 deny ip any any
+     10 permit icmp any any echo-reply
+     20 permit tcp any any established
+     30 permit tcp any host 172.16.0.10 eq www
+     40 permit udp any eq domain any
+     50 deny ip any any log
+    ip access-list extended DMZ-IN
+     5 permit tcp 172.16.0.0 0.0.0.255 eq www 192.168.10.0 0.0.0.255 established
+     6 permit icmp 172.16.0.0 0.0.0.255 192.168.10.0 0.0.0.255 echo-reply
+     10 deny ip 172.16.0.0 0.0.0.255 192.168.10.0 0.0.0.255
+     20 permit ip any any
+    ip access-list extended LAN-IN
+     10 permit icmp 192.168.10.0 0.0.0.255 172.16.0.0 0.0.0.255
+     20 permit tcp 192.168.10.0 0.0.0.255 172.16.0.0 0.0.0.255 eq www
+     30 deny ip 192.168.10.0 0.0.0.255 172.16.0.0 0.0.0.255
+     40 permit ip any any
+    ip access-list extended ICMP-ACL
+     permit udp any any
+    ip access-list extended MGMT-ACL
+     permit tcp 192.168.10.0 0.0.0.255 any eq telnet
+     permit tcp 192.168.10.0 0.0.0.255 any eq 22
+    class-map match-all CM-ICMP
+     match access-group name ICMP-ACL
+    class-map match-all CM-MGMT
+     match access-group name MGMT-ACL
+    policy-map COPP
+     class CM-MGMT
+      police rate 256000 bps conform-action transmit exceed-action transmit
+     class CM-ICMP
+      police rate 64000 bps conform-action transmit exceed-action drop
+    control-plane
+    interface GigabitEthernet0/1
+     ip access-group OUTSIDE-IN in
+    interface GigabitEthernet0/2
+     ip access-group DMZ-IN out
+    interface GigabitEthernet0/0
+     ip access-group LAN-IN in
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n4
+  label: ISP
+  node_definition: iosv
+  x: 600
+  y: 200
+  configuration: |
+    hostname ISP
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 8.8.8.8 255.255.255.255
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 203.0.113.2 255.255.255.252
+     no shutdown
+    ip route 192.168.10.0 255.255.255.0 203.0.113.1
+    ip route 172.16.0.0 255.255.255.0 203.0.113.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n5
+  label: SRV
+  node_definition: iosv
+  x: 350
+  y: 400
+  configuration: |
+    hostname SRV
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 172.16.0.10 255.255.255.0
+     no shutdown
+    ip default-gateway 172.16.0.1
+    ip http server
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n3
+  n2: n0
+  i1: i1
+  i2: i0
+  label: R1-GigabitEthernet0/0<->SW-port0
+- id: l1
+  n1: n1
+  n2: n0
+  i1: i1
+  i2: i1
+  label: PC1-GigabitEthernet0/0<->SW-port1
+- id: l2
+  n1: n2
+  n2: n0
+  i1: i1
+  i2: i2
+  label: PC2-GigabitEthernet0/0<->SW-port2
+- id: l3
+  n1: n3
+  n2: n4
+  i1: i2
+  i2: i1
+  label: R1-GigabitEthernet0/1<->ISP-GigabitEthernet0/0
+- id: l4
+  n1: n3
+  n2: n5
+  i1: i3
+  i2: i1
+  label: R1-GigabitEthernet0/2<->SRV-GigabitEthernet0/0
+annotations:
+- type: rectangle
+  x1: -4
+  y1: -90
+  x2: 800
+  y2: 120
+  color: '#FFF4DEFA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Teil B · Reparieren
+  x1: 12
+  y1: -81
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Lab 10 – ACLs und Control-Plane Policing
+  x1: 12
+  y1: -60
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 14
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Datenverkehr und Routerzugriff mit ACL und CoPP unterschiedlich behandeln.
+  x1: 12
+  y1: -28
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
+  x1: 12
+  y1: -1
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 4
+  y1: 44
+  x2: 192
+  y2: 298
+  color: '#60A5FA28'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Client-LAN
+  x1: 13
+  y1: 51
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 304
+  y1: 144
+  x2: 92
+  y2: 98
+  color: '#2DD4BF28'
+  border_color: '#0F766EFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Edge
+  x1: 313
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 554
+  y1: 144
+  x2: 92
+  y2: 98
+  color: '#FBBF2428'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Außen
+  x1: 563
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 304
+  y1: 344
+  x2: 92
+  y2: 98
+  color: '#C084FC28'
+  border_color: '#7E22CEFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: DMZ
+  x1: 313
+  y1: 351
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 826
+  y1: -90
+  x2: 640
+  y2: 282
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 842
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Seit der ACL am Edge funktioniert aus dem LAN nichts mehr (kein Ping nach\n    8.8.8.8, kein HTTP von außen), Zähler der ersten Zeile steigt.\nTicket 2: SRV kann trotz deny ins LAN pingen.\nTicket 3: show policy-map control-plane zeigt bei CM-ICMP null Treffer, Ping-Flut\n    wird nicht begrenzt.\nTicket 4: Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz\n    liegen soll.\nTicket 5: Ein Ping-Flut-Test gegen R1 wird nicht begrenzt. show policy-map\n    control-plane liefert keine Ausgabe, obwohl die CoPP-Policy definiert ist.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 842
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1

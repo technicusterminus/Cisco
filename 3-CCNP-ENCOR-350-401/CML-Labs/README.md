@@ -1,5 +1,7 @@
 # CCNP ENCOR 350-401 v1.2 – Labs zum Kompendium
 
+**Live-Grader für 34 Gerätelabs** · [Anleitung](../Labs-Quelle/README.md). Für `pruefe_lab.py` die Datei `topology-repair-grader.yaml` verwenden, falls vorhanden, sonst `topology-repair.yaml`. Der Autortest wählt automatisch. Für `abnahme.py` weiterhin die Standarddatei verwenden. Nummer 37 bezeichnet beim Grader [Routenfilter](37-Routenfilter-RouteMap-ASPath/) und in der Prüfstrecke [Verteiler](37-Verteiler/).
+
 [**Automatische Bewertung für alle 48 Hauptlabs**](Bewertung.md) · [Ergebnisse vor und nach der Reparatur](Live-Pruefung/Bewertung-48.md)
 
 [**Labs 37–48 · Unbekannte Tickets mit automatischer Bewertung**](Pruefstrecke.md) · 12–15 Minuten pro Auftrag
@@ -48,7 +50,8 @@ Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing
 1. **Teil A: Bauen.** Lies zuerst das Ziel des Labs und die Skizze. Baue dann Schritt für Schritt und prüfe jeden Schritt mit den Befehlen aus „Verifikation“. Erst am Ende vergleichst du mit `solutions/`.
 2. **Teil B: Reparieren.** Am besten an einem anderen Tag. Lade die Reparatur-Topologie, lies das Ticket und gehe vor wie im Betrieb: Symptom nachstellen, eingrenzen, beheben, verifizieren. Erst nach 20 Minuten ohne Fortschritt in `solutions/FAULTS.md` schauen. Dort steht pro Ticket zuerst, mit welchem Befehl du den Fehler gefunden hättest, dann Ursache und Lösung.
 3. **Teil C: Üben.** Beantworte die Transferfragen erst selbst, dann klappst du die Antwort auf.
-4. **Nacharbeiten.** Wiederhole im Anki-Deck die Karten zum Ziel des Labs (`tag:Ziel::…`), besonders zu den Fehlern, die du nicht gefunden hast.
+4. **Prüfen lassen (Grader-Labs 01 bis 19 und 23 bis 37).** Bei laufendem Lab prüft `python Labs-Quelle/pruefe_lab.py cml <Nr> <CML-URL>` jede Endkontrolle von Teil A oder jedes Ticket von Teil B. Bei einem offenen Ticket gibt `python Labs-Quelle/pruefe_lab.py tipp <Nr> <Ticket>` einen gestuften Tipp: zuerst den Weg, dann die Ursache, zuletzt den Fix. Jede Stufe kostet Punkte. Mehr dazu unter [Prüfe dein Lab](../Labs-Quelle/README.md#prüfe-dein-lab).
+5. **Nacharbeiten.** Wiederhole im Anki-Deck die Karten zum Ziel des Labs (`tag:Ziel::…`), besonders zu den Fehlern, die du nicht gefunden hast.
 
 ## Übersicht
 
@@ -58,7 +61,7 @@ Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing
 | [02](02-EIGRP-OSPFv3/) | EIGRP (Named Mode) und OSPFv3 | 3.2.a, 3.2.b | 3 | 4 | 90 min |
 | [03](03-eBGP-Policy/) | eBGP Dual-Homing und Policy | 3.2.c | 4 | 5 | 90 min |
 | [04](04-PBR-IPSLA/) | Policy-Based Routing mit IP SLA | 3.2.d, 4.4 | 6 | 4 | 75 min |
-| [05](05-VLAN-Trunk-EtherChannel/) | VLANs, Trunks und EtherChannel | 3.1.a, 3.1.b | 7 | 4 | 90 min |
+| [05](05-VLAN-Trunk-EtherChannel/) | VLANs, Trunks und EtherChannel | 3.1.a, 3.1.b | 7 | 6 | 90 min |
 | [06](06-STP-MST-Schutz/) | Spanning Tree, MST und Schutzfunktionen | 3.1.c | 7 | 3 | 90 min |
 | [07](07-FHRP-HSRP-VRRP-GLBP/) | First-Hop-Redundanz: HSRP, VRRP und GLBP | 3.3.c, 1.1.b | 8 | 4 | 90 min |
 | [08](08-NTP-Syslog-SNMP/) | NTP, Syslog und SNMPv3 | 3.3.a, 4.1 | 3 | 4 | 75 min |
@@ -87,6 +90,7 @@ Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing
 | [34](34-OSPF-Filter-Netztyp-MTU/) | OSPF: Routen filtern (ABR, ASBR, lokal) und Nachbarschaften mit Netztyp- und MTU-Fehlern | 3.2.b | 4 | 5 | 110 min |
 | [35](35-IPSLA-Tracking-Jitter/) | IP SLA vertieft: Tracking mit Floating Static, UDP-Jitter mit Responder, TCP-Connect | 4.4 | 5 | 4 | 90 min |
 | [36](36-EEM-Applets/) | EEM-Applets: Ereignisse, Aktionen und die typischen Fallen | 6.6 | 2 | 4 | 90 min |
+| [37](37-Routenfilter-RouteMap-ASPath/) | Routenfilter: Prefix-Lists, AS-Path-Filter, Route-Maps und Distribute-Lists an einem Standort mit zwei Providern | 3.2.c, 3.2.a | 4 | 6 | 110 min |
 | [20](20-Python-REST-Drills) | Python-/API-Drills (lokal, mit Tests) | 6.1, 6.2, 6.3, 6.4, 6.5, 6.7 | – | – | – |
 | [21](21-Design-Fallstudien.md) | Fallstudien: Design, WAN, Fabric, Virtualisierung, Catalyst Center | 1.1.a, 1.1.b, 1.2.a, 1.2.b, 1.3.a, 1.3.b, 2.1.a, 2.1.b, 2.1.c, 4.5 | – | – | – |
 | [22](22-Security-Szenarien.md) | Security-Szenarien (REST, Threat Defense, Endpoint, NGFW, TrustSec/MACsec) | 5.3, 5.4.a, 5.4.b, 5.4.c, 5.4.d | – | – | – |

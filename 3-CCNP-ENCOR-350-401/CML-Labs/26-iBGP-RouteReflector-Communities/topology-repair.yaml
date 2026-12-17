@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 6 → 1 → 5 → 2 → 3 → 4. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 6 → 1 → 5 → 2 → 3 → 4. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
     **Erste Messung** auf R1 `show ip route 10.255.0.2`. Vergleiche für Ticket 6 den Weg zur Loopback von R2 mit dem zu 10.255.0.3 (R3).
 
@@ -22,7 +22,67 @@ lab:
 
     **Ticket 6:** R1 und R3 erreichen 10.255.0.2 nicht, die iBGP-Session zu R2 bleibt unten, obwohl der Link steht.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - iBGP mit Route Reflector und Loopback-Peering aufbauen.
+    - Next-Hop-Probleme in iBGP erkennen und mit `next-hop-self` lösen.
+    - Mit Local Preference und Communities den Ausgang des ganzen AS steuern.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
+
+    ### Topologie und Adressen
+
+    ```
+                    R1 (RR, AS 65001)
+              Gi0/0 /          \ Gi0/1
+         10.0.12.0/30        10.0.13.0/30
+                R2              R3
+           Gi0/1 │              │ Gi0/1
+        192.0.2.0/30         192.0.2.4/30
+              ISP1 (65100)    ISP2 (65200)
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R1 Gi0/1 – R3 Gi0/0 | 10.0.13.0/30 (.1/.2) |
+    | R2 Gi0/1 – ISP1 Gi0/0 | 192.0.2.0/30 (.1/.2) |
+    | R3 Gi0/1 – ISP2 Gi0/0 | 192.0.2.4/30 (.5/.6) |
+
+    Loopback0 (/32): R1 10.255.0.1, R2 10.255.0.2, R3 10.255.0.3. OSPF 1 Area 0 trägt die internen Netze (nicht die Provider-Links). Provider-Prefixe: ISP1 kündigt 203.0.113.0/24 und 198.51.100.0/24 an, ISP2 kündigt 203.0.113.0/24 und 198.18.0.0/24 an (gleicher Prefix von zwei Providern!).
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip bgp summary
+    show ip bgp
+    show ip bgp 203.0.113.0
+    show ip bgp community 65001:100
+    show ip route bgp
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip bgp summary` auf R1 | zwei iBGP-Peers (die Clients) |
+    | `show ip bgp 203.0.113.0` auf R3 | bester Pfad über R2, Next-Hop 10.255.0.2, LocPrf 200 |
+    | `show ip route bgp` auf R3 | 198.18.0.0/24 direkt über ISP2 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -336,7 +396,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Lab 26 – iBGP mit Route Reflector, Local Preference und Communities
+  text_content: Lab 26 – iBGP · Route Reflector und Communities
   x1: 82
   y1: -100
   color: '#203653FF'
@@ -366,7 +426,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 82
   y1: -41
   color: '#203653FF'
@@ -429,6 +489,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 896
+  y1: -130
+  x2: 640
+  y2: 350
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 912
+  y1: -120
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Die iBGP-Session R1–R3 bleibt Active/Idle, auf R1 steht R3 nicht im\n    Zustand Established. R1–R2 läuft.\nTicket 2: Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive\n    198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom\n    RR.\nTicket 3: Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2, obwohl ISP1\n    bevorzugt sein soll.\nTicket 4: R3 zeigt show ip bgp community 65001:100 leer, obwohl R2 die Community\n    setzt und R1 sie hat.\nTicket 5: Die eBGP-Session R3–ISP2 steht auf Idle; im Log Notification … (peer in\n    wrong AS).\nTicket 6: R1 und R3 erreichen 10.255.0.2 nicht, die iBGP-Session zu R2 bleibt unten,\n    obwohl der Link steht.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 912
+  y1: -96
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

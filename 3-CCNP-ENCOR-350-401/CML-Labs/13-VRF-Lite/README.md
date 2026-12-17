@@ -1,5 +1,7 @@
 # Lab 13 – VRF-Lite mit überlappenden Adressen
 
+Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topology-repair-grader.yaml) verwenden. Die Hauptprüfung mit `abnahme.py` nutzt weiterhin `topology-repair.yaml`.
+
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 13` starten.
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne CR1 und CB1 und vergleiche `show ip interface brief`. Beide Kunden verwenden 10.1.1.2. Ordne die getrennten Kabel am Providerrouter zu, bevor du Routingtabellen anlegst.

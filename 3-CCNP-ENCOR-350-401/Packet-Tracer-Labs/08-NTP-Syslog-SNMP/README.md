@@ -72,12 +72,14 @@ Routing: statisch vorgegeben (jeder Router kennt alle Loopbacks). NTP-Synchronis
 > **Packet-Tracer-Hinweis:** **Eignung: teilweise.** Stand Packet Tracer 8.x: NTP-Authentifizierung: eingeschränkt. Eingeschränkt; im Zweifel Authentifizierung weglassen. SNMPv3: nicht vorhanden. SNMPv3 (Gruppen, Benutzer, authPriv) fehlt. Akzeptiert PT einen Befehl nicht, ist das ein PT-Limit und kein Fehler von dir; solche Schritte machst du in CML oder EVE-NG.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **Uhr und Zeitzone.** Setze auf R1 die Uhr mit `clock set`, dazu `clock timezone CET 1` und `clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00`.
    - **Prüfen:** `show clock detail` zeigt Datum, Uhrzeit und Zeitzone.
    - **Denkfrage:** Warum ist eine korrekte Uhrzeit für Syslog, Zertifikate und Forensik so wichtig?
 2. **NTP-Master.** Mache R1 mit `ntp master 3` zur Zeitquelle mit Stratum 3.
+   - **Erst vorhersagen:** Welches Stratum und welche Referenz meldet R1?
+   - **Prüfen:** `show ntp status` auf R1 meldet `Clock is synchronized, stratum 3, reference is 127.127.1.1`.
    - **Denkfrage:** Wann ist `ntp master` sinnvoll, wann gefährlich? Was ist der Unterschied zwischen `ntp server` und `ntp peer`?
 3. **Hierarchie aufbauen.** R2 bekommt `ntp server 10.0.12.1`, R3 bekommt `ntp server 10.0.23.1`. Warte ein paar Minuten.
    - **Prüfen:** `show ntp associations detail` zeigt Stratum, Reach, Delay, Offset und Jitter. In der Liste trägt die gewählte Quelle ein `*`.
@@ -86,6 +88,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Mit falschem Schlüssel zeigt `show ntp associations detail` „authenticated: no“ bzw. keine Synchronisation mehr.
    - **Denkfrage:** Wogegen schützt die Authentisierung?
 5. **Quell-Interface.** Setze auf R2 und R3 `ntp source Loopback0`.
+   - **Prüfen:** `show running-config | include ntp source` zeigt die Zeile auf R2 und R3, und `show ntp status` bleibt dort nach der Änderung `synchronized`.
    - **Denkfrage:** Warum ist eine Loopback als Absender stabiler?
 6. **Syslog.** Aktiviere `logging buffered 16384 informational`, `logging source-interface Loopback0` und `logging host 10.0.23.99` (nur zur Übung, dort läuft kein Server).
    - **Prüfen:** Schalte ein Interface kurz aus und an. `show logging` zeigt die Meldungen.
@@ -94,9 +97,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show snmp user` und `show snmp group` zeigen Benutzer und Gruppe.
    - **Denkfrage:** Was macht SNMPv3 anders als v1 und v2c?
 8. **Zeitstempel.** Setze `service timestamps log datetime msec localtime show-timezone year`.
+   - **Erst vorhersagen:** Was steht in einer neuen Log-Zeile, das vorher gefehlt hat?
    - **Prüfen:** Neue Log-Meldungen tragen Datum, Millisekunden und Zeitzone.
    - **Denkfrage:** Warum gibt es für Debug-Meldungen eine eigene Einstellung?
 9. **PTP verstehen.** Beschreibe ohne Konfiguration die Rollen Grandmaster, Boundary Clock und Transparent Clock sowie die Nachrichten Sync, Follow_Up und Delay_Req.
+   - **Prüfen:** Du kannst für Grandmaster, Boundary Clock und Transparent Clock sagen, ob sie die Zeit vorgibt, neu ausgibt oder nur die Verweilzeit einrechnet, und die vier Nachrichten in der richtigen Reihenfolge aufschreiben.
    - **Denkfrage:** Warum erreicht PTP Nanosekunden, NTP nur Millisekunden?
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -119,7 +124,7 @@ Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte 
 
 **Ticket 1:** Weder R2 noch R3 synchronisieren; `show ntp associations` zeigt auf R2 `~` und Stratum 16 (R1 selbst hat keine Quelle).
 
-**Ticket 2:** R2 hat eine Assoziation mit R1, aber sie wird nie als Sys.Peer gewählt; `authenticated` steht auf `no`.
+**Ticket 2:** R2 erreicht R1 per Ping. Eine NTP-Assoziation ist eingerichtet, aber R2 übernimmt die Zeit nicht.
 
 **Ticket 3:** R3 bleibt unsynchronisiert, `show ntp associations` zeigt Reach 0 zu 10.0.23.10.
 
@@ -164,6 +169,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Weil authNoPriv nur Herkunft und Unverfälschtheit schützt, nicht den Inhalt.** authPriv verschlüsselt zusätzlich die Nutzdaten. Wer mitliest, sieht dann keine Werte mehr.
+
+</details>
+
+4. Welche Schweregrade landen bei `logging buffered informational` im Puffer, und welche Stufe hat `debugging`?
+<details><summary>Antwort</summary>
+
+**Die Stufen 0 bis 6.** Informational ist Stufe 6, also kommen Emergencies (0) bis Informational in den Puffer. Debugging ist Stufe 7 und bleibt draußen.
 
 </details>
 

@@ -27,6 +27,7 @@ Ablauf nur prüfen, ohne Geräte:
 Die Muster in den Lab-Definitionen (checks, probe) stammen aus der IOS-Dokumentation. Weicht die Ausgabe
 deines Images ab, zeigt der Bericht Befehl, Muster und Ausgabe: Dann ist das Muster zu korrigieren, nicht das Lab.
 """
+from grader_dateien import variante
 import argparse, datetime, glob, importlib, os, re, socket, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,9 +39,14 @@ PARSER_ERR = re.compile(r"^\s*%\s?(Invalid|Incomplete|Ambiguous|Unrecognized|Err
 PROMPT = re.compile(rb"[\r\n][\w.\-/]+(\([\w.\-/ ]+\))?[>#] ?$")
 
 
-def load_labs(only):
+def load_labs(only, alt=False):
+    """Die erzeugten Labs (ab 32). Mit alt=True zusätzlich die älteren, die `alt_labs` aus ihren Dateien liest."""
     labs = [importlib.import_module(os.path.basename(f)[:-3]).LAB
             for f in sorted(glob.glob(os.path.join(HERE, "lab_[0-9]*.py")))]
+    if alt:
+        import alt_labs
+        labs = sorted(labs + [l for l in alt_labs.alle() if l["num"] not in {x["num"] for x in labs}],
+                      key=lambda l: l["num"])
     return [l for l in labs if not only or l["num"] in only]
 
 
@@ -63,16 +69,47 @@ class Telnet:
     def __init__(self, host, ports, timeout=120):
         self.host, self.ports, self.timeout, self.socks = host, ports, timeout, {}
 
+    def _connect(self, node):
+        if node not in self.ports:
+            raise SystemExit(f"Kein Telnet-Port für {node} angegeben (--ports {node}=<Port>)")
+        return socket.create_connection((self.host, self.ports[node]), timeout=10)
+
+    LOGIN = None  # (Benutzer, Kennwort, Enable-Kennwort) für Labs, deren Konsole sich anmelden lässt
+
+    def _anmelden(self, node, seen):
+        """Bedient Username:/Password:-Abfragen der Konsole und gibt den letzten Stand zurück."""
+        for _ in range(6):
+            if not self.LOGIN:
+                break
+            if re.search(r"(?i)(username|login):\s*$", seen):
+                self._send(node, self.LOGIN[0])
+            elif re.search(r"(?i)(enter|confirm) the password for \"admin\":\s*$", seen):
+                self._send(node, self.LOGIN[1])  # Ersteinrichtung von NX-OS ohne vorgegebenen Benutzer
+            elif re.search(r"\(yes/no\)\s*(\[\w+\])?\s*:?\s*$", seen):
+                self._send(node, "no")  # Grundkonfigurationsdialog überspringen
+            elif re.search(r"(?i)password:\s*$", seen):
+                self._send(node, self.LOGIN[2] if self._enable else self.LOGIN[1])
+            else:
+                break
+            seen = self._read(node, 10).rstrip()
+        return seen
+
+    _enable = False
+
     def _sock(self, node):
         if node not in self.socks:
-            if node not in self.ports:
-                raise SystemExit(f"Kein Telnet-Port für {node} angegeben (--ports {node}=<Port>)")
-            s = socket.create_connection((self.host, self.ports[node]), timeout=10)
-            self.socks[node] = s
+            self.socks[node] = self._connect(node)
             self._send(node, "")
-            if self._read(node, 15).rstrip().endswith(">"):
+            seen = self._anmelden(node, self._read(node, 15).rstrip())
+            if re.search(r"\(config[^)]*\)#$", seen):  # jemand hat die Konsole im Konfigurationsmodus verlassen
+                self._send(node, "end")
+                seen = self._read(node, 10).rstrip()
+            if seen.endswith(">"):
                 self._send(node, "enable")
-                self._read(node, 10)
+                seen = self._read(node, 10).rstrip()
+                self._enable = True
+                seen = self._anmelden(node, seen)
+                self._enable = False
             for c in ("terminal length 0", "terminal width 200"):
                 self._send(node, c)
                 self._read(node, 10)
@@ -80,6 +117,10 @@ class Telnet:
 
     def _send(self, node, text):
         self.socks[node].sendall(text.encode() + b"\r")
+
+    def _clean(self, buf):
+        """Hook für Zugänge, deren Rohdaten Steuerzeichen enthalten."""
+        return buf
 
     def _read(self, node, timeout=None):
         s, buf, end = self.socks[node], b"", time.time() + (timeout or self.timeout)
@@ -91,16 +132,25 @@ class Telnet:
                     break
                 buf += re.sub(rb"\xff[\xfb-\xfe].", b"", chunk)
             except socket.timeout:
-                if re.search(rb"\[confirm\]\s*$|\]\?\s*$", buf):
+                sauber = self._clean(buf)
+                if re.search(rb"\[confirm\]\s*$|\]\?\s*$", sauber):
                     s.sendall(b"\r")
-                elif PROMPT.search(b"\n" + buf):
+                elif PROMPT.search(b"\n" + sauber) or (
+                        self.LOGIN and re.search(
+                            rb"(?i)(username|password|login|password for \"admin\"|\(yes/no\)[^:]*):\s*$", sauber)):
                     break
-        return buf.decode(errors="replace")
+        return self._clean(buf).decode(errors="replace")
 
     def run(self, node, cmd):
         self._sock(node)
         self._send(node, cmd)
-        return self._read(node)
+        out = self._read(node)
+        if self.LOGIN and re.search(r"(?i)(username|login):\s*$", out):  # exec-timeout hat die Sitzung beendet
+            del self.socks[node]
+            self._sock(node)
+            self._send(node, cmd)
+            out = self._read(node)
+        return out
 
     def config(self, node, lines):
         self._sock(node)
@@ -238,6 +288,7 @@ def syntax_labs(only, *, eve=False):
     out = []
     for path in sorted(glob.glob(os.path.join(ROOT, "CML-Labs", "*", "topology-repair.yaml"))):
         slug = os.path.basename(os.path.dirname(path))
+        path = str(variante(path))
         if only and slug[:2] not in only:
             continue
         with open(path, encoding="utf-8") as f:

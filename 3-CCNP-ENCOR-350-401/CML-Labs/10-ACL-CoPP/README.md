@@ -1,5 +1,7 @@
 # Lab 10 – ACLs und Control-Plane Policing
 
+Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topology-repair-grader.yaml) verwenden. Die Hauptprüfung mit `abnahme.py` nutzt weiterhin `topology-repair.yaml`.
+
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 10` starten.
 
 [Gegenprobe H](../Transfer.md) · Lokalen Routerverkehr und Transit anhand von Zählerdifferenzen trennen.

@@ -98,7 +98,7 @@ Aufgaben, Verkabelung, Konfigurationen und Fehlerlisten verwenden die Packet-Tra
 > **Packet-Tracer-Hinweis:** **Eignung: teilweise.** Stand Packet Tracer 8.x: CoPP: nicht vorhanden. `control-plane` und `service-policy` darunter fehlen. QoS (MQC): eingeschränkt. Klassen und Richtlinien lassen sich anlegen, `police`/`shape`/`priority` je nach Gerät nur teilweise; Messwerte nicht aussagekräftig. Akzeptiert PT einen Befehl nicht, ist das ein PT-Limit und kein Fehler von dir; solche Schritte machst du in CML oder EVE-NG. Die CML-Switches (Gi-Ports) sind hier 3560-24PS bzw. 2960 mit FastEthernet-Ports: Die Portzuordnung steht unter dem Adressplan.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **Ausgangslage prüfen.** Teste ohne ACLs: PC1 öffnet die Webseite von SRV, PC1 pingt 8.8.8.8, der ISP pingt PC1.
    - **Prüfen:** Alles funktioniert. Das ist dein Vergleichspunkt.
@@ -106,9 +106,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Telnet von PC1 auf R1 klappt, vom ISP nicht. `show access-lists MGMT` zählt die Treffer.
    - **Denkfrage:** Warum gehört die ACL an die Line und nicht an ein Interface?
 3. **Eingangs-ACL am Internet-Übergang.** Erlaube eingehend an Gi0/1 nur: ICMP echo-reply, TCP-Antworten (`established`), TCP 80 zu SRV und DNS-Antworten (UDP mit Quellport 53). Schließe mit `deny ip any any log` ab.
+   - **Erst vorhersagen:** Kann der ISP PC1 danach noch anpingen, und erreicht PC1 weiterhin 8.8.8.8?
    - **Prüfen:** PC1 erreicht weiter 8.8.8.8 und Webseiten. Der ISP kann PC1 nicht mehr anpingen, die letzte Zeile zählt mit und schreibt ins Log.
    - **Denkfrage:** Am Ende jeder ACL steht ohnehin ein unsichtbares `deny any`. Wozu dann eine eigene Deny-Zeile?
 4. **Richtung und Ort.** Überlege, bevor du es ausprobierst:
+   - **Prüfen:** Begründe deine Antwort mit `show access-lists`: Nach einem Test-Ping steigen die Trefferzähler nur dort, wo die ACL tatsächlich hängt.
    - **Denkfrage:** Was würde dieselbe ACL bewirken, wenn sie `out` an Gi0/1 hinge? Und wohin setzt man Standard- bzw. Extended-ACLs?
 5. **DMZ-Regeln.** SRV darf keine Verbindungen ins LAN aufbauen, aber auf Anfragen aus dem LAN antworten. ACL `DMZ-IN` eingehend an Gi0/2:
    - `5 permit tcp 172.16.0.0 0.0.0.255 eq www 192.168.10.0 0.0.0.255 established` (Antworten des Webservers)
@@ -124,6 +126,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 7. **Control-Plane Policing.** Lege Class-Maps an für ICMP, für Management (Telnet und SSH aus dem LAN) und für Routing-Protokolle. Begrenze in `policy-map COPP` ICMP mit `police rate 64000 bps conform-action transmit exceed-action drop`. Binde die Policy mit `control-plane` und `service-policy input COPP`.
    - **Prüfen:** Ping vom ISP mit `repeat 500 size 1500` auf R1: `show policy-map control-plane` zeigt Pakete in conformed und exceeded.
 8. **Grenzen von CoPP.**
+   - **Erst vorhersagen:** Steigt der CoPP-Zähler bei einem Ping, der nur durch R1 hindurchgeht?
+   - **Prüfen:** Ein Ping von PC1 durch R1 hindurch zum SRV erhöht in `show policy-map control-plane` keinen Zähler. Ein Ping auf eine Adresse von R1 selbst erhöht ihn.
    - **Denkfrage:** Warum schützt CoPP nicht vor Verkehr, der nur durch den Router hindurchgeht? Was ist Control Plane Protection (CPPr)?
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -186,6 +190,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Weil CoPP nur Verkehr an den Router selbst prüft.** Ein Transit-Ping geht durch die Data Plane und erreicht die Control Plane nie.
+
+</details>
+
+4. Was bewirkt `ip access-list resequence MGMT 10 10`, und wozu braucht man das?
+<details><summary>Antwort</summary>
+
+**Die Zeilen bekommen neue Sequenznummern in gleichen Abständen.** Danach stehen sie auf 10, 20, 30 und so weiter. So ist wieder Platz, um Zeilen mit Zwischennummern einzufügen, ohne die ACL neu zu schreiben.
 
 </details>
 

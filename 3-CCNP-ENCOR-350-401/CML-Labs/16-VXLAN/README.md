@@ -1,5 +1,9 @@
 # Lab 16 – VXLAN: VTEP, VNI und Ingress Replication
 
+Die Grader- und die Bauvariante verwenden jeweils 10 GiB pro Leaf.
+
+Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topology-repair-grader.yaml) verwenden. Die Hauptprüfung mit `abnahme.py` nutzt weiterhin `topology-repair.yaml`.
+
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 16` starten.
 
 **Vor der Abgabe** prüfe auf beiden Leafs mit `show nve vni` die Zuordnung von VNI 10010 zu `L2 [10]` und mit `show nve peers` den jeweiligen Peer. Auch bei `Up` kann der erste Ping noch Pakete verlieren. Sende auf H1 `ping 10.10.10.12`, warte auf stabile Weiterleitung und wiederhole die Messung. Die Abnahme verlangt 5/5. Bleiben Verluste, prüfe die Access-Ports, VLAN 10 und die MAC-Tabelle beider Leafs.

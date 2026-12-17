@@ -12,7 +12,9 @@ IOS = (*range(1, 20), *range(23, 37))
 
 
 def folder(n):
-    return next(ROOT.glob(f"{n:02}-*"))
+    if n == 37:
+        return ROOT / "37-Verteiler"
+    return next(p for p in ROOT.glob(f"{n:02}-*") if not p.name.endswith("-Loesungen.md"))
 
 
 @lru_cache(None)
@@ -284,7 +286,7 @@ def programming():
     for num, args in [(2,["-m","unittest","test_ex02"]), (3,["-m","unittest","test_ex03"]),
                       (4,["-m","unittest","test_ex04"]), (6,["render.py"]), (6,["check_playbook.py"]),
                       (7,["-m","unittest","test_pruefen"])]:
-        path = next(root.glob(f"ex{num:02}_*"))
+        path = root / "ex07_verifikation" if num == 7 else next(root.glob(f"ex{num:02}_*"))
         try:
             result[args[-1]] = subprocess.run([sys.executable,"-X","utf8",*args],cwd=path,timeout=60).returncode == 0
         except subprocess.TimeoutExpired:

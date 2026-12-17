@@ -69,7 +69,7 @@ Die Hosts sind in den Aufgaben IOS-Geräte mit `no ip routing` (Dateien `build/<
 H1 10.10.10.11 (SW2 Gi1/0), H2 10.10.20.12 (SW3 Gi1/0), H3 10.10.10.13 (SW3 Gi1/1). Verkabelung: SW1 Gi0/0–0/1 ↔ SW2 Gi0/0–0/1, SW1 Gi0/2–0/3 ↔ SW3 Gi0/0–0/1, SW1 Gi1/0 ↔ R1 Gi0/0.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **VLANs anlegen.** Lege auf allen Switches VLAN 10 (USERS), 20 (SERVERS) und 99 (NATIVE) an. Stelle VTP auf `vtp mode transparent`.
    - **Prüfen:** `show vlan brief` zeigt die drei VLANs, `show vtp status` den Modus Transparent.
@@ -83,11 +83,13 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show etherchannel summary` zeigt `Po2(SU)` mit Protokoll PAgP.
    - **Denkfrage:** Was unterscheidet PAgP von LACP?
 5. **Hosts anschließen.** Konfiguriere die Ports von H1 (VLAN 10), H2 (VLAN 20) und H3 (VLAN 10) als Access-Ports mit `spanning-tree portfast`.
+   - **Erst vorhersagen:** Über welches Gerät läuft der Ping von H1 zu H3, und über welches der Ping zu H2?
    - **Prüfen:** H1 pingt H3 (gleiches VLAN, nur über Layer 2) und H2 (anderes VLAN, über R1).
 6. **Lastverteilung.** Setze `port-channel load-balance src-dst-ip`.
    - **Prüfen:** `show etherchannel load-balance` zeigt die neue Methode.
    - **Denkfrage:** Warum nutzt eine einzelne Verbindung immer nur einen Link des Bündels?
 7. **Native VLAN falsch setzen.** Stelle auf SW3 an Po2 bewusst Native VLAN 1 ein.
+   - **Erst vorhersagen:** Welche Meldung erwartest du, wenn beide Enden eines Trunks ein anderes Native VLAN haben?
    - **Prüfen:** Das Log meldet `%CDP-4-NATIVE_VLAN_MISMATCH`. Stelle danach wieder 99 ein.
    - **Denkfrage:** Welchen Angriff erschwert ein ungenutztes Native VLAN?
 8. **Trunks ausdünnen.** Erlaube auf jedem Trunk nur die VLANs, die dahinter wirklich gebraucht werden.
@@ -105,7 +107,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 ## Teil B – Reparieren
 
-Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
+Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** Po1 kommt nicht hoch: Auf SW1 sind die Ports `s` (suspended), H1 hat keine Verbindung.
 
@@ -114,6 +116,10 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 **Ticket 3:** Alle Hosts in VLAN 20 erreichen ihr Gateway 10.10.20.1 nicht, VLAN 10 ist in Ordnung.
 
 **Ticket 4:** H3 (10.10.10.13) erreicht weder H1 noch das Gateway.
+
+**Ticket 5:** Die Hosts verlieren ihr Gateway, `show interfaces trunk` auf SW1 führt den Port zu R1 nicht mehr auf. Der Port ist laut Konfiguration weder abgeschaltet noch ein Access-Port.
+
+**Ticket 6:** `show etherchannel summary` auf SW1 zeigt Po2 nur noch mit einem Mitglied. Dafür taucht ein Port-Channel auf, der im Plan nicht vorkommt.
 
 ## Verifikation
 ```
@@ -154,6 +160,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Es schaltet DTP ab, also das Aushandeln eines Trunks.** So kann ein angeschlossenes Gerät keinen Trunk erzwingen. Voraussetzung: Der Port steht fest auf `access` oder `trunk`.
+
+</details>
+
+4. Ein Trunk transportiert VLAN 20 nicht, obwohl es in der Allowed-Liste steht. Was kann noch fehlen?
+<details><summary>Antwort</summary>
+
+**Das VLAN selbst oder die Weiterleitung durch Spanning Tree.** Fehlt VLAN 20 in der VLAN-Datenbank des Switches, erscheint es nicht unter `allowed and active`. Blockiert Spanning Tree den Port für VLAN 20, fehlt es unter `forwarding`. `show interfaces trunk` zeigt beides in seinen drei Blöcken.
 
 </details>
 

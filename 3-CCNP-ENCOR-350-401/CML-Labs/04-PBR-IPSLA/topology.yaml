@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 04 — PBR mit aktivem Erreichbarkeitsnachweis
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` das Gateway prüfen. Halte Quellhost und Ziel fest, bevor du verschiedene Pfade vergleichst.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Von H1 mit `ping 192.168.1.1` das Gateway prüfen. Halte Quellhost und Ziel fest, bevor du verschiedene Pfade vergleichst.
 
     **Stufe:** Selbstständig · **Zeitbox:** 45 Minuten
 
@@ -23,6 +23,87 @@ lab:
     **Gegenprobe:** Die Messung muss dem vorgesehenen Provider zugeordnet bleiben, auch wenn Nutzverkehr schon umgeschaltet hat.
 
     **Wiederholung oder Transfer:** 35 und 24
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Policy-Based Routing für eine Quelle einrichten und an das richtige Interface binden.
+    - Mit IP SLA und Tracking einen Next-Hop überwachen.
+    - Mit `show route-map` und `show track` nachweisen, welchen Weg ein Paket nimmt.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.d** · Policy-based Routing. Die Prüfung verlangt: PBR beschreiben.
+    - **4.4** · IP SLA. Die Prüfung verlangt: IP SLA konfigurieren/verifizieren.
+
+    ### Topologie und Adressen
+
+    ```
+     H1 .11 ─┐                 ┌─ R2 (ISP1) ─┐
+             SW ── R1 (Branch) ┤             ├─ R4 (Internet: 8.8.8.8, 9.9.9.9)
+     H2 .12 ─┘   192.168.1.0/24└─ R3 (ISP2) ─┘
+    ```
+
+    | Link | Netz | Seiten |
+    |---|---|---|
+    | LAN | 192.168.1.0/24 | R1 .1, H1 .11, H2 .12 |
+    | R1–R2 (ISP1) | 10.0.12.0/30 | R1 .1 / R2 .2 |
+    | R1–R3 (ISP2) | 10.0.13.0/30 | R1 .1 / R3 .2 |
+    | R2–R4 | 10.0.24.0/30 | R2 .1 / R4 .2 |
+    | R3–R4 | 10.0.34.0/30 | R3 .1 / R4 .2 |
+
+    Statisches Routing ist vorgegeben: R1 hat Default via ISP1; R2/R3 haben Default zu R4 und Rückroute ins LAN; R4 kennt 192.168.1.11/32 via R3, den Rest des LANs via R2. R4 hat Lo0 8.8.8.8/32 und Lo1 9.9.9.9/32.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
+
+    1. **Ausgangslage prüfen.** Führe auf H1 und H2 `traceroute 8.8.8.8` aus.
+       - **Erst vorhersagen:** Über welchen Provider laufen beide Traceroutes, solange es kein PBR gibt?
+       - **Prüfen:** Beide laufen über ISP1, der zweite Hop ist 10.0.12.2 (R2).
+    2. **PBR für H1.** H1 (192.168.1.11) soll über ISP2 (R3, 10.0.13.2) laufen, H2 weiter über ISP1. Baue dafür auf R1:
+       - eine ACL `H1-ONLY`, die nur 192.168.1.11 erlaubt,
+       - eine Route-Map `PBR` mit `match ip address H1-ONLY` und `set ip next-hop 10.0.13.2`,
+       - die Bindung mit `ip policy route-map PBR` am LAN-Interface, also dort, wo die Pakete von H1 ankommen.
+       - **Prüfen:** `traceroute 8.8.8.8` auf H1 geht über 10.0.13.2, auf H2 weiter über 10.0.12.2. `show route-map PBR` zählt Treffer.
+    3. **Verhalten ohne Treffer.** Überlege, bevor du testest:
+       - **Prüfen:** Schreibe deine drei Antworten auf, bevor du weitermachst. In Schritt 4 vergleichst du sie mit `show route-map` und einem `traceroute` von H1.
+       - **Denkfrage:** Was passiert mit einem Paket, das keine Sequenz der Route-Map trifft? Was mit einem, das zwar `match`, aber kein `set` hat? Und worin unterscheidet sich `set ip default next-hop` von `set ip next-hop`?
+    4. **Next-Hop überwachen.** Baue `ip sla 1` mit `icmp-echo 10.0.13.2 source-interface Gi0/2` und `frequency 5`. Starte die Messung mit `ip sla schedule 1 life forever start-time now`. Lege `track 1 ip sla 1 reachability` an und ändere die Route-Map auf `set ip next-hop verify-availability 10.0.13.2 10 track 1`.
+       - **Erst vorhersagen:** Was zeigt `show track 1`, wenn du Gi0/2 abschaltest, und wie schnell ändert es sich?
+       - **Prüfen:** `show track 1` ist Up. Schalte dann Gi0/2 auf R1 ab: `show track 1` geht nach einigen Sekunden auf Down.
+       - **Gegenprobe:** Wiederhole den Traceroute auf H1 und H2, während Track 1 Down ist. Aktiviere Gi0/2 danach wieder. Warte auf Track Up und vergleiche erneut die zweiten Hops. Für Schritt 5 muss ISP2 wieder erreichbar sein.
+       - **Denkfrage:** Welchen Weg nimmt H1 jetzt, und warum?
+    5. **Verkehr des Routers selbst.** Pings, die R1 selbst nach 9.9.9.9 schickt, sollen über ISP2 laufen.
+       - **Prüfen:** `show ip local policy` nennt die Route-Map, und `traceroute 9.9.9.9` von R1 läuft über den Next-Hop von ISP2.
+       - **Denkfrage:** Warum greift `ip policy` am LAN-Interface hier nicht, und welcher Befehl ist stattdessen nötig?
+    6. **Fehlersuche.** Schalte kurz `debug ip policy` ein, sende einen Ping von H1 und lies die Meldungen. Danach `undebug all`.
+       - **Prüfen:** Die Meldung zeigt „policy match“ und den gewählten Next-Hop.
+       - **Denkfrage:** Warum kann PBR die Leistung kosten, wenn eine Plattform es nicht in Hardware erledigt?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    traceroute 8.8.8.8               ! auf H1 und H2
+    show route-map PBR
+    show ip policy
+    show ip sla statistics 1
+    show track 1
+    show ip route 8.8.8.8
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `traceroute` auf H1 / H2 | H1 über 10.0.13.2, H2 über 10.0.12.2 |
+    | `show track 1` | State Up |
+    | `show ip sla statistics 1` | steigende Zahl erfolgreicher Messungen, Rückgabe OK |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -414,7 +495,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: -1
   color: '#203653FF'
@@ -504,6 +585,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 790
+  y1: -90
+  x2: 640
+  y2: 316
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 806
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Leite nur den vorgesehenen Client über den Ersatzanbieter, solange der\n    dortige Pfad erreichbar ist. Binde die Auswahl an einen aktiven Test und\n    reproduziere einen Fehler hinter dem ersten Hop.\n\nErfolgskriterium: Der Kontrollclient behält seinen Pfad. Der Policy-Client wechselt\n    beim simulierten Fehler und kehrt nach Wiederherstellung zurück.\n\nSchritte:\n1. Ausgangslage prüfen\n2. PBR für H1\n3. Verhalten ohne Treffer\n4. Next-Hop überwachen\n5. Verkehr des Routers selbst\n6. Fehlersuche\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 806
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

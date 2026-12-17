@@ -18,7 +18,64 @@ lab:
 
     **Ticket 4:** Auf R2 fehlt eine lokale Meldung der Severity 5. Prüfe `show logging` im Abschnitt Buffer logging. Nutze nur die freie Test-Schnittstelle Loopback88. Schalte sie aus und wieder ein, notiere den Zustand und suche die neue LINEPROTO-Meldung. Wiederhole dieselbe Probe nach der Korrektur. Entferne die Testschnittstelle anschließend. Die Transitports und Loopback0 bleiben aktiv.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - NTP mit Authentisierung aufbauen und den Synchronisationszustand lesen.
+    - Syslog-Level gezielt einstellen.
+    - SNMPv3 mit authPriv einrichten.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.3.a** · NTP und PTP. Die Prüfung verlangt: NTP und PTP interpretieren.
+    - **4.1** · Diagnose, SNMP und Syslog. Die Prüfung verlangt: Mit Diagnosewerkzeugen eingrenzen.
+
+    ### Topologie und Adressen
+
+    ```
+     R1 (NTP Master, Stratum 3) ──── R2 (Client, Stratum 4) ──── R3 (Client, Stratum 5)
+       10.0.12.0/30                       10.0.23.0/30
+    ```
+
+    | Gerät | Lo0 | Links |
+    |---|---|---|
+    | R1 | 1.1.1.1/32 | Gi0/0 10.0.12.1/30 |
+    | R2 | 2.2.2.2/32 | Gi0/0 10.0.12.2/30, Gi0/1 10.0.23.1/30 |
+    | R3 | 3.3.3.3/32 | Gi0/0 10.0.23.2/30 |
+
+    Routing: statisch vorgegeben (jeder Router kennt alle Loopbacks). NTP-Synchronisation dauert einige Minuten, geduldig prüfen mit `show ntp associations`.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show clock detail
+    show ntp status
+    show ntp associations detail
+    show logging
+    show snmp user
+    show snmp group
+    show running-config | include ntp|logging|snmp
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ntp status` auf R2 | „Clock is synchronized, stratum 4“ |
+    | `show ntp status` auf R3 | „Clock is synchronized, stratum 5“ |
+    | `show ntp associations` | `*` vor der gewählten Quelle, `~` vor jedem konfigurierten Server |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -256,7 +313,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 62
   y1: 99
   color: '#203653FF'
@@ -346,6 +403,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: 10
+  x2: 640
+  y2: 265
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Weder R2 noch R3 synchronisieren; show ntp associations zeigt auf R2 ~ und\n    Stratum 16 (R1 selbst hat keine Quelle).\nTicket 2: R2 erreicht R1 per Ping. Eine NTP-Assoziation ist eingerichtet, aber R2\n    übernimmt die Zeit nicht.\nTicket 3: R3 bleibt unsynchronisiert, show ntp associations zeigt Reach 0 zu\n    10.0.23.10.\nTicket 4: In show logging auf R2 fehlen Link-Up-Meldungen (%LINEPROTO-5-UPDOWN),\n    obwohl der Link geflappt hat.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

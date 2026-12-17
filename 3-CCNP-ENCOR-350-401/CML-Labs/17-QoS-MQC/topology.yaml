@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 17 — QoS-Konfiguration und Zähler interpretieren
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.0.20.10` SRV erreichen. Verfolge den Echo Request über R1 vom LAN- zum WAN-Port. Diese beiden Links brauchst du für den Markierungsvergleich.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.0.20.10` SRV erreichen. Verfolge den Echo Request über R1 vom LAN- zum WAN-Port. Diese beiden Links brauchst du für den Markierungsvergleich.
 
     **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
@@ -23,6 +23,84 @@ lab:
     **Gegenprobe:** Erzeuge je einen EF-markierten Testfluss von H1 und H3. Notiere vor und nach jeder einzelnen Paketserie den VOICE-Zähler auf R1. Vergleiche die Echo Requests derselben Quelle am LAN- und WAN-Link. Nur H3 soll auf Default wechseln. Trenne Policer- von Queue-Drops und dokumentiere die tatsächlich angebotene Last.
 
     **Wiederholung oder Transfer:** 18 bei Messnachweisen, alternativ QoS-Exhibit
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Verkehr mit MQC klassifizieren und markieren.
+    - LLQ, Policing und Shaping konfigurieren und ihre Wirkung an den Zählern ablesen.
+    - Die Trust Boundary begründen und Fehler in Klassen und Bindungen finden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **1.4** · QoS-Konfigurationen. Die Prüfung verlangt: QoS-Konfiguration interpretieren.
+
+    ### Topologie und Adressen
+
+    ```
+     H1 (Voice) ─┐
+     H2 (Video) ─┼─ SW ── R1 ═══ WAN (shaped 2 Mbit/s) ═══ R2 ── SRV
+     H3 (Gast)  ─┘      Gi0/0    Gi0/1                       Gi0/0
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | LAN | 192.168.10.0/24 (R1 .1, H1 .11, H2 .12, H3 .13) |
+    | R1 Gi0/1 – R2 Gi0/0 | 10.0.12.0/30 (R1 .1, R2 .2) |
+    | R2 Gi0/1 – SRV | 10.0.20.0/24 (R2 .1, SRV .10) |
+
+    Statische Routen sind vorhanden. Ping-Quellen: H1 Ping mit `tos 184` (EF, DSCP 46), H2 mit `tos 136` (AF41), H3 zunächst ohne Markierung, für die Gegenprobe mit ToS 184.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
+
+    1. **Trust Boundary festlegen.** H1 und H2 sind vertrauenswürdig, ihre Markierung bleibt. H3 (Gast) wird auf DSCP 0 zurückgesetzt. Baue dafür eine ACL für H3, eine `class-map` darauf und eine `policy-map MARK` mit `set dscp default`. Binde sie mit `service-policy input MARK` an Gi0/0.
+       - **Prüfen:** `show policy-map interface Gi0/0 input` zählt Pakete in der Gast-Klasse, sobald H3 sendet. Die Klassen von H1 und H2 bleiben unberührt.
+       - **Gegenprobe:** Starte Captures auf SW–R1 und R1–R2. Sende auf H1 und H3 nacheinander wenige Echo Requests an 10.0.20.10 mit ToS 184. Auf H1 und H3 eignet sich derselbe Befehl: `ping 10.0.20.10 repeat 5 timeout 1 tos 184`. Filtere in Wireshark mit `icmp.type == 8 && (ip.src == 192.168.10.11 || ip.src == 192.168.10.13)`. Vergleiche für jede Quelle dieselbe ICMP-Sequenznummer auf beiden Links und lies im IPv4-Header DSCP ab. Am Eingang müssen beide EF (46) tragen, am Ausgang H1 EF und H3 Default (0). Notiere je ein Paket pro Quelle und Link. Ein Gast-Klassentreffer allein belegt die Änderung am Paket nicht.
+       - **Denkfrage:** Warum darf man nicht jedem Endgerät seine Markierung glauben?
+    2. **Klassen anlegen.** Lege an: `class-map match-any VOICE` mit `match dscp ef`, `VIDEO` mit `match dscp af41` und `CRIT` mit `match dscp af31`.
+       - **Prüfen:** `show class-map` listet VOICE, VIDEO und CRIT jeweils als `match-any` mit ihrem DSCP-Wert.
+       - **Denkfrage:** Wann ist `match-any` nötig, und was passiert bei `match-all` mit zwei verschiedenen DSCP-Werten?
+    3. **Warteschlangen (Child-Policy).** Baue `policy-map QUEUE`: VOICE mit `priority percent 20`, VIDEO mit `bandwidth percent 30`, CRIT mit `bandwidth percent 25`, `class class-default` mit `fair-queue` und `random-detect dscp-based`.
+       - **Prüfen:** `show policy-map QUEUE` zeigt für VOICE eine Priority-Zeile mit 20 % und für VIDEO und CRIT Bandwidth-Zeilen mit 30 % und 25 %.
+       - **Denkfrage:** Was unterscheidet die Priority-Queue (LLQ) von `bandwidth` (CBWFQ)?
+    4. **Shaper als Parent.** Baue `policy-map WAN` mit `class class-default`, darin `shape average 2000000` und `service-policy QUEUE`. Binde sie mit `service-policy output WAN` an Gi0/1.
+       - **Erst vorhersagen:** Welche Rate zeigt der Shaper, und wie viele Klassen stehen darunter?
+       - **Prüfen:** `show policy-map interface Gi0/1` zeigt den Shaper mit 2 Mbit/s und darunter die vier Klassen.
+       - **Denkfrage:** Warum braucht man den Shaper, obwohl Gi0/1 viel schneller ist?
+    5. **Gast begrenzen.** Ergänze in der Gast-Klasse von `MARK` einen Policer: `police rate 256000 bps conform-action transmit exceed-action drop`.
+       - **Erst vorhersagen:** Welcher Zähler des Policers steigt bei schnellen großen Pings von H3?
+       - **Prüfen:** `show policy-map interface Gi0/0 input` zeigt in der Gast-Klasse die Zähler `conformed` und `exceeded`. Bei schnellen großen Pings von H3 steigt `exceeded`.
+       - **Denkfrage:** Was ist der Unterschied zwischen Policing und Shaping?
+    6. **Unter Last testen.** Pinge gleichzeitig von H1 (`tos 184`), H2 (`tos 136`) und H3 mit `repeat 1000 size 1200` zu SRV.
+       - **Prüfen:** Erfasse vor und nach dem Versuch auf Gi0/0 die conform/exceed-Zähler des Policers und auf Gi0/1 angebotene Rate, Shaper und Drops je Child-Klasse. Halte Messintervall und Differenzen fest. Erst bei belegter Überlast lässt sich das Queueing bewerten. Null Egress-Drops sind ein zulässiges Ergebnis.
+       - **Denkfrage:** An welcher Stelle könnte der Gaststrom bereits vor dem Shaper Pakete verlieren? Welche Beobachtung würde diese Erklärung stützen?
+    7. **Begriffe ordnen.**
+       - **Prüfen:** Du kannst für EF, AF41 und AF31 den DSCP-Dezimalwert nennen und Tail Drop gegen WRED in einem Satz abgrenzen.
+       - **Denkfrage:** Was bedeuten EF, AF, CS und BE? Was ist der Unterschied zwischen Tail Drop und WRED und zwischen Congestion Management und Congestion Avoidance?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show policy-map interface GigabitEthernet0/1
+    show policy-map interface GigabitEthernet0/0
+    show class-map
+    show policy-map WAN
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show policy-map interface Gi0/1` | VOICE zählt die EF-Probe von H1. Lies für die LLQ zusätzlich `b/w exceed drops` ab. |
+    | | Policer- und Queue-Drops getrennt als Vorher/Nachher-Differenzen erfassen |
+    | `show policy-map interface Gi0/0` | Teil A nach Schritt 5: Die H3-Probe erhöht die Summe aus conform und exceed. Im Reparaturstand ohne Policer lies stattdessen die Gast-Klassentreffer und „Packets marked“ ab. Ein Anstieg von exceed belegt eine Überschreitung, null zusätzliche exceed-Pakete sind bei kleiner Last plausibel. |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -393,7 +471,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: -51
   color: '#203653FF'
@@ -483,6 +561,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 940
+  y1: -140
+  x2: 640
+  y2: 316
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 956
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Ordne vorab die drei Testflüsse den Klassen zu. Stelle die vorgesehene\n    Markierungs- und Servicepolitik her und vergleiche Vorhersage und Messung.\n\nErfolgskriterium: Klasse, Richtung, Zähler und DSCP passen je Testfluss zur Aufgabe.\n    Du erklärst Policing, Shaping und Priorität anhand der jeweiligen Konfiguration.\n\nSchritte:\n1. Trust Boundary festlegen\n2. Klassen anlegen\n3. Warteschlangen (Child-Policy)\n4. Shaper als Parent\n5. Gast begrenzen\n6. Unter Last testen\n7. Begriffe ordnen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 956
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

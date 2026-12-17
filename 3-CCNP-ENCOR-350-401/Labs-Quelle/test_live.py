@@ -4,8 +4,8 @@ import socket, threading
 import live_test
 
 
-def console(conn):
-    mode, buf = "R1>", b""
+def console(conn, mode="R1>"):
+    buf = b""
     conn.sendall(b"\r\n" + mode.encode())
     while True:
         data = conn.recv(1024)
@@ -45,6 +45,15 @@ def main():
     assert live_test.parser_errors(out) == [("bogus line", "% Invalid input detected at '^' marker.")], live_test.parser_errors(out)
     assert not live_test.parser_errors(t.config("R1", ["interface Loopback0"]))
     assert "done" in t.run("R1", "clear thing")
+    t.close()
+    # Konsole, die jemand im Konfigurationsmodus verlassen hat: Der Zugang muss erst `end` senden.
+    srv2 = socket.socket()
+    srv2.bind(("127.0.0.1", 0))
+    srv2.listen(1)
+    threading.Thread(target=lambda: console(srv2.accept()[0], "R1(config-if)#"), daemon=True).start()
+    t = live_test.Telnet("127.0.0.1", {"R1": srv2.getsockname()[1]}, timeout=5)
+    out = t.run("R1", "show clock")
+    assert "UTC" in out and out.rstrip().endswith("R1#"), out
     t.close()
     print("Telnet-Zugang: in Ordnung")
 

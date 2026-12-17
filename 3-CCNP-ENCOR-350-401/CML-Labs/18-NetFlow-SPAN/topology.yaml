@@ -1,10 +1,10 @@
 lab:
   title: Lab 18 – Flexible NetFlow, SPAN und RSPAN
-  description: Flexible NetFlow in CML, SPAN-Varianten als Konfigurationsübung im Guide.
+  description: Flexible NetFlow in CML, SPAN-Varianten als Konfigurationsübung in den Notizen.
   notes: |-
     ## Lab 18 — NetFlow messen und Spiegelung planen
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.20.20.10` den Server erreichen. Finde R1–SRV im Canvas; dort beobachtest du später den Export.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.20.20.10` den Server erreichen. Finde R1–SRV im Canvas; dort beobachtest du später den Export.
 
     **Stufe:** Selbstständig · **Zeitbox:** 50 Minuten
 
@@ -23,6 +23,101 @@ lab:
     **Gegenprobe:** Erlaubtes Weiterleiten allein erzeugt ohne Monitorbindung keinen Nachweis im Flow-Cache.
 
     **Wiederholung oder Transfer:** 33 für methodische Diagnose
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Flexible NetFlow mit Record, Exporter und Monitor einrichten.
+    - SPAN, RSPAN und ERSPAN anhand von konkreten Vorgaben konfigurieren und die Prüfausgaben einordnen.
+    - Erklären, was NetFlow und SPAN zeigen und wo ihre Grenzen liegen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **4.2** · Flexible NetFlow. Die Prüfung verlangt: Flexible NetFlow konfigurieren/verifizieren.
+    - **4.3** · SPAN, RSPAN und ERSPAN. Die Prüfung verlangt: S · Lab 18.
+
+    ### Topologie und Adressen
+
+    ```
+     H1 ─┐
+         SW1 ─── R1 ─── SRV
+     H2 ─┘└───── SW2
+    ```
+
+    | Gerät | Interface | Adresse |
+    |---|---|---|
+    | R1 | Gi0/0 / Gi0/1 | 10.10.10.1/24 / 10.20.20.1/24 |
+    | H1 / H2 | Gi0/0 | 10.10.10.11 / 10.10.10.12 |
+    | SRV | Gi0/0 | 10.20.20.10 |
+
+    SW1 Gi0/0 führt zu R1 (Access VLAN 10), Gi0/1 zu SW2 (Trunk), Gi1/0 zu H1 und Gi1/1 zu H2. SW2 Gi0/0 führt zu SW1. Pinge vor der Übung von H1 und H2 den SRV.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
+
+    **Teil 1: Flexible NetFlow auf R1**
+
+    1. **Record anlegen.** Lege `flow record REC` an mit den Key-Feldern `match ipv4 source address`, `match ipv4 destination address`, `match ipv4 protocol`, `match transport source-port` und `match transport destination-port`. Dazu die Zähler `collect counter bytes` und `collect counter packets`.
+       - **Prüfen:** `show flow record REC` listet fünf `match`-Felder und zwei `collect`-Zähler.
+       - **Denkfrage:** Was ist ein Flow, und was bewirken die `match`-Zeilen?
+    2. **Exporter anlegen.** Lege `flow exporter EXP` an mit `destination 10.20.20.10`, `transport udp 2055`, `source Gi0/1` und `export-protocol netflow-v9`.
+       - **Prüfen:** `show running-config | section flow exporter` zeigt `destination 10.20.20.10`, `transport udp 2055` und `export-protocol netflow-v9`.
+       - **Denkfrage:** Wozu braucht NetFlow v9 Templates?
+    3. **Monitor anlegen und binden.** Verbinde Record und Exporter in `flow monitor MON`. Binde ihn an Gi0/0 mit `ip flow monitor MON input` (und `output`). Erzeuge Verkehr: Ping von H1 zu SRV, dazu einen Telnet-Versuch.
+       - **Erst vorhersagen:** Für welche Verkehrsarten erwartest du eigene Zeilen im Cache?
+       - **Prüfen:** `show flow monitor MON cache` zeigt eigene Zeilen für ICMP und für TCP mit Zielport 23. Starte im CML-Workbench am Link R1–SRV einen Capture mit Filter `udp port 2055`. Erzeuge frische Flows und warte auf ihren Ablauf aus dem Cache. Der Capture belegt den Export, die Cache-Ausgabe belegt die Klassifizierung.
+    4. **Einordnen.**
+       - **Prüfen:** Du kannst für jedes der vier Verfahren sagen, ob es Pakete stichprobenartig erfasst oder Flows vollständig zählt und ob das Exportformat fest oder per Template beschrieben ist.
+       - **Denkfrage:** Was unterscheidet klassisches NetFlow, Flexible NetFlow, sFlow und IPFIX?
+
+    **Teil 2: Lokales SPAN als Konfigurationsübung**
+
+    IOSvL2 kann keine Ports spiegeln. Für den Live-Versuch importierst du deshalb `topology-span.yaml` als eigenes Lab: IOL-L2-Switches für SPAN und RSPAN, ein CSR1000v als ERSPAN-Quelle, Nachweis per Paketmitschnitt in CML. Die Schritte 5–7 hier sind die Kurzfassung für Papier. In der Übung hängt ANA1 an SW1 Gi1/2 und ANA2 an SW2 Gi1/1. Die beiden Analyseknoten gehören zur Papierübung.
+
+    5. **Port spiegeln.** Konfiguriere auf SW1 `monitor session 1 source interface Gi1/0 both` und `monitor session 1 destination interface Gi1/2`.
+       - **Erst vorhersagen:** Welchen Verkehr sieht ANA1, und welchen nicht?
+       - **Prüfen:** `show monitor session 1` zeigt Quelle und Ziel. ANA1 sieht den Verkehr von H1.
+       - **Denkfrage:** Was passiert mit dem Zielport?
+
+    **Teil 3: RSPAN und ERSPAN**
+
+    6. **Über zwei Switches spiegeln.** Lege VLAN 999 auf beiden Switches an und setze darunter `remote-span`. Erlaube es auf dem Trunk. SW1: `monitor session 2 source interface Gi1/1 both` und `monitor session 2 destination remote vlan 999`. SW2: `monitor session 2 source remote vlan 999` und `monitor session 2 destination interface Gi1/1`.
+       - **Prüfen:** ANA2 sieht den Verkehr von H2. `show vlan remote-span` listet VLAN 999.
+    7. **ERSPAN verstehen.** So sähe eine ERSPAN-Quelle auf IOS XE aus:
+
+       ```
+       monitor session 3 type erspan-source
+        source interface Gi1 both
+        no shutdown
+        destination
+         erspan-id 10
+         ip address 10.1.1.1
+         origin ip address 10.1.1.2
+       ```
+       - **Auftrag:** Formuliere die Gegenstelle auf einem unterstützenden IOS-XE-Gerät. Die Ziel-IP ist dort lokal, ein Sniffer hängt am Zielport Gi2 und die Session muss ERSPAN-ID 10 annehmen.
+       - **Prüfen:** Die Quell- und Zielsession müssen aktiv sein. Im Transport erwartest du IP mit GRE zwischen 10.1.1.2 und 10.1.1.1, am Zielport die ausgepackten Kopien. [Cisco ERSPAN-Konfiguration](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/lanswitch/configuration/xe-16/lanswitch-xe-16-book/lnsw-conf-erspan.html)
+       - **Denkfrage:** Was unterscheidet SPAN, RSPAN und ERSPAN?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show flow monitor MON cache
+    show flow monitor MON statistics
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show flow monitor MON cache` | Flows von H1 zu SRV, getrennt nach Protokoll und Port |
+    | `show flow monitor MON statistics` | Differenz von Flows added und Flows aged vor und nach der Pingprobe; den tatsächlichen Export auf dem Link R1–SRV belegen |
+    | CML-Link-Capture R1–SRV | NetFlow-v9-Verkehr an UDP 2055 nach Ablauf der Flow-Einträge |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -432,7 +527,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: NetFlow im Cache und per Link-Capture nachweisen. SPAN im Guide bearbeiten.
+  text_content: NetFlow im Cache und per Link-Capture nachweisen. SPAN laut Notizen bearbeiten.
   x1: 12
   y1: -78
   color: '#203653FF'
@@ -447,7 +542,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 12
   y1: -51
   color: '#203653FF'
@@ -537,6 +632,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 826
+  y1: -140
+  x2: 640
+  y2: 350
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 842
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Richte auf R1 einen Flow-Monitor ein, der ICMP und TCP unterscheiden kann.\n    Weise Cache und Export getrennt nach. Entwirf danach je eine lokale, Remote- und\n    ERSPAN-Session für die Vorgaben im README.\n\nErfolgskriterium: Du zeigst getrennte Flow-Datensätze und beobachtest den Export am\n    richtigen Link. Für Spiegelung legst du Quelltyp, Transport und Zieltyp je\n    Verfahren dar.\n\nSchritte:\n1. Record anlegen\n2. Exporter anlegen\n3. Monitor anlegen und binden\n4. Einordnen\n5. Port spiegeln\n6. Über zwei Switches spiegeln\n7. ERSPAN verstehen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 842
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

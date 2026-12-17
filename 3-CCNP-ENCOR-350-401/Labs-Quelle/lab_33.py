@@ -67,7 +67,7 @@ LAB = dict(
              predict="Von welchen Nachbarn siehst du Hello-Meldungen, und was fragt der Router beim Löschen der Bedingung?",
              check="`show debug condition` listet „Condition 1: interface Gi0/0“. Im Puffer stehen nur Hellos auf Gi0/0. Beim Löschen warnt der Router, dass ohne Bedingung eine Flut von Meldungen folgen kann, und verlangt eine Bestätigung.",
              think="Warum setzt du die Bedingung vor dem Debug und nimmst sie erst nach `undebug all` wieder weg?"),
-        dict(t="Werkzeug wählen.", body="Ordne jedem Symptom das Werkzeug zu, mit dem du anfängst, bevor du die Antwort aufklappst: (a) „Kleine Dateien gehen, große Downloads hängen.“ (b) „Seit heute Morgen ist der Standort langsam.“ (c) „Der OSPF-Nachbar kommt nicht hoch.“ (d) „Ein Server ist von einem VLAN aus erreichbar, vom anderen nicht.“ (e) „Die CPU des Routers steht auf 99 %.“")],
+        dict(t="Werkzeug wählen.", body="Ordne jedem Symptom das Werkzeug zu, mit dem du anfängst, bevor du die Antwort aufklappst: (a) „Kleine Dateien gehen, große Downloads hängen.“ (b) „Seit heute Morgen ist der Standort langsam.“ (c) „Der OSPF-Nachbar kommt nicht hoch.“ (d) „Ein Server ist von einem VLAN aus erreichbar, vom anderen nicht.“ (e) „Die CPU des Routers steht auf 99 %.“", check="Für jedes der fünf Symptome steht bei dir ein erstes Werkzeug mit einem Satz Begründung. Erst dann vergleichst du mit der Antwort.")],
     answers=[
         ("1", "Der zweite Ping zeigt **`.`**, der dritte **`U`**. Beim zweiten kennt jeder Router das Netz 192.168.3.0/24. R3 fragt per ARP nach .99, bekommt keine Antwort und verwirft das Paket stumm. Der Absender merkt nur den Timeout. Beim dritten hat schon R1 keine Route und schickt *Destination Unreachable* zurück. IOS begrenzt solche Meldungen auf eine pro 500 ms (`ip icmp rate-limit unreachable`), deshalb bleibt jede zweite aus."),
         ("2", "**`M`**, gesendet von R2 (10.0.12.2). Die Meldung ist ICMP Typ 3 Code 4 (*Fragmentation needed and DF set*) und enthält die MTU des nächsten Hops, hier 1400. Daraus berechnet der Absender die neue Paketgröße (Path MTU Discovery). Unterdrückt ein Gerät die Meldung, senden TCP-Verbindungen weiter zu große Segmente mit DF-Bit, die spurlos verschwinden: Verbindungsaufbau und kleine Pakete gehen, große Übertragungen hängen (*PMTUD Black Hole*)."),
@@ -107,7 +107,7 @@ interface GigabitEthernet0/0
     tickets=["H1 erreicht SRV nicht. Notiere die Ping-Symbole und prüfe die Route zu 192.168.3.10 auf jedem Router, nachdem die OSPF-Nachbarschaften FULL sind.",
              "Der Ping von H1 zu SRV geht, aber Traceroute bricht in Zeile 3 mit `!A` ab. Das Monitoring meldet den Standort deshalb als gestört.",
              "Anwender melden: Anmelden am Server geht, große Dateien übertragen hängt. `ping 192.168.3.10 size 1500 df-bit` von H1 zeigt nur Punkte, kein `M`.",
-             "Prüfe auf R1 mit `show debugging`, ob `debug ip icmp` bereits aktiv ist. Schalte es für diesen Versuch bei Bedarf ein. Pinge von H1 dreimal 192.168.1.1 und vergleiche die Antworten mit `show logging | include ICMP:` auf R1. Lies die Schwellen für Puffer und Konsole getrennt ab. Wiederhole nach der Korrektur denselben Test, schalte das Debugging aus und prüfe den Endzustand."],
+             "Auf R1 läuft `debug ip icmp` laut `show debugging`, aber weder die Konsole noch `show logging` zeigen eine Debug-Zeile. **Nachweis:** Ein Ping von H1 auf 192.168.1.1 erzeugt danach Debug-Zeilen im Puffer. Schalte das Debugging am Ende wieder aus."],
     faults=[
         dict(node="R3", old=" network 192.168.3.0 0.0.0.255 area 0", new=None,
              find="Je nach Image und ICMP-Verhalten erscheint `U` oder nur ein Timeout. Prüfe die Route auf jedem Hop. `show ip route 192.168.3.0` auf R1 und R2 ist leer, auf R3 ist das Netz nur `connected`. `show ip ospf interface brief` auf R3 listet Gi0/1 nicht.",
@@ -116,7 +116,7 @@ interface GigabitEthernet0/0
         dict(node="R3", old=" permit udp any any range 33434 33534", new=None,
              find="`!A` heißt *administratively prohibited*, also eine ACL. Die Meldung kommt von 10.0.23.2. `show access-lists TRANSIT` auf R3 zeigt steigende Treffer auf `deny ip any any log`, im Log stehen die verworfenen UDP-Pakete mit Zielport ab 33434.",
              cause="Die ACL erlaubt ICMP und TCP, aber nicht die UDP-Proben von Traceroute. Der Ping bleibt deshalb unauffällig.",
-             fix="In `ip access-list extended TRANSIT` vor dem `deny`: `35 permit udp any any range 33434 33534`."),
+             fix="In `ip access-list extended TRANSIT` vor dem `deny` (Sequenz 40) einfügen: `35 permit udp any any range 33434 33534`."),
         dict(node="R2", old=None, ctx="interface GigabitEthernet0/0", new=" no ip unreachables",
              find="Sweep-Ping mit DF-Bit: bis 1400 Byte `!`, darüber `.` statt `M`. Der Verlust beginnt genau an der MTU-Grenze, also verwirft R2 die Pakete, ohne es zu melden. `show ip interface GigabitEthernet0/0 | include unreachables` auf R2: „ICMP unreachables are never sent“.",
              cause="`no ip unreachables` auf dem Eingangs-Interface unterdrückt auch die Meldung *Fragmentation needed*. Path MTU Discovery kann nicht arbeiten, große Pakete mit DF-Bit verschwinden.",

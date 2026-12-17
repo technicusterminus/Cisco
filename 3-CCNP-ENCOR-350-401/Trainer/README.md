@@ -22,7 +22,7 @@ Der Lösungsweg rechnet mit den Zahlen der Aufgabe. `node test_rechentrainer.js`
 
 ## Ticket-Trainer
 
-Datei: [`ticket-trainer.html`](ticket-trainer.html). Der Trainer enthält 159 Tickets aus den Labs 01–19 und 23–36. Davon sind 157 praktische Fälle und zwei Papierfälle aus Lab 18. Du liest das Symptom und wählst die passende Ursache. Die weiteren Antworten stammen bevorzugt aus demselben Lab.
+Datei: [`ticket-trainer.html`](ticket-trainer.html). Die 173 Tickets aus den Grader-Labs 01 bis 19 und 23 bis 37 als Quiz: Du liest das Symptom und wählst unter vier Ursachen die richtige. Die falschen Antworten stammen aus anderen Tickets desselben Labs, sie klingen also plausibel.
 
 - **Hinweis zeigen** blendet ein, wie man die Ursache findet. Wer ihn nutzt, hat das Ticket noch nicht sicher gelöst.
 - Nach der Antwort siehst du Ursache, Fix und den eingebauten Fehler als Diff.

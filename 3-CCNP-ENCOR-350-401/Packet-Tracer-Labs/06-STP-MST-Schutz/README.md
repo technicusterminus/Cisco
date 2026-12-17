@@ -123,7 +123,7 @@ Aufgaben, Verkabelung, Konfigurationen und Fehlerlisten verwenden die Packet-Tra
 > **Packet-Tracer-Hinweis:** **Eignung: teilweise.** Stand Packet Tracer 8.x: MST: eingeschränkt. MST nur in Grundzügen; Region/Instanzen anlegen geht, Feinheiten (z. B. `show spanning-tree mst`-Ausgabe) weichen ab. Akzeptiert PT einen Befehl nicht, ist das ein PT-Limit und kein Fehler von dir; solche Schritte machst du in CML oder EVE-NG. Die CML-Switches (Gi-Ports) sind hier 3560-24PS bzw. 2960 mit FastEthernet-Ports: Die Portzuordnung steht unter dem Adressplan.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **Trunks.** Lege VLAN 99 an. Mache alle sechs Links zwischen den Switches zu festen Trunks (`switchport trunk encapsulation dot1q`, dann `mode trunk` und `nonegotiate`) mit den erlaubten VLANs 10 und 20 und Native VLAN 99.
    - **Prüfen:** H1 pingt H2.
@@ -137,14 +137,17 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show spanning-tree mst configuration` ist auf allen Switches gleich. `show spanning-tree mst` zeigt keine Boundary-Ports.
    - **Denkfrage:** Warum müssen Name, Revision und VLAN-Zuordnung überall gleich sein, und was passiert sonst?
 5. **Edge-Ports schützen.** Setze an den Ports von H1, H2 und an Fa0/6 (SW5) `spanning-tree portfast` und `spanning-tree bpduguard enable`. Schalte SW5 mit `no shutdown` ein.
+   - **Erst vorhersagen:** Was geschieht mit dem Port zu SW5, sobald SW5 BPDUs sendet, und wer bleibt Root?
    - **Prüfen:** Der Port zu SW5 geht in den Zustand err-disabled, die Root bleibt SW1. Danach `errdisable recovery cause bpduguard` mit `errdisable recovery interval 60` setzen.
    - **Denkfrage:** Was ist der Unterschied zwischen BPDU Guard und BPDU Filter?
 6. **Root Guard.** Setze `spanning-tree guard root` an den Ports der Distribution-Switches Richtung Access (SW1 Fa0/2, Fa0/3, SW2 Fa0/2, Fa0/3).
    - **Prüfen:** `show spanning-tree inconsistentports` ist leer, solange niemand eine bessere BPDU schickt.
    - **Denkfrage:** Was macht Root Guard, wenn doch eine bessere BPDU kommt, und warum blockiert er normale Nachbarn nicht?
 7. **Loop Guard und UDLD.** Aktiviere Loop Guard auf den Uplinks der Access-Switches (`spanning-tree guard loop` oder global `spanning-tree loopguard default`) und `udld aggressive`.
+   - **Prüfen:** `show spanning-tree summary` meldet `Loopguard Default is enabled` (oder `show spanning-tree interface <Port> detail` zeigt Loop Guard am Port). `show udld <Port>` meldet den Port als bidirektional, sofern das Image UDLD unterstützt.
    - **Denkfrage:** Welcher Fehler entsteht ohne die beiden, wenn ein Link nur noch in eine Richtung überträgt?
 8. **Konvergenz messen.** Starte auf H1 `ping 10.10.10.12 repeat 1000` und schalte den Link zur Root ab.
+   - **Erst vorhersagen:** Gehen bei Rapid-PVST nur wenige Pings verloren oder so viele wie bei klassischem STP mit 30 bis 50 Sekunden?
    - **Prüfen:** Zähle die verlorenen Pings. Bei Rapid-PVST und MST sind es nur wenige.
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -207,6 +210,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **PortFast spart die Wartezeit, BPDU Guard sichert sie ab.** PortFast schaltet einen Edge-Port sofort auf Forwarding. Hängt dort doch ein Switch, könnte eine Schleife entstehen. BPDU Guard schaltet den Port ab, sobald eine BPDU ankommt.
+
+</details>
+
+4. Wie setzt sich die Bridge-ID bei Rapid-PVST zusammen, und warum lässt sich die Priorität nur in Schritten von 4096 einstellen?
+<details><summary>Antwort</summary>
+
+**Priorität plus VLAN-Nummer, dahinter die MAC-Adresse.** Von den 16 Bit der Priorität sind 12 Bit für die VLAN-Nummer reserviert (Extended System ID). Für die eigentliche Priorität bleiben 4 Bit, also Vielfache von 4096. VLAN 10 mit Priorität 24576 erscheint als 24586.
 
 </details>
 

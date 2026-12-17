@@ -90,14 +90,16 @@ Loopback0: R1 10.255.0.1, R2 .2, R3 .3, R4 .4. R1 Lo10 10.1.0.1/24 (OSPF-LAN), R
 > **Packet-Tracer-Hinweis:** **Eignung: geeignet.** Alle verwendeten Funktionen gibt es in Packet Tracer; Ausgabeformate einzelner `show`-Befehle weichen leicht ab.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **Zwei Domänen aufbauen.** OSPF 1 in Area 0 auf R1 (alle Links, Loopbacks, Lo10 mit `ip ospf network point-to-point`, damit /24 statt /32 angekündigt wird) sowie auf R2 und R3 Richtung R1. EIGRP 100 auf R2, R3 und R4 Richtung R4, inklusive Lo10 und Lo11 von R4, mit `no auto-summary`.
    - **Prüfen:** R1 kennt noch keine Netze von R4, R4 keine von R1.
 2. **Redistribution an einem Punkt.** Nur auf R2: `redistribute eigrp 100 subnets` unter OSPF und `redistribute ospf 1 metric 10000 100 255 1 1500` unter EIGRP.
+   - **Erst vorhersagen:** Mit welchem Code und welcher Distanz erscheinen die OSPF-Netze auf R4?
    - **Prüfen:** R1 zeigt die EIGRP-Netze als `O E2`. R4 zeigt die OSPF-Netze als `D EX` mit Administrativer Distanz 170.
    - **Denkfrage:** Warum braucht EIGRP eine Startmetrik, OSPF aber nicht?
 3. **Zweiter Redistributionspunkt.** Konfiguriere dasselbe auf R3.
+   - **Erst vorhersagen:** Was passiert, wenn ein zweiter Router ebenfalls in beide Richtungen redistribuiert?
    - **Prüfen:** In `show ip route` auf R2, R3 und R4 tauchen Routen auf, die über den anderen Punkt zurücklaufen.
    - **Denkfrage:** Wie entsteht diese Rückkopplung?
 4. **Tags gegen Rückkopplung.** Baue auf R2 und R3 zwei Route-Maps:
@@ -112,6 +114,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 6. **Filtern.** Lege die Prefix-List `LOCAL-ONLY` mit `permit 10.4.1.0/24` an. Setze in `E2O` als erste Sequenz ein `deny` mit `match ip address prefix-list LOCAL-ONLY`.
    - **Prüfen:** Auf R1 fehlt 10.4.1.0/24, 10.4.0.0/24 ist da.
 7. **Einordnen.**
+   - **Prüfen:** Du nennst einen Netzaufbau, in dem einseitige Redistribution plus Default-Route ausreicht, und den Fehler, den sie verhindert.
    - **Denkfrage:** Wann ist es besser, nur in eine Richtung zu redistribuieren und in die andere eine Default-Route zu schicken?
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -137,7 +140,7 @@ Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte 
 
 **Ticket 5:** R3 und R4 haben keine EIGRP-Nachbarschaft; R4 erreicht OSPF-Netze nur über R2.
 
-**Ticket 6:** R1 und R3 bilden keine OSPF-Nachbarschaft; im Log `Mismatched Area ID`/hängt in `INIT`.
+**Ticket 6:** R1 und R3 bilden keine OSPF-Nachbarschaft, die Transitadresse ist per Ping erreichbar. **Nachweis:** Auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback und die weiterhin bestehende Nachbarschaft zu R2.
 
 ## Verifikation
 ```
@@ -177,6 +180,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Weil Routen über den zweiten Punkt zurück in ihre Ursprungsdomäne fließen können.** Dort kommen sie mit schlechterer Metrik oder anderer AD an. Die Folge: Umwege oder Schleifen. Mit nur einem Punkt gibt es das nicht, dafür aber auch keine Redundanz.
+
+</details>
+
+4. Welche Administrative Distanz haben interne und externe EIGRP-Routen, und warum zählt das bei Redistribution?
+<details><summary>Antwort</summary>
+
+**90 intern, 170 extern.** Redistribuierte Netze kommen als externe Routen an. OSPF liegt mit 110 dazwischen. Lernt ein Router dasselbe Netz als OSPF und als externe EIGRP-Route, gewinnt OSPF. Bei zwei Redistributionspunkten kann das zu Umwegen oder Schleifen führen.
 
 </details>
 

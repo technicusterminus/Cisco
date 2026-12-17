@@ -54,7 +54,7 @@
 
 ## Ticket 5 (R1)
 
-- **Symptom:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. Prüfe BGP und die exakte Route auf R1. Der Null0-Anker muss exakt /24 sein. Nach Wiederherstellung beider Ankündigungen ist 203.0.113.10 auf R1 ein erreichbares Testziel.
+- **Symptom:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24.
 - **So findest du es:** `show ip bgp` auf R1 hat 203.0.113.0/24 nicht als lokale Route. `show ip route 203.0.113.0` zeigt nur ein /25 nach Null0, das `network`-Statement verlangt aber /24.
 - **Ursache:** Die Null0-Anker-Route (/25) stimmt nicht mit dem `network`-Statement (/24) überein.
 - **Fix:** Anker-Route auf /24 korrigieren.

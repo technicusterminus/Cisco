@@ -1,5 +1,7 @@
 # Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ
 
+Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topology-repair-grader.yaml) verwenden. Die Hauptprüfung mit `abnahme.py` nutzt weiterhin `topology-repair.yaml`.
+
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 17` starten.
 
 [Praxis 17B mit reproduzierbarer UDP-Last](Lasttest/README.md) · Vergleiche die Wirkung eines Shapers mit den Grenzen der virtuellen Plattform.

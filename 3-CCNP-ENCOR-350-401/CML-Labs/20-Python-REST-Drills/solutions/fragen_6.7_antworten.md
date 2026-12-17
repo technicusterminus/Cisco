@@ -1,0 +1,8 @@
+# Antworten zu den Fragen 6.7 (agentenbasiert vs. agentenlos)
+
+**Spoiler.** Erst nach eigener Antwort lesen.
+
+1. **Ansible braucht nichts auf dem Zielgerät, Puppet und Chef brauchen einen Agenten.** Ansible verbindet sich von einem zentralen Rechner per SSH, NETCONF oder API und schiebt die Änderungen hin (Push). Bei Puppet und Chef holt sich ein Agent auf dem Zielsystem regelmäßig den Sollzustand vom Server (Pull). Auf Switches und Routern lässt sich meist kein Agent installieren, deshalb ist dort agentenlos der Normalfall.
+2. **Idempotent heißt: Mehrfaches Ausführen ergibt denselben Zustand, ohne unnötige Änderungen.** `ios_config` vergleicht die `lines` mit der laufenden Konfiguration und ändert nur, was abweicht. Ein Skript mit `send_command` schickt die Befehle bei jedem Lauf blind erneut.
+3. **Inventory:** Liste der Zielgeräte und Gruppen. **Playbook:** Datei mit einem oder mehreren Plays. **Play:** ordnet Hosts ihre Tasks zu. **Task:** ein Aufruf eines Moduls. **Modul:** der Code, der die Aufgabe ausführt. **Handler:** Task, der nur nach einem `notify` läuft, z. B. Konfiguration speichern. **Variable:** Parameter. **Template:** Jinja2-Vorlage. **Vault:** verschlüsselte Geheimnisse.
+4. **Push ist schnell und gezielt, Pull korrigiert Abweichungen von selbst.** Push: Änderungen wirken sofort, und der Einstieg ist einfach. Dafür ist die Parallelität begrenzt (Forks), und wer von Hand ändert, bleibt unbemerkt, bis der nächste Lauf kommt. Pull: Jedes Gerät holt sich regelmäßig seinen Sollzustand und stellt Abweichungen selbst zurück. Dafür braucht es Agenten und eine Server-Infrastruktur.

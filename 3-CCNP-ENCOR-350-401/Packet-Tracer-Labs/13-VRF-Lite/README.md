@@ -96,7 +96,7 @@ Kunden-LANs: Site 1 = 192.168.1.0/24 (Lo100 auf CR1/CB1), Site 2 = 192.168.2.0/2
 > **Packet-Tracer-Hinweis:** **Eignung: teilweise.** Stand Packet Tracer 8.x: VRF-Lite: eingeschränkt. Je nach PT-Version nur teilweise oder gar nicht vorhanden. Wenn `ip vrf` nicht akzeptiert wird: Lab in CML/EVE-NG. Akzeptiert PT einen Befehl nicht, ist das ein PT-Limit und kein Fehler von dir; solche Schritte machst du in CML oder EVE-NG.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **VRFs anlegen.** Lege auf R1 und R2 `vrf definition RED` und `vrf definition BLUE` an, jeweils mit `address-family ipv4`. Weise die Kunden-Interfaces mit `vrf forwarding` zu und setze danach die IP-Adressen neu.
    - **Prüfen:** `show ip vrf interfaces` listet jedes Kunden-Interface in seiner VRF.
@@ -107,13 +107,17 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 3. **OSPF pro VRF.** Starte auf R1 und R2 `router ospf 1 vrf RED` und `router ospf 2 vrf BLUE`. Auf den Kunden-Routern läuft OSPF-Prozess 1 in Area 0.
    - **Prüfen:** `show ip route vrf RED ospf` auf R1 zeigt 192.168.2.0/24. `show ip ospf 1` und `show ip ospf 2` zeigen eigene Router-IDs.
 4. **Ende zu Ende testen.** Pinge auf CR1 `ping 192.168.2.1 source Loopback100` und auf CB1 dasselbe.
+   - **Erst vorhersagen:** Klappen beide Pings, obwohl RED und BLUE dieselben Adressen verwenden?
    - **Prüfen:** Beide Pings klappen, obwohl RED und BLUE dieselben Adressen verwenden.
 5. **Trennung beweisen.** Pinge aus VRF RED eine Adresse, die es nur in BLUE gibt.
+   - **Erst vorhersagen:** Was passiert mit einem Ping aus RED zu einer Adresse, die es nur in BLUE gibt?
    - **Prüfen:** Der Ping scheitert.
    - **Denkfrage:** Warum?
 6. **Route-Leaking verstehen.** Manchmal soll eine VRF einen gemeinsamen Dienst erreichen, etwa einen DNS-Server in der globalen Tabelle. Mit einer statischen Route in der VRF und dem Schlüsselwort `global` am Next-Hop (`ip route vrf RED <Netz> <Maske> <Next-Hop> global`) zeigt die Route in die globale Tabelle. Für den Rückweg braucht die globale Tabelle eine Route in die VRF.
+   - **Prüfen:** `show ip route vrf RED` zeigt die Leak-Route als statische Route (`S`). Ein Ping aus der VRF zum gemeinsamen Dienst klappt erst, wenn auch der Rückweg eingetragen ist.
    - **Denkfrage:** Welche Gefahr bringt Route-Leaking mit sich, und wie macht man es sauberer?
 7. **Einordnen.**
+   - **Prüfen:** Du nennst mindestens zwei Unterschiede zu MPLS-VPN und eine Lage, in der VRF-Lite ausreicht.
    - **Denkfrage:** Was unterscheidet VRF-Lite von VRFs in einem MPLS-VPN? Wann reicht VRF-Lite?
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -130,7 +134,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte zurück (`erase startup-config`, `reload` bzw. neues Gerät) und füge dann die Dateien aus `repair/` ein. Es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann Layer für Layer eingrenzen, beheben und beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Im Log steht `Address 10.1.1.1 overlaps with GigabitEthernet0/0`, BLUE-Site 1 (CB1) ist nicht erreichbar.
+**Ticket 1:** Der Kunde BLUE an R1 ist nicht erreichbar: `ping vrf BLUE 10.1.1.2` von R1 scheitert. **Nachweis:** `ping vrf RED 10.1.1.2` und `ping vrf BLUE 10.1.1.2` antworten beide, jeweils vom richtigen Kunden (`show cdp neighbors`).
 
 **Ticket 2:** RED läuft Ende zu Ende, BLUE hat zwischen R1 und R2 keine OSPF-Nachbarschaft.
 
@@ -175,6 +179,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Meist fehlt der Rückweg oder die Quelle liegt in der falschen VRF.** Prüfe, ob der Ping mit einer Quelle aus der VRF gesendet wird (`ping vrf RED … source …`), ob die Gegenseite eine Route zurück hat und ob ihr Interface in derselben VRF liegt.
+
+</details>
+
+4. Warum ist die IP-Adresse eines Interfaces nach `vrf forwarding` verschwunden?
+<details><summary>Antwort</summary>
+
+**IOS entfernt sie beim Wechsel in die VRF.** Die Adresse gehörte zur globalen Tabelle. Beim Zuordnen zur VRF löscht IOS sie und meldet das auf der Konsole. Deshalb setzt man zuerst `vrf forwarding` und danach die Adresse.
 
 </details>
 

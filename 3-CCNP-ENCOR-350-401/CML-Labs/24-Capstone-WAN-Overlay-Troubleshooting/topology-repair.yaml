@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 24 — WAN- und Overlay-Transfer
 
-    **Erster Durchgang:** Importiere `topology-repair.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne R1 und prüfe mit `show ip interface brief` die ISP-seitige Adresse 198.51.100.1. Protokolliere als Ausgangsbefund, ob der direkte Nachbar auf dem Transportlink antwortet.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Öffne R1 und prüfe mit `show ip interface brief` die ISP-seitige Adresse 198.51.100.1. Protokolliere als Ausgangsbefund, ob der direkte Nachbar auf dem Transportlink antwortet.
 
     **Stufe:** Transfer · **Zeitbox:** 100 Minuten
 
@@ -26,7 +26,7 @@ lab:
 
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4 → 5 → 7 → 6 → 8 → 9. Behalte Reparaturen bei. Belege den Rückweg separat, bevor du den Tunnel beurteilst.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4 → 5 → 7 → 6 → 8 → 9. Behalte Reparaturen bei. Belege den Rückweg separat, bevor du den Tunnel beurteilst.
 
     **Erste Messung** auf R1 `show ip bgp summary`. Notiere Peer-Adresse, AS und Sitzungszustand.
 
@@ -36,7 +36,7 @@ lab:
 
     **Ticket 2:** R1 lernt das Transportnetz von R2 nicht (`show ip bgp` ohne 203.0.113.0/30), R1 erreicht 203.0.113.1 nicht, der Tunnel kommt von R1 aus nicht hoch.
 
-    **Ticket 3:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es ankündigt. Auf R1 steht der Präfix in den advertised-routes zum ISP. Vergleiche ihn mit der Eingangsfilterung und dem BGP-Eintrag auf ISP.
+    **Ticket 3:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es in seinen advertised-routes zum ISP führt.
 
     **Ticket 4:** Beide Transportadressen sind erreichbar. Über Tunnel0 fließen keine Nutzdaten. Vergleiche bei R1 und R2 die Tunnelziele mit den physischen Gegenstellen. Halte Line Protocol, IKE-Zustand und IPsec-Zähler getrennt fest. Prüfe nach der Korrektur erneut, bevor du Ticket 5 bearbeitest.
 
@@ -50,7 +50,71 @@ lab:
 
     **Ticket 9:** H3 (Gast) kann H1 erreichen. Nach der Reparatur soll H3 sein eigenes Gateway erreichen, der Ping zu H1 muss scheitern. `show ip route vrf GUEST` ist leer, die Gast-LAN liegt in der globalen Routing-Tabelle.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Underlay (eBGP), Overlay (GRE/IPsec) und Routing im Overlay (OSPF) getrennt prüfen.
+    - Die Reihenfolge der Fehlersuche begründen: Underlay vor IPsec vor OSPF.
+    - VRF-Lite zur Trennung eines Gastnetzes einsetzen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.2.a** · VRF. Die Prüfung verlangt: VRF konfigurieren und verifizieren.
+    - **2.2.b** · GRE und IPsec. Die Prüfung verlangt: GRE/IPsec konfigurieren und verifizieren.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+    - **3.2.c** · Direktes eBGP. Die Prüfung verlangt: Direktes eBGP konfigurieren/verifizieren.
+
+    ### Topologie und Adressen
+
+    ```
+       H1 ── R1 (AS 65001) ── Gi0/0 ──┐                 ┌── Gi0/0 ── R2 (AS 65002) ── H2
+       H3 ─ (VRF GUEST)                ISP (AS 65000, Lo0 192.0.2.1)
+                                      Gi0/0 ↔ R1, Gi0/1 ↔ R2
+
+       Overlay:  R1 Tunnel0 (10.99.0.1) ═══ GRE + IPsec ═══ Tunnel0 (10.99.0.2) R2
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – ISP Gi0/0 | 198.51.100.0/30 (R1 .1, ISP .2) |
+    | R2 Gi0/0 – ISP Gi0/1 | 203.0.113.0/30 (R2 .1, ISP .2) |
+    | R1 Gi0/1 – H1 | 192.168.1.0/24 (R1 .1, H1 .10) |
+    | R2 Gi0/1 – H2 | 192.168.2.0/24 (R2 .1, H2 .10) |
+    | R1 Gi0/2 – H3 | 192.168.3.0/24 in **VRF GUEST** (R1 .1, H3 .10) |
+    | Tunnel0 | 10.99.0.0/30 (R1 .1, R2 .2), MTU 1400 |
+
+    eBGP: R1 (AS 65001) und R2 (AS 65002) sprechen mit dem ISP (AS 65000) und kündigen ihr Transportnetz an (R1 `198.51.100.0/30`, R2 `203.0.113.0/30`). Der ISP filtert eingehend nach Kunden-Prefix-Listen und kündigt zusätzlich `192.0.2.1/32` an. Das Overlay (GRE, IPsec-Profil `PROF`, PSK `LabKey123`) trägt OSPF 1 Area 0 mit MD5-Authentifizierung (Key 1 `OspfKey`) und die beiden Kunden-LANs.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip bgp summary           show ip bgp
+    show crypto isakmp sa         show crypto ipsec sa | include encaps|decaps
+    show interfaces tunnel0       show ip ospf neighbor
+    show ip route                 show ip route vrf GUEST
+    ping 192.168.2.10 source 192.168.1.1
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip bgp` | R1 lernt 203.0.113.0/30, R2 lernt 198.51.100.0/30 |
+    | `show crypto isakmp sa` | QM_IDLE |
+    | `show ip ospf neighbor` | FULL über Tunnel0 |
+    | `show ip route` auf R1 | 192.168.2.0/24 per OSPF über Tunnel0 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -408,7 +472,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: 'Lab 24 – Capstone: WAN, eBGP und IPsec-Overlay, Fehlersuche'
+  text_content: Lab 24 – WAN, eBGP und IPsec · Fehlersuche
   x1: 12
   y1: -240
   color: '#203653FF'
@@ -438,7 +502,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: 12
   y1: -181
   color: '#203653FF'
@@ -528,6 +592,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 826
+  y1: -270
+  x2: 640
+  y2: 486
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 842
+  y1: -260
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Die eBGP-Session zwischen R1 und ISP kommt nicht zustande, obwohl R1 den\n    ISP-Nachbarn 198.51.100.2 anpingen kann. Nachweis: show ip bgp summary zeigt\n    danach eine Präfixzahl statt eines Zustands. Auch 0 bedeutet eine aufgebaute\n    Sitzung.\nTicket 2: R1 lernt das Transportnetz von R2 nicht (show ip bgp ohne 203.0.113.0/30),\n    R1 erreicht 203.0.113.1 nicht, der Tunnel kommt von R1 aus nicht hoch.\nTicket 3: R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30,\n    obwohl R1 es in seinen advertised-routes zum ISP führt.\nTicket 4: Nach der Underlay-Korrektur ist Tunnel0 auf R1 up/up, aber R2 sieht keinen\n    Tunnel-Verkehr und show crypto isakmp sa ist leer.\nTicket 5: show crypto isakmp sa bleibt in MM_KEY_EXCH/MM_NO_STATE, der OSPF-Nachbar\n    fehlt, Pings durch den Tunnel scheitern.\nTicket 6: Nach der Authentisierungskorrektur bleibt der OSPF-Nachbar in\n    EXSTART/EXCHANGE hängen (%OSPF-5-ADJCHG wechselt, Neighbor ... stuck).\nTicket 7: Nach der IPsec-Korrektur kommt kein OSPF-Nachbar hoch; das Log meldet\n    %OSPF-4-ERRRCV: Received invalid packet: Mismatch Authentication Key.\nTicket 8: OSPF-Nachbar FULL, aber H1 erreicht H2 nicht; R1 hat keine Route nach\n    192.168.2.0/24.\nTicket 9: H3 (Gast) kann H1 erreichen. Nach der Reparatur soll H3 sein eigenes\n    Gateway erreichen, der Ping zu H1 muss scheitern. show ip route vrf GUEST ist\n    leer, die Gast-LAN liegt in der globalen Routing-Tabelle.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 842
+  y1: -236
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

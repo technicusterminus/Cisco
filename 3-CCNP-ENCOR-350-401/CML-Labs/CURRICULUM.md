@@ -99,35 +99,35 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 1.2.b | SD-WAN-Nutzen und Grenzen erklären | T · 21, Netzanforderung und Ausschlusskriterium nennen. | Fall/Offline | Offen |
 | 1.3.a | SD-Access-Ebenen erklären | T · 21, Fabric-Rollen und Paketpfad; 15/16 illustrieren Teilkonzepte. | Fall/Offline | Offen |
 | 1.3.b | Campus-Interop erklären | T · 21, Fabric-Grenze und Übergabe begründen. | Fall/Offline | Offen |
-| 1.4 | QoS-Konfiguration interpretieren | S/G · 17, Klassifizierung und Capture; Feature-Support imageabhängig. | Offen | Offen |
+| 1.4 | QoS-Konfiguration interpretieren | S · 17, Klassifizierung, LLQ, Shaper und Policer an `show policy-map interface` deuten; Capture für DSCP. | Autortest 09.12.2026 bestanden (Lab 17) | Offen |
 | 2.1.a | Hypervisor-Typen beschreiben | T · 21, passende Ausführungsarchitektur begründen. | Fall/Offline | Offen |
 | 2.1.b | Virtuelle Maschinen beschreiben | T · 21, Ressourcen- und Durchsatzannahmen bewerten. | Fall/Offline | Offen |
 | 2.1.c | Virtual Switching beschreiben | T · 21, Portgruppen, VLANs und Uplinks im Fall erklären. | Fall/Offline | Offen |
 | 2.2.a | VRF konfigurieren und verifizieren | S · 13/24, Routingtabelle je VRF und Isolationsprobe. | Offen | Offen |
 | 2.2.b | GRE/IPsec konfigurieren und verifizieren | S · 14/24, Tunnelpfad und IPsec-Zähler. | Offen | Offen |
-| 2.3.a | LISP beschreiben | S/T · 15, EID→RLOC am Mapping oder am Ersatz-Exhibit. | Offen | Offen |
+| 2.3.a | LISP beschreiben | S/T · 15, EID→RLOC am Mapping oder am Ersatz-Exhibit. | Autortest 09.12.2026 bestanden (Lab 15) | Offen |
 | 2.3.b | VXLAN beschreiben | S · 16, VLAN/VNI/NVE und Paketpfad erklären. | Offen | Offen |
-| 3.1.a | Trunks diagnostizieren | S/G · 05/23 statische Trunks; N für ein gezieltes DTP-Reparaturticket. | Offen | Offen |
-| 3.1.b | EtherChannel diagnostizieren | S/G · 05/23 LACP/PAgP und Member/Textbefund; N für eigenen Fehler im dauerhaft statischen Bündel. | Offen | Offen |
+| 3.1.a | Trunks diagnostizieren | S · 05/23 statische Trunks; Ticket 5 in 05 für DTP (`dynamic auto` gegen einen Router). | Offen | Offen |
+| 3.1.b | EtherChannel diagnostizieren | S · 05/23 LACP/PAgP und Member/Textbefund; Ticket 1 in 05 (statisch gegen LACP), Ticket 6 in 05 (Mitglied in falscher Gruppe). | Offen | Offen |
 | 3.1.c | RSTP/MST und Guards konfigurieren/verifizieren | S · 06/31/23, Root, Region und Guards mit Gegenprobe. | Offen | Offen |
-| 3.2.a | EIGRP und OSPF vergleichen | S · 02/25/01, Metriken, Pfade und Areas auf konkreten Routen vergleichen. | Offen | Offen |
+| 3.2.a | EIGRP und OSPF vergleichen | S · 02/25/01, Metriken, Pfade und Areas auf konkreten Routen vergleichen; 37 Distribute-Lists in EIGRP (Default nach innen, Netz lokal ausblenden). | Offen | Offen |
 | 3.2.b | OSPFv2/v3 konfigurieren | S für IPv4 · 01/34/23/24/30; 02 für IPv6 mit eigenständigem ABR-Auftrag, LSDB-, RIB- und Datenpfad-Gegenproben. | Offen | Offen |
-| 3.2.c | Direktes eBGP konfigurieren/verifizieren | S · 03/24/30, Session, Präfix und Best Path. 26 ist iBGP-Vertiefung. | Offen | Offen |
+| 3.2.c | Direktes eBGP konfigurieren/verifizieren | S · 03/24/30, Session, Präfix und Best Path. 26 ist iBGP-Vertiefung; 37 Prefix-Lists, AS-Path-Filter mit Regex, Route-Maps und Transit-Schutz. | Offen | Offen |
 | 3.2.d | PBR beschreiben | S · 29/04, RIB und Policy-Pfad getrennt erklären. | Offen | Offen |
-| 3.3.a | NTP und PTP interpretieren | S für NTP · 08/23; G/T für PTP · 08, Auszug als Ersatzübung. | Offen; PTP als Exhibit | Offen |
+| 3.3.a | NTP und PTP interpretieren | S · 08/23 NTP live; 08 Schritt 10 interpretiert NTP- und PTP-Auszüge (Vertrauensschlüssel, Stratum, Boundary Clock, Portzustände, Domäne, BMCA). | Offen; PTP als Auszug, weil IOSv kein PTP kann | Offen |
 | 3.3.b | NAT/PAT konfigurieren | S · 09/23, Adressübersetzung und kontrollierter Fluss. | Offen | Offen |
 | 3.3.c | HSRP/VRRP konfigurieren | S · 07, Failover je Instanz; 23 wiederholt HSRP. | Offen | Offen |
 | 3.3.d | Multicast-Verfahren beschreiben | S · 12/32, Zustände für ASM/SSM/Bidir/MSDP, IGMP und RPF erklären. | Offen | Offen |
 | 4.1 | Mit Diagnosewerkzeugen eingrenzen | S · 08/33, Hypothese mit Gegenprobe; Schichtdiagnose in 23/30. | Offen | Offen |
-| 4.2 | Flexible NetFlow konfigurieren/verifizieren | S · 18, getrennte Nachweise für Cache und Export. | Offen | Offen |
-| 4.3 | SPAN/RSPAN/ERSPAN konfigurieren | X/G · 18, Konfigurationsersatz mit Zustands- und Ausgabefragen. Live-Abnahme auf kompatiblem Image offen. | Live-Teil fehlt | Offen |
+| 4.2 | Flexible NetFlow konfigurieren/verifizieren | S · 18, getrennte Nachweise für Cache und Export. | Autortest 09.12.2026 bestanden (Lab 18) | Offen |
+| 4.3 | SPAN/RSPAN/ERSPAN konfigurieren | S · 18, `topology-span.yaml`: SPAN und RSPAN auf IOL-L2, ERSPAN-Quelle auf CSR1000v, Nachweis per Mitschnitt. | Offen | Offen |
 | 4.4 | IP SLA konfigurieren/verifizieren | S · 04/35, SLA, Track, Pfad und simulierte Störung getrennt belegen. | Offen | Offen |
 | 4.5 | Catalyst Center inkl. KI-Workflows beschreiben | T · 21, Betriebsaufgaben und KI-gestützte Diagnose anhand des Falls erklären. | Fall/Offline | Offen |
 | 4.6 | NETCONF und RESTCONF konfigurieren/verifizieren | S · 19, HTTPS und RPC sowie für RESTCONF einen Write nachweisen. | Offen | Offen |
-| 5.1.a | Lines/lokale Anmeldung konfigurieren/verifizieren | S · 11/23, Benutzer, Zugangsweg und effektive Berechtigung getrennt testen. | Offen | Offen |
-| 5.1.b | AAA-Authentisierung/-Autorisierung konfigurieren/verifizieren | S/G · 11 lokal und Fallback; N für erfolgreichen externen TACACS+-Zugriff und serverseitigen Reject im Live-Lab. | Offen | Offen |
-| 5.2.a | ACLs konfigurieren/verifizieren | S · 10/23, zulässigen und abgelehnten Fluss verifizieren. | Offen | Offen |
-| 5.2.b | CoPP konfigurieren/verifizieren | S/G · 10, Zähler für Geräteverkehr und Kontrollfluss. Live-Parser und Zähler offen. | Offen | Offen |
+| 5.1.a | Lines/lokale Anmeldung konfigurieren/verifizieren | S · 11/23, Benutzer, Zugangsweg und effektive Berechtigung getrennt testen. | Autortest 09.12.2026 bestanden (Lab 11) | Offen |
+| 5.1.b | AAA-Authentisierung/-Autorisierung konfigurieren/verifizieren | S · 11 lokal und Fallback; `topology-tacacs.yaml` mit echtem TACACS+-Server: Zulassen mit `priv-lvl`, serverseitiger Reject ohne Fallback, Serverausfall mit Fallback, Accounting. | Autortest 09.12.2026 bestanden (Lab 11) | Offen |
+| 5.2.a | ACLs konfigurieren/verifizieren | S · 10/23, zulässigen und abgelehnten Fluss verifizieren. | Autortest 09.12.2026 bestanden (Lab 10) | Offen |
+| 5.2.b | CoPP konfigurieren/verifizieren | S · 10, Zähler für Geräteverkehr und Kontrollfluss; Bindung an `control-plane` als eigenes Ticket. | Autortest 09.12.2026 bestanden (Lab 10) | Offen |
 | 5.3 | REST-API-Sicherheit beschreiben | T · 22; 20 lokaler Token-/Statuscode-Drill als Ergänzung. | Fall/Offline | Offen |
 | 5.4.a | Threat Defense beschreiben | T · 22, Erkennung und Durchsetzung im Fall zuordnen. | Fall/Offline | Offen |
 | 5.4.b | Endpoint Security beschreiben | T · 22, Posture- und Zugangsentscheidung begründen. | Fall/Offline | Offen |
@@ -136,14 +136,14 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 6.1 | Python interpretieren | S · 20, Ausgabe vorhersagen und am Skript erklären. | Fall/Offline | Offen |
 | 6.2 | JSON erstellen | S · 20, Payload erstellen und gegen Tests validieren. | Fall/Offline | Offen |
 | 6.3 | YANG-Prinzipien beschreiben | S/T · 20/19, Modell, Schlüssel und Instanzdaten unterscheiden. | Offen | Offen |
-| 6.4 | Catalyst-Center-/SD-WAN-Manager-APIs beschreiben | G/T · 20 und 21, Catalyst-Center-naher Mock; N für eigenen SD-WAN-Manager-Vergleichsdrill. | Fall/Offline | Offen |
+| 6.4 | Catalyst-Center-/SD-WAN-Manager-APIs beschreiben | S · 20, Client gegen beide Mocks (Aufgaben 3 und 7) mit Tests und Vergleichsblatt; 21 für die Einordnung. | Fall/Offline | Offen |
 | 6.5 | REST-Antwortcodes und Payloads interpretieren | S · 19/20, Status und Nutzdaten getrennt prüfen. | Offen | Offen |
 | 6.6 | EEM-Applet konstruieren | S · 36, eigene Policy, Registrierung, Auslösung, Datei und Negativfall. | Offen | Offen |
 | 6.7 | Agentenbasiert/agentenlos vergleichen | S/T · 20, anhand von Zielgerät, Transport und Zustandspflege vergleichen. | Fall/Offline | Offen |
 
 ## Technische und persönliche Abnahme
 
-Die 66 CML-Dateien wurden statisch auf YAML, referenzierte Ports, einheitliche Verkabelung der Varianten und Guide-Zuordnung geprüft. Bei zugewiesenen IPv4-Adressen an beiden Enden gerouteter Direktverbindungen wurde zusätzlich die Subnetzzugehörigkeit verglichen. Für Cisco IOSv, IOSvL2 und die Spezial-Images gilt der dokumentierte Umfang der tatsächlich installierten Image-Version. Bei IOSv sind insbesondere QoS und LISP als imageabhängig einzuplanen. CML-Import und Laufzeit stehen für den Bestand offen. [CML-Imageübersicht](https://developer.cisco.com/docs/modeling-labs/vm-images-for-cml-labs/) · [IOSv-Featureliste](https://developer.cisco.com/docs/modeling-labs/iosv/)
+Die CML-Dateien wurden statisch auf YAML, referenzierte Ports, einheitliche Verkabelung der Varianten und Guide-Zuordnung geprüft. Bei zugewiesenen IPv4-Adressen an beiden Enden gerouteter Direktverbindungen wurde zusätzlich die Subnetzzugehörigkeit verglichen. Für Cisco IOSv, IOSvL2 und die Spezial-Images gilt der dokumentierte Umfang der tatsächlich installierten Image-Version. Bei IOSv sind insbesondere QoS und LISP als imageabhängig einzuplanen. CML-Import und Laufzeit stehen für den Bestand offen. [CML-Imageübersicht](https://developer.cisco.com/docs/modeling-labs/vm-images-for-cml-labs/) · [IOSv-Featureliste](https://developer.cisco.com/docs/modeling-labs/iosv/)
 
 ### Start und Reset
 
@@ -165,7 +165,7 @@ Für jede Zielnummer aus der Matrix einen Eintrag führen. Der persönliche Stat
 | Ziel | Curriculum | Technischer Status | Persönlicher Status | Nachweis |
 |---|---|---|---|---|
 | 6.6 | S · Lab 36 | Statisch geprüft, EEM für IOSv dokumentiert, Laufzeit offen | Offen | Registrierungs- und Ereignisausgabe, frische Datei, Rückkehrprotokoll |
-| 4.3 | X/G · Lab 18 | IOSvL2 ohne Port-Mirroring | Offen | Konfigurations-Exhibit; Live-Nachweis auf geeignetem Image nachtragen |
+| 4.3 | S · Lab 18 | Live-Variante `topology-span.yaml` mit IOL-L2 und CSR1000v, Laufzeit offen | Offen | `show monitor session`, Mitschnitt auf den Links zu ANA2 und RZ |
 | Je weiteres Ziel | Status und Lab aus der Matrix | Statisch / dokumentiert / Laufzeit offen / in CML verifiziert | Offen bis zur Bewertung | Datum, Image, Befehl/Ausgabe oder Fallbegründung |
 
 [Lab-36-Pilot mit manueller Abnahme](36-EEM-Applets/solutions/PILOT.md) · [Alle Nachweise](NACHWEISE.md)

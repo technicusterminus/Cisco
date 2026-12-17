@@ -4,7 +4,7 @@
 
 ## Ticket 1 (SW1)
 
-- **Symptom:** Nach Wiederherstellung von Po1 erreicht H20 die physische VLAN-20-Adresse von R1 (10.10.20.2) nicht. Prüfe die Trunk-Zulassung zu R1. Das virtuelle Gateway kann über R2 erreichbar bleiben.
+- **Symptom:** Nach Wiederherstellung von Po1 erreicht H20 die physische VLAN-20-Adresse von R1 (10.10.20.2) nicht. Das virtuelle Gateway kann über R2 erreichbar bleiben.
 - **So findest du es:** `show interfaces trunk` auf SW1: Beim Trunk zu R1 fehlt VLAN 20 in „Vlans allowed on trunk“.
 - **Ursache:** Auf dem Trunk SW1 Gi0/0 (zum HSRP-Active R1) ist nur VLAN 10 erlaubt: Das VLAN 20 erreicht R1 nicht.
 - **Fix:** `switchport trunk allowed vlan 10,20` auf SW1 Gi0/0 (oder `add 20`).
@@ -96,6 +96,7 @@
 - **So findest du es:** `show etherchannel summary` auf SW1 zeigt Ports mit `(s)` oder `(I)`. Auf SW2 steht der Modus `on`, auf SW1 `active`.
 - **Ursache:** SW1 verhandelt per LACP (`active`), SW2 steht auf `on` und sendet keine LACPDUs: Die Seiten finden nicht zusammen.
 - **Fix:** Auf SW2 die beiden Mitglieder Gi0/2 und Gi0/3 mit `no channel-group` lösen. Bleibt Po1 als leeres statisches Bündel bestehen, die Trunkparameter sichern und den leeren Port-Channel im Übungslab neu anlegen. Beide Ports mit `channel-group 1 mode passive` oder `active` aufnehmen und Po1 als dot1q-Trunk für 10,20 einrichten. Auf beiden Seiten müssen LACP, `Po1(SU)` und zweimal `(P)` erscheinen.
+- **Praxishinweis:** Weist IOSvL2 den Wechsel der Gruppe als unvollständig zurück, entferne die Gruppe zuerst mit dem bisherigen Modus (`no channel-group 1 mode on`) und setze sie dann neu. Prüfe danach auf beiden Switches `show vlan brief` und `show interfaces trunk`: VLAN 10 und 20 müssen lokal aktiv sein, damit Po1 sie weiterleitet.
 - **Eingebaut:**
 
 ```diff

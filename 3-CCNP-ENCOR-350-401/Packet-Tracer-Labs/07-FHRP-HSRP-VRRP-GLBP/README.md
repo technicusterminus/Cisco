@@ -125,7 +125,7 @@ Aufgaben, Verkabelung, Konfigurationen und Fehlerlisten verwenden die Packet-Tra
 > **Packet-Tracer-Hinweis:** **Eignung: teilweise.** Stand Packet Tracer 8.x: IP SLA / Track: nicht vorhanden. IP SLA und Track-Objekte gibt es nicht; die Teile mit Tracking in CML oder EVE-NG machen. VRRP: nicht vorhanden. Nicht vorhanden. In CML oder EVE-NG üben. GLBP: nicht vorhanden. Nicht vorhanden. In CML oder EVE-NG üben. Akzeptiert PT einen Befehl nicht, ist das ein PT-Limit und kein Fehler von dir; solche Schritte machst du in CML oder EVE-NG. Die CML-Switches (Gi-Ports) sind hier 3560-24PS bzw. 2960 mit FastEthernet-Ports: Die Portzuordnung steht unter dem Adressplan.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **Subinterfaces und Switch.** Lege auf R1 und R2 die Subinterfaces `Gi0/0.10`, `.20` und `.30` an (`encapsulation dot1Q`, R1 jeweils .2, R2 jeweils .3). Lege auf dem Switch die VLANs 10, 20 und 30 an, mache die Ports zu R1 und R2 zu Trunks (erlaubt: 10, 20, 30) und die Host-Ports zu Access-Ports (H1 VLAN 10, H2 VLAN 20, H3 und H4 VLAN 30).
    - **Prüfen:** R1 pingt R2 in allen drei VLANs.
@@ -133,18 +133,21 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show standby brief` zeigt R1 als Active, R2 als Standby und die virtuelle MAC `0000.0C9F.F00A`.
    - **Denkfrage:** Warum ist Preempt bei HSRP standardmäßig aus?
 3. **Tracking.** Lege auf R1 `track 1 interface Gi0/2 line-protocol` an und koppel es mit `standby 10 track 1 decrement 20` an HSRP. Schalte dann Gi0/2 auf R1 ab.
+   - **Erst vorhersagen:** Welche Priorität zeigt R1 nach dem Abschalten von Gi0/2, und wer wird Active?
    - **Prüfen:** `show standby` auf R1 zeigt Priorität 90, R2 wird Active.
    - **Denkfrage:** Welcher Decrement ist mindestens nötig? Und warum reicht der Zustand des Interfaces bei einem Layer-3-Uplink oft nicht aus?
 4. **VRRP in VLAN 20.** Konfiguriere `vrrp 20 ip 10.10.20.1` auf beiden Routern, R2 bekommt `vrrp 20 priority 110`.
    - **Prüfen:** `show vrrp brief` zeigt R2 als Master.
    - **Denkfrage:** Was unterscheidet VRRP von HSRP?
 5. **GLBP in VLAN 30.** Konfiguriere `glbp 30 ip 10.10.30.1`, auf R1 `glbp 30 priority 110` und `glbp 30 preempt`, auf beiden `glbp 30 load-balancing round-robin`.
+   - **Erst vorhersagen:** Wie viele verschiedene MAC-Adressen sehen H3 und H4 für dasselbe Gateway?
    - **Prüfen:** H3 und H4 pingen ihr Gateway. `show arp` auf H3 und H4 zeigt für 10.10.30.1 zwei verschiedene MAC-Adressen.
    - **Denkfrage:** Welche Rollen gibt es bei GLBP, und wer verteilt die MAC-Adressen?
 6. **Timer verkürzen.** Setze in HSRP `standby 10 timers msec 200 msec 750`. Starte auf H1 `ping 10.10.10.1 repeat 1000` und schalte Gi0/0 auf R1 ab.
    - **Prüfen:** Es gehen nur wenige Pings verloren. Mit den Standardwerten (3 s Hello, 10 s Hold) wären es deutlich mehr.
    - **Denkfrage:** Was wäre eine Alternative zu sehr kurzen Timern?
 7. **Redundanz einordnen.** Ordne zu, was auf welcher Ebene schützt: Link (EtherChannel), Gerät (FHRP, StackWise), Chassis (SSO, NSF), Standort (zweites Rechenzentrum).
+   - **Prüfen:** Jede der vier Ebenen hat bei dir ein Beispiel und den Ausfall, den es abdeckt. Für SSO und NSF nennst du je eine Wirkung, die FHRP nicht hat.
    - **Denkfrage:** Was leisten SSO und NSF, was FHRP nicht kann?
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -162,11 +165,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte zurück (`erase startup-config`, `reload` bzw. neues Gerät) und füge dann die Dateien aus `repair/` ein. Es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann Layer für Layer eingrenzen, beheben und beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Auf VLAN 10 melden beide Router `Active`, im Log steht `%HSRP-4-DIFFVIP1`.
+**Ticket 1:** Die beiden Router zeigen in der HSRP-Gruppe 10 unterschiedliche virtuelle IP-Adressen. Ein Router meldet `%HSRP-4-DIFFVIP1`.
 
-**Ticket 2:** **[in PT nicht prüfbar: IP SLA / Track]** Nach Abschalten von R1 Gi0/2 bleibt R1 HSRP Active, der Verkehr von VLAN 10 geht ins Leere.
+**Ticket 2:** Nach Abschalten von R1 Gi0/2 meldet der Track Down, aber R1 bleibt HSRP Active. **Nachweis:** Bei weiterhin abgeschaltetem Uplink ist R2 Active.
 
-**Ticket 3:** **[in PT nicht prüfbar: VRRP]** VLAN 20 zeigt auf beiden Routern `Master`, Hosts erhalten unregelmäßig Pings.
+**Ticket 3:** VLAN 20 zeigt auf beiden Routern `Master`, Hosts erhalten unregelmäßig Pings.
 
 **Ticket 4:** Nach dem Wiederanschalten von R1 Gi0/2 bleibt R2 Active, obwohl R1 höhere Priorität hat.
 
@@ -206,6 +209,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **SSO schützt innerhalb eines Geräts, FHRP gegen den Ausfall eines ganzen Geräts.** SSO schaltet auf den zweiten Supervisor um und übernimmt den Zustand. FHRP lässt einen zweiten Router die gemeinsame virtuelle IP übernehmen.
+
+</details>
+
+4. Ein Router mit höherer HSRP-Priorität kommt nach einem Neustart zurück, wird aber nicht Active. Warum?
+<details><summary>Antwort</summary>
+
+**Es fehlt `preempt`.** Ohne Preemption bleibt der aktuelle Active-Router aktiv, bis er selbst ausfällt. Erst mit `standby <Gruppe> preempt` übernimmt der Router mit der höheren Priorität. Bei VRRP ist Preemption dagegen schon ab Werk eingeschaltet.
 
 </details>
 

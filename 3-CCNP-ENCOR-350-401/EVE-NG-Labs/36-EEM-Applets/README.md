@@ -95,6 +95,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Alle 30 Sekunden erscheint die Meldung. `show event manager policy registered` nennt den Timer. Stelle 300 wieder ein.
    - **Denkfrage:** Worin unterscheiden sich `watchdog`, `countdown` und `cron`?
 9. **Einordnen.** Entscheide für drei Aufgaben, ob EEM das richtige Werkzeug ist, bevor du die Antwort aufklappst: (a) Bei jedem BGP-Nachbarverlust sofort `show ip bgp summary` auf dem betroffenen Router sichern. (b) Auf 400 Switches eine neue NTP-Konfiguration ausrollen. (c) Einmal pro Nacht die Konfiguration aller Router auf einen zentralen Server kopieren.
+   - **Prüfen:** Für jede der drei Aufgaben steht bei dir eine Entscheidung mit Begründung und, wo EEM nicht passt, das passendere Werkzeug.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 
@@ -115,6 +116,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
 **Ticket 1:** Nach `write memory` meldet das Log „Sicherung … angestossen“, aber `dir flash:` zeigt keine `backup.cfg`.
+
+Prüfe nach demselben Speichervorgang die BACKUP-Zeile in `show event manager history events`, den Speicherdialog und den Verzeichniseintrag mit `dir flash: | include backup.cfg`. Welcher Beleg zeigt, dass die Datei tatsächlich geschrieben wurde?
 
 **Ticket 2:** Gi0/1 flattert im Test dreimal in fünf Minuten. FLAPGUARD schreibt seine kritische Meldung, das Interface bleibt aber in Betrieb.
 

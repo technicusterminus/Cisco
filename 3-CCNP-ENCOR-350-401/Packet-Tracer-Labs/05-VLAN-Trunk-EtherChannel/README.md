@@ -112,7 +112,7 @@ Aufgaben, Verkabelung, Konfigurationen und Fehlerlisten verwenden die Packet-Tra
 > **Packet-Tracer-Hinweis:** **Eignung: geeignet.** Alle verwendeten Funktionen gibt es in Packet Tracer; Ausgabeformate einzelner `show`-Befehle weichen leicht ab. Die CML-Switches (Gi-Ports) sind hier 3560-24PS bzw. 2960 mit FastEthernet-Ports: Die Portzuordnung steht unter dem Adressplan.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter.
 
 1. **VLANs anlegen.** Lege auf allen Switches VLAN 10 (USERS), 20 (SERVERS) und 99 (NATIVE) an. Stelle VTP auf `vtp mode transparent`.
    - **Prüfen:** `show vlan brief` zeigt die drei VLANs, `show vtp status` den Modus Transparent.
@@ -126,11 +126,13 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show etherchannel summary` zeigt `Po2(SU)` mit Protokoll PAgP.
    - **Denkfrage:** Was unterscheidet PAgP von LACP?
 5. **Hosts anschließen.** Konfiguriere die Ports von H1 (VLAN 10), H2 (VLAN 20) und H3 (VLAN 10) als Access-Ports mit `spanning-tree portfast`.
+   - **Erst vorhersagen:** Über welches Gerät läuft der Ping von H1 zu H3, und über welches der Ping zu H2?
    - **Prüfen:** H1 pingt H3 (gleiches VLAN, nur über Layer 2) und H2 (anderes VLAN, über R1).
 6. **Lastverteilung.** Setze `port-channel load-balance src-dst-ip`.
    - **Prüfen:** `show etherchannel load-balance` zeigt die neue Methode.
    - **Denkfrage:** Warum nutzt eine einzelne Verbindung immer nur einen Link des Bündels?
 7. **Native VLAN falsch setzen.** Stelle auf SW3 an Po2 bewusst Native VLAN 1 ein.
+   - **Erst vorhersagen:** Welche Meldung erwartest du, wenn beide Enden eines Trunks ein anderes Native VLAN haben?
    - **Prüfen:** Das Log meldet `%CDP-4-NATIVE_VLAN_MISMATCH`. Stelle danach wieder 99 ein.
    - **Denkfrage:** Welchen Angriff erschwert ein ungenutztes Native VLAN?
 8. **Trunks ausdünnen.** Erlaube auf jedem Trunk nur die VLANs, die dahinter wirklich gebraucht werden.
@@ -197,6 +199,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Es schaltet DTP ab, also das Aushandeln eines Trunks.** So kann ein angeschlossenes Gerät keinen Trunk erzwingen. Voraussetzung: Der Port steht fest auf `access` oder `trunk`.
+
+</details>
+
+4. Ein Trunk transportiert VLAN 20 nicht, obwohl es in der Allowed-Liste steht. Was kann noch fehlen?
+<details><summary>Antwort</summary>
+
+**Das VLAN selbst oder die Weiterleitung durch Spanning Tree.** Fehlt VLAN 20 in der VLAN-Datenbank des Switches, erscheint es nicht unter `allowed and active`. Blockiert Spanning Tree den Port für VLAN 20, fehlt es unter `forwarding`. `show interfaces trunk` zeigt beides in seinen drei Blöcken.
 
 </details>
 

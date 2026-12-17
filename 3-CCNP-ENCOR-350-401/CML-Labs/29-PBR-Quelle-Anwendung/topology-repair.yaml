@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 4 → 3 → 5. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 4 → 3 → 5. Behalte jede Korrektur für die nächste Etappe bei. Nimm nur vorübergehende Testeingriffe zurück. Die Symptomangaben gelten jeweils nach den vorangehenden Reparaturen.
 
     **Erste Messung** auf H2 `traceroute 192.0.2.44`. Vergleiche den zweiten Hop mit H1. Prüfe auf R1 mit `show ip policy`, welche Regel am Eingang aktiv ist.
 
@@ -16,11 +16,67 @@ lab:
 
     **Ticket 3:** H2 geht über Provider A, obwohl Sequenz 10 auf `permit` steht und in `show route-map PBR` Treffer zählt.
 
-    **Ticket 4:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Prüfe zuerst die Aktion dieser Sequenz. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
+    **Ticket 4:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
 
     **Ticket 5:** H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei R3.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Verkehr nach Quelle und nach Anwendung (Port) auf verschiedene Provider lenken.
+    - Die Wirkung von `permit` und `deny` in einer PBR-Route-Map erklären.
+    - Mit `show route-map` und `show access-lists` nachweisen, welche Sequenz greift.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.d** · Policy-based Routing. Die Prüfung verlangt: PBR beschreiben.
+
+    ### Topologie und Adressen
+
+    ```
+       H1 ─┐                 ┌─ R2 (Provider A) ─┐
+           ├─ SW ─ R1 ───────┤                    ├─ R4 (Server 192.0.2.44)
+       H2 ─┘   Gi0/2 Gi0/0,Gi0/1└─ R3 (Provider B) ─┘
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R1 Gi0/1 – R3 Gi0/0 | 10.0.13.0/30 (.1/.2) |
+    | R2 Gi0/1 – R4 Gi0/0 | 10.0.24.0/30 (.1/.2) |
+    | R3 Gi0/1 – R4 Gi0/1 | 10.0.34.0/30 (.1/.2) |
+    | R1 Gi0/2 – SW | 10.1.0.0/24 (R1 .1, H1 .11, H2 .12) |
+
+    R4 hat Loopback0 192.0.2.44/32 als Server. Das statische Routing ist vorkonfiguriert. R1 nutzt eine Default-Route über R2, R2 und R3 haben Routen zum Dienst und R4 kennt die Rückwege zum Clientnetz. Soll: H1 normal über Provider A, H2 **immer** über Provider B, Web-Verkehr (TCP 80) aller Hosts über Provider B.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip policy
+    show route-map PBR
+    traceroute 192.0.2.44        ! von H1 und H2
+    debug ip policy              ! kurz, nur im Lab
+    show ip route 0.0.0.0
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `traceroute` von H1 / H2 | H1 über 10.0.12.2, H2 über 10.0.13.2 |
+    | `show route-map PBR` | steigende Zähler in Sequenz 10 und 20 |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -420,7 +476,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: -38
   y1: -51
   color: '#203653FF'
@@ -537,6 +593,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 840
+  y1: -140
+  x2: 640
+  y2: 282
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 856
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: H2 und Web-Verkehr gehen über Provider A; show ip policy ist leer.\nTicket 2: H2 nimmt den normalen Weg, die Zähler der Sequenz 10 bleiben 0.\nTicket 3: H2 geht über Provider A, obwohl Sequenz 10 auf permit steht und in show\n    route-map PBR Treffer zählt.\nTicket 4: Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber\n    das Paket wird normal geroutet. Den eingetragenen Next-Hop kontrollierst du in\n    Ticket 3.\nTicket 5: H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei\n    R3.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 856
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

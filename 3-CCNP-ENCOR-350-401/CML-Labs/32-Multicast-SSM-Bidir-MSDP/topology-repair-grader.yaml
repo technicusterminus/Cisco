@@ -1,0 +1,660 @@
+lab:
+  title: Lab 32 – Multicast · SSM, Bidir-PIM und Anycast-RP (Repair)
+  description: 'Lab 12 hat PIM Sparse Mode mit einem RP gezeigt. Hier baust du auf demselben Netz nacheinander die drei Verfahren, die das Blueprint zusätzlich nennt: Source-Specific Multicast mit IGMPv3 (kein RP), Bidirectional PIM (nur Shared Tree, kein `(S,G)`) und zwei RPs mit gleicher Adresse, die sich ihre Quellen per MSDP mitteilen. Jedes Verfahren bekommt einen eigenen Gruppenbereich, damit du sie nebeneinander vergleichen kannst.'
+  notes: |-
+    ## Reparieren
+
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+
+    **Ticket 1:** SSM: REC ist 232.1.1.1 mit Quelle 192.168.1.10 beigetreten, bekommt aber nichts. Auf R4 gibt es keinen `(S,G)`-Eintrag für die Gruppe.
+
+    **Ticket 2:** Bidir: Der Ping von SRC an 239.2.1.1 bleibt unbeantwortet. Die Gruppe 239.1.1.1 ist davon nicht betroffen, sobald die übrigen Tickets gelöst sind.
+
+    **Ticket 3:** Anycast-RP: `show ip msdp summary` zeigt auf R2 und R3 keinen Peer im Zustand `Up`.
+
+    **Ticket 4:** Anycast-RP: Auch mit stehender MSDP-Sitzung antwortet REC nicht auf Pings an 239.1.1.1. Der SA-Cache auf R3 bleibt leer, während SRC sendet.
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Für eine Gruppe aus dem Zustand in `show ip mroute` ablesen, ob sie als SSM, Bidir oder Sparse Mode läuft.
+    - SSM mit IGMPv3 aufbauen und erklären, warum ein Beitritt ohne Quelle im Bereich 232.0.0.0/8 nichts bewirkt.
+    - Bidir-PIM einrichten und die Rolle des Designated Forwarder (DF) am Ausgang von `show ip pim interface df` zeigen.
+    - Anycast-RP mit MSDP bauen und am SA-Cache nachweisen, wie ein RP von einer Quelle beim anderen RP erfährt.
+    - Die vier Verfahren (ASM, SSM, Bidir, Anycast-RP/MSDP) nach RP-Bedarf, Zustand und Einsatzfall einordnen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.3.d** · Multicast-Verfahren. Die Prüfung verlangt: Multicast-Verfahren beschreiben.
+
+    ### Topologie und Adressen
+
+    ```
+                        Lo1 10.255.0.100 (Anycast-RP)      Lo1 10.255.0.100 (Anycast-RP)
+                        Lo2 10.255.0.200 (Bidir-RP)
+      SRC ──── R1 ────────── R2 ═══════ MSDP (Lo0–Lo0) ═══════ R3 ────────── R4 ──── REC
+          Gi0/1  Gi0/0   Gi0/0  Gi0/1                      Gi0/0  Gi0/1   Gi0/0  Gi0/1
+    ```
+
+    | Link | Netz |
+    |---|---|
+    | R1 Gi0/0 – R2 Gi0/0 | 10.0.12.0/30 (.1/.2) |
+    | R2 Gi0/1 – R3 Gi0/0 | 10.0.23.0/30 (.1/.2) |
+    | R3 Gi0/1 – R4 Gi0/0 | 10.0.34.0/30 (.1/.2) |
+    | R1 Gi0/1 – SRC | 192.168.1.0/24 (R1 .1, SRC .10) |
+    | R4 Gi0/1 – REC | 192.168.4.0/24 (R4 .1, REC .10) |
+
+    Loopback0: R1 10.255.0.1 bis R4 10.255.0.4 (/32). OSPF 1 (Area 0) ist als Unicast-Underlay **fertig konfiguriert**, mit fest gesetzter Router-ID. Die Loopbacks 1 und 2 legst du in Teil A selbst an.
+
+    | Gruppenbereich | Verfahren | RP |
+    |---|---|---|
+    | 232.0.0.0/8 | SSM | keiner |
+    | 239.1.0.0/16 | Sparse Mode (ASM) | 10.255.0.100, Anycast auf R2 und R3 |
+    | 239.2.0.0/16 | Bidir-PIM | 10.255.0.200 auf R2 |
+
+    Testgruppen: **232.1.1.1**, **239.1.1.1**, **239.2.1.1**. Quelle ist immer SRC (192.168.1.10), Empfänger REC.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip pim neighbor
+    show ip pim rp mapping
+    show ip igmp groups 232.1.1.1 detail      ! auf R4
+    show ip mroute 232.1.1.1
+    show ip mroute 239.2.1.1
+    show ip pim interface df
+    show ip msdp summary
+    show ip msdp sa-cache
+    show ip mroute 239.1.1.1
+    ping 239.1.1.1 repeat 10                  ! auf SRC
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show ip mroute 232.1.1.1` auf R2 | nur `(192.168.1.10, 232.1.1.1)`, Flag `s`, kein `(*,G)` |
+    | `show ip mroute 239.2.1.1` auf R1 | nur `(*, 239.2.1.1)`, Flag `B` |
+    | `show ip pim rp mapping` | 10.255.0.100 für ACL 10, 10.255.0.200 für ACL 20 mit `bidir` |
+    | `show ip msdp summary` auf R2 und R3 | ein Peer, Zustand `Up` |
+    | `show ip msdp sa-cache` auf R3, während SRC sendet | `(192.168.1.10, 239.1.1.1), RP 10.255.0.2` |
+    | Pings von SRC an 232.1.1.1, 239.1.1.1 und 239.2.1.1 | jeweils Antwort von 192.168.4.10 |
+
+    ### Hinweis zum Image
+
+    Die Flags und Zustandsnamen stammen aus der IOS-15-Dokumentation. Zeigt dein IOSv-Image bei Ticket 4 ein anderes Detail (etwa eine andere Debug-Meldung), zählt der Befund: Loopback1 fehlt in `show ip pim interface`. Bidir-PIM läuft in IOSv in Software und reagiert nach einer Änderung manchmal erst nach `clear ip mroute *`.
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: R1
+  node_definition: iosv
+  x: 150
+  y: 200
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.1 255.255.255.255
+    interface GigabitEthernet0/0
+     ip address 10.0.12.1 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 192.168.1.1 255.255.255.0
+     no shutdown
+    router ospf 1
+     router-id 10.255.0.1
+     network 10.255.0.1 0.0.0.0 area 0
+     network 10.0.12.0 0.0.0.3 area 0
+     network 192.168.1.0 0.0.0.255 area 0
+    ip multicast-routing
+    ip pim bidir-enable
+    ip pim ssm default
+    ip pim rp-address 10.255.0.100 10
+    ip pim rp-address 10.255.0.200 20 bidir
+    access-list 10 permit 239.1.0.0 0.0.255.255
+    access-list 20 permit 239.2.0.0 0.0.255.255
+    interface Loopback0
+     ip pim sparse-mode
+    interface GigabitEthernet0/0
+     ip pim sparse-mode
+    interface GigabitEthernet0/1
+     ip pim sparse-mode
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n1
+  label: R2
+  node_definition: iosv
+  x: 350
+  y: 200
+  configuration: |
+    hostname R2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.2 255.255.255.255
+    interface GigabitEthernet0/0
+     ip address 10.0.12.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.23.1 255.255.255.252
+     no shutdown
+    router ospf 1
+     router-id 10.255.0.2
+     network 10.255.0.2 0.0.0.0 area 0
+     network 10.0.12.0 0.0.0.3 area 0
+     network 10.0.23.0 0.0.0.3 area 0
+    ip multicast-routing
+    ip pim bidir-enable
+    ip pim ssm default
+    ip pim rp-address 10.255.0.100 10
+    ip pim rp-address 10.255.0.200 20 bidir
+    access-list 10 permit 239.1.0.0 0.0.255.255
+    access-list 20 permit 239.2.0.0 0.0.255.255
+    interface Loopback0
+     ip pim sparse-mode
+    interface Loopback1
+     ip address 10.255.0.100 255.255.255.255
+    interface Loopback2
+     ip address 10.255.0.200 255.255.255.255
+     ip pim sparse-mode
+    interface GigabitEthernet0/0
+     ip pim sparse-mode
+    interface GigabitEthernet0/1
+     ip pim sparse-mode
+    router ospf 1
+     network 10.255.0.100 0.0.0.0 area 0
+     network 10.255.0.200 0.0.0.0 area 0
+    ip msdp peer 10.255.0.3 connect-source Loopback0
+    ip msdp originator-id Loopback0
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: R3
+  node_definition: iosv
+  x: 550
+  y: 200
+  configuration: |
+    hostname R3
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.3 255.255.255.255
+    interface GigabitEthernet0/0
+     ip address 10.0.23.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.34.1 255.255.255.252
+     no shutdown
+    router ospf 1
+     router-id 10.255.0.3
+     network 10.255.0.3 0.0.0.0 area 0
+     network 10.0.23.0 0.0.0.3 area 0
+     network 10.0.34.0 0.0.0.3 area 0
+    ip multicast-routing
+    ip pim bidir-enable
+    ip pim ssm default
+    ip pim rp-address 10.255.0.100 10
+    ip pim rp-address 10.255.0.200 20
+    access-list 10 permit 239.1.0.0 0.0.255.255
+    access-list 20 permit 239.2.0.0 0.0.255.255
+    interface Loopback0
+     ip pim sparse-mode
+    interface Loopback1
+     ip address 10.255.0.100 255.255.255.255
+     ip pim sparse-mode
+    interface GigabitEthernet0/0
+     ip pim sparse-mode
+    interface GigabitEthernet0/1
+     ip pim sparse-mode
+    router ospf 1
+     network 10.255.0.100 0.0.0.0 area 0
+    ip msdp peer 10.255.0.4 connect-source Loopback0
+    ip msdp originator-id Loopback0
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n3
+  label: R4
+  node_definition: iosv
+  x: 750
+  y: 200
+  configuration: |
+    hostname R4
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 10.255.0.4 255.255.255.255
+    interface GigabitEthernet0/0
+     ip address 10.0.34.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 192.168.4.1 255.255.255.0
+     no shutdown
+    router ospf 1
+     router-id 10.255.0.4
+     network 10.255.0.4 0.0.0.0 area 0
+     network 10.0.34.0 0.0.0.3 area 0
+     network 192.168.4.0 0.0.0.255 area 0
+    ip multicast-routing
+    ip pim bidir-enable
+    ip pim ssm default
+    ip pim rp-address 10.255.0.100 10
+    ip pim rp-address 10.255.0.200 20 bidir
+    access-list 10 permit 239.1.0.0 0.0.255.255
+    access-list 20 permit 239.2.0.0 0.0.255.255
+    interface Loopback0
+     ip pim sparse-mode
+    interface GigabitEthernet0/0
+     ip pim sparse-mode
+    interface GigabitEthernet0/1
+     ip pim sparse-mode
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n4
+  label: SRC
+  node_definition: iosv
+  x: 0
+  y: 200
+  configuration: |
+    hostname SRC
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.1.10 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.1.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n5
+  label: REC
+  node_definition: iosv
+  x: 900
+  y: 200
+  configuration: |
+    hostname REC
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.4.10 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.4.1
+    interface GigabitEthernet0/0
+     ip igmp version 3
+     ip igmp join-group 232.1.1.1 source 192.168.1.10
+     ip igmp join-group 239.1.1.1
+     ip igmp join-group 239.2.1.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n0
+  n2: n1
+  i1: i1
+  i2: i1
+  label: R1-GigabitEthernet0/0<->R2-GigabitEthernet0/0
+- id: l1
+  n1: n1
+  n2: n2
+  i1: i2
+  i2: i1
+  label: R2-GigabitEthernet0/1<->R3-GigabitEthernet0/0
+- id: l2
+  n1: n2
+  n2: n3
+  i1: i2
+  i2: i1
+  label: R3-GigabitEthernet0/1<->R4-GigabitEthernet0/0
+- id: l3
+  n1: n0
+  n2: n4
+  i1: i2
+  i2: i1
+  label: R1-GigabitEthernet0/1<->SRC-GigabitEthernet0/0
+- id: l4
+  n1: n3
+  n2: n5
+  i1: i2
+  i2: i1
+  label: R4-GigabitEthernet0/1<->REC-GigabitEthernet0/0
+annotations:
+- type: rectangle
+  x1: -54
+  y1: 10
+  x2: 1008
+  y2: 120
+  color: '#FFF4DEFA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Teil B · Reparieren
+  x1: -38
+  y1: 19
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Lab 32 – Multicast · SSM, Bidir-PIM und Anycast-RP
+  x1: -38
+  y1: 40
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 14
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: SSM, Bidir und Anycast-RP getrennt aufbauen und Multicast-Zustände vergleichen.
+  x1: -38
+  y1: 72
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
+  x1: -38
+  y1: 99
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: -46
+  y1: 144
+  x2: 92
+  y2: 98
+  color: '#60A5FA28'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Quelle
+  x1: -37
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 104
+  y1: 144
+  x2: 692
+  y2: 98
+  color: '#2DD4BF28'
+  border_color: '#0F766EFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Multicast-Netz
+  x1: 113
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 854
+  y1: 144
+  x2: 92
+  y2: 98
+  color: '#FBBF2428'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Empfänger
+  x1: 863
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 1040
+  y1: 10
+  x2: 640
+  y2: 265
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 1056
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: SSM: REC ist 232.1.1.1 mit Quelle 192.168.1.10 beigetreten, bekommt aber\n    nichts. Auf R4 gibt es keinen (S,G)-Eintrag für die Gruppe.\nTicket 2: Bidir: Der Ping von SRC an 239.2.1.1 bleibt unbeantwortet. Die Gruppe\n    239.1.1.1 ist davon nicht betroffen, sobald die übrigen Tickets gelöst sind.\nTicket 3: Anycast-RP: show ip msdp summary zeigt auf R2 und R3 keinen Peer im\n    Zustand Up.\nTicket 4: Anycast-RP: Auch mit stehender MSDP-Sitzung antwortet REC nicht auf Pings\n    an 239.1.1.1. Der SA-Cache auf R3 bleibt leer, während SRC sendet.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 1056
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1

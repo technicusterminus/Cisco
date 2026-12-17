@@ -14,7 +14,7 @@ Die nach Prüfungsverb und Übungsart bewertete Zuordnung steht im [Trainingscur
 Karten im Deck: 30 (`tag:Ziel::1.1.a`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.1.b – Redundanz, FHRP und SSO
 
@@ -25,35 +25,35 @@ Karten im Deck: 26 (`tag:Ziel::1.1.b`)
   - Lösungen: [`solutions/`](07-FHRP-HSRP-VRRP-GLBP/solutions/) · [`FAULTS.md`](07-FHRP-HSRP-VRRP-GLBP/solutions/FAULTS.md) · [Antworten Teil C](07-FHRP-HSRP-VRRP-GLBP/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](07-FHRP-HSRP-VRRP-GLBP/topology.yaml) (bauen) · [`topology-repair.yaml`](07-FHRP-HSRP-VRRP-GLBP/topology-repair.yaml) (reparieren)
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.2.a – SD-WAN: Ebenen und Komponenten
 
 Karten im Deck: 35 (`tag:Ziel::1.2.a`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.2.b – SD-WAN: Nutzen und Grenzen
 
 Karten im Deck: 22 (`tag:Ziel::1.2.b`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.3.a – SD-Access: Ebenen und Komponenten
 
 Karten im Deck: 31 (`tag:Ziel::1.3.a`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.3.b – Fabric und klassischer Campus
 
 Karten im Deck: 19 (`tag:Ziel::1.3.b`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 1.4 – QoS-Konfigurationen
 
@@ -61,7 +61,7 @@ Karten im Deck: 19 (`tag:Ziel::1.3.b`)
 
 Karten im Deck: 48 (`tag:Ziel::1.4`)
 
-- **Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ** (4 Fehler zum Reparieren, 90 min)
+- **Lab 17 – QoS mit MQC: Markieren, Policing, Shaping, LLQ** (5 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](17-QoS-MQC/README.md#teil-a--bauen) · [Teil B Reparieren](17-QoS-MQC/README.md#teil-b--reparieren) · [Teil C Üben](17-QoS-MQC/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](17-QoS-MQC/solutions/) · [`FAULTS.md`](17-QoS-MQC/solutions/FAULTS.md) · [Antworten Teil C](17-QoS-MQC/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](17-QoS-MQC/topology.yaml) (bauen) · [`topology-repair.yaml`](17-QoS-MQC/topology-repair.yaml) (reparieren)
@@ -71,21 +71,21 @@ Karten im Deck: 48 (`tag:Ziel::1.4`)
 Karten im Deck: 10 (`tag:Ziel::2.1.a`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 2.1.b – Virtuelle Maschinen
 
 Karten im Deck: 10 (`tag:Ziel::2.1.b`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 2.1.c – Virtuelles Switching
 
 Karten im Deck: 16 (`tag:Ziel::2.1.c`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 2.2.a – VRF
 
@@ -117,7 +117,7 @@ Karten im Deck: 53 (`tag:Ziel::2.2.b`)
 
 Karten im Deck: 18 (`tag:Ziel::2.3.a`)
 
-- **Lab 15 – LISP: Map-Server, Map-Resolver, xTR** (4 Fehler zum Reparieren, 90 min)
+- **Lab 15 – LISP: Map-Server, Map-Resolver, xTR** (5 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](15-LISP/README.md#teil-a--bauen) · [Teil B Reparieren](15-LISP/README.md#teil-b--reparieren) · [Teil C Üben](15-LISP/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](15-LISP/solutions/) · [`FAULTS.md`](15-LISP/solutions/FAULTS.md) · [Antworten Teil C](15-LISP/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](15-LISP/topology.yaml) (bauen) · [`topology-repair.yaml`](15-LISP/topology-repair.yaml) (reparieren)
@@ -128,7 +128,7 @@ Karten im Deck: 18 (`tag:Ziel::2.3.a`)
 
 Karten im Deck: 14 (`tag:Ziel::2.3.b`)
 
-- **Lab 16 – VXLAN: VTEP, VNI und Ingress Replication** (4 Fehler zum Reparieren, 75 min)
+- **Lab 16 – VXLAN: VTEP, VNI und Ingress Replication** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](16-VXLAN/README.md#teil-a--bauen) · [Teil B Reparieren](16-VXLAN/README.md#teil-b--reparieren) · [Teil C Üben](16-VXLAN/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](16-VXLAN/solutions/) · [`FAULTS.md`](16-VXLAN/solutions/FAULTS.md) · [Antworten Teil C](16-VXLAN/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](16-VXLAN/topology.yaml) (bauen) · [`topology-repair.yaml`](16-VXLAN/topology-repair.yaml) (reparieren)
@@ -137,7 +137,7 @@ Karten im Deck: 14 (`tag:Ziel::2.3.b`)
 
 Karten im Deck: 31 (`tag:Ziel::3.1.a`)
 
-- **Lab 05 – VLANs, Trunks und EtherChannel** (4 Fehler zum Reparieren, 90 min)
+- **Lab 05 – VLANs, Trunks und EtherChannel** (6 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](05-VLAN-Trunk-EtherChannel/README.md#teil-a--bauen) · [Teil B Reparieren](05-VLAN-Trunk-EtherChannel/README.md#teil-b--reparieren) · [Teil C Üben](05-VLAN-Trunk-EtherChannel/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](05-VLAN-Trunk-EtherChannel/solutions/) · [`FAULTS.md`](05-VLAN-Trunk-EtherChannel/solutions/FAULTS.md) · [Antworten Teil C](05-VLAN-Trunk-EtherChannel/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](05-VLAN-Trunk-EtherChannel/topology.yaml) (bauen) · [`topology-repair.yaml`](05-VLAN-Trunk-EtherChannel/topology-repair.yaml) (reparieren)
@@ -150,7 +150,7 @@ Karten im Deck: 31 (`tag:Ziel::3.1.a`)
 
 Karten im Deck: 34 (`tag:Ziel::3.1.b`)
 
-- **Lab 05 – VLANs, Trunks und EtherChannel** (4 Fehler zum Reparieren, 90 min)
+- **Lab 05 – VLANs, Trunks und EtherChannel** (6 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](05-VLAN-Trunk-EtherChannel/README.md#teil-a--bauen) · [Teil B Reparieren](05-VLAN-Trunk-EtherChannel/README.md#teil-b--reparieren) · [Teil C Üben](05-VLAN-Trunk-EtherChannel/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](05-VLAN-Trunk-EtherChannel/solutions/) · [`FAULTS.md`](05-VLAN-Trunk-EtherChannel/solutions/FAULTS.md) · [Antworten Teil C](05-VLAN-Trunk-EtherChannel/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](05-VLAN-Trunk-EtherChannel/topology.yaml) (bauen) · [`topology-repair.yaml`](05-VLAN-Trunk-EtherChannel/topology-repair.yaml) (reparieren)
@@ -200,6 +200,10 @@ Karten im Deck: 45 (`tag:Ziel::3.2.a`)
   - Aufgaben: [Teil A Bauen](30-Capstone-Routing-Troubleshooting/README.md#teil-a--bauen) · [Teil B Reparieren](30-Capstone-Routing-Troubleshooting/README.md#teil-b--reparieren) · [Teil C Üben](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](30-Capstone-Routing-Troubleshooting/solutions/) · [`FAULTS.md`](30-Capstone-Routing-Troubleshooting/solutions/FAULTS.md) · [Antworten Teil C](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](30-Capstone-Routing-Troubleshooting/topology.yaml) (bauen) · [`topology-repair.yaml`](30-Capstone-Routing-Troubleshooting/topology-repair.yaml) (reparieren)
+- **Lab 37 – Routenfilter: Prefix-Lists, AS-Path-Filter, Route-Maps und Distribute-Lists an einem Standort mit zwei Providern** (6 Fehler zum Reparieren, 110 min)
+  - Aufgaben: [Teil A Bauen](37-Routenfilter-RouteMap-ASPath/README.md#teil-a--bauen) · [Teil B Reparieren](37-Routenfilter-RouteMap-ASPath/README.md#teil-b--reparieren) · [Teil C Üben](37-Routenfilter-RouteMap-ASPath/README.md#teil-c--üben)
+  - Lösungen: [`solutions/`](37-Routenfilter-RouteMap-ASPath/solutions/) · [`FAULTS.md`](37-Routenfilter-RouteMap-ASPath/solutions/FAULTS.md) · [Antworten Teil C](37-Routenfilter-RouteMap-ASPath/README.md#teil-c--üben)
+  - Topologien: [`topology.yaml`](37-Routenfilter-RouteMap-ASPath/topology.yaml) (bauen) · [`topology-repair.yaml`](37-Routenfilter-RouteMap-ASPath/topology-repair.yaml) (reparieren)
 
 ## 3.2.b – OSPFv2 und OSPFv3
 
@@ -258,6 +262,10 @@ Karten im Deck: 61 (`tag:Ziel::3.2.c`)
   - Aufgaben: [Teil A Bauen](30-Capstone-Routing-Troubleshooting/README.md#teil-a--bauen) · [Teil B Reparieren](30-Capstone-Routing-Troubleshooting/README.md#teil-b--reparieren) · [Teil C Üben](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](30-Capstone-Routing-Troubleshooting/solutions/) · [`FAULTS.md`](30-Capstone-Routing-Troubleshooting/solutions/FAULTS.md) · [Antworten Teil C](30-Capstone-Routing-Troubleshooting/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](30-Capstone-Routing-Troubleshooting/topology.yaml) (bauen) · [`topology-repair.yaml`](30-Capstone-Routing-Troubleshooting/topology-repair.yaml) (reparieren)
+- **Lab 37 – Routenfilter: Prefix-Lists, AS-Path-Filter, Route-Maps und Distribute-Lists an einem Standort mit zwei Providern** (6 Fehler zum Reparieren, 110 min)
+  - Aufgaben: [Teil A Bauen](37-Routenfilter-RouteMap-ASPath/README.md#teil-a--bauen) · [Teil B Reparieren](37-Routenfilter-RouteMap-ASPath/README.md#teil-b--reparieren) · [Teil C Üben](37-Routenfilter-RouteMap-ASPath/README.md#teil-c--üben)
+  - Lösungen: [`solutions/`](37-Routenfilter-RouteMap-ASPath/solutions/) · [`FAULTS.md`](37-Routenfilter-RouteMap-ASPath/solutions/FAULTS.md) · [Antworten Teil C](37-Routenfilter-RouteMap-ASPath/README.md#teil-c--üben)
+  - Topologien: [`topology.yaml`](37-Routenfilter-RouteMap-ASPath/topology.yaml) (bauen) · [`topology-repair.yaml`](37-Routenfilter-RouteMap-ASPath/topology-repair.yaml) (reparieren)
 
 ## 3.2.d – Policy-based Routing
 
@@ -341,10 +349,10 @@ Karten im Deck: 40 (`tag:Ziel::4.1`)
 
 Karten im Deck: 24 (`tag:Ziel::4.2`)
 
-- **Lab 18 – Flexible NetFlow, SPAN und RSPAN** (4 Fehler zum Reparieren, 75 min)
+- **Lab 18 – Flexible NetFlow, SPAN und RSPAN** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](18-NetFlow-SPAN/README.md#teil-a--bauen) · [Teil B Reparieren](18-NetFlow-SPAN/README.md#teil-b--reparieren) · [Teil C Üben](18-NetFlow-SPAN/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](18-NetFlow-SPAN/solutions/) · [`FAULTS.md`](18-NetFlow-SPAN/solutions/FAULTS.md) · [Antworten Teil C](18-NetFlow-SPAN/README.md#teil-c--üben)
-  - Topologien: [`topology.yaml`](18-NetFlow-SPAN/topology.yaml) (bauen) · [`topology-repair.yaml`](18-NetFlow-SPAN/topology-repair.yaml) (reparieren)
+  - Topologien: [`topology.yaml`](18-NetFlow-SPAN/topology.yaml) (bauen) · [`topology-repair.yaml`](18-NetFlow-SPAN/topology-repair.yaml) (reparieren) · [`topology-span.yaml`](18-NetFlow-SPAN/topology-span.yaml) (SPAN live)
 
 ## 4.3 – SPAN, RSPAN und ERSPAN
 
@@ -352,10 +360,10 @@ Karten im Deck: 24 (`tag:Ziel::4.2`)
 
 Karten im Deck: 22 (`tag:Ziel::4.3`)
 
-- **Lab 18 – Flexible NetFlow, SPAN und RSPAN** (4 Fehler zum Reparieren, 75 min)
+- **Lab 18 – Flexible NetFlow, SPAN und RSPAN** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](18-NetFlow-SPAN/README.md#teil-a--bauen) · [Teil B Reparieren](18-NetFlow-SPAN/README.md#teil-b--reparieren) · [Teil C Üben](18-NetFlow-SPAN/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](18-NetFlow-SPAN/solutions/) · [`FAULTS.md`](18-NetFlow-SPAN/solutions/FAULTS.md) · [Antworten Teil C](18-NetFlow-SPAN/README.md#teil-c--üben)
-  - Topologien: [`topology.yaml`](18-NetFlow-SPAN/topology.yaml) (bauen) · [`topology-repair.yaml`](18-NetFlow-SPAN/topology-repair.yaml) (reparieren)
+  - Topologien: [`topology.yaml`](18-NetFlow-SPAN/topology.yaml) (bauen) · [`topology-repair.yaml`](18-NetFlow-SPAN/topology-repair.yaml) (reparieren) · [`topology-span.yaml`](18-NetFlow-SPAN/topology-span.yaml) (SPAN live)
 
 ## 4.4 – IP SLA
 
@@ -377,7 +385,7 @@ Karten im Deck: 22 (`tag:Ziel::4.4`)
 Karten im Deck: 22 (`tag:Ziel::4.5`)
 
 - **Lab 21 – Design-Fallstudien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md)
+  - Aufgaben in [`21-Design-Fallstudien.md`](21-Design-Fallstudien.md), Lösungen in [`21-Design-Fallstudien-Loesungen.md`](21-Design-Fallstudien-Loesungen.md)
 
 ## 4.6 – NETCONF und RESTCONF
 
@@ -394,10 +402,10 @@ Karten im Deck: 40 (`tag:Ziel::4.6`)
 
 Karten im Deck: 27 (`tag:Ziel::5.1.a`)
 
-- **Lab 11 – Gerätezugriff und AAA** (4 Fehler zum Reparieren, 75 min)
+- **Lab 11 – Gerätezugriff und AAA** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](11-Zugriff-AAA/README.md#teil-a--bauen) · [Teil B Reparieren](11-Zugriff-AAA/README.md#teil-b--reparieren) · [Teil C Üben](11-Zugriff-AAA/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](11-Zugriff-AAA/solutions/) · [`FAULTS.md`](11-Zugriff-AAA/solutions/FAULTS.md) · [Antworten Teil C](11-Zugriff-AAA/README.md#teil-c--üben)
-  - Topologien: [`topology.yaml`](11-Zugriff-AAA/topology.yaml) (bauen) · [`topology-repair.yaml`](11-Zugriff-AAA/topology-repair.yaml) (reparieren)
+  - Topologien: [`topology.yaml`](11-Zugriff-AAA/topology.yaml) (bauen) · [`topology-repair.yaml`](11-Zugriff-AAA/topology-repair.yaml) (reparieren) · [`topology-tacacs.yaml`](11-Zugriff-AAA/topology-tacacs.yaml) (TACACS+ live)
 - **Lab 23 – Capstone: Campus und Edge, Fehlersuche im Gesamtnetz** (10 Fehler zum Reparieren, 150 min)
   - Aufgaben: [Teil A Bauen](23-Capstone-Campus-Edge-Troubleshooting/README.md#teil-a--bauen) · [Teil B Reparieren](23-Capstone-Campus-Edge-Troubleshooting/README.md#teil-b--reparieren) · [Teil C Üben](23-Capstone-Campus-Edge-Troubleshooting/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](23-Capstone-Campus-Edge-Troubleshooting/solutions/) · [`FAULTS.md`](23-Capstone-Campus-Edge-Troubleshooting/solutions/FAULTS.md) · [Antworten Teil C](23-Capstone-Campus-Edge-Troubleshooting/README.md#teil-c--üben)
@@ -409,16 +417,16 @@ Karten im Deck: 27 (`tag:Ziel::5.1.a`)
 
 Karten im Deck: 42 (`tag:Ziel::5.1.b`)
 
-- **Lab 11 – Gerätezugriff und AAA** (4 Fehler zum Reparieren, 75 min)
+- **Lab 11 – Gerätezugriff und AAA** (5 Fehler zum Reparieren, 75 min)
   - Aufgaben: [Teil A Bauen](11-Zugriff-AAA/README.md#teil-a--bauen) · [Teil B Reparieren](11-Zugriff-AAA/README.md#teil-b--reparieren) · [Teil C Üben](11-Zugriff-AAA/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](11-Zugriff-AAA/solutions/) · [`FAULTS.md`](11-Zugriff-AAA/solutions/FAULTS.md) · [Antworten Teil C](11-Zugriff-AAA/README.md#teil-c--üben)
-  - Topologien: [`topology.yaml`](11-Zugriff-AAA/topology.yaml) (bauen) · [`topology-repair.yaml`](11-Zugriff-AAA/topology-repair.yaml) (reparieren)
+  - Topologien: [`topology.yaml`](11-Zugriff-AAA/topology.yaml) (bauen) · [`topology-repair.yaml`](11-Zugriff-AAA/topology-repair.yaml) (reparieren) · [`topology-tacacs.yaml`](11-Zugriff-AAA/topology-tacacs.yaml) (TACACS+ live)
 
 ## 5.2.a – ACLs
 
 Karten im Deck: 52 (`tag:Ziel::5.2.a`)
 
-- **Lab 10 – ACLs und Control-Plane Policing** (4 Fehler zum Reparieren, 90 min)
+- **Lab 10 – ACLs und Control-Plane Policing** (5 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](10-ACL-CoPP/README.md#teil-a--bauen) · [Teil B Reparieren](10-ACL-CoPP/README.md#teil-b--reparieren) · [Teil C Üben](10-ACL-CoPP/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](10-ACL-CoPP/solutions/) · [`FAULTS.md`](10-ACL-CoPP/solutions/FAULTS.md) · [Antworten Teil C](10-ACL-CoPP/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](10-ACL-CoPP/topology.yaml) (bauen) · [`topology-repair.yaml`](10-ACL-CoPP/topology-repair.yaml) (reparieren)
@@ -431,7 +439,7 @@ Karten im Deck: 52 (`tag:Ziel::5.2.a`)
 
 Karten im Deck: 23 (`tag:Ziel::5.2.b`)
 
-- **Lab 10 – ACLs und Control-Plane Policing** (4 Fehler zum Reparieren, 90 min)
+- **Lab 10 – ACLs und Control-Plane Policing** (5 Fehler zum Reparieren, 90 min)
   - Aufgaben: [Teil A Bauen](10-ACL-CoPP/README.md#teil-a--bauen) · [Teil B Reparieren](10-ACL-CoPP/README.md#teil-b--reparieren) · [Teil C Üben](10-ACL-CoPP/README.md#teil-c--üben)
   - Lösungen: [`solutions/`](10-ACL-CoPP/solutions/) · [`FAULTS.md`](10-ACL-CoPP/solutions/FAULTS.md) · [Antworten Teil C](10-ACL-CoPP/README.md#teil-c--üben)
   - Topologien: [`topology.yaml`](10-ACL-CoPP/topology.yaml) (bauen) · [`topology-repair.yaml`](10-ACL-CoPP/topology-repair.yaml) (reparieren)
@@ -441,35 +449,35 @@ Karten im Deck: 23 (`tag:Ziel::5.2.b`)
 Karten im Deck: 27 (`tag:Ziel::5.3`)
 
 - **Lab 22 – Security-Szenarien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`22-Security-Szenarien.md`](22-Security-Szenarien.md)
+  - Aufgaben in [`22-Security-Szenarien.md`](22-Security-Szenarien.md), Lösungen in [`22-Security-Szenarien-Loesungen.md`](22-Security-Szenarien-Loesungen.md)
 
 ## 5.4.a – Threat Defense
 
 Karten im Deck: 29 (`tag:Ziel::5.4.a`)
 
 - **Lab 22 – Security-Szenarien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`22-Security-Szenarien.md`](22-Security-Szenarien.md)
+  - Aufgaben in [`22-Security-Szenarien.md`](22-Security-Szenarien.md), Lösungen in [`22-Security-Szenarien-Loesungen.md`](22-Security-Szenarien-Loesungen.md)
 
 ## 5.4.b – Endpoint Security
 
 Karten im Deck: 29 (`tag:Ziel::5.4.b`)
 
 - **Lab 22 – Security-Szenarien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`22-Security-Szenarien.md`](22-Security-Szenarien.md)
+  - Aufgaben in [`22-Security-Szenarien.md`](22-Security-Szenarien.md), Lösungen in [`22-Security-Szenarien-Loesungen.md`](22-Security-Szenarien-Loesungen.md)
 
 ## 5.4.c – Next-Generation Firewall
 
 Karten im Deck: 25 (`tag:Ziel::5.4.c`)
 
 - **Lab 22 – Security-Szenarien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`22-Security-Szenarien.md`](22-Security-Szenarien.md)
+  - Aufgaben in [`22-Security-Szenarien.md`](22-Security-Szenarien.md), Lösungen in [`22-Security-Szenarien-Loesungen.md`](22-Security-Szenarien-Loesungen.md)
 
 ## 5.4.d – TrustSec und MACsec
 
 Karten im Deck: 28 (`tag:Ziel::5.4.d`)
 
 - **Lab 22 – Security-Szenarien**
-  - Aufgaben und Lösungen (zum Aufklappen) in [`22-Security-Szenarien.md`](22-Security-Szenarien.md)
+  - Aufgaben in [`22-Security-Szenarien.md`](22-Security-Szenarien.md), Lösungen in [`22-Security-Szenarien-Loesungen.md`](22-Security-Szenarien-Loesungen.md)
 
 ## 6.1 – Python lesen
 
@@ -511,6 +519,9 @@ Karten im Deck: 27 (`tag:Ziel::6.4`)
 - **Lab 20 – Python-Drills, ex03_rest**: REST-Client gegen Mock-Controller
   - Aufgabe: [`20-Python-REST-Drills/ex03_rest/`](20-Python-REST-Drills/ex03_rest/) (Anleitung: [README](20-Python-REST-Drills/README.md))
   - Lösung: `20-Python-REST-Drills/solutions/ex03_rest_client.py`
+- **Lab 20 – Python-Drills, ex07_sdwan**: Client gegen den SD-WAN-Manager-Mock und Vergleich der beiden Controller-APIs
+  - Aufgabe: [`20-Python-REST-Drills/ex07_sdwan/`](20-Python-REST-Drills/ex07_sdwan/) mit [`VERGLEICH.md`](20-Python-REST-Drills/ex07_sdwan/VERGLEICH.md)
+  - Lösung: `20-Python-REST-Drills/solutions/ex07_sdwan_client.py` und `solutions/ex07_vergleich.md`
 
 ## 6.5 – HTTP-Codes und API-Payloads
 

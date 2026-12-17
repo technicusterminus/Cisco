@@ -42,7 +42,7 @@ Zwei Distribution-Router, ein Access-Switch, drei VLANs mit je einem anderen FHR
 Hosts: H1 10.10.10.11, H2 10.10.20.12, H3 10.10.30.13, H4 10.10.30.14 (Gateway = VIP). Uplinks: R1 Gi0/2 ↔ R3 Gi0/0 (10.0.13.0/30), R2 Gi0/2 ↔ R3 Gi0/1 (10.0.23.0/30), R3 Lo0 8.8.8.8/32. OSPF 1 (Area 0) läuft bereits auf den Uplinks und zwischen R1/R2.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **Subinterfaces und Switch.** Lege auf R1 und R2 die Subinterfaces `Gi0/0.10`, `.20` und `.30` an (`encapsulation dot1Q`, R1 jeweils .2, R2 jeweils .3). Lege auf dem Switch die VLANs 10, 20 und 30 an, mache die Ports zu R1 und R2 zu Trunks (erlaubt: 10, 20, 30) und die Host-Ports zu Access-Ports (H1 VLAN 10, H2 VLAN 20, H3 und H4 VLAN 30).
    - **Transport:** Prüfe auf beiden Routern mit `show ip interface brief`, ob Gi0/0 sowie die Subinterfaces up/up sind. Bei administrativ abgeschaltetem Gi0/0 aktiviere das physische Interface. Prüfe mit `show interfaces trunk` auf dem Switch, ob VLAN 10 auf beiden Trunks weitergeleitet wird, bevor du die HSRP-Rollen vergleichst.
@@ -51,6 +51,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Vergleiche die Rollen mit `show standby brief` auf beiden Routern. Die virtuelle MAC `0000.0C9F.F00A` steht in der Detailausgabe `show standby Gi0/0.10`.
    - **Denkfrage:** Warum ist Preempt bei HSRP standardmäßig aus?
 3. **Tracking.** Lege auf R1 `track 1 interface Gi0/2 line-protocol` an und koppel es mit `standby 10 track 1 decrement 20` an HSRP. Schalte dann Gi0/2 auf R1 ab.
+   - **Erst vorhersagen:** Welche Priorität zeigt R1 nach dem Abschalten von Gi0/2, und wer wird Active?
    - **Prüfen:** `show standby` auf R1 zeigt Priorität 90, R2 wird Active.
    - **Rücknahme:** Aktiviere R1 Gi0/2 wieder. Warte, bis `show track 1` Up meldet und R1 bei Priorität 110 die Active-Rolle zurückgewonnen hat. Damit ist der Ausgangszustand für den späteren Timertest hergestellt.
    - **Denkfrage:** Welcher Decrement ist mindestens nötig? Und warum reicht der Zustand des Interfaces bei einem Layer-3-Uplink oft nicht aus?
@@ -58,12 +59,14 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show vrrp brief` zeigt R2 als Master.
    - **Denkfrage:** Was unterscheidet VRRP von HSRP?
 5. **GLBP in VLAN 30.** Konfiguriere `glbp 30 ip 10.10.30.1`, auf R1 `glbp 30 priority 110` und `glbp 30 preempt`, auf beiden `glbp 30 load-balancing round-robin`.
+   - **Erst vorhersagen:** Wie viele verschiedene MAC-Adressen sehen H3 und H4 für dasselbe Gateway?
    - **Prüfen:** H3 und H4 pingen ihr Gateway. `show arp` auf H3 und H4 zeigt für 10.10.30.1 zwei verschiedene MAC-Adressen.
    - **Denkfrage:** Welche Rollen gibt es bei GLBP, und wer verteilt die MAC-Adressen?
 6. **Timer verkürzen.** Setze in HSRP `standby 10 timers msec 200 msec 750`. Starte auf H1 `ping 10.10.10.1 repeat 1000` und schalte Gi0/0 auf R1 ab.
    - **Prüfen:** Es gehen nur wenige Pings verloren. Mit den Standardwerten (3 s Hello, 10 s Hold) wären es deutlich mehr.
    - **Denkfrage:** Was wäre eine Alternative zu sehr kurzen Timern?
 7. **Redundanz einordnen.** Ordne zu, was auf welcher Ebene schützt: Link (EtherChannel), Gerät (FHRP, StackWise), Chassis (SSO, NSF), Standort (zweites Rechenzentrum).
+   - **Prüfen:** Jede der vier Ebenen hat bei dir ein Beispiel und den Ausfall, den es abdeckt. Für SSO und NSF nennst du je eine Wirkung, die FHRP nicht hat.
    - **Denkfrage:** Was leisten SSO und NSF, was FHRP nicht kann?
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -83,9 +86,9 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 Arbeitsfolge für den gemeinsamen Startstand: Prüfe zunächst auf R1 und R2 den physischen VLAN-Trunk Gi0/0 mit `show ip interface brief`. Steht er nach dem IOSv-Start auf `administratively down`, aktiviere ihn auf beiden Routern mit `no shutdown`. Warte, bis die Subinterfaces up/up sind und die Rollen gewählt wurden. Bearbeite danach Ticket 1, dann 2 und 4 mit demselben Uplink-Ausfall. Ticket 3 betrifft das separate VLAN 20.
 
-**Ticket 1:** Die beiden Router zeigen in der HSRP-Gruppe 10 unterschiedliche virtuelle IP-Adressen. Ein Router meldet `%HSRP-4-DIFFVIP1`. Vergleiche die Rollen, die konfigurierte VIP und die vom Nachbarn angekündigte VIP.
+**Ticket 1:** Die beiden Router zeigen in der HSRP-Gruppe 10 unterschiedliche virtuelle IP-Adressen. Ein Router meldet `%HSRP-4-DIFFVIP1`.
 
-**Ticket 2:** Nach Abschalten von R1 Gi0/2 meldet der Track Down, aber R1 bleibt HSRP Active. Vergleiche die wirksame Priorität beider Router und prüfe nach der Korrektur die Rollen bei weiterhin abgeschaltetem Uplink.
+**Ticket 2:** Nach Abschalten von R1 Gi0/2 meldet der Track Down, aber R1 bleibt HSRP Active. **Nachweis:** Bei weiterhin abgeschaltetem Uplink ist R2 Active.
 
 **Ticket 3:** VLAN 20 zeigt auf beiden Routern `Master`, Hosts erhalten unregelmäßig Pings.
 
@@ -127,6 +130,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **SSO schützt innerhalb eines Geräts, FHRP gegen den Ausfall eines ganzen Geräts.** SSO schaltet auf den zweiten Supervisor um und übernimmt den Zustand. FHRP lässt einen zweiten Router die gemeinsame virtuelle IP übernehmen.
+
+</details>
+
+4. Ein Router mit höherer HSRP-Priorität kommt nach einem Neustart zurück, wird aber nicht Active. Warum?
+<details><summary>Antwort</summary>
+
+**Es fehlt `preempt`.** Ohne Preemption bleibt der aktuelle Active-Router aktiv, bis er selbst ausfällt. Erst mit `standby <Gruppe> preempt` übernimmt der Router mit der höheren Priorität. Bei VRRP ist Preemption dagegen schon ab Werk eingeschaltet.
 
 </details>
 

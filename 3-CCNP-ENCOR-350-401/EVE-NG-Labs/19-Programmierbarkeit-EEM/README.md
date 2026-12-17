@@ -56,7 +56,7 @@ Summe (alle Nodes als vIOS/…): ca. **4.5 GB RAM**. Mit VPCS statt vIOS-Hosts: 
 Benutzer für alle Zugänge: `admin` / `Lab#2026!` (nur Lab).
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 **Teil 1: Zugang über APIs**
 
@@ -69,8 +69,10 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** Das `<hello>` des Routers listet seine Capabilities, darunter `urn:ietf:params:netconf:base:1.1`.
    - **Denkfrage:** Wozu dienen `<edit-config>`, `<commit>` und `<lock>`? Welche Datastores gibt es?
 4. **YANG lesen.** Nimm die Antwort aus Schritt 2 und markiere darin Container, List (mit dem Key `name`) und Leafs.
+   - **Prüfen:** In der Antwort aus Schritt 2 hast du mindestens einen Container, die Liste `interface` mit ihrem Key `name` und drei Leafs markiert.
    - **Denkfrage:** Was unterscheidet die Modelle `ietf-interfaces`, `Cisco-IOS-XE-native` und OpenConfig?
 5. **Ändern per PATCH.** Setze per PATCH auf `…/ietf-interfaces:interfaces/interface=GigabitEthernet2` eine Description.
+   - **Erst vorhersagen:** Welchen HTTP-Statuscode erwartest du bei einem erfolgreichen PATCH?
    - **Prüfen:** Die Antwort ist 204. `show running-config interface Gi2` zeigt die neue Description.
    - **Prüfen:** Provoziere danach Fehler: ein falscher Pfad liefert 404, ein kaputter Body 400.
 6. **Python.** Führe [`python/restconf_get.py`](python/restconf_get.py) und [`python/netconf_get.py`](python/netconf_get.py) gegen CSR1 aus (Zugangsdaten als Argumente). Ergänze dann `restconf_patch.py`.
@@ -82,8 +84,10 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** `show logging | include EEM` zeigt die Meldung, `dir flash:` die Datei ipint.txt.
    - **Denkfrage:** Warum steht im Pattern der lange Interface-Name?
 8. **Einordnen.**
+   - **Prüfen:** Du nennst je zwei Auslöser (Event Detectors) und zwei Aktionen und einen typischen Einsatz von EEM.
    - **Denkfrage:** Was unterscheidet ein Applet von einem Tcl-Skript? Welche Auslöser und Aktionen gibt es, und wofür setzt man EEM typischerweise ein?
 9. **EEM mit Tracking.** Lege eine IP-SLA-Messung zu 2.2.2.2 an (`ip sla schedule` nicht vergessen), dazu `track 1`. Ein Applet mit `event track 1 state down` schreibt eine Syslog-Meldung und fährt per `cli command` ein Test-Interface herunter.
+   - **Erst vorhersagen:** Was passiert mit `track 1` und mit dem Applet, wenn du auf R2 Lo0 abschaltest?
    - **Prüfen:** Schalte auf R2 Lo0 ab. Nach einigen Sekunden geht `track 1` auf Down, und das Applet läuft.
 
 <details><summary>Antworten zu den Denkfragen</summary>
@@ -104,11 +108,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 **Ticket 2:** Die NETCONF-Verbindung auf Port 830 wird abgelehnt (`Connection refused`).
 
-**Ticket 3:** `curl https://…/restconf/` hängt oder bricht mit Connection refused ab, SSH funktioniert.
+**Ticket 3:** Der RESTCONF-Aufruf hängt oder bricht mit Connection refused ab, SSH funktioniert.
 
 **Ticket 4:** Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
 
-**Ticket 5:** `show track 1` auf CSR1 ist Down (IP SLA 2.2.2.2 schlägt fehl), R2 antwortet nicht.
+**Ticket 5:** `show track 1` auf CSR1 ist Down, die IP-SLA-Messung zu 2.2.2.2 schlägt fehl. Ein gewöhnlicher Ping von CSR1 auf 2.2.2.2 kann trotzdem klappen. Warte vor der Diagnose, bis R2 an seiner Konsole antwortet. **Nachweis:** Nach dem nächsten SLA-Intervall meldet die Messung OK und Track 1 Up.
 
 ## Verifikation
 ```
@@ -147,6 +151,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Weil die Syslog-Meldung den langen Namen enthält.** Dort steht `GigabitEthernet2`. Das Pattern ist ein regulärer Ausdruck gegen den Text, und `Gi2` kommt darin nicht vor.
+
+</details>
+
+4. Über welche Ports und Formate laufen NETCONF und RESTCONF?
+<details><summary>Antwort</summary>
+
+**NETCONF läuft über SSH auf Port 830, RESTCONF über HTTPS auf Port 443.** NETCONF tauscht XML in RPCs aus. RESTCONF nutzt HTTP-Methoden und spricht XML oder JSON. Beide arbeiten mit denselben YANG-Modellen.
 
 </details>
 

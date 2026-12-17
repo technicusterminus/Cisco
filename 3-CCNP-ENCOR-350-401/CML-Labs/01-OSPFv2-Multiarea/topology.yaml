@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 01 — OSPFv2 über einen ABR
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkt angeschlossenen R2 prüfen. Erst wenn Antworten eintreffen, mit OSPF beginnen.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf R1 mit `ping 10.0.12.2` den direkt angeschlossenen R2 prüfen. Erst wenn Antworten eintreffen, mit OSPF beginnen.
 
     **Stufe:** Geführt · **Zeitbox:** 50 Minuten
 
@@ -23,6 +23,86 @@ lab:
     **Gegenprobe:** Kontrolliere, dass die vom Aggregat nicht erfassten Netze nicht versehentlich verschwinden.
 
     **Wiederholung oder Transfer:** 28 und 34, anschließend 23
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - OSPFv2 über mehrere Areas aufbauen und die Rolle von ABR und Backbone erklären.
+    - Nachbarschaftsprobleme an ihrem Zustand erkennen (INIT, 2WAY, EXSTART) und gezielt beheben.
+    - Routen am ABR mit `area range` zusammenfassen und das Ergebnis in der LSDB nachweisen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.2.a** · EIGRP und OSPF vergleichen. Die Prüfung verlangt: EIGRP und OSPF vergleichen.
+    - **3.2.b** · OSPFv2 und OSPFv3. Die Prüfung verlangt: OSPFv2/v3 konfigurieren.
+
+    ### Topologie und Adressen
+
+    ```
+     Area 0              Area 1 (10.1.234.0/24)
+     R1 ---- R2 (ABR) ---- SW ---- R3 (Lo10-13 = 10.1.16-19.0/24)
+     10.0.12.0/30                \--- R4 (extern 198.51.100.0/24 via Null0)
+    ```
+
+    | Gerät | Interface | Adresse |
+    |---|---|---|
+    | R1 | Lo0 / Gi0/0 | 1.1.1.1/32 / 10.0.12.1/30 |
+    | R2 | Lo0 / Gi0/0 / Gi0/1 | 2.2.2.2/32 / 10.0.12.2/30 / 10.1.234.2/24 |
+    | R3 | Lo0 / Gi0/0 / Lo10–13 | 3.3.3.3/32 / 10.1.234.3/24 / 10.1.16–19.1/24 |
+    | R4 | Lo0 / Gi0/0 | 4.4.4.4/32 / 10.1.234.4/24, statisch 198.51.100.0/24 → Null0 |
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
+
+    1. **OSPF aufbauen.** Starte auf allen Routern `router ospf 1` mit der Loopback0 als Router-ID. Aktiviere OSPF direkt am Interface mit `ip ospf 1 area X`, nicht per `network`. Area 0: Link R1–R2 und die Loopbacks von R1 und R2. Area 1: das LAN 10.1.234.0/24, die Loopback0 von R3 und R4 sowie Lo10 bis Lo13 auf R3.
+       - **Präfixlänge prüfen:** IOS kündigt die vier Loopbacks zunächst als /32 an. Damit Schritt 4 vier /24 zusammenfasst, setze auf R3 an Lo10 bis Lo13 jeweils `ip ospf network point-to-point`. Prüfe auf R2 nach der Konvergenz, ob die Netze 10.1.16.0/24 bis 10.1.19.0/24 einzeln erscheinen.
+       - **Prüfen:** `show ip ospf neighbor` zeigt auf R2 drei Nachbarn. `show ip route ospf` auf R1 enthält die Netze aus Area 1 als `O IA`.
+    2. **DR und BDR festlegen.** Im LAN soll R3 DR werden, R4 BDR, R2 nie. Ändere dafür nur die Priorität am LAN-Interface, nicht die Router-IDs: R3 z. B. 100, R4 50, R2 0.
+       - **Wahl wiederholen:** Eine höhere Priorität verdrängt den bereits gewählten DR nicht. Stimmen die Rollen nach der Änderung noch nicht, schalte im Übungslab die drei Interfaces zum LAN 10.1.234.0/24 ab. Aktiviere zuerst R3 und warte, bis `show ip ospf interface Gi0/0` dort den Zustand DR zeigt. Aktiviere dann R4 und zuletzt das LAN-Interface auf R2. Lasse den separaten Link R1–R2 dabei aktiv.
+       - **Prüfen:** `show ip ospf neighbor` auf R2 zeigt R3 als DR und R4 als BDR.
+       - **Denkfrage:** Warum ändert sich nach dem Setzen der Priorität zunächst nichts, und was musst du tun?
+    3. **Passive Interfaces.** Setze auf R3 `passive-interface default` und nimm nur Gi0/0 mit `no passive-interface` wieder heraus.
+       - **Prüfen:** Die Loopback-Netze von R3 stehen weiter in der Routing-Tabelle von R1. Passiv heißt: keine Hellos, aber das Netz wird angekündigt.
+    4. **Zusammenfassen am ABR.** R2 soll 10.1.16.0/24 bis 10.1.19.0/24 als eine einzige Route nach Area 0 schicken (`area 1 range`).
+       - **Erst vorhersagen:** Wie viele Routen aus Area 1 sieht R1 danach noch, und mit welcher Maske?
+       - **Prüfen:** `show ip route ospf` auf R1 zeigt eine einzige Route `O IA 10.1.16.0/22`, die vier /24 aus Area 1 fehlen dort.
+       - **Denkfrage:** Welche Maske brauchst du, und was zeigt R1 danach?
+    5. **Externe Route einspeisen.** R4 verteilt seine statische Route 198.51.100.0/24 mit `redistribute static subnets metric-type 1` in OSPF.
+       - **Prüfen:** R1 zeigt `O E1 198.51.100.0/24`. In `show ip ospf database` auf R1 taucht ein Typ-4-LSA für R4 auf.
+       - **Denkfrage:** Wer ist hier ABR, wer ASBR, und wozu braucht R1 das Typ-4-LSA? Worin unterscheidet sich E1 von E2?
+    6. **Stub-Varianten.** Mache Area 1 zur Totally Stubby Area (`area 1 stub no-summary` auf R2, `area 1 stub` auf R3 und R4). R4 muss dafür seine Redistribution entfernen. Schalte danach auf NSSA um (`area 1 nssa`), damit R4 wieder einspeisen darf.
+       - **Prüfen:** In der Totally Stubby Area sieht R3 nur noch eine Default-Route `O*IA`. Als NSSA sieht R3 die externe Route als `O N1`, R1 als `O E1`.
+       - **Denkfrage:** Warum darf R4 in einer Stub-Area nicht einspeisen, in einer NSSA aber schon? Wer wandelt das Typ-7-LSA um?
+    7. **Authentisierung.** Schütze den Link R1–R2 mit SHA-256 über eine Key-Chain. Setze danach auf R1 testweise einen falschen Schlüssel.
+       - **Prüfen:** Nach spätestens 40 s verschwindet R2 aus `show ip ospf neighbor` auf R1. `debug ip ospf adj` meldet „Mismatched Authentication“. Korrigiere den Schlüssel und schalte das Debugging mit `undebug all` aus.
+    8. **Timer.** Setze nur auf R1 am Link zu R2 Hello 3 s und Dead 12 s.
+       - **Erst vorhersagen:** Bleibt die Nachbarschaft bestehen, wenn nur eine Seite andere Timer hat?
+       - **Prüfen:** Die Nachbarschaft fällt weg. `debug ip ospf hello` meldet „Mismatched hello parameters“. Setze die Timer danach zurück.
+       - **Denkfrage:** Warum genügt es nicht, dass nur der Hello-Wert passt?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show ip ospf neighbor
+    show ip ospf interface brief
+    show ip ospf database [summary|external|nssa-external]
+    show ip route ospf
+    show ip protocols
+    ```
+
+    | Befehl | Das solltest du nach Schritt 1 bis 5 sehen |
+    |---|---|
+    | `show ip route ospf` auf R1 | `O IA 10.1.16.0/22`, `O IA 10.1.234.0/24`, `O E1 198.51.100.0/24` |
+    | `show ip ospf neighbor` auf R2 | R3 als DR, R4 als BDR, R2 selbst DROTHER |
+    | `show ip ospf database summary` auf R1 | ein Typ-3-LSA für 10.1.16.0/22 statt vier einzelner |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -321,7 +401,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 62
   y1: -1
   color: '#203653FF'
@@ -384,6 +464,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 876
+  y1: -90
+  x2: 640
+  y2: 367
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 892
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Verbinde die Backbone-Seite R1/R2 mit dem LAN auf der anderen Seite von R2.\n    Fasse die dafür vorgesehenen Netze zusammen und begründe, welche Interfaces\n    passiv sein dürfen.\n\nErfolgskriterium: R2 verbindet beide Areas. Auf dem Broadcast-LAN erklärst du eine\n    FULL- und gegebenenfalls eine 2-WAY-Beziehung. Auf der Backbone-Seite ist das\n    aggregierte statt jedes Detailpräfix sichtbar.\n\nSchritte:\n1. OSPF aufbauen\n2. DR und BDR festlegen\n3. Passive Interfaces\n4. Zusammenfassen am ABR\n5. Externe Route einspeisen\n6. Stub-Varianten\n7. Authentisierung\n8. Timer\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 892
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

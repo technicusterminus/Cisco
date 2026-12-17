@@ -112,7 +112,7 @@ LAB = dict(
         dict(t="Zeitgesteuert.", body="Lege HEARTBEAT an: `event timer watchdog time 300` und eine Syslog-Aktion. Setze die Zeit zum Testen kurz auf 30.",
              check="Alle 30 Sekunden erscheint die Meldung. `show event manager policy registered` nennt den Timer. Stelle 300 wieder ein.",
              think="Worin unterscheiden sich `watchdog`, `countdown` und `cron`?"),
-        dict(t="Einordnen.", body="Entscheide für drei Aufgaben, ob EEM das richtige Werkzeug ist, bevor du die Antwort aufklappst: (a) Bei jedem BGP-Nachbarverlust sofort `show ip bgp summary` auf dem betroffenen Router sichern. (b) Auf 400 Switches eine neue NTP-Konfiguration ausrollen. (c) Einmal pro Nacht die Konfiguration aller Router auf einen zentralen Server kopieren.")],
+        dict(t="Einordnen.", body="Entscheide für drei Aufgaben, ob EEM das richtige Werkzeug ist, bevor du die Antwort aufklappst: (a) Bei jedem BGP-Nachbarverlust sofort `show ip bgp summary` auf dem betroffenen Router sichern. (b) Auf 400 Switches eine neue NTP-Konfiguration ausrollen. (c) Einmal pro Nacht die Konfiguration aller Router auf einen zentralen Server kopieren.", check="Für jede der drei Aufgaben steht bei dir eine Entscheidung mit Begründung und, wo EEM nicht passt, das passendere Werkzeug.")],
     answers=[
         ("1", "Immer nur die Ausgabe des **letzten** `cli command`. Wer mehrere Ausgaben braucht, wertet sie nach jedem Befehl aus oder schreibt sie mit `| append` in eine Datei."),
         ("2", "Eine **Fehlermeldung**: `show running-config` gibt es im User-EXEC-Modus nicht. Jedes Applet öffnet eine eigene VTY-Sitzung auf Privilegstufe 1, deshalb ist `enable` fast immer Aktion 1. Mit AAA-Autorisierung braucht das Applet einen Benutzer, dem die Befehle erlaubt sind: `event manager session cli username <Name>`. Ohne ihn scheitern die Befehle an der Autorisierung, oft erst nach einem langen Timeout."),
@@ -153,7 +153,7 @@ LAB = dict(
              fix="Im Applet OSPF-DOWN: `event syslog pattern \"OSPF-5-ADJCHG.*from FULL to\"`.",
              inject=["event manager applet OSPF-DOWN", 'event syslog pattern "OSPF-5-ADJCHANGE.*from FULL to"'],
              revert=["event manager applet OSPF-DOWN", 'event syslog pattern "OSPF-5-ADJCHG.*from FULL to"'],
-             probe=("R1", "show running-config | section applet OSPF-DOWN", r"ADJCHG"), settle=2),
+             probe=("R1", "show running-config | section applet OSPF-DOWN", r"OSPF-5-ADJCHG\.\*from FULL to"), settle=2),
         dict(node="R1", old=' event cli pattern "^debug all" sync no skip yes', new=' event cli pattern "^debug all" sync no skip no',
              find="`show running-config | section applet NO-DEBUG-ALL`: Das Ereignis endet auf `skip no`.",
              cause="Bei `sync no` entscheidet allein `skip`, ob der Befehl läuft. Mit `skip no` wird er ausgeführt, das Applet schreibt nur nebenher seine Meldung.",

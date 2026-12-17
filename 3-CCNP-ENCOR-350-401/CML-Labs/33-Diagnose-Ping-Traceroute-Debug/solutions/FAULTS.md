@@ -19,7 +19,7 @@
 - **Symptom:** Der Ping von H1 zu SRV geht, aber Traceroute bricht in Zeile 3 mit `!A` ab. Das Monitoring meldet den Standort deshalb als gestört.
 - **So findest du es:** `!A` heißt *administratively prohibited*, also eine ACL. Die Meldung kommt von 10.0.23.2. `show access-lists TRANSIT` auf R3 zeigt steigende Treffer auf `deny ip any any log`, im Log stehen die verworfenen UDP-Pakete mit Zielport ab 33434.
 - **Ursache:** Die ACL erlaubt ICMP und TCP, aber nicht die UDP-Proben von Traceroute. Der Ping bleibt deshalb unauffällig.
-- **Fix:** In `ip access-list extended TRANSIT` vor dem `deny`: `35 permit udp any any range 33434 33534`.
+- **Fix:** In `ip access-list extended TRANSIT` vor dem `deny` (Sequenz 40) einfügen: `35 permit udp any any range 33434 33534`.
 - **Eingebaut:**
 
 ```diff

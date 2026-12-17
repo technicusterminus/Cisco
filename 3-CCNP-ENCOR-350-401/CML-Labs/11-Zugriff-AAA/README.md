@@ -1,5 +1,7 @@
 # Lab 11 – Gerätezugriff und AAA
 
+Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topology-repair-grader.yaml) verwenden. Die Hauptprüfung mit `abnahme.py` nutzt weiterhin `topology-repair.yaml`.
+
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 11` starten.
 
 [Praxis 11B mit TACACS+ und FreeRADIUS](AAA-Server/README.md) · Prüfe nach dem Fallback-Lab die Serverantworten und die tatsächlich zugewiesenen EXEC-Rechte.

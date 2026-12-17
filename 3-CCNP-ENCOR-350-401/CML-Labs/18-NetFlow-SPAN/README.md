@@ -1,5 +1,7 @@
 # Lab 18 – Flexible NetFlow, SPAN und RSPAN
 
+Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topology-repair-grader.yaml) verwenden. Die Hauptprüfung mit `abnahme.py` nutzt weiterhin `topology-repair.yaml`.
+
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 18` starten.
 
 **Praktische Fortsetzung** · [18B SPAN und RSPAN auf IOL-L2](Spiegelung/README.md) und [18C ERSPAN auf CSR1000v](ERSPAN/README.md). Die folgenden Papierübungen gehören zur älteren IOSvL2-Topologie.

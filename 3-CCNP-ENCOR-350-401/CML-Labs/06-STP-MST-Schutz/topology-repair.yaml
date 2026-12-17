@@ -16,7 +16,74 @@ lab:
 
     **Ticket 3:** Im Reparaturstand ist SW5 die fremde BPDU-Quelle. Starte ihn mit. Prüfe auf SW3 mit `show spanning-tree root` den Root-Port von MST0 und mit `show spanning-tree inconsistentports` die Auswirkungen auf die Uplinks. Falls Gi1/1 noch keine BPDUs empfängt, prüfe den Link zu SW5. Schütze den Edge-Port so, dass fremde BPDUs zur Abschaltung führen. Belege den Grund mit `show interfaces status err-disabled` und prüfe die Root-ID erneut.
 
-    Die Topologiedaten, gestufte Hinweise und Lösungen findest du in den Lab-Unterlagen.
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Die STP-Root-Wahl vorhersagen und gezielt steuern.
+    - MST mit Region, Instanzen und Prioritäten konfigurieren.
+    - PortFast, BPDU Guard und Root Guard sinnvoll einsetzen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.1.c** · RSTP, MST und Schutzfunktionen. Die Prüfung verlangt: RSTP/MST und Guards konfigurieren/verifizieren.
+
+    ### Topologie und Adressen
+
+    ```
+            SW1 ───── SW2          Distribution (Root-Kandidaten)
+            │ ╲     ╱ │
+            │   ╲ ╱   │
+            │   ╱ ╲   │
+            SW3 ───── SW4          Access
+            │         │
+       H1 ──┤         └── H2      (beide VLAN 10)
+       SW5 (Rogue, BPDU-Quelle) am Port Gi1/1 von SW3
+    ```
+
+    | Link | Ports |
+    |---|---|
+    | SW1–SW2 | Gi0/0 ↔ Gi0/0 |
+    | SW1–SW3 | Gi0/1 ↔ Gi0/0 |
+    | SW1–SW4 | Gi0/2 ↔ Gi0/0 |
+    | SW2–SW3 | Gi0/1 ↔ Gi0/1 |
+    | SW2–SW4 | Gi0/2 ↔ Gi0/1 |
+    | SW3–SW4 | Gi0/2 ↔ Gi0/2 |
+    | H1 / H2 | SW3 Gi1/0 / SW4 Gi1/0 (VLAN 10) |
+    | SW5 | SW3 Gi1/1 ↔ SW5 Gi0/0 (SW5 ist ab Werk `shutdown`) |
+
+    VLANs 10 und 20 sind angelegt, die sechs Verbindungen zwischen SW1 bis SW4 sind als Trunks vorkonfiguriert. Hosts: H1 10.10.10.11, H2 10.10.10.12 (/24).
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show spanning-tree
+    show spanning-tree mst configuration
+    show spanning-tree mst 1
+    show spanning-tree inconsistentports
+    show spanning-tree summary
+    show errdisable recovery
+    show udld neighbors
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show spanning-tree mst` | SW1 Root für Instanz 0 und 1, SW2 Root für Instanz 2 |
+    | `show spanning-tree mst 1` auf SW3 und SW4 | mindestens ein Alternate-Port, keine Boundary-Ports |
+    | `show interfaces status err-disabled` auf SW3 | der Port zu SW5, ausgelöst durch BPDU Guard |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
   version: 0.2.0
 nodes:
 - id: n0
@@ -765,7 +832,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Ticket im Guide lesen → Symptom reproduzieren → Fix verifizieren
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
   x1: -38
   y1: -1
   color: '#203653FF'
@@ -855,6 +922,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 776
+  y1: -90
+  x2: 640
+  y2: 248
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 792
+  y1: -80
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Alle Hosts erreichen sich, aber show spanning-tree mst auf SW4 meldet\n    Boundary-Ports zur eigenen MST-Region; die Lastverteilung nach Instanz\n    funktioniert nicht.\nTicket 2: Instanz 2 hat dieselbe Root wie Instanz 1 (SW1), die VLAN-Lastverteilung\n    fehlt.\nTicket 3: Nachdem jemand an Gi1/1 einen kleinen Switch angeschlossen hat, wechselt\n    die Root und das Netz flattert. SW3 zeigt eine neue Root über Gi1/1.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 792
+  y1: -56
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

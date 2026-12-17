@@ -1,0 +1,599 @@
+lab:
+  title: 'Lab 15 – LISP: Map-Server, Map-Resolver, xTR (Repair)'
+  description: 'Trennung von Identität (EID) und Ort (RLOC): zwei xTR-Standorte, ein kombinierter Map-Server/Map-Resolver und ein „Internet“-Core, der nur RLOCs kennt. Hinweis: Setzt voraus, dass dein IOSv-Image LISP'
+  notes: |-
+    ## Reparieren
+
+    Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
+
+    **Ticket 1:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht (Map-Reply negativ).
+
+    **Ticket 2:** SITE1 erscheint auf dem MSMR in `show lisp site` nicht als registriert, obwohl xTR1 den MSMR erreicht. **Nachweis:** Die SITE1-Zeile zeigt danach EID-Präfix und registrierenden RLOC.
+
+    **Ticket 3:** Der MSMR zeigt SITE2 nicht registriert, im Log `EID-prefix not configured`.
+
+    **Ticket 4:** H1 erreicht H2 nicht. `show ip lisp map-cache` auf xTR1 enthält auch nach einem Ping von H1 auf 192.168.2.10 kein Mapping für 192.168.2.0/24. **Nachweis:** Danach steht dort 192.168.2.0/24 mit dem RLOC von xTR2. Ein Eintrag für 0.0.0.0/0 zählt nicht.
+
+    **Ticket 5:** Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2 sind registriert, aber `show ip lisp map-cache` bleibt leer und H1 erreicht H2 nicht.
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - LISP mit Map-Server, Map-Resolver und xTRs aufbauen.
+    - Erklären, wie EID und RLOC zusammenhängen und wie ein Map-Request abläuft.
+    - Registrierungsfehler auf dem Map-Server finden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.3.a** · LISP. Die Prüfung verlangt: LISP beschreiben.
+
+    ### Topologie und Adressen
+
+    ```
+     H1 ─ xTR1 ═══════ CORE ═══════ xTR2 ─ H2
+     192.168.1.10   RLOC 10.0.1.1   │ 10.0.2.1   192.168.2.10
+                                    └── MSMR (10.0.99.1)
+    ```
+
+    | Gerät | Interface | Adresse |
+    |---|---|---|
+    | xTR1 | Gi0/0 (LAN) / Gi0/1 (WAN, RLOC) | 192.168.1.1/24 / 10.0.1.1/30 |
+    | xTR2 | Gi0/0 (LAN) / Gi0/1 (WAN, RLOC) | 192.168.2.1/24 / 10.0.2.1/30 |
+    | CORE | Gi0/0 / Gi0/1 / Gi0/2 | 10.0.1.2/30 / 10.0.2.2/30 / 10.0.99.2/30 |
+    | MSMR | Gi0/0 | 10.0.99.1/30 |
+    | H1 / H2 | Gi0/0 | 192.168.1.10 / 192.168.2.10 |
+
+    Der CORE kennt nur die drei /30-Netze (RLOC-Space). Die EID-Netze 192.168.x.0/24 sind dort **nicht** geroutet. xTRs haben eine Default-Route zum CORE, der MSMR ebenfalls.
+
+    ### Vorgehen pro Ticket
+
+    1. **Symptom nachstellen.** Erzeuge die Meldung selbst, bevor du etwas änderst.
+    2. **Ursache eingrenzen.** Gehe Schicht für Schicht vor, von der Verbindung über Nachbarschaft und Routing bis zur Anwendung.
+    3. **Beheben.** Ändere nur, was kaputt ist.
+    4. **Beweisen.** Zeige mit einem Befehl, dass das Symptom weg ist, und halte Vorher und Nachher fest.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show lisp site                   ! auf MSMR
+    show ip lisp                     ! auf xTR
+    show ip lisp database
+    show ip lisp map-cache
+    show ip lisp forwarding eid remote
+    debug lisp control-plane all     ! kurz
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show lisp site` auf dem MSMR | SITE1 und SITE2 registriert (yes) |
+    | `show ip lisp map-cache` auf xTR1 | 192.168.2.0/24 mit RLOC 10.0.2.1 |
+    | Ping H1 → H2 | nach dem ersten Verlust erfolgreich |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Gestufte Hinweise und Lösungen je Ticket stehen in `solutions/FAULTS.md` im Lab-Ordner, die Sollkonfigurationen daneben in `solutions/`. Nimm dir erst einen eigenen Versuch vor, dann die Hinweise, zuletzt die Lösung.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: xTR1
+  node_definition: iosv
+  x: 250
+  y: 200
+  configuration: |
+    hostname xTR1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 192.168.1.1 255.255.255.0
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.1.1 255.255.255.252
+     no shutdown
+    ip route 0.0.0.0 0.0.0.0 10.0.1.2
+    router lisp
+     locator-set RLOC
+      10.0.1.1 priority 1 weight 100
+      exit
+     eid-table default instance-id 0
+      database-mapping 192.168.1.0/24 locator-set RLOC
+      ipv4 etr map-server 10.0.99.1 key LispKey123
+      ipv4 itr
+      exit
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n1
+  label: xTR2
+  node_definition: iosv
+  x: 650
+  y: 200
+  configuration: |
+    hostname xTR2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 192.168.2.1 255.255.255.0
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.2.1 255.255.255.252
+     no shutdown
+    ip route 0.0.0.0 0.0.0.0 10.0.2.2
+    router lisp
+     locator-set RLOC
+      10.0.2.1 priority 1 weight 100
+      exit
+     eid-table default instance-id 0
+      database-mapping 192.168.22.0/24 locator-set RLOC
+      ipv4 itr map-resolver 10.0.99.1
+      ipv4 etr map-server 10.0.99.1 key LispFalsch
+      ipv4 itr
+      ipv4 etr
+      exit
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: CORE
+  node_definition: iosv
+  x: 450
+  y: 200
+  configuration: |
+    hostname CORE
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.0.1.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.2.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/2
+     ip address 10.0.99.2 255.255.255.252
+     no shutdown
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n3
+  label: MSMR
+  node_definition: iosv
+  x: 450
+  y: 400
+  configuration: |
+    hostname MSMR
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.0.99.1 255.255.255.252
+     no shutdown
+    ip route 0.0.0.0 0.0.0.0 10.0.99.2
+    router lisp
+     site SITE1
+      authentication-key LispKey123
+      eid-prefix 192.168.1.0/24
+      exit
+     site SITE2
+      authentication-key LispKey123
+      eid-prefix 192.168.2.0/24
+      exit
+     ipv4 map-server
+     exit
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n4
+  label: H1
+  node_definition: iosv
+  x: 50
+  y: 200
+  configuration: |
+    hostname H1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.1.10 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.1.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n5
+  label: H2
+  node_definition: iosv
+  x: 850
+  y: 200
+  configuration: |
+    hostname H2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.2.10 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.2.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n4
+  n2: n0
+  i1: i1
+  i2: i1
+  label: H1-GigabitEthernet0/0<->xTR1-GigabitEthernet0/0
+- id: l1
+  n1: n0
+  n2: n2
+  i1: i2
+  i2: i1
+  label: xTR1-GigabitEthernet0/1<->CORE-GigabitEthernet0/0
+- id: l2
+  n1: n2
+  n2: n1
+  i1: i2
+  i2: i2
+  label: CORE-GigabitEthernet0/1<->xTR2-GigabitEthernet0/1
+- id: l3
+  n1: n1
+  n2: n5
+  i1: i1
+  i2: i1
+  label: xTR2-GigabitEthernet0/0<->H2-GigabitEthernet0/0
+- id: l4
+  n1: n2
+  n2: n3
+  i1: i3
+  i2: i1
+  label: CORE-GigabitEthernet0/2<->MSMR-GigabitEthernet0/0
+annotations:
+- type: rectangle
+  x1: -4
+  y1: 10
+  x2: 908
+  y2: 120
+  color: '#FFF4DEFA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Teil B · Reparieren
+  x1: 12
+  y1: 19
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: 'Lab 15 – LISP: Map-Server, Map-Resolver, xTR'
+  x1: 12
+  y1: 40
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 14
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: EIDs, RLOCs und den Map-Cache anhand von Verkehr zwischen den Sites erklären.
+  x1: 12
+  y1: 72
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: Tickets im Kasten rechts → Symptom reproduzieren → Fix verifizieren · Details im Tab Notizen
+  x1: 12
+  y1: 99
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 4
+  y1: 144
+  x2: 292
+  y2: 98
+  color: '#60A5FA28'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Site 1
+  x1: 13
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 404
+  y1: 144
+  x2: 92
+  y2: 98
+  color: '#2DD4BF28'
+  border_color: '#0F766EFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Transport
+  x1: 413
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 604
+  y1: 144
+  x2: 292
+  y2: 98
+  color: '#FBBF2428'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Site 2
+  x1: 613
+  y1: 151
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 404
+  y1: 344
+  x2: 92
+  y2: 98
+  color: '#C084FC28'
+  border_color: '#7E22CEFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Mapping
+  x1: 413
+  y1: 351
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 990
+  y1: 10
+  x2: 640
+  y2: 350
+  color: '#FFFBF2FA'
+  border_color: '#A05C10FF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 1006
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2\n    nicht (Map-Reply negativ).\nTicket 2: SITE1 erscheint auf dem MSMR in show lisp site nicht als registriert,\n    obwohl xTR1 den MSMR erreicht. Nachweis: Die SITE1-Zeile zeigt danach EID-Präfix\n    und registrierenden RLOC.\nTicket 3: Der MSMR zeigt SITE2 nicht registriert, im Log EID-prefix not configured.\nTicket 4: H1 erreicht H2 nicht. show ip lisp map-cache auf xTR1 enthält auch nach\n    einem Ping von H1 auf 192.168.2.10 kein Mapping für 192.168.2.0/24. Nachweis:\n    Danach steht dort 192.168.2.0/24 mit dem RLOC von xTR2. Ein Eintrag für\n    0.0.0.0/0 zählt nicht.\nTicket 5: Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2\n    sind registriert, aber show ip lisp map-cache bleibt leer und H1 erreicht H2\n    nicht.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 1006
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1

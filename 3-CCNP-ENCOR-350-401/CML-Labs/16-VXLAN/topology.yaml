@@ -8,7 +8,7 @@ lab:
 
     ## Lab 16 — VLAN-zu-VNI-Mapping im VXLAN
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Öffne LEAF1, prüfe mit `show ip ospf neighbors` die Nachbarschaft zu LEAF2. Erst bei FULL mit dem virtuellen Netz zwischen den Hosts beginnen.
 
     **Stufe:** Selbstständig · **Zeitbox:** 55 Minuten
 
@@ -27,15 +27,94 @@ lab:
     **Gegenprobe:** Underlay-Erreichbarkeit ohne Overlay darf nicht als Nachweis zählen.
 
     **Wiederholung oder Transfer:** 21: Fabric-Fallstudie, 24: Underlay/Overlay-Diagnose
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - Ein VXLAN-Segment mit VTEPs, VNI und Ingress Replication aufbauen.
+    - Den Overhead von VXLAN berechnen und die nötige Underlay-MTU begründen.
+    - Flood-and-Learn und EVPN als Control Plane unterscheiden.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **2.3.b** · VXLAN. Die Prüfung verlangt: VXLAN beschreiben.
+
+    ### Topologie und Adressen
+
+    ```
+      H1 ─ LEAF1 (VTEP 10.255.0.1) ═══ routed Underlay ═══ LEAF2 (VTEP 10.255.0.2) ─ H2
+      10.10.10.11    Eth1/2   Eth1/1 10.0.12.0/30 Eth1/1   Eth1/2   10.10.10.12
+    ```
+
+    | Gerät | Loopback0 (VTEP) | Underlay | Access |
+    |---|---|---|---|
+    | LEAF1 | 10.255.0.1/32 | Eth1/1 10.0.12.1/30 | Eth1/2 VLAN 10 |
+    | LEAF2 | 10.255.0.2/32 | Eth1/1 10.0.12.2/30 | Eth1/2 VLAN 10 |
+
+    **Zugang zu den Leafs:** Melde dich an der Konsole mit `admin` und `Lab16Pass_2026` an. Das Konto gilt nur für dieses Lab. Ein NX-OS-Leaf braucht nach dem Start mehrere Minuten, bis die Anmeldung erscheint.
+
+    H1/H2 liegen im selben Subnetz 10.10.10.0/24, aber an verschiedenen Leafs: Das ist der Sinn von VXLAN (Layer-2 über Layer 3). Die Management-Schnittstelle `mgmt0` bleibt ungenutzt. Interface-Namen (Eth1/1, Eth1/2) hängen vom CML-Node-Typ ab: gegebenenfalls anpassen.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
+
+    1. **Underlay prüfen.** Eth1/1 ist geroutet, hat eine MTU von 9216 und bildet mit dem anderen Leaf eine OSPF-Nachbarschaft. Die VTEP-Loopbacks werden bereits angekündigt. Vergleiche `show ip ospf neighbors` und `show ip route 10.255.0.2` auf LEAF1.
+       - **Prüfen:** `ping 10.255.0.2 source 10.255.0.1` auf LEAF1 klappt.
+    2. **Features einschalten.** Setze `feature nv overlay` und `feature vn-segment-vlan-based`.
+       - **Prüfen:** `show feature | include nve` und `show feature | include vn-segment` melden beide Features als `enabled`.
+       - **Denkfrage:** Wozu dient `vn-segment-vlan-based`?
+    3. **VLAN mit VNI verbinden.** Setze unter `vlan 10` den Befehl `vn-segment 10010`.
+       - **Prüfen:** `show vxlan` zeigt die Zuordnung von VLAN 10 zur VNI 10010.
+       - **Denkfrage:** Wie viele Segmente kann eine VNI unterscheiden, und wie viele eine VLAN-ID?
+    4. **NVE-Interface.** Konfiguriere `interface nve1` mit `no shutdown`, `source-interface loopback0` und `member vni 10010`. Darunter `ingress-replication protocol static` und `peer-ip` mit der VTEP-Adresse des anderen Leafs.
+       - **Prüfen:** `show nve peers` zeigt den anderen Leaf mit State Up.
+       - **Denkfrage:** Welche Alternativen zur statischen Ingress Replication gibt es?
+    5. **Hosts anschließen.** Setze Eth1/2 auf `switchport access vlan 10`. H1 und H2 bekommen 10.10.10.11 und .12.
+       - **Erst vorhersagen:** Klappt der Ping von H1 zu H2, obwohl zwischen den Leafs ein geroutetes Netz liegt?
+       - **Prüfen:** H1 pingt H2, obwohl dazwischen ein geroutetes Netz liegt.
+    6. **Beobachten.** Sieh dir `show nve peers`, `show nve vni` und `show mac address-table` an.
+       - **Erst vorhersagen:** Wo steht die MAC von H2 in der MAC-Tabelle von LEAF1: an einem Port oder an etwas anderem?
+       - **Prüfen:** Die MAC von H2 steht auf LEAF1 mit der VTEP-Adresse von LEAF2 statt einem Port.
+       - **Denkfrage:** Wie lernt LEAF1 die MAC von H2? Wie sieht ein VXLAN-Paket aus, und welche MTU braucht das Underlay?
+    7. **Bezug zu SD-Access und EVPN.**
+       - **Prüfen:** Du nennst die SD-Access-Rolle, die hier ein VTEP übernimmt, und zwei Vorteile von EVPN gegenüber Flood-and-Learn.
+       - **Denkfrage:** Wo findest du VXLAN in SD-Access wieder? Was ändert EVPN gegenüber Flood-and-Learn?
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show nve peers
+    show nve vni
+    show vxlan
+    show mac address-table
+    show ip ospf neighbors
+    ping 10.10.10.12                   ! von H1
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show nve peers` auf LEAF1 | Peer-IP 10.255.0.2, State Up |
+    | `show nve vni` | VNI 10010 Up, Modus static/ingress replication |
+    | Ping H1 → H2 | erfolgreich über das geroutete Underlay |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
   label: LEAF1
   node_definition: nxosv9000
+  ram: 10240
   x: 250
   y: 200
   configuration: |
     hostname LEAF1
+    username admin password Lab16Pass_2026 role network-admin
     feature ospf
     router ospf 1
       router-id 10.255.0.1
@@ -89,10 +168,12 @@ nodes:
 - id: n1
   label: LEAF2
   node_definition: nxosv9000
+  ram: 10240
   x: 550
   y: 200
   configuration: |
     hostname LEAF2
+    username admin password Lab16Pass_2026 role network-admin
     feature ospf
     router ospf 1
       router-id 10.255.0.2
@@ -297,7 +378,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: 12
   y1: 99
   color: '#203653FF'
@@ -360,6 +441,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 890
+  y1: 10
+  x2: 640
+  y2: 316
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 906
+  y1: 20
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Stelle eine Layer-2-Verbindung über das VXLAN-Overlay her. Weise das\n    richtige Mapping, die Peer-Beziehung und den tatsächlichen Datenverkehr nach.\n\nErfolgskriterium: Beide VTEPs erreichen einander, die vereinbarte VNI ist aktiv und\n    der Datenstrom wird am anderen Leaf dem richtigen VLAN zugeordnet.\n\nSchritte:\n1. Underlay prüfen\n2. Features einschalten\n3. VLAN mit VNI verbinden\n4. NVE-Interface\n5. Hosts anschließen\n6. Beobachten\n7. Bezug zu SD-Access und EVPN\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 906
+  y1: 44
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

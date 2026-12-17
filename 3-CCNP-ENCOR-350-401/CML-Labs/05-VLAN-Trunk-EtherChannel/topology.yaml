@@ -4,7 +4,7 @@ lab:
   notes: |-
     ## Lab 05 — VLAN, Trunk und Bündel am Symptom unterscheiden
 
-    **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf SW1 mit `show interfaces status` Gi0/0 zum SW2 suchen. Der Port muss nach dem Boot connected melden. Trunk und Bündel richtest du anschließend ein.
+    **Erster Durchgang:** Starte die Knoten und warte auf die Konsolen. Auf SW1 mit `show interfaces status` Gi0/0 zum SW2 suchen. Der Port muss nach dem Boot connected melden. Trunk und Bündel richtest du anschließend ein.
 
     **Stufe:** Geführt · **Zeitbox:** 60 Minuten
 
@@ -23,6 +23,88 @@ lab:
     **Gegenprobe:** Ein fehlender Member darf den intakten logischen Pfad im vorgesehenen Bündel nicht unbemerkt verfälschen.
 
     **Wiederholung oder Transfer:** 06 und 23
+
+    ### Lernziele und Blueprint
+
+    **Am Ende kannst du:**
+
+    - VLANs, 802.1Q-Trunks und Router-on-a-Stick aufbauen.
+    - EtherChannel mit LACP bündeln und Modus-Fehler erkennen.
+    - Mit `show interfaces trunk` und `show etherchannel summary` systematisch Layer 2 prüfen.
+
+    **Blueprint-Bezug (ENCOR 350-401):**
+
+    - **3.1.a** · 802.1Q und Trunks. Die Prüfung verlangt: Trunks diagnostizieren.
+    - **3.1.b** · EtherChannel. Die Prüfung verlangt: EtherChannel diagnostizieren.
+
+    ### Topologie und Adressen
+
+    ```
+                          ┌── Po1 (LACP, 2 Links) ── SW2 ── H1 (VLAN10)
+     R1 ══trunk══ SW1 ════┤
+                          └── Po2 (PAgP, 2 Links) ── SW3 ──┬── H2 (VLAN20)
+                                                           └── H3 (VLAN10)
+    ```
+
+    | VLAN | Name | Subnetz | Gateway (R1 Subinterface) |
+    |---|---|---|---|
+    | 10 | USERS | 10.10.10.0/24 | .1 (`Gi0/0.10`) |
+    | 20 | SERVERS | 10.10.20.0/24 | .1 (`Gi0/0.20`) |
+    | 99 | NATIVE | – | ungenutzt |
+
+    H1 10.10.10.11 (SW2 Gi1/0), H2 10.10.20.12 (SW3 Gi1/0), H3 10.10.10.13 (SW3 Gi1/1). Verkabelung: SW1 Gi0/0–0/1 ↔ SW2 Gi0/0–0/1, SW1 Gi0/2–0/3 ↔ SW3 Gi0/0–0/1, SW1 Gi1/0 ↔ R1 Gi0/0.
+
+    ### Schritt für Schritt
+
+    Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten stehen im README des Lab-Ordners. Öffne sie erst nach deinem eigenen Versuch. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
+
+    1. **VLANs anlegen.** Lege auf allen Switches VLAN 10 (USERS), 20 (SERVERS) und 99 (NATIVE) an. Stelle VTP auf `vtp mode transparent`.
+       - **Prüfen:** `show vlan brief` zeigt die drei VLANs, `show vtp status` den Modus Transparent.
+       - **Denkfrage:** Warum ist ein neuer Switch im VTP-Modus Server oder Client gefährlich?
+    2. **Trunk zum Router.** Mache SW1 Gi1/0 zum festen Trunk (`switchport trunk encapsulation dot1q`, `switchport mode trunk`, `switchport nonegotiate`), mit Native VLAN 99 und den erlaubten VLANs 10 und 20. R1 bekommt die Subinterfaces `Gi0/0.10` und `Gi0/0.20` mit `encapsulation dot1Q` und je einer IP-Adresse.
+       - **Prüfen:** `show interfaces trunk` auf SW1 listet den Trunk. Später pingt H1 sein Gateway 10.10.10.1.
+    3. **EtherChannel mit LACP.** Bündle die beiden Links SW1–SW2 zu Po1: SW1 `channel-group 1 mode active`, SW2 `mode passive`. Konfiguriere Po1 als Trunk (VLAN 10 und 20, Native 99).
+       - **Prüfen:** `show etherchannel summary` zeigt `Po1(SU)` und beide Ports mit `(P)`.
+       - **Denkfrage:** Welche Modus-Paare bilden einen Channel: active/passive, passive/passive, on/active?
+    4. **EtherChannel mit PAgP.** Bündle SW1–SW3 zu Po2: SW1 `mode desirable`, SW3 `mode auto`.
+       - **Prüfen:** `show etherchannel summary` zeigt `Po2(SU)` mit Protokoll PAgP.
+       - **Denkfrage:** Was unterscheidet PAgP von LACP?
+    5. **Hosts anschließen.** Konfiguriere die Ports von H1 (VLAN 10), H2 (VLAN 20) und H3 (VLAN 10) als Access-Ports mit `spanning-tree portfast`.
+       - **Erst vorhersagen:** Über welches Gerät läuft der Ping von H1 zu H3, und über welches der Ping zu H2?
+       - **Prüfen:** H1 pingt H3 (gleiches VLAN, nur über Layer 2) und H2 (anderes VLAN, über R1).
+    6. **Lastverteilung.** Setze `port-channel load-balance src-dst-ip`.
+       - **Prüfen:** `show etherchannel load-balance` zeigt die neue Methode.
+       - **Denkfrage:** Warum nutzt eine einzelne Verbindung immer nur einen Link des Bündels?
+    7. **Native VLAN falsch setzen.** Stelle auf SW3 an Po2 bewusst Native VLAN 1 ein.
+       - **Erst vorhersagen:** Welche Meldung erwartest du, wenn beide Enden eines Trunks ein anderes Native VLAN haben?
+       - **Prüfen:** Das Log meldet `%CDP-4-NATIVE_VLAN_MISMATCH`. Stelle danach wieder 99 ein.
+       - **Denkfrage:** Welchen Angriff erschwert ein ungenutztes Native VLAN?
+    8. **Trunks ausdünnen.** Erlaube auf jedem Trunk nur die VLANs, die dahinter wirklich gebraucht werden.
+       - **Prüfen:** `show interfaces trunk` hat drei Blöcke: allowed, allowed and active, forwarding. Achte darauf, dass jedes benötigte VLAN in allen dreien steht.
+
+    ### Kontrolle
+
+    Mit diesen Befehlen prüfst du deinen Stand.
+
+    ```
+    show vlan brief
+    show interfaces trunk
+    show etherchannel summary
+    show etherchannel load-balance
+    show lacp neighbor
+    show pagp neighbor
+    show vtp status
+    ```
+
+    | Befehl | Das solltest du sehen |
+    |---|---|
+    | `show etherchannel summary` auf SW1 | `Po1(SU)` mit `Gi0/0(P) Gi0/1(P)` (LACP), `Po2(SU)` mit PAgP |
+    | Ping von jedem Host | jeder Host erreicht sein Gateway, H1 erreicht H2 über R1 |
+    | `show interfaces trunk` | Native VLAN 99 auf allen Trunks |
+
+    ### Hilfe und Lösung
+
+    Die Aufgabe steht vollständig hier. Antworten auf die Denkfragen, Übungsfragen und Lösungswege stehen in `README.md` im Lab-Ordner, die fertigen Konfigurationen unter `solutions/`. Öffne sie erst nach deinem eigenen Versuch.
   version: 0.2.0
 nodes:
 - id: n0
@@ -519,7 +601,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: Guide öffnen → Ausgangslage prüfen → Aufgabe lösen
+  text_content: Aufgabe im Kasten rechts → Ausgangslage prüfen → lösen · Details im Tab Notizen
   x1: -38
   y1: -51
   color: '#203653FF'
@@ -609,6 +691,48 @@ annotations:
   thickness: 1
   rotation: 0
   text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: 776
+  y1: -140
+  x2: 640
+  y2: 350
+  color: '#F6F9FFFA'
+  border_color: '#2563EBFF'
+  border_style: ''
+  border_radius: 12
+  thickness: 2
+  rotation: 0
+  z_index: 0
+- type: text
+  text_content: Deine Aufgabe
+  x1: 792
+  y1: -130
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 12
+  text_unit: pt
+  z_index: 1
+- type: text
+  text_content: "Auftrag: Baue die logischen Verbindungen und einen funktionierenden VLAN-Pfad zum\n    Gateway. Arbeite anschließend mindestens zwei Tickets mit unterschiedlichen\n    Fehlerschichten ab.\n\nErfolgskriterium: Die erwarteten VLANs werden über den logischen Kanal\n    transportiert, und die Pfade innerhalb und zwischen VLANs sind erklärt.\n\nSchritte:\n1. VLANs anlegen\n2. Trunk zum Router\n3. EtherChannel mit LACP\n4. EtherChannel mit PAgP\n5. Hosts anschließen\n6. Lastverteilung\n7. Native VLAN falsch setzen\n8. Trunks ausdünnen\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  x1: 792
+  y1: -106
+  color: '#203653FF'
+  border_color: '#00000000'
+  border_style: ''
+  thickness: 1
+  rotation: 0
+  text_bold: false
   text_italic: false
   text_font: sans-serif
   text_size: 10

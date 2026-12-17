@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Trägt die Tickets aus CML-Fehlerlisten und lab_NN.py in ../Trainer/ticket-trainer.html ein (wiederholbar)."""
+from grader_dateien import variante
 from pathlib import Path
 import glob, importlib, json, os, re, sys
 
@@ -21,7 +22,8 @@ def markdown_labs(generated):
         number = folder.name[:2]
         if number in generated:
             continue
-        guide = (folder / "README.md").read_text(encoding="utf-8")
+        path = variante(path)
+        guide = variante(folder / "README.md").read_text(encoding="utf-8")
         blocks = re.split(r"^## Ticket ", path.read_text(encoding="utf-8"), flags=re.M)[1:]
         if len(blocks) != len(re.findall(r"^\*\*Ticket \d+", guide, re.M)):
             raise ValueError(f"Ticketzahl in {folder} stimmt nicht überein")

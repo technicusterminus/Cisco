@@ -41,6 +41,54 @@ TEMPLATES = {
 HOST_RE = re.compile(r"^(H|PC|HOST|SRV|CLIENT)\d*$", re.I)
 
 
+def lade_aufgabenbau(root):
+    """annotate_cml aus Labs-Quelle laden, falls das Paket eines hat. Es erzeugt die Aufgabentexte."""
+    quelle = os.path.join(root, "Labs-Quelle")
+    if not os.path.isfile(os.path.join(quelle, "annotate_cml.py")):
+        return None
+    sys.path.insert(0, quelle)
+    try:
+        import annotate_cml
+        return annotate_cml
+    except Exception:
+        return None
+
+
+def aufgabe(ac, eve_lab_dir, lab, repair):
+    """(Langtext für die Lab-Details, Kurztext für den Kasten auf der Arbeitsfläche) oder None."""
+    readme = os.path.join(eve_lab_dir, "README.md")
+    if ac is None or not os.path.isfile(readme):
+        return None
+    try:
+        with open(readme, encoding="utf-8") as f:
+            guide = ac.learner_guide(f.read(), lab[:2], repair)
+    except Exception:
+        return None
+    guide = guide.replace("Tab Notizen", "Lab-Details").replace("CML-Workbench", "EVE-Capture")
+    kurz = ac.aufgaben_text(guide, repair).replace("Tab Notizen", "Lab-Details (Description)")
+    lang = re.sub(r"^#+ ", "", guide, flags=re.M)
+    return ac.klartext(lang), kurz
+
+
+def textobjekt(oid, text, left, top, repair):
+    """EVE-NG-Textobjekt (HTML, base64) für die Arbeitsfläche."""
+    farbe = "rgb(255, 251, 242)" if repair else "rgb(246, 249, 255)"
+    rand = "rgb(160, 92, 16)" if repair else "rgb(37, 99, 235)"
+    def zeile(z):
+        ohne = z.lstrip(" ")
+        return "&nbsp;" * (len(z) - len(ohne)) + escape(ohne)
+
+    zeilen = "<br>".join(zeile(z) for z in ("Deine Aufgabe" + chr(10) * 2 + text).split(chr(10)))
+    zeilen = zeilen.replace("Deine Aufgabe", "<b>Deine Aufgabe</b>", 1)
+    html = (f'<div id="customText{oid}" class="customShape customText context-menu" data-path="{oid}" '
+            f'style="display: inline; position: absolute; transform: translate3d(0px, 0px, 0px) rotate(0deg); '
+            f'cursor: move; z-index: 1001; left: {left}px; top: {top}px;">'
+            f'<p align="left" style="vertical-align: top; color: rgb(32, 54, 83); background-color: {farbe}; '
+            f'border: 2px solid {rand}; padding: 10px; font-family: sans-serif; font-size: 12px; '
+            f'font-weight: normal; white-space: nowrap;">{zeilen}</p></div>')
+    return base64.b64encode(html.encode("utf-8")).decode("ascii")
+
+
 def eve_if(node_def, label):
     """CML-Interfacename -> (EVE-Interface-Index, EVE-Anzeigename)."""
     if node_def == "iosv":
@@ -81,7 +129,7 @@ def read_cfg(lab_dir, mode, label):
     return text
 
 
-def build_unl(cml, eve_lab_dir, mode, lab_name, desc, body):
+def build_unl(cml, eve_lab_dir, mode, lab_name, desc, body, kasten=None):
     nodes = cml["nodes"]
     by_id = {n["id"]: n for n in nodes}
 
@@ -178,7 +226,13 @@ def build_unl(cml, eve_lab_dir, mode, lab_name, desc, body):
         icon = f" icon={quoteattr(net['icon'])}" if net["icon"] else ""
         out.append(f'      <network id="{net["id"]}" type="{net["type"]}" name={quoteattr(net["name"])} '
                    f'left="{net["left"]}" top="{net["top"]}" visibility="{net["visibility"]}"{icon}/>')
-    out += ["    </networks>", "  </topology>", "  <objects>", "    <configs>"]
+    out += ["    </networks>", "  </topology>", "  <objects>"]
+    if kasten:
+        rechts = max(pos(n)[0] for n in nodes) + 220
+        out += ["    <textobjects>", '      <textobject id="1" name="Aufgabe" type="text">',
+                f"        <data>{textobjekt(1, kasten, rechts, 20, mode == 'repair')}</data>",
+                "      </textobject>", "    </textobjects>"]
+    out += ["    <configs>"]
     for nid, text in configs:
         b64 = base64.b64encode(text.encode("utf-8")).decode("ascii")
         out.append(f'      <config id="{nid}">{b64}</config>')
@@ -205,6 +259,7 @@ def main():
     cml_root = os.path.join(args.root, "CML-Labs")
     eve_root = os.path.join(args.root, "EVE-NG-Labs")
     all_members = []
+    ac = lade_aufgabenbau(args.root)
     for topo in sorted(glob.glob(os.path.join(cml_root, "*", "topology.yaml"))):
         lab = os.path.basename(os.path.dirname(topo))
         eve_lab_dir = os.path.join(eve_root, lab)
@@ -224,13 +279,16 @@ def main():
             if use_eve_topology and mode == "repair":
                 title += " (Repair)"
             lab_name = f"{args.paket} {lab} {suffix}"
-            if mode == "build":
-                body = ("Teil A (Bauen): Ausgangszustand ist geladen. "
-                        "Aufgaben, Prüfschritte und Denkfragen stehen in der README des Labs.")
+            texte = aufgabe(ac, eve_lab_dir, lab, mode == "repair")
+            if texte:
+                body, kasten = texte
+            elif mode == "build":
+                body, kasten = ("Teil A (Bauen): Ausgangszustand ist geladen. "
+                                "Aufgaben, Prüfschritte und Denkfragen stehen in der README des Labs."), None
             else:
-                body = ("Teil B (Reparieren): Alle Geräte sind konfiguriert, aber es stecken Fehler drin. "
-                        "Tickets stehen in der README des Labs, die Auflösung in solutions/FAULTS.md.")
-            unl = build_unl(cml, eve_lab_dir, mode, lab_name, f"{title} – {suffix}", body)
+                body, kasten = ("Teil B (Reparieren): Alle Geräte sind konfiguriert, aber es stecken Fehler drin. "
+                                "Tickets stehen in der README des Labs, die Auflösung in solutions/FAULTS.md."), None
+            unl = build_unl(cml, eve_lab_dir, mode, lab_name, f"{title} – {suffix}", body, kasten)
             member = f"{args.paket}-{lab}-{suffix}.unl"
             lab_members.append((member, unl))
         write_zip(os.path.join(eve_lab_dir, "EVE-Import.zip"), lab_members)

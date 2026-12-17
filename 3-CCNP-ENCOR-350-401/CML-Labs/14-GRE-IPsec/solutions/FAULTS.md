@@ -25,7 +25,7 @@
 
 ```diff
 - crypto ipsec transform-set TS esp-aes 256 esp-sha256-hmac
-+ crypto ipsec transform-set TS esp-aes 128 esp-sha256-hmac
++ crypto ipsec transform-set TS esp-aes esp-sha256-hmac
 ```
 
 ## Ticket 3 (CE1)

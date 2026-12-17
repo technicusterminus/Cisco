@@ -64,3 +64,15 @@
 +   set dscp ef
 ```
 
+## Ticket 5 (R1)
+
+- **Symptom:** Unter Last schwankt die Verzögerung der Sprache, obwohl die Klasse VOICE Pakete zählt. In `show policy-map interface Gi0/1` fehlt der Zusatz `Strict Priority`.
+- **So findest du es:** `show policy-map interface Gi0/1` zeigt bei VOICE `Bandwidth 20 (%)` statt `Strict Priority`. In `show running-config | section policy-map QUEUE` steht `bandwidth percent 20`.
+- **Ursache:** VOICE bekommt nur eine Mindestbandbreite und keine Prioritätswarteschlange. Pakete der Klasse müssen sich dann in die gewöhnliche Reihenfolge einreihen und warten hinter anderem Verkehr.
+- **Fix:** `priority percent 20` statt `bandwidth percent 20` in der Klasse VOICE von QUEUE setzen.
+- **Eingebaut:**
+
+```diff
+-      priority percent 20
++      bandwidth percent 20
+```

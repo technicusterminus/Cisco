@@ -57,3 +57,14 @@
 + line con 0
 ```
 
+## Ticket 5 (R1)
+
+- **Symptom:** `helpdesk` (Privilege 5) meldet sich an, aber `show ip interface brief` liefert `% Invalid input detected`. `ping` funktioniert.
+- **So findest du es:** `show running-config | include privilege exec` zeigt nur die Zeile für `ping`. Auf Level 5 sieht `helpdesk` mit `?` keinen `show`-Befehl.
+- **Ursache:** Der Befehl `show ip interface brief` ist nicht auf Privilege-Level 5 gesenkt. Standardmäßig liegt `show` auf Level 15 oder 1 nur mit eingeschränkten Unterbefehlen, also fehlt dem Benutzer der Befehl.
+- **Fix:** `privilege exec level 5 show ip interface brief` im globalen Konfigurationsmodus ergänzen.
+- **Eingebaut:**
+
+```diff
+-privilege exec level 5 show ip interface brief
+```

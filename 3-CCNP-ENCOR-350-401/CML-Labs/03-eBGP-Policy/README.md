@@ -44,7 +44,7 @@ Kunde mit zwei Providern: eBGP-Sessions, Best-Path-Auswahl, Local-Preference, AS
 R1 = Kunde (AS 65001) mit **203.0.113.0/24** (statisch Null0, darin Lo10 203.0.113.10/32 als Testendpunkt). R2 = ISP-A (AS 65010), R3 = ISP-B (AS 65020), R4 = Internet (AS 65100) mit **198.51.100.0/24** (Lo1). Router-IDs: R1 1.1.1.1, R2 **20.20.20.20**, R3 3.3.3.3, R4 4.4.4.4. Die Absicht: Ohne Policy herrscht Gleichstand bis zu den letzten Tie-Breakern (ältester eBGP-Pfad, dann niedrigere Router-ID). Dabei gewinnt leicht ISP-B, also das Gegenteil des Ziels. Notiere den tatsächlichen Gewinner vor jeder Policy-Änderung.
 
 ## Teil A – Bauen
-Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A.
+Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
 
 1. **eBGP-Sessions aufbauen.** Verbinde R1–R2, R1–R3, R2–R4 und R3–R4 über die direkten Interface-Adressen. Setze die Router-IDs wie oben mit `bgp router-id`.
    - **Beispiel für die erste Verbindung:** Auf R1 unter `router bgp 65001` den Peer `neighbor 10.12.0.2 remote-as 65010` anlegen. Auf R2 unter `router bgp 65010` die Gegenrichtung mit `neighbor 10.12.0.1 remote-as 65001` konfigurieren. Übertrage das Muster anhand der Linktabelle auf die restlichen Verbindungen.
@@ -59,6 +59,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Ausfallprobe:** Schalte auf R1 nur das Interface zum bevorzugten Provider ab. Warte, bis die Route über R3 installiert ist. Wiederhole den Ping mit derselben Quelle. Aktiviere das Interface wieder und warte auf beide BGP-Pfade. Prüfe, ob die Präferenz 200 den Hinweg erneut über R2 führt.
    - **Denkfrage:** Warum wirkt Local Preference nur im eigenen AS, und wie erfahren andere Router im AS davon?
 4. **Eingehenden Verkehr steuern.** R1 hängt bei der Ankündigung an R3 die eigene AS einmal zusätzlich vorne an (AS-Path-Prepending).
+   - **Erst vorhersagen:** Welchen Pfad wählt R4 danach für 203.0.113.0/24, und wie lautet der AS-Pfad über R3?
    - **Prüfen:** Sende die Ankündigung von R1 mit `clear ip bgp 10.13.0.2 soft out` erneut. `show ip bgp 203.0.113.0` auf R4 zeigt den Pfad über R3 mit `65020 65001 65001` und wählt den kürzeren über R2.
    - **Denkfrage:** Warum steuert Prepending nur den Verkehr, der zu dir hereinkommt?
 5. **MED am direkten Nachbarn beobachten.** Entferne das zusätzliche Prepending. Setze am R1 in den ausgehenden Route-Maps für das Kundenpräfix 203.0.113.0/24 Richtung R2 die Metrik 50 und Richtung R3 die Metrik 100. Sende die Ankündigungen mit einem nachbarbezogenen Soft-Out erneut.
@@ -68,9 +69,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 6. **Kein Transit.** R1 darf keine Routen von einem Provider an den anderen weitergeben. Erlaube ausgehend nur lokal erzeugte Routen: `ip as-path access-list 1 permit ^$` in einer Route-Map Richtung R2 und R3.
    - **Prüfen:** Kontrolliere auf R1 die advertised-routes zu 10.12.0.2 **und** 10.13.0.2. Beide Nachbarn sollen nur 203.0.113.0/24 erhalten. Behalte beim Anpassen je Nachbar die vorhandene Export-Policy im Blick: Eine neue ausgehende Route-Map ersetzt die bisherige Bindung.
 7. **Ohne Abbruch neu anwenden.** Ändere eine Route-Map und wende sie mit `clear ip bgp * soft in` bzw. `soft out` an.
+   - **Erst vorhersagen:** Bricht die Session bei `soft in` ab, oder läuft ihre Up-Zeit weiter?
    - **Prüfen:** In `show ip bgp summary` läuft die Up-Zeit der Sessions weiter.
    - **Denkfrage:** Warum ist ein hartes `clear ip bgp *` im Betrieb ein Fehler?
 8. **Optional: Schutzfilter.** Begrenze mit `neighbor … maximum-prefix 100 80` die Anzahl der Präfixe und baue eine Prefix-List gegen private und reservierte Netze (Bogons).
+   - **Prüfen:** `show ip bgp neighbors <Peer> | include prefixes` meldet `Maximum prefixes allowed 100` und `Threshold for warning message 80%`. `show ip prefix-list` zählt nach `clear ip bgp * soft in` Treffer auf der Bogon-Liste.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 
@@ -96,7 +99,7 @@ Importiere für IOL `topology-repair-iol.yaml`, für IOSv `topology-repair.yaml`
 
 **Ticket 4:** R1 hat keine Route zu 198.51.100.1. Prüfe auf R4 mit `show ip bgp summary` die Spalte `State/PfxRcd`. Eine `0` bedeutet, dass die Sitzung steht und dieser Router über sie derzeit null Präfixe annimmt. Sie sagt nichts über den eigenen Export aus. Vergleiche auf R4 die Netzmasken in Routingtabelle und BGP-Ankündigung. Prüfe nach der Korrektur auf R1 zuerst `show ip bgp 198.51.100.0`, dann `show ip route 198.51.100.1`. Bei `no best path` warte die Pfadauswahl ab. Erst wenn 198.51.100.0/24 über ISP-B installiert ist, beginne mit Ticket 1.
 
-**Ticket 5:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. Prüfe BGP und die exakte Route auf R1. Der Null0-Anker muss exakt /24 sein. Nach Wiederherstellung beider Ankündigungen ist 203.0.113.10 auf R1 ein erreichbares Testziel.
+**Ticket 5:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. **Nachweis:** Beide Provider führen das /24 in `show ip bgp`, und 203.0.113.10 auf R1 antwortet.
 
 ## Verifikation
 ```
@@ -136,6 +139,13 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 <details><summary>Antwort</summary>
 
 **Ein zusätzlicher Pfad kann sichtbar werden.** Prüfe auf ISP-A die AS-Folge und das Best-Path-Zeichen getrennt. Eine akzeptierte Route belegt noch keinen Datenverkehr über R1. Beschränke die von R1 exportierten Präfixe auf lokal erzeugte Routen.
+
+</details>
+
+4. Welche Kriterien vergleicht BGP vor der Länge des AS-Pfads, und welches davon gilt nur auf einem einzigen Router?
+<details><summary>Antwort</summary>
+
+**Weight, Local Preference und lokal erzeugte Routen.** Weight ist Cisco-eigen und gilt nur auf dem Router, auf dem es gesetzt ist. Local Preference gilt im ganzen eigenen AS. Danach bevorzugt BGP selbst erzeugte Routen, erst dann zählt der kürzere AS-Pfad.
 
 </details>
 

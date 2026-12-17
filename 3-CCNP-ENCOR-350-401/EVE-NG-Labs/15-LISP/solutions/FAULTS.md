@@ -52,3 +52,14 @@
 -   ipv4 itr map-resolver 10.0.99.1
 ```
 
+## Ticket 5 (MSMR)
+
+- **Symptom:** SITE1 und SITE2 stehen auf dem MSMR als registriert, aber auf den xTRs bleibt `show ip lisp map-cache` leer. Map-Requests bleiben unbeantwortet.
+- **So findest du es:** `show running-config | section router lisp` auf dem MSMR zeigt `ipv4 map-server`, aber keine Zeile `ipv4 map-resolver`.
+- **Ursache:** Der MSMR ist nur Map-Server. Ohne `ipv4 map-resolver` nimmt er keine Map-Requests der xTRs an: Registrieren geht, Auflösen nicht.
+- **Fix:** `ipv4 map-resolver` unter `router lisp` auf dem MSMR ergänzen.
+- **Eingebaut:**
+
+```diff
+-  ipv4 map-resolver
+```

@@ -105,6 +105,7 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
    - **Prüfen:** R3 hat `O E2 198.51.100.0/24`. 203.0.113.0/24 fehlt überall außer auf R4. `show ip ospf database external` zeigt genau ein Type-5-LSA.
    - **Denkfrage:** Welche Alternative gibt es am ASBR, um eine externe Route zu unterdrücken, ohne die Route-Map anzufassen?
 10. **Zuordnen.** Fülle aus dem Gedächtnis aus: Für **`area filter-list`**, **`area range not-advertise`**, **`distribute-list in`**, **Route-Map an `redistribute`** und **`summary-address not-advertise`** jeweils: Auf welchem Router? Welcher LSA-Typ ist betroffen? Wirkt es auf andere Router?
+   - **Prüfen:** Für jedes der fünf Werkzeuge stehen Router, LSA-Typ und Reichweite fest. Zwei davon belegst du mit `show ip ospf database` aus den Schritten davor.
 
 <details><summary>Antworten zu den Denkfragen</summary>
 
@@ -130,6 +131,8 @@ Manche Symptome zeigen sich erst, wenn ein anderer Fehler behoben ist. Das ist g
 **Ticket 1:** R1 und R2 zeigen einander als `FULL`, aber R1 lernt keine einzige Route über R2 und umgekehrt.
 
 **Ticket 2:** R3 kommt mit R2 nicht über `EXSTART` hinaus.
+
+Notiere den Zustand auf beiden Seiten. Vergleiche die MTU aus `show interfaces` mit der IPv4-MTU aus `show ip interface` für R2 Gi0/1 und R3 Gi0/0. Belege die Reparatur mit dem Nachbarzustand und einem 1500-Byte-Ping mit DF-Bit zur Transitadresse des Partners.
 
 **Ticket 3:** Aus Area 1 ist außerhalb gar kein Netz mehr sichtbar, auch die Summary 10.1.16.0/23 nicht. Innerhalb von Area 1 ist alles in Ordnung.
 
