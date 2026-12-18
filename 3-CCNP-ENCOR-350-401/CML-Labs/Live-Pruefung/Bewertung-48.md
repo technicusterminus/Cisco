@@ -2,6 +2,18 @@
 
 Prüflauf vom 14. Dezember 2026 · Nachprüfung vom 18. Dezember 2026 · [Anleitung zur eigenen Abgabe](../Bewertung.md)
 
+## Lab 18B · RSPAN auf IOL-L2 am 18. Dezember 2026
+
+Die [praktische Abnahme](../18-NetFlow-SPAN/Spiegelung/README.md) ergänzt die fünf bisherigen Punkte von Lab 18 um sieben Punkte. Für diese Nachprüfung liefen zwei IOL-L2-Switches und vier Alpine-Hosts in CML. Die lokale Bewertung nutzte Konsolenausgaben aus der laufenden Topologie.
+
+| SW1 Et0/0 | VLAN 901 am Trunk | Antworten auf TX | Mitschnitt auf ANA2 | Bewertung 18B |
+|---|---|---|---|---|
+| Beide Richtungen | aktiv → entfernt → aktiv | je 4/4 | 8 Requests und 8 Replies | 3/7 |
+| Nur Eingang, Statistik abgeschnitten | aktiv → entfernt → aktiv | je 4/4 | 8 Requests, Abschluss fehlt | 4/7 |
+| Nur Eingang, vollständig | aktiv → entfernt → aktiv | je 4/4 | 4 → 0 → 4 Requests, keine Replies, 0 Drops | 7/7 |
+
+Bei korrekter Richtung erschienen ICMP-Längen 59 und 61 mit jeweils vier Sequenzen. Die Serie mit Länge 60 blieb auf SW1. Die drei Phasen liefen mit einem durchgehenden Mitschnitt auf ANA2. Die NetFlow- und Frageergebnisse stehen weiter unten bei den früheren Durchgängen.
+
 ## Nachprüfung auf Ubuntu in CML
 
 Am 18. Dezember liefen die zuvor lokal geprüften Teile auf einem isolierten Ubuntu-Knoten in CML 2.9.1. Die Tabelle unten dokumentiert weiterhin den ursprünglichen Lauf vom 14. Dezember.

@@ -4,7 +4,10 @@ lab:
   description: SW1 E0/0 empfängt die Echo Requests von TX, E0/1 führt zu RX. E0/2 beider Switches ist für Analyse reserviert, E0/3 verbindet die Switches.
   notes: |-
     SW1 E0/0 empfängt die Echo Requests von TX, E0/1 führt zu RX. E0/2 beider Switches ist für Analyse reserviert, E0/3 verbindet die Switches.
-    Teste zuerst von TX mit ping 192.0.2.12. Starte CML Capture am jeweiligen Analyse-Link. Konfiguriere dann die Spiegelung im README. Halte Richtung, Framezahl und Originalpfad getrennt fest.
+    Starte auf TX mit ping -c 2 192.0.2.12. Konfiguriere gemäß README Session 2 für RSPAN über VLAN 901 zum Port Et0/2 von SW2.
+    Sichere beide Session-Anzeigen und auf SW1 den Trunk vor, während und nach dem Entfernen von VLAN 901.
+    Auf ANA2 durchgehend sudo tcpdump -t -l -ni eth0 icmp laufen lassen. TX sendet je vier Pings mit 51, 52 und 53 Datenbytes.
+    Abnahme im ENCOR-Verzeichnis mit python Labs-Quelle/abnahme.py 18 --rspan. Details im README unter Praktische Abnahme.
 nodes:
 - id: n0
   label: SW1

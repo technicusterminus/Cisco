@@ -220,7 +220,9 @@ def assess_ios(n):
         evidence[h,c] = read_block()
     scores = evaluate(n, evidence)
     if n == 18:
+        import rspan
         scores.update(decide(n))
+        scores.update(rspan.assess(read_block))
     return scores
 
 
@@ -307,7 +309,11 @@ def programming():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lab", type=int, choices=range(1,49))
-    n = parser.parse_args().lab
+    parser.add_argument("--rspan", action="store_true", help="Nur den Praxisteil 18B prüfen")
+    args = parser.parse_args()
+    n = args.lab
+    if args.rspan and n != 18:
+        parser.error("--rspan gehört zu Lab 18")
     if n >= 37:
         if n in (38,39):
             print(f"Lab {n} · auf OPS in CML ausführen: python3 /opt/lab.py")
@@ -319,7 +325,11 @@ def main():
         cmd = ["fallkonsole.py",str(n)] if 40 <= n <= 43 else ["../Labs-Quelle/mixed_cases.py",str(n),"grade"]
         return subprocess.call([sys.executable,*cmd],cwd=ROOT)
     try:
-        scores = assess_ios(n) if n in IOS else programming() if n == 20 else decide(n)
+        if args.rspan:
+            import rspan
+            scores = rspan.assess(read_block)
+        else:
+            scores = assess_ios(n) if n in IOS else programming() if n == 20 else decide(n)
     except (EOFError, KeyboardInterrupt):
         print("\nAbgebrochen. Keine Bewertung.")
         return 2
@@ -329,7 +339,7 @@ def main():
     for label, ok in scores.items():
         print("OK  " if ok else "OFFEN", label)
     print(sum(scores.values()), "/", len(scores))
-    if os.environ.get("ENCOR_PROFILE") == "1":
+    if not args.rspan and os.environ.get("ENCOR_PROFILE") == "1":
         from encor_hub import record
         record(n, bool(scores) and all(scores.values()), "Abnahme")
     return 0 if scores and all(scores.values()) else 1

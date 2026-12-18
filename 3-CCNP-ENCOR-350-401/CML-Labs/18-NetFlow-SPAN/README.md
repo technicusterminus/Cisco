@@ -1,6 +1,8 @@
 # Lab 18 – Flexible NetFlow, SPAN und RSPAN
 
-Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topology-repair-grader.yaml) verwenden. Die Hauptprüfung mit `abnahme.py` nutzt weiterhin `topology-repair.yaml`.
+**Direkt RSPAN üben** · Importiere [18B](Spiegelung/topology.yaml) und folge der [praktischen Abnahme](Spiegelung/README.md). Einzelprüfung mit `python Labs-Quelle/abnahme.py 18 --rspan`.
+
+**Gesamtes Lab** · Sichere zuerst die NetFlow-Ausgaben im Grundlab (bei Reparatur `topology-repair.yaml`). Wechsle danach zu 18B. Die Gesamtbewertung umfasst drei NetFlow-Punkte, zwei Verständnisfragen aus dem Grundlab und sieben RSPAN-Punkte aus 18B. Für den [Ticket-Grader](README-grader.md) gibt es weiterhin die separate [Grader-Topologie](topology-repair-grader.yaml).
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 18` starten.
 
