@@ -9,13 +9,15 @@ Am 18. Dezember liefen die zuvor lokal geprüften Teile auf einem isolierten Ubu
 | Aufgabe | Fehlerhafte Abgabe | Korrekte Abgabe | Was wurde geprüft? |
 |---|---:|---:|---|
 | 18 · SPAN-Anteil | 0/2 | 2/2 | Zwei Entscheidungsfragen zu VLAN-Transport und Zielport |
-| 20 · Python und REST | 0/18 | 18/18 | Acht Ausgabevorhersagen, vier YANG-Fragen und sechs Testgruppen |
+| 20 · Python, REST und SD-WAN | 0/19 | 19/19 | Acht Ausgabevorhersagen, vier YANG-Fragen und sieben Testgruppen |
 | 21 · Design | 0/10 | 10/10 | Zehn Entscheidungen mit wechselnder Reihenfolge der Antwortoptionen |
 | 22 · Security | 0/8 | 8/8 | Acht Entscheidungen mit wechselnder Reihenfolge der Antwortoptionen |
 
 Für 20–22 lieferte `abnahme.py` bei den falschen Abgaben jeweils Exitcode 1 und bei den richtigen Exitcode 0. In Lab 20 lief zunächst der Aufgabenstand, danach die Referenzlösung in der Testkopie. Die acht Vorhersagen stammten aus der veröffentlichten Antwortdatei. Der REST-Test nutzte den lokalen Übungsserver.
 
 Zusätzlich bestanden alle drei Tests der Controller-Simulation für HTTP-Fehlerfälle, WAN-Pfade und Assurance. Die Entscheidungsübungen bleiben Fallstudien. Die beiden SPAN-Fragen prüfen die Interpretation von Befunden. Eine reale RSPAN-Übertragung wurde damit nicht gemessen.
+
+Der erste Ubuntu-Lauf bestätigte für Lab 20 die bisherigen 18 Punkte. Nach der Integration der SD-WAN-Aufgabe in die Bewertung wiederholten wir die Prüfung. Die zehn Einzeltests des SD-WAN-Clients bilden gemeinsam die siebte Testgruppe. Darum sind jetzt 19 Punkte möglich.
 
 ## Ursprünglicher Prüflauf vom 14. Dezember
 

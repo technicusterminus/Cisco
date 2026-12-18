@@ -287,10 +287,16 @@ def programming():
         expected = subprocess.check_output([sys.executable,"-X","utf8",path.name],cwd=path.parent,encoding="utf8",timeout=10)
         result[path.name] = answer == expected.rstrip("\n")
     result.update(decide(20))
-    for num, args in [(2,["-m","unittest","test_ex02"]), (3,["-m","unittest","test_ex03"]),
-                      (4,["-m","unittest","test_ex04"]), (6,["render.py"]), (6,["check_playbook.py"]),
-                      (7,["-m","unittest","test_pruefen"])]:
-        path = root / "ex07_verifikation" if num == 7 else next(root.glob(f"ex{num:02}_*"))
+    for directory, args in [
+        ("ex02_json", ["-m","unittest","test_ex02"]),
+        ("ex03_rest", ["-m","unittest","test_ex03"]),
+        ("ex04_bugs", ["-m","unittest","test_ex04"]),
+        ("ex06_templates", ["render.py"]),
+        ("ex06_templates", ["check_playbook.py"]),
+        ("ex07_verifikation", ["-m","unittest","test_pruefen"]),
+        ("ex07_sdwan", ["-m","unittest","test_ex07"]),
+    ]:
+        path = root / directory
         try:
             result[args[-1]] = subprocess.run([sys.executable,"-X","utf8",*args],cwd=path,timeout=60).returncode == 0
         except subprocess.TimeoutExpired:

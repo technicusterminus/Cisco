@@ -14,7 +14,7 @@ Ersetze `01` durch deine Labnummer. Für 38 und 39 zeigt der Aufruf den Einstieg
 | Nummer | So gibst du ab | Was zählt |
 |---|---|---|
 | 01–19, 23–36 | Im Terminal je Messpunkt nur die angeforderte Ausgabe einfügen und mit `DONE` abschließen | Gerätezuordnung, geänderte Konfigurationsabschnitte und Betriebswerte |
-| 20 | Vorhersagen mit `DONE` abschließen, YANG-Fragen beantworten, lokale Tests laufen lassen | 8 Ausgaben, 4 Modellfragen und 6 Testgruppen |
+| 20 | Vorhersagen mit `DONE` abschließen, YANG-Fragen beantworten, lokale Tests laufen lassen | 8 Ausgaben, 4 Modellfragen und 7 Testgruppen einschließlich Verifikation und SD-WAN |
 | 21–22 | Nach dem Lesen je Fall eine Entscheidung treffen | 10 Architektur- bzw. 8 Sicherheitsentscheidungen |
 | 37, 44–48 | Je Gerät den gesamten Block **mit Befehlen und Prompts** einfügen, dann `DONE` | [IOS-Tickets mit Gegenproben](Pruefstrecke.md) |
 | 38–39 | In CML auf OPS `python3 /opt/lab.py` | SNMP-Abfragen bzw. NETCONF-Änderung und Rücklesekontrolle |

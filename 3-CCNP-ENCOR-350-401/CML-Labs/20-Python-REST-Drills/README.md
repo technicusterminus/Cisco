@@ -2,6 +2,8 @@
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 20` starten.
 
+Für **19/19** brauchst du acht richtige Ausgabevorhersagen, vier YANG-Antworten und sieben bestandene Testgruppen. Achte auf die beiden Ordner mit der Nummer 07. Bei `test_pruefen` prüfst du die Verifikation in `ex07_verifikation`. Bei `test_ex07` wechselst du in `ex07_sdwan` und führst `python -m unittest -v test_ex07` aus. Die zehn Einzeltests starten den Übungsserver selbst und zählen zusammen einen Punkt.
+
 [Praxis 20B und 21B](controller_lab/README.md) · Starte die lokale Webübung und untersuche den Datenpfad einer Filiale und einen fehlgeschlagenen Controller-Task.
 
 **Erster Durchgang:** Ohne CML. Öffne ex01_predict/p1.py. Notiere zuerst die erwartete Ausgabe und führe die Datei mit Python 3 aus. Vergleiche den tatsächlichen Wert mit deiner Vorhersage.

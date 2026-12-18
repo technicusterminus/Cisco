@@ -105,6 +105,7 @@ class Assessment(unittest.TestCase):
             for src, dst in [("ex06_interfaces.j2","interfaces.j2"),("ex06_playbook_fixed.yml","playbook_broken.yml")]:
                 shutil.copyfile(solutions/src,root/"ex06_templates"/dst)
             ex7 = root/"ex07_verifikation"
+            shutil.copyfile(solutions/"ex07_sdwan_client.py", root/"ex07_sdwan/ex07_sdwan_client.py")
             code = (ex7/"loesung.md").read_text(encoding="utf8").split("```python")[1].split("```")[0]
             (ex7/"pruefen.py").write_text(code,encoding="utf8")
             answers = []
@@ -116,7 +117,8 @@ class Assessment(unittest.TestCase):
                 answers.extend([*out.splitlines(),"DONE"])
             with patch.object(a,"ROOT",Path(temp)), patch("random.SystemRandom.shuffle"), patch("builtins.input",side_effect=answers+["1"]*4), redirect_stdout(io.StringIO()):
                 results = a.programming()
-            self.assertEqual(len(results),18)
+            self.assertEqual(len(results),19)
+            self.assertIn("test_ex07", results)
             self.assertTrue(all(results.values()),results)
 
     def test_every_main_lab(self):
