@@ -96,7 +96,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     for f in range(6):
         page.evaluate("f=>launch(f)",f)
         assert page.evaluate("exam.q.filter(x=>x.targets).length===6")
-        assert page.evaluate("exam.q.filter(x=>x.generated).length===30 && exam.q.every(x=>x.version===6)")
+        assert page.evaluate("exam.q.filter(x=>x.generated).length===32 && exam.q.every(x=>x.version===8)")
         before=page.evaluate("exam.q.map(x=>x.prompt)")
         page.reload()
         assert page.evaluate("exam.q.map(x=>x.prompt)")==before
@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         const file=obj=>new File([JSON.stringify(obj)],'data.json')
         await importPilot([file(row),file(row),file({...row,id:'second'})])
         if(document.querySelectorAll('#pilot tr').length!==361||!$('pilot').textContent.includes('2 verschiedene'))throw Error('pilot rows '+document.querySelectorAll('#pilot tr').length)
-        const synthetic=Array.from({length:40},(_,j)=>({version:6,id:String(j),attempts:[row.attempts[0].map(([id,ok,ms,opts,...seed])=>j%2?[id,0,null,[],...seed]:[id,ok,ms,opts,...seed])]}))
+        const synthetic=Array.from({length:40},(_,j)=>({version:8,id:String(j),attempts:[row.attempts[0].map(([id,ok,ms,opts,...seed])=>j%2?[id,0,null,[],...seed]:[id,ok,ms,opts,...seed])]}))
         const data=summarize(synthetic)
         if(!data.items.every(t=>t.p===0.5&&t.r===1&&t.omitted===20&&t.flag==='Mittel'))throw Error('correlation')
         let rejects=0
@@ -236,7 +236,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     assert not page.evaluate("Learn.read().at(-1).ok")
     count=page.evaluate('Learn.read().length')
     page.evaluate('editorial()')
-    assert page.locator('#reviewId option').count()==734
+    assert page.locator('#reviewId option').count()==745
     page.select_option('#reviewId','A-51')
     page.click('#inspect')
     page.locator('#valuePool .chip').first.click()
@@ -257,10 +257,12 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem(reviewKey))).length===2")
     page.evaluate("""()=>{
       const notes=JSON.parse(localStorage.getItem(reviewKey))
-      const a={version:6,reviewer:'one',notes},b=structuredClone(a)
+      const a={version:8,reviewer:'one',notes},b=structuredClone(a)
       b.reviewer='two'
       b.notes['A-51'].status='accepted'
       const data=reconcileReviews([{id:'A-51'},{id:'X30-3'}],[a,a,b])
+      const rel=agreement(data)
+      if(rel.n!==2||rel.p!==.5||rel.kappa!==0)throw Error('agreement')
       if(data.profiles!==2||data.rows[0].state!=='Widerspruch'||data.rows[1].state!=='Zweifach bestätigt')throw Error('review')
       for(const code of Object.keys(cards)){
         const fresh=Array.from({length:6},(_,i)=>build(i)).flat().filter(x=>x.code===code).map(x=>({id:x.id,src:'Exam '+x.id[0],level:x.steps?5:x.key?4:2}))
@@ -334,13 +336,13 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         const bank=reserveForm(i)
         if(editorChecks(bank).some(e=>e.notes.length))throw Error("holdout review")
         if(bank.length!==60||names.map((_,j)=>bank.filter(x=>x.code[0]==j+1).length).join()!=='9,6,18,6,12,9')throw Error('weights')
-        if(bank.filter(x=>x.key).length!==4||bank.filter(x=>x.targets).length!==6||bank.filter(x=>x.multi).length!==4)throw Error('format')
+        if(bank.filter(x=>x.steps).length!==5||bank.filter(x=>x.key).length!==4||bank.filter(x=>x.targets).length!==6||bank.filter(x=>x.multi).length!==4)throw Error('format')
         for(const x of bank){
           if(stems.has(x.prompt)||!x.why||solved(x))throw Error(x.id)
           stems.add(x.prompt)
         }
       }
-      if(Object.keys(advanced).length!==14||new Set(liveSlots.flatMap(Object.values)).size!==44)throw Error('families')
+      if(Object.keys(advanced).length!==14||new Set(examSlots.flatMap(Object.values)).size!==47)throw Error('families')
       const old=build(1).map(x=>{
         const code=currentSlots[1][+x.id.slice(2)]
         return observation(code?{...generate(code,123),id:x.id,generated:true}:x)
@@ -351,6 +353,12 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         page.evaluate("i=>launch(i)",form)
         page.reload()
         assert page.evaluate("exam.form")==form
+        for i in page.evaluate("exam.q.map((x,i)=>x.steps?i:-1).filter(i=>i>=0)"):
+            page.evaluate("i=>examScreen(i)",i)
+            for cmd in page.evaluate("exam.q[exam.i].steps"):
+                page.fill("textarea",cmd.replace(";","\n"))
+                page.click("#execute")
+            assert page.evaluate("solved(exam.q[exam.i])")
         for i in page.evaluate("exam.q.map((x,i)=>x.targets?i:-1).filter(i=>i>=0)"):
             page.evaluate("i=>examScreen(i)",i)
             for j in range(3):
@@ -383,14 +391,45 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
       if(row.attempts.length!==1||row.attempts[0][0][0][0]!=='G')throw Error('holdout order')
       const rows=Array.from({length:32},(_,i)=>({...row,id:String(i),outcome:i%2?'pass':'fail',attempts:i%2?row.attempts:[row.attempts[0].map(([id])=>[id,0,null,[]])]}))
       const data=cohortStats([...rows,rows[0]])
-      if(data.profiles!==32||data.forms[0].mean!==30||Math.abs(data.forms[0].alpha-1)>1e-8||data.forms[0].bands[2].passed!==16)throw Error('calibration')
+      if(data.forms[0].practical!==.5||data.forms[0].responses!==32||data.profiles!==32||data.forms[0].mean!==30||Math.abs(data.forms[0].alpha-1)>1e-8||data.forms[0].bands[2].passed!==16)throw Error('calibration')
       let rejected=false
       try{cohortStats([rows[0],{...rows[0],outcome:'pass'}])}catch{rejected=true}
       if(!rejected)throw Error('conflict')
       await readCohort(rows.map(r=>new File([JSON.stringify(r)],'test.json')))
       if(!$('stats7'))throw Error('cohort panel')
     }""")
+    page.evaluate("""async()=>{
+      await home()
+      const v=generateExam('6.2',31)
+      if(accepts({...v,draft:v.key.replace('false','"false"')})||!accepts({...v,draft:v.key}))throw Error('json types')
+      if(lengthAudit().some(r=>r.flag))throw Error('length bias')
+      const legacy=reserveForm(6,7).map(observation)
+      if(summarize([{version:7,id:'old',attempts:[legacy]}]).items.length!==60)throw Error('legacy')
+      const old=build(0).map(x=>{
+        const code=liveSlots[0][+x.id.slice(2)]
+        return observation(code?{...generateCurrent(code,92),id:x.id,generated:true}:x)
+      })
+      if(summarize([{version:6,id:'old',attempts:[old]}]).items.length!==60)throw Error('v6')
+      for(let i=0;i<pathways.length;i++)for(let m=0;m<6;m++){
+        const seed=193+(m<<8)+((m%3)<<11),w=workflow(i,seed)
+        openWorkflow(i,seed)
+        if(w.graph&&!view.querySelector('svg'))throw Error('topology')
+        for(const q of w.stages){
+          if(!$('workNext').disabled)throw Error('empty response')
+          if(q.key){
+           $('workValue').value=q.key
+           $('workValue').dispatchEvent(new Event('input'))
+          }else view.querySelector('input[value="0"]').click()
+          $('workNext').click()
+        }
+        const e=Learn.read().at(-1)
+        if(!e.ok||e.id!==w.id||e.src!=='Workflow')throw Error(w.title)
+      }
+      openWorkflow(3,127)
+      for(let i=0;i<3;i++){view.querySelector('input[value="1"]').click();$('workNext').click()}
+      if(Learn.read().at(-1).ok)throw Error('wrong workflow')
+    }""")
     assert not errors
-    print("OK · 180 generated slots, 22 paired incidents, 120 holdouts, 38 practicals, 20 incidents, 360 items + 90 exhibit questions, 24 multi, pilot analytics, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
+    print("OK · 192 generated slots, 22 paired incidents, 120 holdouts, 38 practicals, 20 incidents, 360 items + 90 exhibit questions, 24 multi, pilot analytics, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
     browser.close()
     server.shutdown()
