@@ -96,11 +96,11 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     for f in range(6):
         page.evaluate("f=>launch(f)",f)
         assert page.evaluate("exam.q.filter(x=>x.targets).length===6")
-        assert page.evaluate("exam.q.filter(x=>x.rationale).length===12 && exam.q.every(x=>x.version===4)")
+        assert page.evaluate("exam.q.filter(x=>x.generated).length===24 && exam.q.every(x=>x.version===5)")
         before=page.evaluate("exam.q.map(x=>x.prompt)")
         page.reload()
         assert page.evaluate("exam.q.map(x=>x.prompt)")==before
-        assert page.evaluate("timedForm(exam.form,[exam]).filter(x=>x.rationale).every(x=>!exam.q.some(y=>x.prompt===y.prompt))")
+        assert page.evaluate("timedForm(exam.form,[exam]).filter(x=>x.generated).every(x=>!exam.q.some(y=>x.prompt===y.prompt))")
         for index in page.evaluate("exam.q.map((x,i)=>x.targets?i:-1).filter(i=>i>=0)"):
             page.evaluate("i=>examScreen(i)",index)
             for j in range(3):
@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         const file=obj=>new File([JSON.stringify(obj)],'data.json')
         await importPilot([file(row),file(row),file({...row,id:'second'})])
         if(document.querySelectorAll('#pilot tr').length!==361||!$('pilot').textContent.includes('2 verschiedene'))throw Error('pilot rows '+document.querySelectorAll('#pilot tr').length)
-        const synthetic=Array.from({length:40},(_,j)=>({version:4,id:String(j),attempts:[row.attempts[0].map(([id,ok,ms,opts,...seed])=>j%2?[id,0,null,[],...seed]:[id,ok,ms,opts,...seed])]}))
+        const synthetic=Array.from({length:40},(_,j)=>({version:5,id:String(j),attempts:[row.attempts[0].map(([id,ok,ms,opts,...seed])=>j%2?[id,0,null,[],...seed]:[id,ok,ms,opts,...seed])]}))
         const data=summarize(synthetic)
         if(!data.items.every(t=>t.p===0.5&&t.r===1&&t.omitted===20&&t.flag==='Mittel'))throw Error('correlation')
         let rejects=0
@@ -193,9 +193,48 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
           if(!Learn.read().at(-1).ok)throw Error(i)
         }
     }""")
+    page.evaluate("home()")
+    page.wait_for_selector('#lab',state='attached')
+    page.click('a[href="#goals"]')
+    assert page.locator('.goalRow:visible').count()==47
+    page.select_option('#domainFilter','1')
+    assert page.locator('.goalRow:visible').count()==7
+    page.select_option('#stateFilter','live')
+    assert not page.locator('.goalRow:visible').count()
+    page.evaluate("""()=>{
+      const e={code:'3.2.b',level:4,t:1,id:'34',ok:true}
+      for(const src of ['Lab Grader a','Lab Grader b','Lab Grader','Selbstauskunft','Abnahme','Fallkonsole']){
+        if(evaluateSkill([{...e,src}]).live)throw Error(src)
+      }
+      const live={...e,src:'Lab Grader CML Exam'}
+      if(!evaluateSkill([live]).live||evaluateSkill([live,{...live,ok:false,t:2}]).live)throw Error('CML evidence')
+      const k=Array.from({length:8},(_,id)=>({...e,id,level:2,src:'Exam A'}))
+      if(!evaluateSkill(k).theory||evaluateSkill(k).ready||evaluateSkill(k.slice(1)).theory)throw Error('knowledge')
+      const old=build(0).map(x=>{
+        const code=exhibitSlots[0][+x.id.slice(2)]
+        return observation(code?{...variant(code,123),id:x.id}:x)
+      })
+      if(summarize([{version:4,id:'old',attempts:[old]}]).items.length!==60)throw Error('v4')
+    }""")
+    page.click('button[onclick="pairMenu()"]')
+    for i in range(6):
+        page.click(f'button[onclick="openPair({i})"]')
+        page.check('input[name=part0][value="0"]')
+        page.check('input[name=part1][value="0"]')
+        assert page.is_disabled('#gradePair')
+        page.check('input[name=part0][value="1"]')
+        assert page.is_disabled('input[name=part0][value="2"]')
+        page.click('#gradePair')
+        assert page.evaluate("Learn.read().at(-1).ok && Learn.read().at(-1).src==='Kombifall'")
+        page.click('button[onclick="pairMenu()"]')
+    page.evaluate("openPair(0)")
+    for name,k in [('part0',1),('part0',2),('part1',0)]:
+        page.check(f'input[name={name}][value="{k}"]')
+    page.click('#gradePair')
+    assert not page.evaluate("Learn.read().at(-1).ok")
     count=page.evaluate('Learn.read().length')
     page.evaluate('editorial()')
-    assert page.locator('#reviewId option').count()==583
+    assert page.locator('#reviewId option').count()==660
     page.select_option('#reviewId','A-51')
     page.click('#inspect')
     page.locator('#valuePool .chip').first.click()
@@ -216,7 +255,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem(reviewKey))).length===2")
     page.evaluate("""()=>{
       const notes=JSON.parse(localStorage.getItem(reviewKey))
-      const a={version:4,reviewer:'one',notes},b=structuredClone(a)
+      const a={version:5,reviewer:'one',notes},b=structuredClone(a)
       b.reviewer='two'
       b.notes['A-51'].status='accepted'
       const data=reconcileReviews([{id:'A-51'},{id:'X30-3'}],[a,a,b])
@@ -283,6 +322,6 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     assert result["hexOk"] and not result["nbad"] and min(result["seen"].values())==3000
     print(result["seen"])
     assert not errors
-    print("OK · 72 generated slots, 38 practicals, 20 incidents, 360 items + 90 exhibit questions, 24 multi, pilot analytics, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
+    print("OK · 144 generated slots, 6 paired incidents, 38 practicals, 20 incidents, 360 items + 90 exhibit questions, 24 multi, pilot analytics, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
     browser.close()
     server.shutdown()

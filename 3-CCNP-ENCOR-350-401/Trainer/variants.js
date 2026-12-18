@@ -156,28 +156,162 @@ function variant(code,seed){
  default:throw Error('Unknown variant '+code)
  }
 }
+// Keep revision 4 reproducible for old attempts and pilot imports.
+const currentSlots=exhibitSlots.map((row,i)=>({...row,...[{"1":"1.1.a","5":"1.3.a","13":"2.3.a","14":"3.1.a","15":"3.1.b","18":"3.2.a","20":"3.2.b","22":"3.2.d","26":"3.3.d","28":"4.1","29":"4.2","60":"6.6"},{"5":"1.3.a","11":"2.2.b","12":"2.3.a","13":"2.3.b","14":"3.1.a","16":"3.1.b","19":"3.2.a","21":"3.2.b","23":"3.2.d","27":"3.3.d","28":"4.2","34":"5.2.a"},{"1":"1.1.a","5":"1.3.a","12":"2.2.b","13":"2.3.a","14":"3.1.a","18":"3.2.a","20":"3.2.b","23":"3.2.d","27":"3.3.d","28":"4.1","29":"4.2","34":"5.2.a"},{"4":"1.2.b","12":"2.2.b","13":"2.3.a","14":"3.1.a","15":"3.1.b","18":"3.2.a","19":"3.2.b","23":"3.2.d","27":"3.3.d","29":"4.2","34":"5.2.a","60":"6.6"},{"4":"1.2.b","5":"1.3.a","13":"2.3.a","14":"3.1.a","15":"3.1.b","17":"3.2.a","18":"3.2.b","21":"3.2.d","25":"3.3.d","28":"4.1","29":"4.2","34":"5.2.a"},{"4":"1.2.b","5":"1.3.a","13":"2.3.a","14":"3.1.a","15":"3.1.b","17":"3.2.a","18":"3.2.b","22":"3.2.d","26":"3.3.d","28":"4.1","34":"5.2.a","60":"6.6"}][i]}))
+const generatorCodes=[...new Set(currentSlots.flatMap(row=>Object.values(row)))]
+function generate(code,seed){
+ if(!newCodes.includes(code))return variant(code,seed)
+ let state=seed>>>0
+ function roll(n){
+  state=(Math.imul(1664525,state)+1013904223)>>>0
+  return Math.floor(state*n/4294967296)
+ }
+ const id=10+roll(175)
+ const at=a=>a[roll(a.length)]
+ function item(title,body,opts,k,why,pattern=k){
+  if(new Set(opts).size!==opts.length||!opts[k])throw Error('Non-unique choices '+code)
+  const positions=[k,...opts.map((_,i)=>i).filter(i=>i!==k)]
+  return {code,seed,title,pattern:String(pattern),prompt:body,ms:0,text:'Analyze the exhibit. Choose the best answer.',
+   opts:positions.map(i=>opts[i]),answer:0,order:shuffle(opts.map((_,i)=>i)),why:why[k],rationale:positions.map(i=>why[i])}
+ }
+ switch(code){
+
+ case '1.1.a':{
+  const links=[2+roll(6),2+roll(6),2+roll(6)]
+  const capacity=links.reduce((a,b)=>a+b),largest=Math.max(...links),min=Math.min(...links)
+  const demand=capacity-largest+roll(3)-1
+  const shortfall=demand-(capacity-largest)
+  return item('Campus capacity','Building '+id+' has three independent routed paths to the core.\n'+links.map((v,i)=>'Path '+(i+1)+'   '+v+' Gbps').join('\n')+'\nPeak demand '+demand+' Gbps. Assume ideal balancing across surviving paths. After the worst single path failure, what is the capacity margin?',
+   ['1 Gbps spare','Exactly at capacity','1 Gbps short'],shortfall+1,[-1,0,1].map(v=>'Beim Verlust von '+largest+' Gbit/s bleiben '+(capacity-largest)+' Gbit/s. '+(v===shortfall?'Die Reserve beträgt '+(-shortfall)+' Gbit/s.':'Vergleiche diese Restsumme mit '+demand+' Gbit/s. Die angegebene Reserve passt nicht.')),shortfall)
+ }
+ case '1.2.b':{
+  const max=70+roll(40),loss=1+roll(3),k=roll(3)
+  const paths=['MPLS','Internet','LTE']
+  const rows=paths.map((p,i)=>[p,max+(i===(k+1)%3?4:-roll(9)),loss+(i===(k+2)%3?1:0)])
+  return item('Application-aware routing','Site '+id+' · BFD up on all transports\nVoice SLA: latency ≤ '+max+' ms AND loss ≤ '+loss+'%\n'+rows.map(([p,d,l])=>p+'  '+d+' ms   '+l+'%').join('\n')+'\nWhich transport alone meets the SLA?',paths,rows.findIndex(([,d,l])=>d<=max&&l<=loss),rows.map(([p,d,l])=>p+(d>max?' überschreitet die Latenzgrenze um '+(d-max)+' ms.':l>loss?' überschreitet das Verlustbudget trotz ausreichender Laufzeit.':' hält beide Grenzen ein. Gleichheit ist zugelassen.')))
+ }
+ case '1.3.a':{
+  const moved=roll(3),edges=['A','B','C'],old=edges[moved],target=edges[(moved+1)%3],k=roll(3)
+  return item('Endpoint mobility','Host 10.'+id+'.4.2 moved from '+old+' to '+target+'.\nAuthoritative registration: '+(k===0?old:target)+'\nRemote edge cache: '+(k===2?target:old)+'\nUnderlay route to '+target+': '+(k===2?'missing':'installed')+'\nWhich fault should be addressed first?',
+   ['Stale control-plane registration','Stale remote mapping despite correct registration','Missing reachability to the correct locator'],k,[
+   k===0?'Schon die Registrierung zeigt den alten Standort. Eine erneute Abfrage würde ihn weiterliefern.':'Die maßgebliche Registrierung zeigt bereits '+target+'.',
+   k===1?'Der entfernte Edge arbeitet trotz korrekter Registrierung mit dem alten Locator.':'Der lokale Cache stimmt mit der maßgeblichen Auskunft überein.',
+   k===2?'Die Zuordnung stimmt. Der Transportweg zum richtigen Edge fehlt.':'Der Ziel-Locator ist über das Underlay erreichbar.'])
+ }
+ case '2.2.b':{
+  const mtu=1400+roll(11)*10,esp=32+4*roll(6),nat=!!roll(2)
+  const overhead=24+esp+(nat?8:0)
+  const text='Tunnel '+id+' · IPv4 path MTU '+mtu+' bytes\nGRE with outer IP adds 24 bytes. Measured ESP transport overhead (including padding) '+esp+' bytes. NAT-T '+(nat?'adds another 8 bytes':'disabled')+'. Assume fixed overhead for this packet.\nWhat is the largest inner IP size without fragmentation?'
+  return item('Protected GRE',text,[mtu-overhead,mtu-24,mtu-overhead+(nat?8:-8)].map(x=>x+' bytes'),0,[
+   'Die Kapselung kostet '+overhead+' Byte. Von '+mtu+' bleiben '+(mtu-overhead)+' Byte übrig.',
+   'Diese Rechnung zieht nur GRE und dessen äußeren IP-Header ab. Der ESP-Anteil fehlt.',
+   nat?'Hier fehlen acht Byte für den zusätzlichen UDP-Header.':'Hier wurden acht Byte für deaktiviertes NAT-T abgezogen.'],nat+'-'+esp)
+ }
+ case '2.3.a':{
+  const k=roll(3),to=['EID in remote mapping system','Native IPv4 destination','EID behind a LISP site'][k]
+  return item('Interworking path','Site '+id+'\nSource network: '+(k===2?'non-LISP':'LISP')+'\nDestination: '+to+'\n'+(k===0?'ITR cache miss. Where is its encapsulated Map-Request sent?':k===1?'Policy requires proxy decapsulation before the native Internet. Which role performs it?':'Which proxy encapsulates the native packet toward the EID?'),
+   ['Map Resolver','Proxy ETR','Proxy ITR'],k,[
+   'Der Resolver nimmt Auflösungsanfragen entgegen. '+(k?'Hier geht es um Nutzdaten.':'Der lokale Cache besitzt noch keinen Locator.'),
+   'Der Proxy ETR entkapselt in Richtung eines klassischen Ziels. '+(k===1?'Der externe Empfänger kann das Nutzpaket direkt verarbeiten.':'Diese Ausgangsrichtung fehlt im Befund.'),
+   'Der Proxy ITR kapselt für einen klassischen Absender zum LISP-Standort. '+(k===2?'Er übernimmt die fehlende Ingress-Funktion.':'Der lokale Absender ist bereits im LISP-Netz.')])
+ }
+ case '2.3.b':{
+  const segment=10000+id,remote=200+roll(100),same=!!roll(2)
+  const x=item('VTEP trace','VTEP A 192.0.2.1 maps VLAN '+id+' to L2 VNI '+segment+'.\nVTEP B 192.0.2.2 maps its only local VLAN '+remote+' to VNI '+(same?segment:segment+1)+'.\nAn encapsulated copy is sent from A to B. No translation or inter-VNI routing. Select the outer destination and the outcome at B.',
+   ['192.0.2.2','192.0.2.1',same?'No mapped VLAN at B':'Deliver on VLAN '+remote,same?'Deliver on VLAN '+remote:'No mapped VLAN at B'],0,[
+   'B ist der Ziel-VTEP. Seine Underlay-Adresse steht außen im Ziel.',
+   'Die Adresse von A steht bei dieser Richtung außen in der Quelle.',
+   same?'Die VLAN-Nummern dürfen abweichen. Entscheidend ist die gemeinsame VNI.':'Eine andere VNI gehört zu einer getrennten Broadcast-Domäne.',
+   same?'B ordnet die übereinstimmende VNI seinem lokalen VLAN zu.':'Auf B fehlt eine passende Abbildung für die empfangene VNI.'],same)
+  return {...x,multi:[0,3],selected:[],text:'Choose two. Select one address and one forwarding outcome.'}
+ }
+ case '3.1.a':{
+  const k=roll(3)
+  return item('Trunk admission','Gi1 operational trunk\nAllowed VLANs: '+(k===0?'1-9':'1-200')+'\nLocal VLAN '+id+': '+(k===1?'absent':'active')+'\nSTP for VLAN '+id+': '+(k===2?'alternate, discarding':'no active tree on this port')+'\nWhich local condition prevents forwarding for VLAN '+id+'?',
+   ['Allowed-list exclusion','Missing VLAN database entry','STP alternate role'],k,[
+   k===0?'Die Freigabe endet bei VLAN 9. Das gesuchte VLAN ist lokal vorhanden, aber vom Trunk ausgeschlossen.':'Die Liste enthält das betreffende VLAN.',
+   k===1?'Das VLAN muss auch in der lokalen VLAN-Datenbank vorhanden sein.':'Das VLAN ist lokal aktiv.',
+   k===2?'Der Alternate-Port verwirft Nutzdaten zur Schleifenvermeidung. Prüfe den vorgesehenen Baum vor Änderungen.':'Ein nicht beteiligter Port ist kein nachgewiesener Alternate-Port.'])
+ }
+ case '3.1.b':{
+  const k=roll(3),m=at(['LACP','PAgP']),active=m==='LACP'?'active':'desirable',passive=m==='LACP'?'passive':'auto'
+  return item('Member compatibility','Po'+id+' · '+m+' only. Other attributes match.\nLocal Gi1: '+(k===0?passive:active)+' 1000/full trunk\nRemote Gi1: '+passive+' 1000/full trunk\nLocal Gi2: '+active+' '+(k===1?'100/full':'1000/full')+' trunk\nRemote Gi2: '+passive+' '+(k===1?'100/full':'1000/full')+' trunk\nGi1 is admitted first when eligible. Which links can join this single bundle?',
+   ['Gi2 only','Gi1 only','Both members'],k,[
+   k===0?'Auf Gi1 wartet jede Seite auf den Partner. Nur Gi2 beginnt die Verhandlung.':'Gi1 verhandelt aktiv mit einem kompatiblen Partner.',
+   k===1?'Das zweite Paar läuft mit anderer Geschwindigkeit und ist mit dem ersten Mitglied nicht kompatibel.':'Gi2 besitzt die passende Geschwindigkeit und beginnt die Aushandlung.',
+   k===2?'Beide Paare verhandeln mit kompatibler Geschwindigkeit und passenden Modi.':'Mindestens ein Paar erfüllt die Voraussetzungen nicht.'],m+k)
+ }
+ case '3.2.a':{
+  const fd=100+roll(900),k=roll(3),r=[0,1,2].map(i=>fd+(i===k?-10:i===(k+1)%3?0:10))
+  return item('DUAL feasibility','Successor failed. Historical feasible distance '+fd+'. No other candidates.\n'+r.map((rd,i)=>'R'+(i+1)+'  reported '+rd+'  total '+(rd+40+i*10)).join('\n')+'\nWhich neighbor meets the feasibility condition?',['R1','R2','R3'],r.findIndex(n=>n<fd),
+   r.map(n=>'Gemeldet sind '+n+' bei einer Grenze von '+fd+'. '+(n<fd?'Die strikt kleinere Distanz erfüllt die Bedingung.':n===fd?'Gleichheit reicht nicht.':'Die Distanz ist zu groß. Die Gesamtmetrik ersetzt diese Prüfung nicht.')))
+ }
+
+ case '3.2.b':{
+  const v=at(['OSPFv2','OSPFv3']),k=roll(3)
+  return item('Adjacency',v+' point-to-point link, matching authentication and MTU. Distinct router IDs.\nR1 area '+id+' hello 10 dead 40\nR2 area '+(id+(k===0?1:0))+' hello '+(k===1?'5 dead 20':'10 dead 40')+'\nWhich setting shown prevents adjacency?',
+   ['Area ID','Hello and dead intervals','Neither setting'],k,[
+   k===0?'Auf einem Link müssen die Area-IDs übereinstimmen.':'Beide Interfaces liegen im selben Gebiet.',
+   k===1?'Die Intervalle 5/20 passen nicht zu 10/40.':'Die Timer sind identisch.',
+   k===2?'Gebiet und Timer passen. Andere Ursachen lassen sich damit nicht ausschließen.':'Mindestens ein Parameter weicht ab.'],v+k)
+ }
+ case '3.2.d':{
+  const h=at([11,101,175]),k=h<64?0:h<128?1:2
+  return item('Policy routing','Inbound PBR. Both next hops are directly connected and reachable.\n10 permit src 10.'+id+'.0.0/26 set next-hop 192.0.2.1\n20 permit src 10.'+id+'.0.0/25 set next-hop 192.0.2.2\nRIB default via 192.0.2.3\nTransit source 10.'+id+'.0.'+h+' to an external address. Which next hop wins?',['192.0.2.1','192.0.2.2','192.0.2.3'],k,[
+  'Sequenz 10 erfasst .0 bis .63 und hat Vorrang.','Sequenz 20 erfasst bis .127, kommt aber erst nach Sequenz 10 zum Zug.','Nur ohne passenden Eintrag greift hier die Standardroute.'])
+ }
+ case '3.3.d':{
+  const k=roll(3),ports=['Gi1','Gi2','Gi3']
+  return item('Multicast RPF','Source tree (10.'+id+'.0.7,232.1.1.1). Unicast RPF only.\n'+ports.map((p,i)=>'10.'+id+'.0.0/'+(i===k?28:i===0?16:24-i)+' via '+p).join('\n')+'\nWhich ingress interface passes RPF?',ports,k,ports.map((p,i)=>i===k?'Die /28 ist die spezifischste Route zur Quelle.':'Ein kürzeres Präfix verliert die Rückwegprüfung gegen die /28.'))
+ }
+ case '4.1':{
+  const k=roll(3)
+  return item('Path evidence','ICMP traceroute to 192.0.2.'+id+'. Single stable path.\n1 10.0.0.1\n2 * * *\n3 '+['192.0.2.'+id+' echo reply','10.0.0.3 !A (administratively prohibited)','* * *'][k]+'\nWhat is proven?', ['Destination reached','Explicit administrative rejection','No final response or explicit rejection observed'],k,[
+   'Nur die Echoantwort des Ziels bestätigt hier die Ankunft.','!A meldet eine administrative Sperre. Sterne allein belegen keine Filterregel.','Bei ausschließlich Sternen ab Hop 2 bleiben Filterung und ausbleibende Antworten möglich.'])
+ }
+ case '4.2':{
+  const n=5+roll(25),k=roll(3),ports=[443,53,22],counts=ports.map((_,i)=>n+(i===k?20:i))
+  return item('Flow analysis','Unsampled records for host 10.0.0.'+id+', same window, equal packet size.\n'+ports.map((p,i)=>'dst port '+p+' packets '+counts[i]).join('\n')+'\nWhich destination port accounts for the most bytes?',ports.map(String),k,counts.map(c=>c+' Pakete bei gleicher Paketgröße. Das Maximum liegt bei '+Math.max(...counts)+'.'))
+ }
+ case '5.2.a':{
+  const v6=roll(2),h=at([33,88,190]),k=h<64?0:h<128?1:2
+  const base=v6?'2001:db8:'+id+'::':'10.'+id+'.0.'
+  return item('First match','Inbound ACL, source prefixes shown in CIDR notation. Destination any.\n10 deny '+base+(v6?'/122':'0/26')+'\n20 permit '+base+(v6?'/121':'0/25')+'\nSource '+base+h.toString(v6?16:10)+'. Which rule decides this TCP packet?',['10 deny','20 permit','Implicit deny'],k,[
+   'Regel 10 erfasst die ersten 64 Adressen.','Regel 20 umfasst die ersten 128 Adressen. Nur die zweite Hälfte erreicht diese Regel.','Ab Offset 128 greift für TCP der implizite Ausschluss.'],v6+'-'+k)
+ }
+ case '6.6':{
+  const sec=at([60,120,300]),tag='CHECK'+id
+  return {code,seed,title:'EEM',pattern:String(sec),ms:0,draft:'',text:'Enter the three IOS commands in order.',
+   prompt:'From global configuration mode create applet '+tag+'. Use a repeating watchdog every '+sec+' seconds. Action 1.0 must log "'+tag+'" via syslog.',
+   key:'event manager applet '+tag+';event timer watchdog time '+sec+';action 1.0 syslog msg "'+tag+'"',
+   why:'Der Watchdog löst alle '+sec+' Sekunden erneut aus. Ein Countdown würde nur einmal auslösen. Die nummerierte Aktion schreibt die Meldung ins Syslog.'}
+ }
+ }
+ throw Error('Unknown generator '+code)
+}
+const newCodes=[...new Set([{"1":"1.1.a","5":"1.3.a","13":"2.3.a","14":"3.1.a","15":"3.1.b","18":"3.2.a","20":"3.2.b","22":"3.2.d","26":"3.3.d","28":"4.1","29":"4.2","60":"6.6"},{"5":"1.3.a","11":"2.2.b","12":"2.3.a","13":"2.3.b","14":"3.1.a","16":"3.1.b","19":"3.2.a","21":"3.2.b","23":"3.2.d","27":"3.3.d","28":"4.2","34":"5.2.a"},{"1":"1.1.a","5":"1.3.a","12":"2.2.b","13":"2.3.a","14":"3.1.a","18":"3.2.a","20":"3.2.b","23":"3.2.d","27":"3.3.d","28":"4.1","29":"4.2","34":"5.2.a"},{"4":"1.2.b","12":"2.2.b","13":"2.3.a","14":"3.1.a","15":"3.1.b","18":"3.2.a","19":"3.2.b","23":"3.2.d","27":"3.3.d","29":"4.2","34":"5.2.a","60":"6.6"},{"4":"1.2.b","5":"1.3.a","13":"2.3.a","14":"3.1.a","15":"3.1.b","17":"3.2.a","18":"3.2.b","21":"3.2.d","25":"3.3.d","28":"4.1","29":"4.2","34":"5.2.a"},{"4":"1.2.b","5":"1.3.a","13":"2.3.a","14":"3.1.a","15":"3.1.b","17":"3.2.a","18":"3.2.b","22":"3.2.d","26":"3.3.d","28":"4.1","34":"5.2.a","60":"6.6"}].flatMap(r=>Object.values(r)))]
 
 // Keep the classic exams available. Draw an unseen case for each selected
 // slot in the timed edition, avoiding previously used decision patterns first.
 function timedForm(form,history=archive){
- const past=history.flatMap(e=>e.q).filter(x=>x.rationale)
+ const past=history.flatMap(e=>e.q).filter(x=>x.rationale||x.generated)
  return build(form).map(x=>{
-  const code=exhibitSlots[form][Number(x.id.slice(2))]
-  if(!code)return {...x,version:4}
-  if(x.multi||x.code!==code)throw Error('Invalid exam mapping '+x.id)
+  const code=currentSlots[form][Number(x.id.slice(2))]
+  if(!code)return {...x,version:5}
+  if(x.code!==code)throw Error('Invalid exam mapping '+x.id)
   const seen=past.filter(p=>p.code===code)
   const counts=new Map()
   for(const p of seen)counts.set(p.pattern,1+(counts.get(p.pattern)||0))
   let best,low=Infinity
   for(let n=0;n<128;n++){
-   const v=variant(code,crypto.getRandomValues(new Uint32Array(1))[0])
+   const v=generate(code,crypto.getRandomValues(new Uint32Array(1))[0])
    if(seen.some(p=>p.prompt===v.prompt))continue
    const count=counts.get(v.pattern)||0
    if(count<low){best=v;low=count}
    if(!low)break
   }
   if(!best)throw Error('Variant pool exhausted for '+code)
-  return {...best,id:x.id,version:4}
+  return {...best,generated:true,id:x.id,version:5}
  })
 }
 function operation(code,j,n){
