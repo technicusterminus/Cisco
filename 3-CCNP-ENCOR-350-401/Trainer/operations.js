@@ -83,7 +83,7 @@ const incidents=[
  ['Reuse the operator session that submitted the ticket.','Eine fremde Sitzung überträgt zusätzliche Rechte und zerstört die Zuordnung zum Dienstkonto.']]],
 ['5.1.b','Fallback audit','aaa authentication login FIELD group HQ local\naaa authorization exec FIELD group HQ local\nline vty 5 15\n login authentication FIELD\n authorization exec FIELD\nTrace: HQ authentication ERROR, local PASS, HQ EXEC FAIL','Why did an authenticated user receive no shell?',[
  ['The second group lookup explicitly denied EXEC and terminated that list.','Authentifizierung und Autorisierung sind getrennte Listen. Nur beim ersten Aufruf lag ein Methodenfehler vor.'],
- ['A failed authentication always prevents trying local.','Ein technischer Fehler erlaubt hier den Wechsel zu local. Der erfolgreiche lokale Schritt steht im Trace.'],
+ ['The HQ authentication error terminated login processing.','Ein technischer Fehler erlaubt hier den Wechsel zu local. Der erfolgreiche lokale Schritt steht im Trace.'],
  ['The local database cannot authenticate on VTY lines.','Die VTY verwendet die zugewiesene Liste und erreicht den bestätigten lokalen Treffer.']]],
 ['5.4.b','Endpoint reassessment','09:00 EAP-TLS success\n09:01 posture denied, remediation VLAN assigned\n09:07 patch agent reports compliant\n09:10 access session still shows old authorization profile','Which action tests whether stale authorization is responsible?',[
  ['Trigger a supported reassessment and check the resulting authorization profile on the switch.','Die erfolgreiche Reparatur ändert die laufende Sitzung nicht zwingend. Prüfe Endpunktstatus und tatsächlich angewandte Autorisierung.'],
@@ -91,8 +91,8 @@ const incidents=[
  ['Bypass posture for the entire device class.','Der Bypass beseitigt die Kontrolle und liefert keinen Nachweis für die Ursache.']]],
 ['5.4.c','Policy ordering','Stateful firewall, first matching rule wins\n10 Staff → Internet, application Web, allow\n20 Staff → Internet, application Web, category Malware, deny\nLog: category Malware, rule 10, forwarded','Which minimal action tests and preserves the intended policy?',[
  ['Move rule 20 above 10 and retest a malicious-category fixture and an allowed site with new sessions.','Die enge Ausnahme muss zuerst geprüft werden. Neue Sitzungen vermeiden alte Zustandsentscheidungen. Beide Tests sichern die erlaubte Nutzung ab.'],
- ['Enable additional logging on rule 20 only.','Die erste passende Regel beendet die Auswertung, daher erhält Regel 20 keine Treffer.'],
- ['Move rule 20 below the default rule.','Eine spätere Position kann die frühere Freigabe nicht überstimmen.']]],
+ ['Enable logging on rule 20 and repeat both requests without changing rule order.','Die erste passende Regel beendet die Auswertung, daher erhält Regel 20 keine Treffer.'],
+ ['Move rule 20 below the default rule and retest with new sessions.','Eine spätere Position kann die frühere Freigabe nicht überstimmen.']]],
 ['5.4.d','Secured trunk','Both peers require MACsec. Port unauthorized.\nLink up. Cipher suites overlap. MKA logs indicate no matching CAK name.\nPolicy matrix already permits the source group.','What should be verified before changing access policy?',[
  ['Compare the configured CKN and associated key provisioning securely at both peers.','Ohne passende Zuordnung kommt keine MKA-Beziehung zustande. Vergleiche die Bereitstellung ohne geheime Werte zu protokollieren.'],
  ['Reverse the source and destination SGT entries.','Eine Gruppenfreigabe kann die fehlende Absicherung des Links nicht herstellen.'],
@@ -161,11 +161,11 @@ const extensions=[
  ['Increase the guest page file.','Auslagerung ersetzt keine dauerhafte Ablage der Anwendungsdaten.']]],
 ['2.1.c','Uplink asymmetry','Host H uses two active virtual switch uplinks. The virtual port group tags VLAN 80. Uplink A permits VLANs 70 and 80. Uplink B permits 70 only. Local same-host traffic is stable.','Which observation best explains intermittent loss to the gateway?',[
  ['Affected flows leave on uplink B.','Nur der externe Pfad B sperrt die benötigte VLAN-ID. Prüfe den tatsächlich ausgewählten Uplink pro Datenstrom.'],
- ['The virtual switch never performs local forwarding.','Der stabile lokale Verkehr widerlegt diese Annahme.'],
+ ['The virtual switch cannot forward between local guests.','Der stabile lokale Verkehr widerlegt diese Annahme.'],
  ['A single guest must send identical frames over both uplinks.','Die Auswahl eines Uplinks pro Datenstrom erfordert keine Duplikation.']]],
 ['4.4','IP SLA reaction','Threshold 100 ms, timeout 800 ms. Operation returns OverThreshold in 160 ms. One object tracks reachability. A second tracks state. Assume standard IOS IP SLA tracking and no delays.','Which result should the operator expect?',[
  ['Reachability up, state down','Eine Antwort über der Schwelle belegt Erreichbarkeit, verletzt aber die Vorgabe des Zustandsobjekts.'],
- ['Both down','Die Antwort liegt noch vor dem Timeout. Die Erreichbarkeitsprüfung akzeptiert OverThreshold.'],
- ['Both up','Für die Zustandsprüfung ist der Rückgabecode nicht OK.']]]
+ ['Both objects report down','Die Antwort liegt noch vor dem Timeout. Die Erreichbarkeitsprüfung akzeptiert OverThreshold.'],
+ ['Both objects report up','Für die Zustandsprüfung ist der Rückgabecode nicht OK.']]]
 ]
 incidents.push(...extensions)

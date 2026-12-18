@@ -194,5 +194,46 @@ class Verify(unittest.TestCase):
         self.assertEqual(len(output.splitlines()),8192)
         self.assertEqual(len(patterns),65)
 
+
+    def test_decisions(self):
+        # Reconstruct the expected intervention from evidence, without pattern numbers.
+        keys = {
+            '1.1.b': [('B LAN is down','A loses priority'),('healthy LAN','A retains'),('WAN. Both LANs up','B preempts')],
+            '1.2.a': [('Bootstrap has no','Validator'),('OMP sessions down','Controller'),('BFD down','Edge')],
+            '1.3.b': [('same subnet','Layer 2'),('one external routed domain','Routed'),('DNS subnet','Filtered')],
+            '2.1.c': [('Guest assigned','Guest port'),('Only VLAN','Physical'),('No physical NIC','Virtual uplink')],
+            '3.3.a': [('UDP/123','NTP'),('regenerate','PTP boundary'),('residence time','PTP transparent')],
+            '4.3': [('free local port','Local'),('Layer 2 trunk','RSPAN'),('IP-only','ERSPAN')],
+            '4.4': [('no start','Schedule'),('unrelated','Bind'),('alternates','Pin')],
+            '5.1.a': [('line password','Use login'),('input telnet','Limit VTY'),('denies','Permit the management')],
+            '5.3': [('SAN','Correct'),('401','Renew'),('403','Grant')],
+            '5.4.a': [('domains','Protective'),('exploit packets','Inline'),('unknown attachment','Isolated')],
+            '5.4.b': [('printer','Correct'),('Patch level','Remediate'),('old session','Refresh')],
+            '5.4.c': [('SYN-ACK','Restore'),('Explicit application deny','Adjust'),('rejects','Repair')],
+            '6.4': [('RUNNING','Poll'),('next link','Follow'),('isError true','Inspect')],
+            '6.7': [('No new','Agentless'),('isolation','Resident'),('outbound HTTPS','Agent pull')]
+        }
+        script="const shuffle=a=>a\n"+Path(__file__).with_name("variants.js").read_text(encoding="utf-8-sig")+"""
+        for(const c of Object.keys(advanced)){
+          for(let i=0;i<512;i++)console.log(JSON.stringify(generateCurrent(c,Math.imul(i,2654435761)>>>0)))
+        }"""
+        output=subprocess.check_output(["node","-"],input=script,encoding="utf8")
+        seen=set()
+        for line in output.splitlines():
+            x=json.loads(line)
+            question,obs=x["prompt"].splitlines()
+            code=x["code"]
+            if code=='1.1.b':
+                p,d=(number(r'priority (\d+)',question),number(r'decrement (\d+)',question))
+                self.assertTrue(p>100 and p-d<100)
+            chosen=[prefix for part,prefix in keys[code] if part in obs]
+            self.assertEqual(len(chosen),1,obs)
+            self.assertTrue(x["opts"][x["answer"]].startswith(chosen[0]),x)
+            self.assertEqual(len(set(x["rationale"])),3)
+            self.assertEqual(len(set(x["opts"])),3)
+            seen.add((code,chosen[0]))
+        self.assertEqual(len(output.splitlines()),7168)
+        self.assertEqual(len(seen),42)
+
 if __name__=="__main__":
     unittest.main()

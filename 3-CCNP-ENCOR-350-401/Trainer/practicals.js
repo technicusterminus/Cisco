@@ -230,7 +230,7 @@ function plot(x){
  return '<svg viewBox="0 0 390 '+(tri?166:104)+'" aria-label="'+esc(x.title)+'"><path stroke="#007668" stroke-width="3" fill="none" d="'+(tri?'M195 30 L70 130 H320 Z':'M68 55 H322')+'"/>'+coords.map(([u,v],j)=>'<rect x="'+(u-59)+'" y="'+(v-24)+'" width="118" height="48" rx="10" fill="#d2f1eb"/><text x="'+u+'" y="'+(v-4)+'">'+(tri?label[j]:'ABC'[j])+'</text><text x="'+u+'" y="'+(v+14)+'" style="font-size:10px">'+(tri?'':esc(label[j]))+'</text>').join('')+(tri?'<text x="105" y="78">A</text><text x="142" y="120">B</text><text x="243" y="120">C</text>':'')+'</svg>'
 }
 function inputPart(x){
- if(x.targets)return plot(x)+'<div class="tiles" id="valuePool"></div><div class="tiles" id="valueZones"></div>'
+ if(x.targets)return (x.holdout?'':plot(x))+'<div class="tiles" id="valuePool"></div><div class="tiles" id="valueZones"></div>'
  if(x.key||x.steps){
   const j=x.attempts?.length
   const info=x.steps?'<pre>'+esc(x.attempts.map((cmd,k)=>'> '+cmd+'\n'+x.outputs[k]).join('\n'))+'</pre>':''
