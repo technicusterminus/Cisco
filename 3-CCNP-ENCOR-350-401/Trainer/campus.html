@@ -18,7 +18,8 @@ table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px so
 </style>
 <header><a href="/">ENCOR / LERNPROFIL</a><span id="clock">350-401</span></header>
 <main id="view">Bitte über den lokalen Starter öffnen · python Labs-Quelle/encor_hub.py</main>
-<script>
+<script src="/Trainer/exam-bank.js"></script><script src="/Trainer/practicals.js"></script><script src="/Trainer/skills.js"></script><script>
+let externalDue={}
 const $=s=>document.getElementById(s),view=$('view')
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -36,6 +37,7 @@ async function home(){
   const [t,n,ok,src]=JSON.parse(line)
   if(!seen.has(t))Learn.log('Lab '+src,Learn.lab(n),n,ok,4,false,0,t)
  }
+ externalDue=await (await fetch('/due.json')).json()
  cards=await (await fetch('/cards.json')).json()
  all=Learn.read();profile=Learn.assess(all)
  const due=profile.filter(x=>x.due<=Date.now())
@@ -43,9 +45,9 @@ async function home(){
  const next=focus[0]
  const metrics=[['Bewertete Versuche',all.length],['Fällige Themen',due.length],['Tests abgegeben',archive.length]]
  show('<section><small>TRAININGSPLAN · LOKAL</small><h1>'+ (next?'Nächste Wiederholung · '+next.code:'Dein ENCOR-Training')+'</h1><div class="grid">'+metrics.map(([k,v])=>'<div class="metric">'+k+'<strong class="big">'+v+'</strong></div>').join('')+'</div><nav><button class="primary" onclick="workshop()">Diagnose & Topologien</button><a href="/Trainer/adaptive-exam.html">Adaptive Prüfung</a><button onclick="study()">Anki-Karten lernen</button></nav></section>'+
- '<section><h2>Abschlussprüfungen</h2><p>Je 60 Aufgaben · 120 Minuten · Auswertung nach Abgabe. Die sechs Formen teilen fachliche Grundlagen. Beim Wiederholen zählt der erste Versuch separat.</p><div class="grid">'+['A · Grundlagen','B · Konfiguration','C · Diagnose','D · Design','E · Security & Automation','F · Generalprobe'].map((t,i)=>'<button onclick="launch('+i+')">'+t+'<br><small>'+(archive.some(x=>x.form===i)?'Wiederholen':'Unbearbeitet')+'</small></button>').join('')+'</div>'+archive.map((e,i)=>'<p><button onclick="report('+i+')">'+letter(e.form)+' · '+new Date(e.date).toLocaleString('de-DE')+' · '+points(e)+' / 60 · '+(archive.findIndex(x=>x.form===e.form)===i?'Erstversuch':'Wiederholung')+'</button></p>').reverse().join('')+'</section>'+
+ '<section><h2>Abschlussprüfungen</h2><p>Je 60 Aufgaben · 120 Minuten · Auswertung nach Abgabe. Eigene Aufgaben pro Form · 45 Auswahlfragen, 6 Zuordnungen, 5 Diagnoseketten und 4 Eingaben. Beim Wiederholen zählt der erste Versuch separat.</p><div class="grid">'+['A · Grundlagen','B · Konfiguration','C · Diagnose','D · Design','E · Security & Automation','F · Generalprobe'].map((t,i)=>'<button onclick="launch('+i+')">'+t+'<br><small>'+(archive.some(x=>x.form===i&&x.q[0].version===2)?'Wiederholen':'Unbearbeitet')+'</small></button>').join('')+'</div>'+archive.map((e,i)=>'<p><button onclick="report('+i+')">'+letter(e.form)+(e.q[0].version===2?'':' (Archiv)')+' · '+new Date(e.date).toLocaleString('de-DE')+' · '+points(e)+' / 60 · '+(archive.findIndex(x=>x.form===e.form&&x.q[0].version===e.q[0].version)===i?'Erstversuch':'Wiederholung')+'</button></p>').reverse().join('')+'</section>'+
  '<section><h2>Mein Lernstand</h2><p>Zuletzt mehr Gewicht für sichere Fehlentscheidungen. Wiederholung nach 1, 3, 7, 14 oder 30 Tagen. Stufen mit zwei verschiedenen gelösten Aufgaben werden als geübt angezeigt.</p><small>1 Erkennen · 2 Erklären · 3 Interpretieren · 4 Konfigurieren · 5 Diagnose unter Zeitdruck</small>'+domains()+profile.map(topic).join('')+'<details><summary>Lab-Ergebnis nachtragen</summary><p>Für Geräteaufgaben ohne lokalen Grader. Die Angabe ist eine Selbsteinschätzung.</p><select id="lab">'+Array.from({length:48},(_,i)=>'<option value="'+(i+1)+'">Lab '+(i+1)+'</option>').join('')+'</select> <button onclick="manual(true)">Gelöst</button> <button onclick="manual(false)">Offen</button></details></section>'+
- '<section><h2>Trainingsbibliothek</h2><div class="grid">'+tools.map((p,i)=>'<a href="/Trainer/'+p+'">'+['Adaptive Exam · EN','Campus & WAN · EN','Ticket-Trainer · DE','Transfercheck · DE','Rechentrainer · DE','Klassische Prüfung · DE'][i]+'</a>').join('')+'</div></section>'+analytics())
+ '<section><h2>Trainingsbibliothek</h2><div class="grid">'+tools.map((p,i)=>'<a href="/Trainer/'+p+'">'+['Adaptive Exam · EN','Campus & WAN · EN','Ticket-Trainer · DE','Transfercheck · DE','Rechentrainer · DE','Klassische Prüfung · DE'][i]+'</a>').join('')+'</div></section>'+extras()+analytics())
 }
 function manual(ok){let n=$('lab').value;Learn.log('Selbstauskunft',Learn.lab(n),n,ok,4);home()}
 function domains(){
@@ -63,13 +65,13 @@ function topic({code,list,due,levels,risk}){
 function study(code){
  const choices=Object.keys(cards).sort()
  code=code||profile.flatMap(x=>goal(x.code))[0]||choices[0]
- const list=cards[code],item=list[Math.floor(Math.random()*list.length)]
+ const list=cards[code],item=dueCard(code,list,externalDue[code]).card,started=Date.now()
  const clean=s=>new DOMParser().parseFromString(s.replace(/<br\s*\/?>/gi,'\n'),'text/html').body.textContent
  show('<section><select id="tag" onchange="study(this.value)">'+choices.map(c=>'<option '+(c===code?'selected':'')+'>'+c+'</option>').join('')+'</select><article>'+esc(clean(item[0]))+'</article><button id="flip">Antwort zeigen</button><div id="back"></div></section>')
  $('flip').onclick=()=>{
   $('flip').hidden=true
   $('back').innerHTML='<article>'+esc(clean(item[1]))+'</article><button>Wiederholen</button> <button>Gewusst</button>'
-  $('back').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{Learn.log('Anki',code,list.indexOf(item),i,1);study(code)})
+  $('back').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{Learn.log('Anki',code,list.indexOf(item),i,1,false,Date.now()-started);study(code)})
  }
 }
 function analytics(){
@@ -84,22 +86,6 @@ function analytics(){
   return {k,n:g.length,p:Math.round(100*g.filter(x=>!x.ok).length/g.length),s:times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length/1000)+' s':'—'}
  }).sort((a,b)=>b.p-a.p||b.n-a.n).map(x=>'<tr><td>'+esc(x.k)+'</td><td>'+x.n+'</td><td>'+x.p+' %</td><td>'+x.s+'</td></tr>').join('')+'</table></details></section>'
 }
-function practical(id,f){
- const n=f+2
- const items={
-  7:['WAN scheduler','The shaping rate is '+(n*20)+' Mbps. Match each explicit percentage to its bandwidth in Mbps.',['10%','25%','40%'],[n*2,n*5,n*8],'Multipliziere die Bezugsrate mit dem Anteil. Die Werte sind hier Rechenbudgets, keine gemessenen Durchsätze.'],
-  14:['VXLAN packet','Host A sends to host B. A is behind 10.0.'+n+'.1. B is behind 10.0.'+n+'.2. Tenant segment '+(10000+n)+' spans both sites.',['Outer source','Outer destination','VNI'],['10.0.'+n+'.1','10.0.'+n+'.2',10000+n],'Das äußere Paket läuft vom lokalen zum entfernten VTEP. Die VNI identifiziert das logische Segment.'],
-  22:['OSPF path cost','R1 → R2 costs '+n+'. R2 → R3 costs '+(n+1)+'. R3 → R4 costs '+(n+2)+'. No alternate links. Match the cumulative cost from R1 to each router, excluding stub networks.',['R2','R3','R4'],[n,2*n+1,3*n+3],'Die gerichteten Ausgangskosten entlang des Weges werden addiert. Ein zusätzliches Zielnetz ist hier ausgeschlossen.'],
-  36:['Probe timing','A probe starts every '+n+' seconds. Timeout is '+(n*100)+' ms. Threshold is '+(n*50)+' ms. Match values in milliseconds.',['Interval','Response deadline','Threshold'],[n*1000,n*100,n*50],'Nur der Startabstand muss von Sekunden in Millisekunden umgerechnet werden.'],
-  42:['ACL address ranges','Base 10.'+n+'.0.0. Match each contiguous wildcard mask to the last matching address.',['0.0.0.7','0.0.0.31','0.0.0.127'],[7,31,127].map(y=>'10.'+n+'.0.'+y),'Die gesetzten Wildcard-Bits dürfen variieren. Bei Startwert null entspricht das letzte Oktett der Wildcard.'],
-  51:['Python output','v = ['+n+', '+(n+3)+', '+(3*n+5)+']',['v[-1]','sum(v[:2])','v[1] - v[0]'],[3*n+5,2*n+3,3],'Der negative Index wählt das letzte Element. Der Slice umfasst die ersten zwei Werte. Die Differenz ist konstant.']
- }
- if(!items[id])return {}
- const [title,prompt,targets,values,why]=items[id]
- return {title,prompt,targets,opts:values.map(String),why,text:'Drag each value to the correct target.',a:[null,null,null],places:shuffle([0,1,2])}
-}
-function placed(x){return x.targets?!x.a.includes(null):x.pick!=null}
-function solved(x){return x.targets?x.a.every((v,i)=>i===v):x.pick===x.answer}
 function placeValues(x){
  const pool=$('valuePool'),zones=$('valueZones')
  function chip(i,parent){
@@ -116,6 +102,7 @@ function placeValues(x){
     if(!exam||exam.q[exam.i]!==x||Date.now()>=exam.end)return
     const dest=document.elementFromPoint(t.clientX,t.clientY)?.closest('.zone')
     if(t.type==='pointerup'&&dest&&Math.hypot(e.clientX-t.clientX,e.clientY-t.clientY)>6){
+     if(Math.hypot(t.clientX-e.clientX,t.clientY-e.clientY)<6)return
      const j=+dest.dataset.slot,k=x.a.indexOf(i)
      if(k>=0)x.a[k]=x.a[j]
      x.a[j]=i;examScreen()
@@ -126,7 +113,7 @@ function placeValues(x){
  for(const i of x.order)if(!x.a.includes(i))chip(i,pool)
  for(const i of x.places){
   const z=document.createElement('div')
-  z.className='zone';z.dataset.slot=i;z.textContent=x.targets[i];zones.append(z)
+  z.className='zone';z.dataset.slot=i;z.textContent=(x.version===2?'ABC'[i]+' · ':'')+x.targets[i];zones.append(z)
   if(x.a[i]!=null)chip(x.a[i],z)
  }
 }
@@ -315,21 +302,8 @@ const letter=i=>'ABCDEF'[i]
 const points=e=>e.q.filter(x=>solved(x)).length
 const examKey='encor.activeFinal'
 let exam=JSON.parse(localStorage.getItem(examKey)||'null'),opened=0
-function build(form){
- const list=finals.map(([code,title,...cases],id)=>{
-  const v=(id+form)%6,idx=v%3
-  const reverse=(form===3||form===1&&id%2===0||form===5&&id%5===0)
-  const clues=cases.map(c=>c[v<3?1:3])
-  const opts=reverse?clues:cases.map(c=>c[0])
-  const text=reverse?'Which observation or requirement matches this item?':'Which option best matches the following requirement or observation?'
-  const prompt=reverse?cases[idx][0]:clues[idx]
-  return {code,title,id,opts,prompt,text,reverse,answer:idx,order:shuffle([0,1,2]),ms:0,...practical(id,form)}
- })
- // Emphasis affects sequence, never the domain totals.
- const preferred=[[1,2],[3,6],[3,4],[1,5],[5,6],[]][form]
- return shuffle(list).sort((a,b)=>Number(preferred.includes(+b.code[0]))-Number(preferred.includes(+a.code[0])))
-}
 function launch(form){
+ opened=0
  if(!confirm('Prüfung '+letter(form)+' starten? Die Uhr läuft 120 Minuten, auch wenn du die Seite verlässt.'))return
  exam={form,q:build(form),i:0,end:Date.now()+7200000}
  examScreen()
@@ -339,7 +313,7 @@ function account(){if(opened&&exam)exam.q[exam.i].ms+=Math.max(0,Math.min(Date.n
 function examScreen(idx=exam.i){
  account();exam.i=idx;persist()
  const x=exam.q[idx]
- show('<section lang="en"><nav><small>FORM '+letter(exam.form)+' · '+(idx+1)+' / 60</small><button aria-pressed="'+!!x.flag+'" onclick="flag()">Flag</button></nav><h2>'+esc(x.title)+'</h2><p>'+x.text+'</p><pre>'+esc(x.prompt)+'</pre>'+(x.targets?'<div class="tiles" id="valuePool"></div><div class="tiles" id="valueZones"></div>':x.order.map(i=>'<p><button style="width:100%" aria-pressed="'+(x.pick===i)+'" onclick="pick('+i+')">'+esc(x.opts[i])+'</button></p>').join(''))+'<label><input style="width:auto" type="checkbox" '+(x.sure?'checked':'')+' onchange="exam.q[exam.i].sure=this.checked;persist()"> Confident</label><div class="map">'+exam.q.map((z,i)=>'<button onclick="examScreen('+i+')" class="'+(idx===i?'active ':'')+(z.flag?'flag ':'')+(placed(z)?'done':'')+'">'+(i+1)+'</button>').join('')+'</div><nav><button onclick="examScreen('+(idx-1)+')" '+(!idx?'disabled':'')+'>Previous</button><button onclick="submitFinal()">Submit exam</button><button class="primary" onclick="examScreen('+(idx+1)+')" '+(idx===59?'disabled':'')+'>Next</button></nav></section>')
+ show('<section lang="en"><nav><small>FORM '+letter(exam.form)+' · '+(idx+1)+' / 60</small><button aria-pressed="'+!!x.flag+'" onclick="flag()">Flag</button></nav><h2>'+esc(x.title)+'</h2><p>'+x.text+'</p><pre>'+esc(x.prompt)+'</pre>'+inputPart(x)+'<label><input style="width:auto" type="checkbox" '+(x.sure?'checked':'')+' onchange="exam.q[exam.i].sure=this.checked;persist()"> Confident</label><div class="map">'+exam.q.map((z,i)=>'<button onclick="examScreen('+i+')" class="'+(idx===i?'active ':'')+(z.flag?'flag ':'')+(placed(z)?'done':'')+'">'+(i+1)+'</button>').join('')+'</div><nav><button onclick="examScreen('+(idx-1)+')" '+(!idx?'disabled':'')+'>Previous</button><button onclick="submitFinal()">Submit exam</button><button class="primary" onclick="examScreen('+(idx+1)+')" '+(idx===59?'disabled':'')+'>Next</button></nav></section>')
  if(x.targets)placeValues(x)
  clock()
 }
@@ -355,7 +329,7 @@ function submitFinal(timeout=false){
  if(!timeout&&!confirm('Submit with '+exam.q.filter(x=>!placed(x)).length+' unanswered?'))return
  account()
  exam.date=Date.now();exam.timeout=timeout
- for(const x of exam.q)if(placed(x))Learn.log('Exam '+letter(exam.form),x.code,x.id,solved(x),x.targets?3:x.reverse?2:1,x.sure,x.ms)
+ for(const x of exam.q)if(placed(x))Learn.log('Exam '+letter(exam.form),x.code,x.id,solved(x),x.steps?5:x.key?4:x.targets?3:2,x.sure,x.ms)
  archive.push(exam)
  localStorage.setItem('encor.finals',JSON.stringify(archive))
  exam=null;localStorage.removeItem(examKey)
@@ -368,6 +342,7 @@ function report(i){
   const g=e.q.filter(x=>x.code[0]==d+1)
   return '<p>'+n+' · '+points({q:g})+' / '+g.length+'</p>'
  }).join('')+'</section><section>'+e.q.map((x,j)=>{
+  if(x.version===2)return detail(x,j)
   if(x.targets)return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.title+' · '+(solved(x)?'Richtig':placed(x)?'Falsch':'Offen')+'</summary><pre>'+esc(x.prompt)+'</pre>'+x.targets.map((t,k)=>'<p>'+t+' → '+x.opts[k]+' · Deine Wahl '+(x.opts[x.a[k]]??'—')+'</p>').join('')+x.why+'</details>'
   const why=finals[x.id].slice(2)
   return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.code+' · '+esc(x.title)+' · '+(solved(x)?'Richtig':!placed(x)?'Offen':'Falsch')+'</summary><p>'+x.text+'</p><pre>'+esc(x.prompt)+'</pre><p>Deine Antwort · '+esc(x.opts[x.pick]??'—')+'</p>'+x.order.map(k=>'<p><b>'+(k===x.answer?'✓ ':'')+esc(x.opts[k])+'</b> · '+esc(why[k][2])+'</p>').join('')+'</details>'
@@ -402,7 +377,7 @@ function cli(i){
   if(left<=0)finish(false)
  },500)
  $('give').onclick=()=>finish(false)
- const norm=s=>s.trim().toLowerCase().split(/[;\n]+/).map(t=>t.trim().replace(/\s+/g,' ')).join(';')
+ const norm=ios
  $('run').onclick=()=>{
   const entry=$('cmd').value
   if(!entry.trim())return

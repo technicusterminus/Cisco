@@ -29,12 +29,32 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     assert page.evaluate("""()=>{
         if(profile[0].code!=='3.2.b'||Object.keys(cards).length!==47)return false
         if(!Object.keys(cards).every(c=>destinations[c]))return false
+        if(chains.some(x=>x.length!==9)||visuals.some(x=>x.length!==8)||written.some(x=>x.length!==5))throw Error("invalid data")
+        const bank=Array.from({length:6},(_,i)=>build(i)).flat()
+        for (const code of Object.keys(cards)){
+          const items=recallItems(code)
+          const pool=bank.filter(x=>x.code===code)
+          if(!hints[code]||!pool.length||pool.length+items.length<10||items.some(x=>x.mask===x.answer))throw Error(code)
+          const e=Array.from({length:10},(_,i)=>({id:i,code,t:i*86400000,ms:1000,ok:true,level:i===0?5:2,src:i?'Lückentext':'Exam A'}))
+          if(!evaluateSkill(e).ready||evaluateSkill(e.slice(1)).ready||evaluateSkill(e.map(x=>({...x,t:1}))).ready)throw Error('skill')
+          if(evaluateSkill(e.map(x=>({...x,src:'Anki'}))).ready)throw Error('self')
+        }
+        if(dueCard('1.4',['X','Y'],[1]).card!=='Y')throw Error('due')
+        if(!cliMatch('int vlan 20','interface Vlan20')||cliMatch('int gi3','interface Gi2'))throw Error('aliases')
+        const sample={title:'JSON',key:'{"x":true,"y":1}'}
+        if(!accepts({...sample,draft:'{"y":1,"x":true}'})||accepts({...sample,draft:'{"x":true,"y":"1"}'}))throw Error('JSON')
         let prompts=new Set()
         for(let f=0;f<6;f++){
           const q=build(f)
           if(![9,6,18,6,12,9].every((n,i)=>q.filter(x=>x.code[0]==i+1).length===n))return false
           for(let x of q){
-            if(!x.opts[x.answer]||new Set(x.opts).size!==3||!cards[x.code])throw Error(x.code)
+            if(!cards[x.code]||placed(x)||solved(x))throw Error(x.code)
+            if(x.steps){
+              if(x.inspect.length!==2||x.steps.length!==4||x.steps.some(s=>!s))throw Error('steps')
+              if(!solved({...x,attempts:x.steps})||solved({...x,attempts:x.steps,miss:true}))throw Error('cli')
+            }else if(x.key){
+              if(!solved({...x,draft:x.key})||solved({...x,draft:'wrong'}))throw Error(x.key)
+            }else if(new Set(x.opts).size!==(x.targets?4:3))throw Error(x.title)
             prompts.add(x.title+x.prompt+x.text)
           }
         }
@@ -73,12 +93,39 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
                 assert page.locator(".zone .chip").count()==j
                 tile.drag_to(dest)
             assert page.evaluate('solved(exam.q[exam.i])')
-        page.evaluate("exam.q.forEach(x=>x.targets?x.a=[0,1,2]:x.pick=x.answer);persist()")
+        for index in page.evaluate("exam.q.map((x,i)=>x.steps||x.key?i:-1).filter(i=>i>=0)"):
+            page.evaluate("i=>examScreen(i)",index)
+            x=page.evaluate("exam.q[exam.i]")
+            if "steps" in x:
+                for cmd in x["steps"]:
+                    page.fill("textarea",cmd.replace("show ","sh ").replace("interface ","int ").replace(";","\n"))
+                    page.click("#execute")
+            else:
+                page.fill("textarea",x["key"])
+            assert page.evaluate("solved(exam.q[exam.i])"),page.evaluate("exam.q[exam.i]")
+        page.evaluate("exam.q.forEach(x=>{if(!x.targets&&!x.key&&!x.steps)x.pick=x.answer});persist()")
         if f==0:
             page.reload()
             assert page.evaluate("points(exam)===60")
         page.evaluate("submitFinal()")
         assert page.locator('h1').inner_text()=='60 / 60'
+    page.evaluate("home()")
+    page.wait_for_selector('#lab',state='attached')
+    page.evaluate("""async()=>{
+        let row
+        const save=downloadJSON
+        downloadJSON=(name,data)=>row=data
+        exportResults()
+        downloadJSON=save
+        if(row.attempts.length!==6)throw Error('export')
+        const file=obj=>new File([JSON.stringify(obj)],'data.json')
+        await importPilot([file(row),file(row),file({...row,id:'second'})])
+        if(document.querySelectorAll('#pilot tr').length!==361||!$('pilot').textContent.includes('2 verschiedene'))throw Error('pilot rows '+document.querySelectorAll('#pilot tr').length)
+        recall('2.3.b')
+    }""")
+    page.fill('#term','wrong')
+    page.click('#recall button')
+    assert page.evaluate("Learn.read().at(-1).src==='Lückentext'&&!Learn.read().at(-1).ok")
     page.evaluate("launch(0);exam.end=1;clock()")
     assert page.evaluate('archive.at(-1).timeout')
     for i in range(6):
@@ -127,6 +174,6 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     assert result["hexOk"] and not result["nbad"] and min(result["seen"].values())==3000
     print(result["seen"])
     assert not errors
-    print("OK · 6 forms, 6 diagrams, 6 CLI cases, profile, Anki, timer, recovery and tools")
+    print("OK · 360 items, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
     browser.close()
     server.shutdown()
