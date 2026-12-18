@@ -41,6 +41,7 @@ function inferCause(x,timeout){return coachSignals(x,timeout)[0].k}
 
 // Keep coaching separate from first-attempt evidence. Rebuild after a manual correction.
 function coachQueue(events,exams,now=Date.now()){
+ events=window.Learn.topics(events)
  const pending=new Map(),day=86400000,dates=new Set(exams.map(e=>e.date))
  function add(code,k,t){
   if(!Object.hasOwn(destinations,code)||!Object.hasOwn(causeBook,k)||!Number.isFinite(t)||t>now)return
@@ -99,10 +100,11 @@ function correctCause(i,j,k){
 function coachAction(code,k){
  const path=pathways.findIndex(([c])=>c===code)
  const task=controlModes.findIndex(m=>m.code===code)
+ const more=typeof depthSets!=='undefined'&&Object.hasOwn(depthSets,code)?' <button onclick="depthRound(\''+code+'\')">Vertiefung</button>':''
  const extra=task>=0?' <button onclick="openControl('+task+')">Konsole</button>':path>=0?' <button onclick="openWorkflow('+path+')">Fall bearbeiten</button>':''
  if(!Object.hasOwn(destinations,code))return '<button onclick="study()">Karten</button>'
  const action=k==='knowledge'?'study':k==='mix'?'recall':'coachDrill'
- return '<button onclick="coachOpen(\''+action+'\',\''+code+'\')">'+(action==='study'?'Karten':action==='recall'?'Abruf testen':'Neue Aufgabe')+'</button>'+extra
+ return '<button onclick="coachOpen(\''+action+'\',\''+code+'\')">'+(action==='study'?'Karten':action==='recall'?'Abruf testen':'Neue Aufgabe')+'</button>'+extra+more
 }
 function coachSequence(code,rows){
  const [topic,prompt,read1,out1,change1,read2,out2,change2,why]=rows[crypto.getRandomValues(new Uint32Array(1))[0]%rows.length]
@@ -159,6 +161,7 @@ function coachDrill(code,k=''){
  }
 }
 function coachWeakness(events,exams,now=Date.now()){
+ events=window.Learn.topics(events)
  const map=new Map(),day=86400000
  const add=(code,k,t,weight)=>{
   if(!Object.hasOwn(destinations,code)||!Object.hasOwn(causeBook,k))return
@@ -201,11 +204,11 @@ function examReadiness(exams,events,now=Date.now()){
  gate('Zeit · beide vollständig in 120 min',valid.filter(e=>!e.timeout&&e.q.every(placed)).length+'/2',valid.length===2&&valid.every(e=>!e.timeout&&e.q.every(placed)))
  const ordered=events.filter(e=>e.t<=now).sort((a,b)=>a.t-b.t)
  const seen=new Map()
- for(const e of ordered)if(!e.repeat&&['Blindlab','Kombifall'].includes(e.src)&&!seen.has(evidenceKey(e)))seen.set(evidenceKey(e),e)
+ for(const e of ordered)if(!e.repeat&&['Blindlab','Kombifall','Lab Grader CML Blind'].includes(e.src)&&!seen.has(evidenceKey(e)))seen.set(evidenceKey(e),e)
  const cases=[...seen.values()].slice(-10),hits=cases.filter(e=>e.ok).length
  gate('Diagnose · ≥ 80 % bei mindestens fünf Erstversuchen',hits+'/'+cases.length,cases.length>=5&&hits>=.8*cases.length)
- const live=events.filter(e=>e.src==='Lab Grader CML Exam').at(-1)
- gate('Letztes CML Exam bestanden',live?'Lab '+live.id+(live.ok?' ✓':' offen'):'—',live?.ok)
+ const live=ordered.filter(e=>e.src==='Lab Grader CML Blind').at(-1)
+ gate('Letzte CML-Blinddiagnose bestanden',live?'Lab '+live.id+(live.ok?' ✓':' offen'):'—',live?.ok)
  const initial=new Map()
  for(const e of ordered)if(!e.repeat&&e.level>=2&&!['Anki','Selbstauskunft'].includes(e.src)&&!initial.has(evidenceKey(e)))initial.set(evidenceKey(e),e)
  const dated=[...initial.values()].filter(e=>e.t>now-21*86400000)

@@ -4,6 +4,10 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch, MagicMock
 import cml_exam as exam
+from blind_pool import CASES, next_lab, topic_results
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 class TestExam(TestCase):
@@ -53,7 +57,8 @@ class TestExam(TestCase):
         ok = dict.fromkeys(range(1, 7), "gelöst")
         code, log = self.attempt([{**ok, 1: "offen", 2: "offen"}, ok], False, True)
         self.assertEqual(code, 0)
-        log.assert_called_once_with("05", True, "Grader CML Exam")
+        self.assertEqual(log.call_args.args[:4], ("05", True, "Grader CML Blind", None))
+        self.assertEqual(len(log.call_args.args[4]["topics"]), 2)
         brief = self.output.getvalue().split("Ergebnis nach")[0]
         self.assertIn("change window", brief)
         self.assertNotIn("Baseline verified", brief)
@@ -61,8 +66,28 @@ class TestExam(TestCase):
         self.assertNotIn("SW2", brief)
 
     def test_blind_copy(self):
-        for number in exam.BRIEFS:
-            lab = exam.grader.lab_holen(number)
+        self.assertEqual(len(CASES), 34)
+        labs = {lab["num"]: lab for lab in exam.grader.load_labs([], alt=True) if lab.get("faults")}
+        self.assertEqual(set(labs), set(CASES))
+        for number, lab in labs.items():
+            self.assertIn(len(CASES[number][0].split()), [1, len(lab["faults"])])
+            self.assertTrue(lab["checks"])
+            faults = lab["faults"]
+            healthy = dict.fromkeys(range(1, len(faults)+1), "gelöst")
+            for n in range(1, min(3, len(faults))+1):
+                for chosen in exam.combinations(healthy, n):
+                    if any(set(chosen).intersection(faults[k-1].get("nicht_mit", [])) for k in chosen):
+                        continue
+                    before = {**healthy, **dict.fromkeys(chosen, "offen")}
+                    codes = CASES[number][0].split()
+                    codes = codes * len(faults) if len(codes) == 1 else codes
+                    rows = topic_results(number, before, healthy, chosen)
+                    self.assertTrue(all(r["ok"] for r in rows))
+                    self.assertEqual({r["code"] for r in rows}, {codes[k-1] for k in chosen})
+                    for left in chosen:
+                        partial = topic_results(number, before, {**healthy, left: "offen"}, chosen)
+                        self.assertEqual([r["code"] for r in partial if not r["ok"]], [codes[left-1]])
+            self.assertTrue(all(f["inject"] and f["revert"] for f in lab["faults"]))
             raw = exam.api.variante(exam.api.ROOT / "CML-Labs" / lab["slug"] / "topology-repair.yaml").read_text(encoding="utf8")
             data = exam.yaml.safe_load(exam.blind_copy(raw, "Incident", exam.incident(number)))
             original = exam.yaml.safe_load(raw)
@@ -76,14 +101,41 @@ class TestExam(TestCase):
         ok = dict.fromkeys(range(1, 7), "gelöst")
         code, log = self.attempt([{**ok, 1: "offen", 2: "offen"}, ok], False, True, False)
         self.assertEqual(code, 1)
-        log.assert_called_once_with("05", False, "Grader CML Exam", "verification")
+        self.assertEqual(log.call_args.args[:4], ("05", False, "Grader CML Blind", "verification"))
 
     def test_blind_regression_cause(self):
         ok = dict.fromkeys(range(1, 7), "gelöst")
         broken = {**ok, 6: "offen"}
         code, log = self.attempt([{**ok, 1: "offen", 2: "offen"}, broken, broken], False, True)
         self.assertEqual(code, 1)
-        log.assert_called_once_with("05", False, "Grader CML Exam", "impact")
+        self.assertEqual(log.call_args.args[:4], ("05", False, "Grader CML Blind", "impact"))
+
+    def test_mixed_outcomes(self):
+        before = {1:"offen", 2:"offen", 3:"gelöst", 4:"wartet"}
+        after = {1:"gelöst", 2:"offen", 3:"offen", 4:"wartet"}
+        self.assertEqual(topic_results("23", before, after, [1,2,4]), [
+            {"code":"3.1.a","ok":True},
+            {"code":"3.3.c","ok":False,"cause":"evidence"},
+            {"code":"3.2.b","ok":False,"cause":"impact"}])
+        self.assertFalse(topic_results("01", before, after, [1,2])[0]["ok"])
+
+    def test_rotation(self):
+        with TemporaryDirectory() as tmp:
+            journal = Path(tmp) / "results"
+            for _ in CASES:
+                n = next_lab(journal)
+                with journal.open("a") as out:
+                    print(json.dumps([1, int(n), False, "Grader CML Blind"]), file=out)
+            self.assertEqual({str(json.loads(s)[1]).zfill(2) for s in journal.read_text().splitlines()}, set(CASES))
+
+    def test_suite(self):
+        args = SimpleNamespace(blind=True, self_test=True, lab="all")
+        with patch.object(exam, "run", return_value=0) as launch, redirect_stdout(StringIO()):
+            self.assertEqual(exam.run_all(args, ""), 0)
+            self.assertEqual([c.args[0].lab for c in launch.call_args_list], sorted(CASES))
+        args.self_test = False
+        with self.assertRaises(ValueError):
+            exam.run_all(args, "")
 
     def test_independent_checks(self):
         for status in (True, False, None):

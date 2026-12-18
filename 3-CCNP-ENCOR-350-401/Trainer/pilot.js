@@ -27,8 +27,39 @@ function editorChecks(pool){
   return {id:x.id,code:x.code,fatal,notes:[...fatal,...notes]}
  })
 }
+// Evaluate bands learned on one reserve on the other, without tuning the decision threshold.
+function validateReserves(scored){
+ return ['G','H'].map(form=>{
+  const tested=scored.filter(r=>r.form===form&&r.outcome)
+  const train=scored.filter(r=>r.form!==form&&r.outcome)
+  const qualified=rows=>rows.length>=30&&new Set(rows.map(r=>r.outcome)).size===2
+  const threshold={tp:0,fp:0,tn:0,fn:0}
+  for(const x of tested)threshold[(x.score>=51?(x.outcome==='pass'?'tp':'fp'):(x.outcome==='fail'?'tn':'fn'))]++
+  const rate=rows=>rows.filter(x=>x.outcome==='pass').length/rows.length
+  const bands=[[0,41],[42,50],[51,60]].map(([lo,hi])=>{
+   const inBand=r=>r.score>=lo&&r.score<=hi
+   const fit=train.filter(inBand),check=tested.filter(inBand)
+   const ready=qualified(train)&&qualified(tested)&&fit.length>=30&&check.length>=30
+   const p=ready?rate(fit):null,actual=ready?rate(check):null
+   return {lo,hi,fit:fit.length,check:check.length,p,actual,gap:ready?actual-p:null}
+  })
+  const sample=tested.filter(r=>bands.some(b=>b.p!==null&&r.score>=b.lo&&r.score<=b.hi))
+  const loss=predict=>sample.length?sample.reduce((sum,r)=>sum+(predict(r)-Number(r.outcome==='pass'))**2,0)/sample.length:null
+  return {form,threshold,bands,used:sample.length,total:tested.length,
+   brier:loss(r=>bands.find(b=>r.score>=b.lo&&r.score<=b.hi).p),baseline:loss(()=>rate(train))}
+ })
+}
+function validationReport(rows){
+ const fmt=x=>Math.round(100*x)+' %'
+ return '<h2>Gegenseitige Validierung</h2><p>Jeweils eine Form liefert Vergleichswerte, die andere prüft sie. Für einen Vergleich brauchen beide Formen mindestens 30 Rückmeldungen im selben Punktebereich und je Form beide Prüfungsausgänge. Die Zahlen beschreiben die Gruppe.</p>'+rows.map(g=>{
+  const t=g.threshold
+  return '<article class="metric"><b>Kontrollgruppe '+g.form+' · '+g.total+' Rückmeldungen</b><p>Ab 51 Punkten bestanden '+t.tp+' · durchgefallen '+t.fp+'<br>Unter 51 Punkten bestanden '+t.fn+' · durchgefallen '+t.tn+'</p>'+
+   g.bands.map(b=>'<p>'+b.lo+'–'+b.hi+' · Vergleich / Kontrolle '+b.fit+' / '+b.check+' · '+(b.p===null?'Datengrundlage offen':fmt(b.p)+' erwartet · '+fmt(b.actual)+' beobachtet · Abweichung '+(b.gap*100).toFixed(1)+' Prozentpunkte')+'</p>').join('')+
+   (g.used?'<p>Brier-Score '+g.brier.toFixed(3)+' · ohne Punktedifferenzierung '+g.baseline.toFixed(3)+' · '+g.used+' von '+g.total+' Fällen. Kleinere Werte bedeuten geringere Vorhersagefehler.</p>':'<p>Keine belastbare Kalibrierung verfügbar.</p>')+'</article>'
+ }).join('')
+}
 function pilotPanel(){
- return '<section><details><summary>Externe Pilotstudie · Reserve G und H</summary><p>Jede Person nutzt ein eigenes Profil und bearbeitet zuerst genau eine zufällig zugeteilte Reserve ohne Hilfen. Wenn beide Formen vorliegen, zählt hier nur die erste. Die Auswertung ist freiwillig. Bei der späteren Nachbefragung dieselbe Profilkennung verwenden.</p><label>Späteres Prüfungsergebnis <select id="outcome"><option value="">Keine Angabe</option><option value="pass">Bestanden</option><option value="fail">Nicht bestanden</option></select></label> <button onclick="exportCohort()">Erstversuch exportieren</button><p>Die Datei enthält eine zufällige Profilkennung, Antwortindizes, Zeiten, Punkte je Aufgabe und das optionale Ergebnis. Keine Namen oder Freitexte. Nur bewusst weitergeben. Die Auswertung läuft lokal.</p><input type="file" multiple accept=".json" onchange="readCohort(this.files)"><div id="cohort"></div></details></section>'
+ return '<section id="calibration"><details><summary>Externe Pilotstudie · Reserve G und H</summary><p>Jede Person nutzt ein eigenes Profil und bearbeitet zuerst genau eine zufällig zugeteilte Reserve ohne Hilfen. Wenn beide Formen vorliegen, zählt hier nur die erste. Die Auswertung ist freiwillig. Bei der späteren Nachbefragung dieselbe Profilkennung verwenden.</p><label>Späteres Prüfungsergebnis <select id="outcome"><option value="">Keine Angabe</option><option value="pass">Bestanden</option><option value="fail">Nicht bestanden</option></select></label> <button onclick="exportCohort()">Erstversuch exportieren</button><p>Die Datei enthält eine zufällige Profilkennung, Antwortindizes, Zeiten, Punkte je Aufgabe und das optionale Ergebnis. Keine Namen oder Freitexte. Nur bewusst weitergeben. Die Auswertung läuft lokal. Importiere Erstexporte zusammen mit späteren Rückmeldungen. Identische Profilkennungen werden zusammengeführt. Ohne echte Gruppen bleibt die Kalibrierung offen.</p><input type="file" multiple accept=".json" onchange="readCohort(this.files)"><div id="cohort"></div></details></section>'
 }
 function exportCohort(){
  const e=archive.find(x=>[7,9].includes(x.q[0].version))
@@ -50,6 +81,7 @@ function cohortStats(rows){
  const unique=[...persons.values()]
  const result=summarize(unique)
  const scored=unique.map(r=>({form:r.attempts[0][0][0][0],score:r.attempts[0].reduce((s,a)=>s+a[1],0),outcome:r.outcome}))
+ result.validation=validateReserves(scored)
  result.forms=['G','H'].map(form=>{
   const group=scored.filter(x=>x.form===form)
   const items=result.items.filter(t=>t.id.startsWith(form))
@@ -72,7 +104,7 @@ async function readCohort(files){
  const out=$('cohort')
  try{
   const result=cohortStats(await Promise.all([...files].map(async f=>JSON.parse(await f.text()))))
-  out.innerHTML='<p>Ausgabe '+result.version+' · '+result.profiles+' unterschiedliche Profile. Ergebnisse sind Selbstauskünfte. Unter 30 Fällen je Gruppe nur explorativ. Die Intervalle zeigen Unsicherheit, keine Bestehensgarantie.</p>'+result.forms.map(g=>'<h3>Form '+g.form+' · n = '+g.n+'</h3><p>Rückmeldungen '+g.responses+'/'+g.n+' · CLI-Treffer '+(g.practical===null?'—':Math.round(100*g.practical)+' %')+'</p><p>Mittelwert '+(g.mean?.toFixed(1)??'—')+'/60 · KR-20 '+(g.alpha?.toFixed(2)??'—')+'</p>'+g.bands.map(b=>'<p>'+b.lo+'–'+b.hi+' Punkte · '+b.passed+'/'+b.n+' bestanden '+(b.ci?'(95 % Wilson '+b.ci.map(v=>Math.round(100*v)).join('–')+' %)':'')+'</p>').join('')+'<p>'+g.flags.join(', ')+'</p>').join('')+'<button id="stats7">Kennzahlen speichern</button>'
+  out.innerHTML='<p>Ausgabe '+result.version+' · '+result.profiles+' unterschiedliche Profile. Ergebnisse sind Selbstauskünfte. Unter 30 Fällen je Gruppe nur explorativ. Die Intervalle zeigen Unsicherheit, keine Bestehensgarantie.</p>'+result.forms.map(g=>'<h3>Form '+g.form+' · n = '+g.n+'</h3><p>Rückmeldungen '+g.responses+'/'+g.n+' · CLI-Treffer '+(g.practical===null?'—':Math.round(100*g.practical)+' %')+'</p><p>Mittelwert '+(g.mean?.toFixed(1)??'—')+'/60 · KR-20 '+(g.alpha?.toFixed(2)??'—')+'</p>'+g.bands.map(b=>'<p>'+b.lo+'–'+b.hi+' Punkte · '+b.passed+'/'+b.n+' bestanden '+(b.ci?'(95 % Wilson '+b.ci.map(v=>Math.round(100*v)).join('–')+' %)':'')+'</p>').join('')+'<p>'+g.flags.join(', ')+'</p>').join('')+validationReport(result.validation)+'<button id="stats7">Kennzahlen speichern</button>'
   $('stats7').onclick=()=>downloadJSON('encor-reserve-statistik.json',result)
  }catch(e){out.textContent='Import fehlgeschlagen. '+e.message}
 }

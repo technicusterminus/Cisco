@@ -31,6 +31,30 @@ function fieldState(s){
  const ospf=s.routerUp&&!s.passive&&s.area===0
  return {links,lan,mgmt,ospf,app:lan&&ospf,capacity:live&&links.every(Boolean)}
 }
+// Score the incident once, but identify all the skills still needing work.
+function fieldTopics(s,result){
+ if(s.kind==='wan')return [{code:'3.2.b',ok:result.ok,cause:result.ok?'':result.cause}]
+ const f=fieldState(s),switches=Object.values(s.sw)
+ const specs=[
+  ['3.1.a',['access','trunk'],s.sw.SW1.access===s.vlan&&switches.every(d=>d.allowed.length===2&&d.allowed.includes(s.vlan)&&d.allowed.includes(99))],
+  ['3.1.b',['member'],f.capacity],
+  ['3.2.b',['port','route','ospf'],f.ospf]
+ ]
+ const rows=[]
+ for(const [code,keys,restored] of specs){
+  const initial=keys.some(k=>s.faults.includes(k))
+  const risk=s.damage?.includes(code),blind=s.unseen?.includes(code)
+  if(!initial&&restored&&!risk&&!blind)continue
+  const ok=restored&&!risk&&!blind
+  let cause=ok?'':'evidence'
+  if(risk)cause='impact'
+  else if(code==='3.1.a'&&!restored&&f.lan&&f.mgmt)cause='constraint'
+  else if(!initial&&!restored)cause='impact'
+  rows.push({code,ok,cause})
+ }
+ if(!result.ok&&(result.cause==='time'||!rows.some(r=>!r.ok)))rows.push({code:'4.1',ok:false,cause:result.cause})
+ return rows
+}
 function fieldGrade(s,now=Date.now()){
  if(s.kind==='wan')return wanGrade(s,now)
  const f=fieldState(s),checks=[
@@ -47,9 +71,11 @@ function fieldRun(s,input){
  const cmd=input.toLowerCase().trim().replace(/\s+/g,' ').replace(/^sh /,'show ').replace(/^show run(?= |$)/,'show running-config').replace(/^int /,'interface ').replace(/gigabitethernet\s*/g,'gi').replace(/port-channel\s*/g,'po')
  if(s.kind==='wan')return wanRun(s,cmd)
  const config=()=>JSON.stringify([s.sw,s.area,s.passive,s.routerUp])
- const before=config(),count=s.edits,proof=s.verified
+ const before=config(),count=s.edits,proof=s.verified,damage=s.impacts.length
+ const code=s.device==='R1'?'3.2.b':s.mode==='po1'&&!cmd.includes('vlan')||['gi0/1','gi0/2'].includes(s.mode)?'3.1.b':'3.1.a'
  const key=s.device+'/'+s.mode,seen=s.seen??=[]
  const result=campusCommand(s,cmd)
+ if(s.impacts.length>damage)(s.damage??=[]).push(code)
  if(result.startsWith('%'))return result
  const test=cmd.replace(/^do /,'')
  const observe=mode=>seen.push(s.device+'/'+mode)
@@ -63,7 +89,7 @@ function fieldRun(s,input){
  if(count!==s.edits){
   if(before===config()){s.edits=count;s.verified=proof}
   else if(!seen.includes(key)&&!seen.includes(s.device+'/*')&&
-   !(s.device==='R1'&&seen.includes('R1/status')&&/^(no )?shut(down)?$/.test(cmd)))s.blind=true
+   !(s.device==='R1'&&seen.includes('R1/status')&&/^(no )?shut(down)?$/.test(cmd))){s.blind=true;(s.unseen??=[]).push(code)}
  }
  return result
 }
@@ -271,10 +297,10 @@ function fieldStart(kind='campus'){
   clearInterval(timer);fieldSession=null;localStorage.removeItem(storage)
   const result=fieldGrade(s),id=(wan?'wan:':'')+s.faults.slice().sort().join('+')
   const labels={metric:'Die Kosten am bevorzugten Port waren zu hoch. Senke sie oder erhöhe die Kosten des Ersatzpfads. Gleichstand erzeugt Lastverteilung',silent:'Der Ersatzpfad sendete keine Hellos. Hebe den Passivmodus am Ersatzport im OSPF-Prozess auf',offline:'Der primäre Port war administrativ abgeschaltet. Aktiviere ihn und prüfe den Nachbarstatus',trunk:'VLAN im Trunk ergänzen',member:'Mindestens einen Partner des passiven LACP-Paars aktivieren',access:'Clientport dem vorgesehenen VLAN zuordnen',ospf:'WAN-Interface dem Backbone-Gebiet zuordnen',port:'WAN-Port aktivieren',route:'Passivmodus am WAN-Uplink aufheben'}
-  const goals={trunk:'3.1.a',access:'3.1.a',member:'3.1.b',ospf:'3.2.b',port:'3.2.b',route:'3.2.b'}
-  const code=wan?'3.2.b':goals[s.faults.slice().sort()[0]]
-  Learn.log('Blindlab',code,id,result.ok,5,false,Date.now()-s.start,Date.now(),result.ok?'':result.cause)
-  show('<section><h1>'+(result.ok?'Abgenommen':'Nacharbeit erforderlich')+'</h1>'+result.checks.map(([v,t])=>'<p>'+(v?'✓ ':'✗ ')+t+'</p>').join('')+'<h3>Ausgangslage und Korrektur</h3>'+s.faults.map(k=>'<p>'+labels[k]+'.</p>').join('')+(s.blind?'<p>Mindestens eine Änderung erfolgte ohne passenden Befund. Untersuche vor dem Eingriff die betroffene Konfiguration oder den jeweiligen Betriebszustand.</p>':'')+(wan?'<p>Kontrolliere den nächsten Hop mit show ip route. Teste vom PC mit ping 192.0.2.80, simuliere den Ausfall mit provider down und prüfe erneut. Stelle mit provider up den Normalbetrieb her und wiederhole die Messung.</p>':'<p>Prüfe nach der letzten Änderung vom PC aus 192.0.2.80, von SW1 aus 10.99.0.2 mit ping und das Bündel mit show etherchannel summary.</p>')+'<details><summary>Verlauf</summary><pre>'+esc(s.log.join('\n'))+'</pre></details><button onclick="fieldStart(\''+kind+'\')">Neuer Fall</button> <button onclick="home()">Lernprofil</button></section>')
+  const topics=fieldTopics(s,result)
+  Learn.log('Blindlab',topics[0].code,id,result.ok,5,false,Date.now()-s.start,Date.now(),result.ok?'':result.cause,topics)
+  const feedback=topics.map(r=>'<p>'+r.code+' · '+(r.ok?'Ziel erreicht':causeBook[r.cause][0]+' '+coachAction(r.code,r.cause))+'</p>').join('')
+  show('<section><h1>'+(result.ok?'Abgenommen':'Nacharbeit erforderlich')+'</h1>'+result.checks.map(([v,t])=>'<p>'+(v?'✓ ':'✗ ')+t+'</p>').join('')+'<h3>Auswertung nach Lernziel</h3>'+feedback+'<h3>Ausgangslage und Korrektur</h3>'+s.faults.map(k=>'<p>'+labels[k]+'.</p>').join('')+(s.blind?'<p>Mindestens eine Änderung erfolgte ohne passenden Befund. Untersuche vor dem Eingriff die betroffene Konfiguration oder den jeweiligen Betriebszustand.</p>':'')+(wan?'<p>Kontrolliere den nächsten Hop mit show ip route. Teste vom PC mit ping 192.0.2.80, simuliere den Ausfall mit provider down und prüfe erneut. Stelle mit provider up den Normalbetrieb her und wiederhole die Messung.</p>':'<p>Prüfe nach der letzten Änderung vom PC aus 192.0.2.80, von SW1 aus 10.99.0.2 mit ping und das Bündel mit show etherchannel summary.</p>')+'<details><summary>Verlauf</summary><pre>'+esc(s.log.join('\n'))+'</pre></details><button onclick="fieldStart(\''+kind+'\')">Neuer Fall</button> <button onclick="home()">Lernprofil</button></section>')
  }
  $('fieldSubmit').onclick=finish
  function tick(){

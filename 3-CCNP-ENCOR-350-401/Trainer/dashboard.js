@@ -82,7 +82,8 @@ function openPair(i){
 }
 
 function dashboard(next,due){
- const goals=Object.keys(cards).sort().map(c=>({c,...evaluateSkill(all.filter(e=>e.code===c),Date.now(),c)}))
+ const measured=Learn.topics(all)
+ const goals=Object.keys(cards).sort().map(c=>({c,...evaluateSkill(measured.filter(e=>e.code===c),Date.now(),c)}))
  const count=k=>goals.filter(x=>x[k]).length
  const weak=goals.filter(x=>!x.ready).sort((a,b)=>Number(!!b.n)-Number(!!a.n)||a.ratio-b.ratio)
  const focus=goal(next?.code||'')[0]||weak[0]?.c||goals[0].c

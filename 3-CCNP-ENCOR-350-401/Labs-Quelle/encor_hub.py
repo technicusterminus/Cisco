@@ -14,14 +14,16 @@ ROOT = Path(__file__).resolve().parents[1]
 JOURNAL = Path.home() / ".encor-results.jsonl"
 
 
-def record(number, passed, source, cause=None):
+def record(number, passed, source, cause=None, details=None):
     if os.environ.get("ENCOR_PROFILE") != "1":
         return
     try:
         with JOURNAL.open("a", encoding="utf8") as stream:
             row = [int(time.time()*1000), int(number), bool(passed), source]
-            if cause:
-                row.append(cause)
+            if cause or details:
+                row.append(cause or "")
+            if details:
+                row.append(details)
             print(json.dumps(row), file=stream)
     except OSError as exc:
         print("Profil nicht gespeichert", exc, file=sys.stderr)
@@ -74,6 +76,9 @@ def resource(path):
             return b"{}"
     if path == "cards.json":
         return json.dumps(cards()).encode()
+    if path == "incidents.json":
+        from blind_pool import CASES
+        return json.dumps(sorted(CASES)).encode()
     if path == "labs.json":
         return JOURNAL.read_bytes() if JOURNAL.exists() else b""
     p = (ROOT / path).resolve()

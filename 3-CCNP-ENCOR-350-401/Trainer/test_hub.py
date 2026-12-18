@@ -396,7 +396,13 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
       try{cohortStats([rows[0],{...rows[0],outcome:'pass'}])}catch{rejected=true}
       if(!rejected)throw Error('conflict')
       await readCohort(rows.map(r=>new File([JSON.stringify(r)],'test.json')))
-      if(!$('stats7'))throw Error('cohort panel')
+      if(!$('stats7')||!$('cohort').textContent.includes('Keine belastbare'))throw Error('cohort panel')
+      const mock=['G','H'].flatMap(form=>Array.from({length:60},(_,i)=>({form,score:i<30?38:55,outcome:(i<30?'fail':'pass')})))
+      const v=validateReserves(mock)
+      if(v.some(g=>g.used!==60||g.brier!==0||g.baseline!==.25||g.threshold.tn!==30))throw Error('validation')
+      if(validateReserves(mock.slice(0,59))[0].brier!==null)throw Error('small sample')
+      const reversed=mock.map(r=>r.form==='G'?r:{...r,outcome:r.outcome==='pass'?'fail':'pass'})
+      if(validateReserves(reversed).some(g=>g.brier!==1))throw Error('leakage')
     }""")
     page.evaluate("""async()=>{
       await home()
@@ -513,8 +519,53 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         page.locator('#commands [data-cmd]').first.drag_to(page.locator(f'[data-position="{j}"]'))
     page.click('#sequenceSubmit')
     assert page.evaluate("Learn.read().at(-1).id==='3.1.a/order'")
+    hub.record(23,False,"Grader CML Blind","evidence",{"ms":80000,"topics":[
+        {"code":"3.1.a","ok":True},{"code":"3.2.b","ok":False,"cause":"evidence"}]})
+    page.evaluate("home()")
+    assert page.evaluate("incidentPool.length===34")
+    page.click('#deskCml')
+    assert '1 / 34' in page.locator('h1').inner_text()
+    assert '3.1.a · Ziel erreicht' in page.locator('body').inner_text()
+    page.click('#syncCml')
+    page.wait_for_selector('#syncCml')
+    assert page.evaluate("Learn.read().filter(e=>e.src==='Lab Grader CML Blind').length===1")
+    assert page.evaluate("Learn.read().find(e=>e.src==='Lab Grader CML Blind').code==='3.2.b'")
+    page.evaluate("home()")
+    page.click('button[onclick="depthMenu()"]')
+    assert page.locator('[data-depth]').count()==7
+    page.click('[data-depth="2.3.b"]')
+    for _ in range(3):
+        page.click('input[name=choice][value="0"]')
+        page.click('#depthSubmit')
+        page.click('#depthNext')
+    page.locator('#valuePool .chip').first.click()
+    page.locator('[data-slot="0"]').click()
+    assert page.locator('#depthSubmit').is_disabled()
+    for j in range(3):
+        answer=page.evaluate('i=>depthItems("2.3.b")[3].opts[i]',j)
+        page.locator('#valuePool .chip').filter(has_text=answer).drag_to(page.locator(f'[data-slot="{j}"]'))
+    page.click('#depthSubmit')
+    page.click('#depthNext')
+    assert page.locator('h1').inner_text()=='4 / 4 richtig'
+    assert page.evaluate("depthProgress().find(t=>t.code==='2.3.b').right===4")
+    assert page.evaluate("""()=>{
+        const n=Array.from({length:6},(_,i)=>build(i)).flat()
+        const thin=Object.keys(cards).filter(c=>n.filter(x=>x.code===c).length<6)
+        if(thin.some(c=>!depthSets[c]))throw Error('Coverage gap')
+        for(const c of Object.keys(depthSets)){
+          const q=depthItems(c)
+          if(q.length!==4||!q[3].targets)throw Error(c)
+          for(const x of q){
+            if(!x.why||!x.prompt||new Set(x.opts).size!==x.opts.length||placed(x))throw Error(c)
+            if(x.targets)x.a=[0,1,2]
+            else x.pick=0
+            if(!solved(x))throw Error('key '+c)
+          }
+        }
+        return true
+    }""")
     assert not errors
-    print('Coach, schedule, CLI persistence and API browser checks passed')
+    print('Coach, 28 depth tasks, cross-validation, CML results, schedule, CLI persistence and API browser checks passed')
     print("OK · 192 generated slots, 22 paired incidents, 120 holdouts, 38 practicals, 20 incidents, 360 items + 90 exhibit questions, 24 multi, pilot analytics, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
     browser.close()
     server.shutdown()

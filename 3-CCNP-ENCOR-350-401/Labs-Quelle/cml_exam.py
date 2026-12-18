@@ -1,5 +1,7 @@
 """Timed CML assessment on a private, disposable import."""
 import argparse
+from copy import copy
+from blind_pool import CASES, incident, next_lab, topic_results
 from itertools import combinations
 from urllib.error import HTTPError
 import json
@@ -62,22 +64,7 @@ def remove_copy(client, ident, rejected=False):
     print("Testkopie entfernt", ident, flush=True)
 
 
-BRIEFS = {
-    "05": "Following a change window, the branch reports degraded access or reduced resilience. "
-          "Restore gateway access from H1 and H3 to 10.10.10.1 and H2 to 10.10.20.1. "
-          "Keep the existing segment boundaries and redundant paths intact.",
-    "01": "After a change window, the site reports degraded inter-site routing. "
-          "R1 must learn the site aggregate 10.1.16.0/22 and the external network 198.51.100.0/24. "
-          "Keep authenticated links and the existing primary and standby roles intact.",
-    "03": "After a change window, external route exchange is degraded. "
-          "R3 must see 203.0.113.0/24 and 198.51.100.0/24. At R1 prefer 10.12.0.2 for "
-          "198.51.100.0/24 with the agreed preference of 200. Preserve outbound filtering.",
-}
-
-
-def incident(number):
-    return BRIEFS.get(number, "Following a change window, service quality has degraded. "
-                      "Restore normal operation while preserving existing design constraints and healthy paths.")
+BRIEFS = tuple(CASES)
 
 
 def blind_copy(raw, title, brief):
@@ -104,7 +91,8 @@ def run(args, password):
     if args.lab == "auto":
         if not blind:
             raise ValueError("auto erfordert --blind")
-        args.lab = secrets.choice(tuple(BRIEFS))
+        args = copy(args)
+        args.lab = next_lab(encor_hub.JOURNAL)
     lab = grader.lab_holen(args.lab)
     count = blind_count(lab) if blind else args.count
     path = api.variante(api.ROOT / "CML-Labs" / lab["slug"] / "topology-repair.yaml")
@@ -175,6 +163,9 @@ def run(args, password):
         if any(v != "gelöst" for v in after.values()):
             time.sleep(30)
             after = grade(lab, dev)
+        if blind and (set(after) != set(range(1, len(lab["faults"])+1)) or
+                      any(v not in ("gelöst", "offen", "wartet") for v in after.values())):
+            raise RuntimeError("Keine zuverlässige Messung. Keine Wertung.")
         passed = len(after)==len(lab["faults"]) and all(v=="gelöst" for v in after.values())
         if blind:
             recovered = all(after.get(i) == "gelöst" for i in chosen)
@@ -196,10 +187,14 @@ def run(args, password):
             if blind:
                 print("Weitere betroffene Prüfungen", [k for k, v in after.items() if k not in chosen and v != "gelöst"])
             os.environ["ENCOR_PROFILE"]="1"
-            if blind and not passed:
-                cause = ("time" if duration > 1200 else "impact" if not preserved else
-                         "evidence" if not recovered else "constraint" if not criteria["Designprüfungen"] else "verification")
-                encor_hub.record(args.lab, False, "Grader CML Exam", cause)
+            if blind:
+                cause = None
+                if not passed:
+                    cause = ("time" if duration > 1200 else "impact" if not preserved else
+                             "evidence" if not recovered else "constraint" if not criteria["Designprüfungen"] else "verification")
+                topics = topic_results(args.lab, before, after, chosen)
+                encor_hub.record(args.lab, passed, "Grader CML Blind", cause,
+                                 {"topics": topics, "ms": duration*1000})
             else:
                 encor_hub.record(args.lab, passed, "Grader CML Exam")
         return 0 if passed else 1
@@ -211,18 +206,74 @@ def run(args, password):
             remove_copy(client, ident, rejected)
 
 
+def check_imports(args, password):
+    """Check real controller imports, even when all VM slots are busy."""
+    client = api.Cml(args.url, args.user, password, args.insecure)
+    labs = {lab["num"]: lab for lab in grader.load_labs([], alt=True)}
+    failed = []
+    for number in sorted(CASES):
+        path = api.variante(api.ROOT / "CML-Labs" / labs[number]["slug"] / "topology-repair.yaml")
+        title = "Import check " + secrets.token_hex(6)
+        data = blind_copy(path.read_text(encoding="utf8"), title, incident(number))
+        source = yaml.safe_load(data)
+        ident = client.importieren(data, title)
+        if not ident:
+            raise RuntimeError("Keine Import-ID")
+        endpoint = "/api/v0/labs/" + ident
+        try:
+            nodes = client.knoten(ident)
+            links = client.rufen("GET", endpoint + "/links")
+            valid = (sorted(n["label"] for n in nodes) == sorted(n["label"] for n in source["nodes"])
+                     and len(links) == len(source["links"]))
+            print(number, len(nodes), "Geräte", len(links), "Verbindungen", "OK" if valid else "abweichend", flush=True)
+            if not valid:
+                failed.append(number)
+        finally:
+            if client.zustand(ident) != "DEFINED_ON_CORE":
+                raise RuntimeError("Status der Testkopie geändert. Bitte prüfen " + ident)
+            client.rufen("DELETE", endpoint, timeout=300)
+    print("Importprüfung", len(CASES), "· Abweichungen", failed, flush=True)
+    return int(bool(failed))
+
+
+def run_all(args, password):
+    """Sequential, profile-free end-to-end tests on isolated imports only."""
+    if not (args.self_test and args.blind):
+        raise ValueError("all erfordert --blind --self-test")
+    failed = []
+    for number in sorted(CASES):
+        current = copy(args)
+        current.lab = number
+        print("Selbsttest", number, flush=True)
+        if run(current, password):
+            failed.append(number)
+    print("Geprüft", len(CASES), "· Fehlgeschlagen", failed, flush=True)
+    return int(bool(failed))
+
+
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lab")
-    parser.add_argument("url")
-    parser.add_argument("--user",required=True)
+    parser.add_argument("url", nargs="?")
+    parser.add_argument("--user")
     parser.add_argument("--insecure",action="store_true")
-    parser.add_argument("--self-test",action="store_true")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--self-test",action="store_true")
+    action.add_argument("--check-imports",action="store_true",help="Verify all blind imports without starting nodes")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--count",type=int,choices=(1,2,3),default=2)
     selection.add_argument("--blind",action="store_true",help="Random fault count and no diagnostic hints")
     args=parser.parse_args()
     args.lab=args.lab.zfill(2)
-    if urlparse(args.url).scheme!="https":
+    if not args.url:
+        address = input("CML-Server (IP oder HTTPS-Adresse): ").strip().rstrip("/")
+        args.url = address if "://" in address else "https://" + address
+        args.insecure = input("Lokales Testsystem mit selbstsigniertem Zertifikat ohne Zertifikatsprüfung verbinden? [j/N] ").strip().lower() == "j"
+    if not args.user:
+        args.user = input("CML-Benutzer: ").strip()
+    if not args.user or not urlparse(args.url).hostname or urlparse(args.url).scheme!="https":
         parser.error("HTTPS required")
-    raise SystemExit(run(args,os.environ.get("CML_PASSWORD") or getpass.getpass()))
+    if args.check_imports and (args.lab != "all" or not args.blind):
+        parser.error("--check-imports requires all --blind")
+    runner = check_imports if args.check_imports else run_all if args.lab == "all" else run
+    raise SystemExit(runner(args,os.environ.get("CML_PASSWORD") or getpass.getpass()))

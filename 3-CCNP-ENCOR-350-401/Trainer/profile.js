@@ -7,23 +7,28 @@ window.Learn=(()=>{
   try{
    const events=JSON.parse(localStorage.getItem(key))||[]
    const seen=new Set()
-   for(const e of events.filter(e=>e.src==='Blindlab').sort((a,b)=>a.t-b.t)){
-    const family=String(e.id).startsWith('wan:')?'wan':'campus'
+   for(const e of events.filter(e=>['Blindlab','Lab Grader CML Blind'].includes(e.src)).sort((a,b)=>a.t-b.t)){
+    const family=e.src==='Lab Grader CML Blind'?'cml/'+e.id:String(e.id).startsWith('wan:')?'wan':'campus'
     if(seen.has(family))e.repeat=true
     seen.add(family)
    }
    return events
   }catch{return []}
  }
- function log(src,code,id,ok,level=2,sure=false,ms=0,t=Date.now(),cause=''){
+ function topics(events){
+  return events.flatMap(e=>e.topics?.length?e.topics.map(r=>({...e,code:r.code,ok:r.ok,cause:r.cause||'',overall:e.ok,topics:undefined})):e)
+ }
+ function log(src,code,id,ok,level=2,sure=false,ms=0,t=Date.now(),cause='',topics=[]){
   const data=read()
   if(src.startsWith('Lab Grader')&&Number(id)===37)code='3.2.c'
-  data.push({src,code:String(code),id:String(id),ok:!!ok,level,sure:!!sure,ms,t,...(cause?{cause}:{})})
+  const focus=topics.find(r=>!r.ok)||topics[0]
+  if(focus)code=focus.code
+  data.push({...(topics.length?{topics}:{}),src,code:String(code),id:String(id),ok:!!ok,level,sure:!!sure,ms,t,...(cause?{cause}:{})})
   try{localStorage.setItem(key,JSON.stringify(data.slice(-10000)))}catch{alert('Lernprofil konnte nicht gespeichert werden.')}
  }
  function assess(events,now=Date.now()){
   const groups=new Map()
-  for(const e of events){
+  for(const e of topics(events)){
    if(!groups.has(e.code))groups.set(e.code,[])
    groups.get(e.code).push(e)
   }
@@ -50,5 +55,5 @@ window.Learn=(()=>{
    document.body.prepend(a)
   })
  }
- return {read,log,lab,assess}
+ return {read,log,lab,assess,topics}
 })()

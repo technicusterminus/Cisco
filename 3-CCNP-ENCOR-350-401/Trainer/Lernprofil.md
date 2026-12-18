@@ -12,13 +12,27 @@ Starte unter Windows [ENCOR-Start.cmd](../ENCOR-Start.cmd) oder im Verzeichnis `
 
 Der Fehlercoach schlägt anhand deiner Eingabe, Zeit und Sicherheit einen möglichen Fehlergrund vor. Im Prüfungsbericht kannst du die Zuordnung je Frage ändern. Hochsicher falsch beantwortete Aufgaben erhalten mehr Gewicht. Das Gewicht halbiert sich alle 21 Tage. Jüngere Erfolge senken die Priorität. Die Folgeschritte verknüpfen Karten, Abruf, neue Varianten und passende Konsolenübungen.
 
-Prüfungsreife umfasst acht selbst gewählte Trainingskriterien. Öffne die Einzelansicht für Messwerte und offene Punkte. Maßgeblich sind die ersten Reserveversuche, mindestens 85 Prozent je Form, 80 Prozent pro Domäne über beide Formen, vier von fünf CLI-Ketten pro Form, mindestens elf der zwölf Zuordnungen und vollständige Abgaben in der Zeit. Weitere Kriterien betreffen den Diagnoseerfolg, das jüngste CML Exam und die Stabilität über drei Sieben-Tage-Fenster. Wurde schon die alte Reservefassung bearbeitet, gilt die neue Fassung als Übung und der unbekannte Erstversuch bleibt offen. Keine Punktzahl ist eine Bestehensprognose.
+Prüfungsreife umfasst acht selbst gewählte Trainingskriterien. Öffne die Einzelansicht für Messwerte und offene Punkte. Maßgeblich sind die ersten Reserveversuche, mindestens 85 Prozent je Form, 80 Prozent pro Domäne über beide Formen, vier von fünf CLI-Ketten pro Form, mindestens elf der zwölf Zuordnungen und vollständige Abgaben in der Zeit. Weitere Kriterien betreffen den Diagnoseerfolg, die jüngste ausdrücklich als Blinddiagnose abgegebene CML-Prüfung und die Stabilität über drei Sieben-Tage-Fenster. Wurde schon die alte Reservefassung bearbeitet, gilt die neue Fassung als Übung und der unbekannte Erstversuch bleibt offen. Keine Punktzahl ist eine Bestehensprognose.
+
+### Kalibrierung überprüfen
+
+Die Auswertung verwendet nur den ersten Reserveversuch je Profil. Sie trennt G und H und vergleicht pro Punktebereich den Anteil gemeldeter bestandener Prüfungen aus einer Form mit den tatsächlichen Rückmeldungen der anderen. Die Schwelle von 51 Punkten wird vorab festgelegt. Die Tabelle zeigt auch, wie häufig das gemeldete Ergebnis von der Einstufung abweicht. Fehlende Rückmeldungen zählen weder als bestanden noch als durchgefallen.
+
+Für einen Vergleich müssen in beiden Formen mindestens 30 Rückmeldungen im jeweiligen Punktebereich vorliegen und in jeder Form beide Ausgänge vorkommen. Das ist eine Mindestmenge für die Auswertung. Sie garantiert keine repräsentative Stichprobe. Der Brier-Score misst den mittleren quadratischen Fehler der vorhergesagten Anteile. Als Vergleich dient die undifferenzierte Erfolgsquote der jeweils anderen Gruppe. Die Auswertung zeigt, wie viele Fälle berücksichtigt wurden. Ein Rückschluss auf die persönliche Bestehenswahrscheinlichkeit ist daraus nicht möglich.
+
+### Schnellzugriff und Vertiefung
+
+Oben im Lernprofil findest du direkte Einstiege für die nächste fällige Übung, die sieben Vertiefungsrunden, CML, Lernziele, Prüfungen und Kalibrierung. Jede Vertiefung enthält drei englische Entscheidungsaufgaben und eine Zuordnung, die nur per Drag and Drop funktioniert. Nach der Abgabe bekommst du die Lösung und eine deutsche Erklärung. Beim Wiedereinstieg werden offene Aufgaben zuerst angeboten.
+
+Die 28 zusätzlichen Aufgaben vertiefen alle Ziele, die in A bis F weniger als sechs eigene Aufgaben haben. Das betrifft Hypervisor, virtuelle Maschinen, virtuelle Switches, VXLAN, IP SLA, Catalyst Center und Controller-APIs. Die beiden Reserveprüfungen bleiben davon getrennt.
 
 ### Fehlercoach und Wiederholungen
 
 Öffne im Lernprofil „Fehlercoach“. Die Prüfungsauswertung zeigt die beobachteten Fehlerspuren. Eine falsche Antwort trotz hoher Sicherheit löst zusätzlich eine Übung zur Selbsteinschätzung aus. Bei einem manuellen Wechsel des Fehlergrunds bestimmt deine Auswahl die Folgeübung. Die Einstufungen sind Vermutungen, besonders bei langen Antwortzeiten.
 
 „Jetzt üben“ erzeugt eine englische Variante zum betroffenen Lernziel. Für Zeitdruck gilt ein Übungsziel von 90 Sekunden. Nach einem Fehler wird die nächste Aufgabe nach zehn Minuten fällig. Nach Erfolg steigen die Abstände auf einen, drei und sieben Tage. Nach vier erfolgreichen, fristgerechten Abrufen ist die Reihe abgeschlossen. Ein neuer Fehler eröffnet sie erneut. Diese Übungen zählen nicht als unabhängige Leistungsnachweise.
+
+Ein gemischter Fall hat ein Gesamtergebnis und getrennte Befunde pro Lernziel. Stellst du den Clientzugang wieder her und bleibt nur die Nachbarschaft am Router gestört, übst du anschließend das Routing. Ein reparierter Teilbereich bleibt im Themenverlauf sichtbar. Abhängige, noch nicht beurteilbare Prüfungen werden dabei zurückgestellt. Fehlende Abschlussmessungen und Zeitüberschreitungen erhalten einen eigenen Diagnosehinweis. Frühere Einträge ohne Einzelbefunde behalten ihre ursprüngliche Zuordnung.
 
 ### Freie Blinddiagnose
 
@@ -44,7 +58,7 @@ Auf der Startseite führen die nächsten Lernschritte direkt zur Übung. Unter �
 
 - Für „Wissen“ habe ich als Übungsschwelle acht verschiedene bewertete Aufgaben der Stufen 1 bis 3 mit mindestens 85 Prozent richtigen letzten Antworten angesetzt. Karten, Labore und Selbstauskünfte zählen dafür nicht.
 - „Prüfungskriterien“ verwendet den unten beschriebenen Maßstab einschließlich Transfer und Wiederholung.
-- Eine bestandene CML-Prüfung zählt nur bei einem erfolgreichen letzten Eintrag aus „Grader CML Exam“ für das Ziel. Ein späterer Fehlversuch öffnet es wieder. Teil A und B des Geräte-Graders erscheinen separat. Manuell eingereichte Ausgaben, Selbsteinschätzung und Fallkonsole liefern keinen CML-Nachweis. Nur Ziele mit passenden Reparaturlabs sind hier sinnvoll bewertbar. Das lokale Journal ist kein manipulationssicheres Zertifikat.
+- Eine bestandene CML-Prüfung zählt nur bei einem erfolgreichen letzten Eintrag aus „Grader CML Exam“ oder „Grader CML Blind“ für das Ziel. Ein späterer Fehlversuch öffnet es wieder. Teil A und B des Geräte-Graders erscheinen separat. Manuell eingereichte Ausgaben, Selbsteinschätzung und Fallkonsole liefern keinen CML-Nachweis. Nur Ziele mit passenden Reparaturlabs sind hier sinnvoll bewertbar. Das lokale Journal ist kein manipulationssicheres Zertifikat.
 
 Die 22 Kombifälle verbinden zwei Ursachen mit einem Test für die Wiederherstellung. Wähle genau zwei Befunde und einen Test. Erst die vollständige Lösung zählt als Erfolg. Für den Transfer zählt auch hier der erste Versuch. Prüfe nach der Abgabe die deutschen Begründungen aller Optionen. Die Fälle behandeln unter anderem LACP, OSPF, VXLAN, IP SLA, CoPP, MACsec, Endpunktprüfung, API-Aufträge und Telemetrie. Die Fälle 7 bis 10 enthalten Netzpläne mit redundanter Campus-Anbindung, geteilten Diensten, Pfadauswahl und Client-Mobilität. Der englische Befund beschreibt auch die zum Lösen notwendigen Details der Zeichnung.
 
@@ -103,9 +117,18 @@ python Labs-Quelle/cml_exam.py auto https://CML-HOST --user USER --blind
 
 Voraussetzungen sind eine erreichbare CML-Instanz, die zum jeweiligen Repair-Lab passenden Images, Konsolenzugang und die Rechte zum Importieren und Entfernen eigener Labs. Bei einem selbst signierten Zertifikat bevorzugt die lokale CA einrichten. Die Option `--insecure` deaktiviert die Zertifikatsprüfung und ist nur für eine vertrauenswürdige isolierte Testumgebung gedacht.
 
-Mit `auto` wählt der Trainer eine von drei Topologien aus. Für einen gezielten Versuch kannst du die gewünschte Labnummer einsetzen. Der Prüfungsimport enthält keine Trainingsnotizen oder Aufgabenfelder. Die automatische Abnahme prüft die ursprünglichen Störungen, zuvor intakte Prüfungen, Designvorgaben, zusätzliche Funktionstests und Zeit. Sie erfasst den Endzustand. Zwischenzeitliche Ausfälle und deine persönliche Befehlsfolge werden in CML nicht durchgehend aufgezeichnet. Bei einem Fehlversuch erhält das Lernprofil den wichtigsten erkannten Fehlergrund.
+Unter Windows startet `ENCOR-Blind.cmd` direkt im ENCOR-Ordner eine zufällige Blinddiagnose. Gib die Serveradresse und den Benutzernamen ein. Das Kennwort wird verdeckt abgefragt. Verwende die Option ohne Zertifikatsprüfung nur im eigenen isolierten Testnetz. Im Lernprofil zeigt „CML“ die zuletzt eingereichten Ergebnisse, die Zeit und den Stand je Lernziel. „Ergebnisse aktualisieren“ übernimmt neue Einträge aus dem Journal.
+
+Mit `auto` wählt der Trainer aus 34 reparierbaren Topologien. Unbekannte Fälle haben Vorrang, danach werden die bislang seltensten ausgelost. Maßgeblich sind die abgegebenen Blinddiagnosen im lokalen Journal. Für einen gezielten Versuch kannst du die gewünschte Labnummer einsetzen. Der Prüfungsimport enthält keine Trainingsnotizen oder Aufgabenfelder. Die automatische Abnahme prüft die ursprünglichen Störungen, zuvor intakte Prüfungen, Designvorgaben, zusätzliche Funktionstests und Zeit. Sie erfasst den Endzustand. Zwischenzeitliche Ausfälle und deine persönliche Befehlsfolge werden in CML nicht durchgehend aufgezeichnet. Bei einem Fehlversuch erhält das Lernprofil den wichtigsten erkannten Fehlergrund.
 
 Öffne in CML nur das neu erstellte Lab mit der im Terminal genannten Kennung. Warte auf den Arbeitsauftrag. Ab dann laufen 20 Minuten. Repariere die Störungen und gib mit Enter im Terminal ab. Die vollständige Prüfung kann länger dauern. Bei Überschreitung des Zeitlimits wird der Versuch als nicht bestanden gespeichert. Die importierte Kopie wird nach der Abgabe entfernt. Nach einem Verbindungsabbruch die angezeigte Import-ID kontrollieren. Lade das Lernprofil neu. Für andere unterstützte Repair-Labs die Nummer ersetzen. Im Blindmodus wählt der Trainer eine zufällige kompatible Fehlerkombination und blendet Ticketnummern, Anzahl und Gerätevorgaben während der Bearbeitung aus. Für einen geführten Durchgang ersetze `--blind` durch `--count 1`, `--count 2` oder `--count 3`. Der Modus `--self-test` repariert selbst und schreibt keinen persönlichen Nachweis.
+
+Die Importprüfung vergleicht Gerätenamen und Anzahl der Verbindungen auf dem Server, ohne Geräte zu starten. Für den vollständigen seriellen Selbsttest muss auf dem Server ausreichend Kapazität für die jeweils nächste Topologie zur Verfügung stehen. Der Selbsttest zieht pro Lab eine zufällige kompatible Kombination. Beide Modi löschen die selbst erstellten Kopien wieder.
+
+```powershell
+python Labs-Quelle/cml_exam.py all https://CML-HOST --user USER --blind --check-imports
+python Labs-Quelle/cml_exam.py all https://CML-HOST --user USER --blind --self-test
+```
 
 ## Optionaler Anki-Abgleich
 
