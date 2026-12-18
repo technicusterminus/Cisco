@@ -293,25 +293,114 @@ const newCodes=[...new Set([{"1":"1.1.a","5":"1.3.a","13":"2.3.a","14":"3.1.a","
 
 // Keep the classic exams available. Draw an unseen case for each selected
 // slot in the timed edition, avoiding previously used decision patterns first.
+
+
+// Each row couples three candidate actions with diagnostic observations.
+// The selected branch changes the required intervention, not only a number.
+const extraSlots=[{"2":"1.1.b","3":"1.2.a","23":"3.3.a","36":"5.3","38":"5.4.b","43":"6.4"},{"6":"1.3.b","9":"2.1.c","30":"4.4","32":"5.1.a","37":"5.4.a","45":"6.7"},{"3":"1.2.a","24":"3.3.a","30":"4.3","38":"5.4.b","39":"5.4.c","45":"6.7"},{"6":"1.3.b","10":"2.1.c","30":"4.3","32":"5.1.a","39":"5.4.c","43":"6.4"},{"2":"1.1.b","22":"3.3.a","30":"4.4","37":"5.4.a","41":"5.3","45":"6.7"},{"3":"1.2.a","6":"1.3.b","29":"4.3","37":"5.4.a","39":"5.4.c","43":"6.4"}]
+const liveSlots=currentSlots.map((r,i)=>({...r,...extraSlots[i]}))
+const advanced={
+'1.1.b':[
+ 'Gateway continuity','VIP active on A (priority @), B priority 100 with preemption. Track decrement #. Which outcome follows after the WAN fails?',
+ ['B preempts A after the priority drop','A retains its original priority','A loses priority but B cannot serve the LAN'],
+ ['A tracks the WAN. Both LANs up.','Only the healthy LAN is tracked. Both LANs up.','A tracks the WAN. B LAN is down.'],
+ ['Der Abzug senkt A unter 100. Der betriebsbereite Partner darf übernehmen.','Ohne passenden Tracking-Ausfall bleibt die Priorität höher als 100.','Eine höhere Priorität ersetzt keine aktive Verbindung zum Client-LAN.']],
+'1.2.a':[
+ 'Branch onboarding','Site @ cannot reach production. Which function should be restored first?',
+ ['Validator orchestration','Controller OMP service','Edge data tunnel'],
+ ['Bootstrap has no controller list. Validator connection times out.','Bootstrap complete. Control links up but all OMP sessions down.','Expected OMP routes installed. BFD down on the only encrypted path.'],
+ ['Ohne initialen Kontakt fehlen die vermittelten Verbindungsdaten.','OMP verteilt Steuerinformationen nach dem Bootstrap.','Installierte Präfixe reichen bei ausgefallenem Transportpfad nicht.']],
+'1.3.b':[
+ 'Campus coexistence','Building @ migrates in stages. What meets the stated legacy requirement?',
+ ['Layer 2 border handoff','Routed border handoff without leaking','Filtered route exchange through a fusion device'],
+ ['Keep the same subnet and broadcast domain across the migration boundary.','Connect one VN to one external routed domain. No shared services or other VNs.','Share one external DNS subnet across isolated VNs with no general client transit.'],
+ ['Der Erhalt der Broadcast-Domäne verlangt eine Layer-2-Kopplung.','Ein einzelner Routingbereich benötigt keinen Austausch zwischen VRFs.','Selektiver Austausch begrenzt die Freigabe zwischen getrennten Routingtabellen.']],
+'2.1.c':[
+ 'Virtual switching','Guest @ needs VLAN #. Which layer requires correction?',
+ ['Guest port group','Physical trunk allowed list','Virtual uplink binding'],
+ ['Guest assigned to VLAN @. Uplink up and both VLANs allowed.','Guest tagged correctly. Uplink up. Only VLAN @ permitted upstream.','Guest tagged correctly. Both VLANs allowed. No physical NIC attached to the virtual switch.'],
+ ['Die Portgruppe legt die lokale VLAN-Zuordnung fest.','Die Freigabeliste muss das zu transportierende VLAN enthalten.','Ohne physische Bindung endet der Pfad am virtuellen Switch.']],
+'3.3.a':[
+ 'Time service','Station @ must meet the stated clock behavior. Which mechanism fits?',
+ ['NTP client with authenticated server','PTP boundary clock','PTP transparent clock'],
+ ['Use authenticated UDP/123 polling. No precision hardware available.','Synchronize upstream as a PTP receiver and regenerate timing downstream as a source.','Forward PTP packets while accounting for residence time in the correction field.'],
+ ['UDP 123 gehört zu NTP. Authentisierung prüft die Quelle.','Die Boundary Clock beendet und erzeugt getrennte Zeitsitzungen.','Die Transparent Clock korrigiert die Verweilzeit ohne neue Zeitquelle.']],
+'4.3':[
+ 'Mirror delivery','Capture full frames from Gi1/0/$. Choose the simplest supported mechanism with no extra transport.',
+ ['Local SPAN','RSPAN','ERSPAN'],
+ ['Analyzer on a free local port. No remote transport.','Analyzer three switches away on an isolated Layer 2 trunk path. No routed connectivity.','Analyzer across an IP-only backbone. No VLAN continuity.'],
+ ['Eine lokale Kopie braucht keinen Transporttunnel.','Das dedizierte Transport-VLAN überbrückt mehrere Switches.','GRE trägt die Kopien über das geroutete Netz.']],
+'4.4':[
+ 'Tracked default','Operation @ probes the primary ISP. Track # controls the primary default. Which action fixes the observed issue?',
+ ['Schedule the operation','Bind the track to the correct SLA','Pin the probe to its primary next hop'],
+ ['Track references @. Operation pending, no start time configured.','Operation @ running, timeout. Track references unrelated successful operation #.','Track references @. Probe alternates between timeout via primary and success via backup after withdrawal.'],
+ ['Ohne Startzeit entstehen keine Messungen.','Die Objektnummern dürfen abweichen, entscheidend ist die Referenz auf die richtige Operation.','Ein stabiler Testpfad verhindert Rückkopplung über die Ersatzroute.']],
+'5.1.a':[
+ 'Management access','User ops@ exists with a local secret. SSH keys are valid. AAA is off. What change enables SSH with local login while excluding Telnet?',
+ ['Use login local for VTY authentication','Limit VTY transport to SSH','Permit the management source in the VTY access-class'],
+ ['VTY accepts SSH only, uses line password login. No access-class.','VTY uses login local, transport input telnet. No access-class.','VTY uses login local and SSH only. Inbound access-class denies the management subnet.'],
+ ['Login local aktiviert die Benutzerdatenbank.','Die Transportliste entscheidet über SSH und Telnet.','Der Quellfilter greift vor einer erfolgreichen Benutzeranmeldung.']],
+'5.3':[
+ 'API trust boundary','Request @ uses HTTPS. Which remediation addresses the earliest confirmed failure?',
+ ['Correct the trusted server name','Renew the expired access token','Grant only the required read scope'],
+ ['Trusted CA. Hostname does not match SAN. No HTTP exchange.','Certificate valid. HTTP 401 invalid_token, exp was # seconds ago.','Certificate and token valid. HTTP 403 insufficient_scope on inventory GET.'],
+ ['Die Serveridentität muss vor dem HTTP-Austausch stimmen.','Ein abgelaufener Nachweis kann nicht mehr authentisieren.','Gültige Identität und fehlende Rechte verlangen eine gezielte Autorisierung.']],
+'5.4.a':[
+ 'Threat response','Incident @ requires the specified enforcement point. Which control is appropriate?',
+ ['Protective DNS resolver','Inline IPS','Isolated malware analysis'],
+ ['Prevent known malicious domains from resolving before TCP starts.','Drop matching exploit packets on a transit link without installing endpoint agents.','Observe the behavior of an unknown attachment in a disposable environment before delivery.'],
+ ['DNS-Filter greifen vor dem Verbindungsaufbau.','Ein Inline-System kann Pakete im Durchgang verwerfen.','Eine isolierte Laufzeitumgebung erlaubt die Beobachtung unbekannter Dateien.']],
+'5.4.b':[
+ 'Admission policy','Endpoint @ reached the access switch. What should resolve the current block?',
+ ['Correct device profiling','Remediate endpoint posture','Refresh applied policy through CoA'],
+ ['Verified printer classified as a phone. Profiling attributes are stale.','Identity verified. Patch level # days below minimum. Quarantine active.','Remediation complete. Policy now permits access but the old session still carries quarantine.'],
+ ['Profiling bestimmt den Gerätetyp und beeinflusst die Regelauswahl.','Der fehlende Patch verhindert die Freigabe trotz gültiger Identität.','CoA aktualisiert die Sitzung nach der Neubewertung.']],
+'5.4.c':[
+ 'Firewall path','Flow @ should pass policy. Which correction addresses the evidence?',
+ ['Restore symmetric stateful forwarding','Adjust application policy for the required app','Repair TLS inspection trust'],
+ ['SYN crossed firewall A. SYN-ACK reaches independent B with no session.','TLS inspection successful. App correctly identified. Explicit application deny contradicts approved exception.','Application allowed. Managed client rejects the authorized inspection CA before data transfer.'],
+ ['Der Rückweg benötigt die vorhandene Sitzung.','Bei korrekter Erkennung entscheidet die Anwendungsregel.','Der verwaltete Client benötigt die geprüfte Vertrauenskette der genehmigten Inspektion.']],
+'6.4':[
+ 'Controller workflow','Job @ targets a managed inventory. Which action is justified now?',
+ ['Poll the returned task reference','Follow the continuation link','Inspect the terminal failure detail before retrying'],
+ ['POST accepted, taskId @, state RUNNING.','GET successful, page size $, next link present.','Task @ complete, isError true, failureReason supplied.'],
+ ['Annahme und Abschluss sind getrennte Schritte.','Eine Folgeseite gehört zum vollständigen Inventar.','Ein fehlgeschlagener Auftrag verlangt zunächst Ursachenanalyse.']],
+'6.7':[
+ 'Orchestration constraints','Fleet @ has # nodes. Which execution model fits?',
+ ['Agentless push','Resident agent with cached policy','Agent pull from central policy service'],
+ ['No new persistent software allowed. Controller can initiate SSH.','Nodes must enforce last known state during prolonged isolation. Local daemon permitted.','No inbound sessions allowed. Installed clients must periodically retrieve new policy over outbound HTTPS.'],
+ ['SSH vom Controller braucht keinen zusätzlichen dauerhaften Dienst.','Bei Trennung muss ein lokaler Prozess die gespeicherte Vorgabe anwenden.','Ein ausgehender Abruf verteilt Änderungen auch ohne eingehenden Verwaltungszugriff.']]
+}
+function generateCurrent(code,seed){
+ if(!advanced[code])return generate(code,seed)
+ const [title,question,options,obs,reasons]=advanced[code]
+ const n=101+seed%49,k=Math.floor(seed/49)%3
+ const fill=s=>s.replaceAll('@',n).replaceAll('#',n-85).replaceAll('$',1+seed%46)
+ const idx=[k,(k+1)%3,(k+2)%3]
+ return {code,title,seed,pattern:String(k),prompt:fill(question+'\n'+obs[k]),text:'Choose the best answer.',
+  answer:0,opts:idx.map(i=>options[i]),order:shuffle([0,1,2]),ms:0,why:reasons[k],
+  rationale:idx.map(i=>i===k?reasons[k]:'Diese Option passt zu folgendem anderen Befund. '+reasons[i])}
+}
+
 function timedForm(form,history=archive){
  const past=history.flatMap(e=>e.q).filter(x=>x.rationale||x.generated)
  return build(form).map(x=>{
-  const code=currentSlots[form][Number(x.id.slice(2))]
-  if(!code)return {...x,version:5}
+  const code=liveSlots[form][Number(x.id.slice(2))]
+  if(!code)return {...x,version:6}
   if(x.code!==code)throw Error('Invalid exam mapping '+x.id)
   const seen=past.filter(p=>p.code===code)
   const counts=new Map()
   for(const p of seen)counts.set(p.pattern,1+(counts.get(p.pattern)||0))
   let best,low=Infinity
   for(let n=0;n<128;n++){
-   const v=generate(code,crypto.getRandomValues(new Uint32Array(1))[0])
+   const v=generateCurrent(code,crypto.getRandomValues(new Uint32Array(1))[0])
    if(seen.some(p=>p.prompt===v.prompt))continue
    const count=counts.get(v.pattern)||0
    if(count<low){best=v;low=count}
    if(!low)break
   }
-  if(!best)throw Error('Variant pool exhausted for '+code)
-  return {...best,generated:true,id:x.id,version:5}
+  if(!best)best=generateCurrent(code,crypto.getRandomValues(new Uint32Array(1))[0])
+  return {...best,generated:true,id:x.id,version:6}
  })
 }
 function operation(code,j,n){

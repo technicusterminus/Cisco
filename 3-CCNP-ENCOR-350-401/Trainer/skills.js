@@ -64,7 +64,7 @@ function downloadJSON(name,object){
  a.href=URL.createObjectURL(new Blob([JSON.stringify(object)],{type:'application/json'}))
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-function exportResults(version=5){
+function exportResults(version=6){
  const first=new Map()
  for(const e of archive)if(e.q[0]?.version===version&&!first.has(e.form))first.set(e.form,e)
  if(!first.size)return alert('Noch kein Erstversuch mit der neuen Prüfungsbank.')
@@ -99,8 +99,9 @@ function interval(hits,n){
 function summarize(rows){
  const ids=new Set(),stats=new Map(),version=rows[0]?.version
  const lookup=new Map(Array.from({length:6},(_,i)=>build(i)).flat().map(x=>[x.id,x]))
+ if(version===7){lookup.clear();for(const i of [6,7])for(const x of reserveForm(i))lookup.set(x.id,x)}
  for(const row of rows){
-  if(![3,4,5].includes(version)||row.version!==version||typeof row.id!=='string'||!row.id||!Array.isArray(row.attempts)||!row.attempts.length||row.attempts.length>6)throw Error('Pro Import nur eine gemeinsame Ausgabe (3, 4 oder 5) verwenden.')
+  if(![3,4,5,6,7].includes(version)||row.version!==version||typeof row.id!=='string'||!row.id||!Array.isArray(row.attempts)||!row.attempts.length||row.attempts.length>6)throw Error('Pro Import nur eine gemeinsame Ausgabe (3 bis 7) verwenden.')
   if(ids.has(row.id))continue
   ids.add(row.id)
   const items=new Set()
@@ -109,10 +110,10 @@ function summarize(rows){
    const total=form.reduce((sum,r)=>sum+r[1],0)
    for(const [id,ok,seconds,picks,seed] of form){
     let x=lookup.get(id)
-    const dynamic=x&&version>=4&&(version===5?currentSlots:exhibitSlots)['ABCDEF'.indexOf(id[0])]?.[+id.slice(2)]
+    const dynamic=x&&version>=4&&version<=6&&(version===6?liveSlots:version===5?currentSlots:exhibitSlots)['ABCDEF'.indexOf(id[0])]?.[+id.slice(2)]
     if(dynamic){
      if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Variantenkennung fehlt')
-     x=version===5?generate(dynamic,seed):variant(dynamic,seed)
+     x=version===6?generateCurrent(dynamic,seed):version===5?generate(dynamic,seed):variant(dynamic,seed)
     }else if(seed!==undefined)throw Error('Unerwartete Variantenkennung')
     if(!x||items.has(id)||id[0]!==form[0][0][0]||![0,1].includes(ok)||
      !(seconds===null?ok===0:Number.isInteger(seconds)&&seconds>=0&&seconds<=7200)||
@@ -147,11 +148,11 @@ function summarize(rows){
 function importPilot(files){
  return Promise.all([...files].map(async file=>JSON.parse(await file.text()))).then(rows=>{
   const {version,profiles,items}=summarize(rows)
-  if(version===5)localStorage.setItem('pilot5',JSON.stringify({profiles,covered:items.filter(t=>t.n>=30).length,flags:items.filter(t=>t.n>=30&&t.flag!=='Mittel').length}))
+  if(version===6)localStorage.setItem('pilot6',JSON.stringify({profiles,covered:items.filter(t=>t.n>=30).length,flags:items.filter(t=>t.n>=30&&t.flag!=='Mittel').length}))
   $('pilot').innerHTML='<p>'+profiles+' verschiedene Profile · Ausgabe '+version+' · Erstversuche. Bei dynamischen Aufgaben beziehen sich die Kennzahlen auf das Aufgabenmuster, nicht auf einen festen Wortlaut. Wilson-Intervall 95 %. Unter 30 Versuchen je Aufgabe nur Pilotdaten. Trennschärfe r mit Restpunktzahl derselben Form. Die Grenzwerte dienen der Sichtung.</p><p>Auswahlzahlen in der Reihenfolge der unten aufklappbaren Optionen. Bei Zuordnungen zählt die Verwendung je Karte, unabhängig von ihrer Position.</p><button id="saveStats">Kennzahlen herunterladen</button><table><tr><th>ID</th><th>n</th><th>Offen</th><th>Richtig</th><th>Intervall</th><th>r</th><th>Median s</th><th>Auswahl</th><th>Hinweis</th></tr>'+items.map(t=>{
    const number=Number(t.id.slice(2)),f='ABCDEF'.indexOf(t.id[0])
-   const entry=examBank[f][number-1]
-   const labels=t.dynamic==='6.6'?[]:t.dynamic==='2.3.b'?['Ziel','Alternative 1','Alternative 2','Ergebnis']:t.dynamic?['Lösung','Alternative 1','Alternative 2']:entry?[entry[2],entry[3],entry[4],...entry.slice(8).filter((_,j)=>j%2===0)]:number>=51&&number<=56?visuals[f*6+number-51].slice(3,7).map(x=>x.split('=').at(-1)):[]
+   const entry=examBank[f]?.[number-1]
+   const labels=version===7?t.counts.map((_,i)=>'Index '+(i+1)):t.dynamic==='6.6'?[]:t.dynamic==='2.3.b'?['Ziel','Alternative 1','Alternative 2','Ergebnis']:t.dynamic?['Lösung','Alternative 1','Alternative 2']:entry?[entry[2],entry[3],entry[4],...entry.slice(8).filter((_,j)=>j%2===0)]:number>=51&&number<=56?visuals[f*6+number-51].slice(3,7).map(x=>x.split('=').at(-1)):[]
    return '<tr><td>'+t.id+(t.dynamic?' · '+t.dynamic+' ('+t.patterns+' Muster)':'')+'</td><td>'+t.n+'</td><td>'+t.omitted+'</td><td>'+Math.round(t.p*100)+'%</td><td>'+t.ci.map(v=>Math.round(v*100)).join('–')+'%</td><td>'+(t.r?.toFixed(2)??'—')+'</td><td>'+(t.median??'—')+'</td><td>'+(labels.length?'<details><summary>'+t.counts.join(' / ')+'</summary>'+labels.map((s,i)=>esc(s)+' · '+t.counts[i]).join('<br>')+'</details>':'—')+'</td><td>'+t.flag+'</td></tr>'
   }).join('')+'</table>'
   $('saveStats').onclick=()=>downloadJSON('encor-statistik-v'+version+'.json',{version,profiles,items})
@@ -162,7 +163,7 @@ function extras(){
  return '<section><h2>Nachweise · '+passed+' / 47 Lernziele</h2><p>15 Aufgaben, 85 % richtige letzte Antworten, drei Transferfälle im Erstversuch, zwei Wiederholungen im Abstand von je sieben Tagen und ein Zeitmedian aus mindestens fünf Aufgaben. Bei praktischen Zielen zählen zwei unterschiedliche Praxisaufgaben. Selbsteinschätzungen sind keine Praxisnachweise. Öffne die Themen im Lernstand für fehlende Kriterien. Die Quote ist keine Bestehensprognose.</p><details><summary>Alle Lernziele und offene Kriterien</summary>'+Object.keys(cards).sort().map(c=>{
   const evidence=evaluateSkill(profile.find(p=>p.code===c)?.list||[],Date.now(),c)
   return '<p><b>'+c+'</b> · '+evidence.n+' Aufgaben · '+(evidence.open.join(', ')||'Kriterien erfüllt')+' · <a href="/CML-Labs/'+labfiles[destinations[c]]+'">Lab '+destinations[c]+'</a> <button onclick="recall(\''+c+'\')">Lückentext</button></p>'
- }).join('')+'</details><details><summary>CML · Live-Prüfung starten</summary><p>Im ENCOR-Verzeichnis den Befehl mit deiner CML-Adresse ausführen. Die Sitzung erstellt eine eigene Kopie, setzt zwei kompatible Fehler und prüft nach deiner Abgabe alle Tickets. Nach 20 Minuten zählt die Abgabe als verspätet. Das Terminal bleibt bis zur Abgabe geöffnet. Die Kopie wird anschließend entfernt.</p><pre>python Labs-Quelle/cml_exam.py 05 https://CML-HOST --user USER</pre><p>Danach diese Seite neu laden. Details und Voraussetzungen stehen in der Anleitung.</p></details><details><summary>Anki-Abgleich</summary><p>Fällige Karten aus dem letzten lokalen Abgleich werden bevorzugt. Die Exportdatei enthält nur Kartenpositionen und den letzten Wiederholungsbedarf. Die optionale Übertragung aktualisiert die Markierung für Nacharbeit in Anki.</p><button onclick="exportAnki()">Kartenstatus exportieren</button></details><details><summary>Fachliche Zweitprüfung</summary><p>Separater Prüfmodus für eine zweite Fachperson. Enthält die Bank, neue Praxisfälle und Stichproben der Generatoren und beeinflusst den Lernstand nicht.</p><button onclick="editorial()">Fachprüfung öffnen</button></details><details><summary>Gemeinsame Auswertung</summary><p>Freiwilliger Export von Erstversuchen mit zufälliger Profil-ID, Aufgabenkennung, Treffer, Auswahlindizes, Variantenkennung und Sekunden. Keine Freitexte, Namen oder Geräteadressen. Die Auswertung kann Antwortoptionen zeigen. Erst nach deinen Prüfungen öffnen. Zum Vergleich mehrere Dateien auswählen. Die Auswertung bleibt im Browser.</p><button onclick="exportResults()">Dynamische Erstversuche</button> <button onclick="exportResults(4)">Archiv v4</button> <button onclick="exportResults(3)">Klassische Erstversuche</button><input type="file" multiple accept=".json" onchange="importPilot(this.files)"><div id="pilot" style="overflow:auto"></div></details></section>'
+ }).join('')+'</details><details><summary>CML · Live-Prüfung starten</summary><p>Im ENCOR-Verzeichnis den Befehl mit deiner CML-Adresse ausführen. Die Sitzung erstellt eine eigene Kopie, setzt zwei kompatible Fehler und prüft nach deiner Abgabe alle Tickets. Nach 20 Minuten zählt die Abgabe als verspätet. Das Terminal bleibt bis zur Abgabe geöffnet. Die Kopie wird anschließend entfernt.</p><pre>python Labs-Quelle/cml_exam.py 05 https://CML-HOST --user USER</pre><p>Danach diese Seite neu laden. Details und Voraussetzungen stehen in der Anleitung.</p></details><details><summary>Anki-Abgleich</summary><p>Fällige Karten aus dem letzten lokalen Abgleich werden bevorzugt. Die Exportdatei enthält nur Kartenpositionen und den letzten Wiederholungsbedarf. Die optionale Übertragung aktualisiert die Markierung für Nacharbeit in Anki.</p><button onclick="exportAnki()">Kartenstatus exportieren</button></details><details><summary>Fachliche Zweitprüfung</summary><p>Separater Prüfmodus für eine zweite Fachperson. Enthält die Bank, neue Praxisfälle und Stichproben der Generatoren und beeinflusst den Lernstand nicht.</p><button onclick="editorial()">Fachprüfung öffnen</button></details><details><summary>Gemeinsame Auswertung</summary><p>Freiwilliger Export von Erstversuchen mit zufälliger Profil-ID, Aufgabenkennung, Treffer, Auswahlindizes, Variantenkennung und Sekunden. Keine Freitexte, Namen oder Geräteadressen. Die Auswertung kann Antwortoptionen zeigen. Erst nach deinen Prüfungen öffnen. Zum Vergleich mehrere Dateien auswählen. Die Auswertung bleibt im Browser.</p><button onclick="exportResults()">Dynamische Erstversuche</button> <button onclick="exportResults(5)">Archiv v5</button> <button onclick="exportResults(4)">Archiv v4</button> <button onclick="exportResults(3)">Klassische Erstversuche</button><input type="file" multiple accept=".json" onchange="importPilot(this.files)"><div id="pilot" style="overflow:auto"></div></details></section>'
 }
 
 // Cued retrieval from the English deck. No answer key from a final exam.
