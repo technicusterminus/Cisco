@@ -343,12 +343,17 @@ def grade(n, captures):
         score["eBGP · Lo1 <-> Lo3"] = route(a,"B","10.3.3.3") and route(c,"B","10.1.1.1")
         score["R2 · beide Präfixe / both prefixes"] = all(
             has(b[BGP],rf"^ *\*> +10\.3\.3\.{i}/32\s+10\.23\.0\.3\s") for i in (3,33))
-        score["R1 · Exportgrenze / export boundary"] = absent(a,"10.3.3.33") and has(
-            b[RUN],r"neighbor 10\.12\.0\.1 prefix-list EXPORT out")
+        # A second permit can leak future routes even with a clean RIB today.
+        permits = re.findall(r"^ip prefix-list EXPORT (?:seq \d+ )?permit (.+)$", b[RUN], re.M)
+        score["R1 · Exportgrenze / export boundary"] = (
+            {s.strip() for s in permits} == {"10.3.3.3/32"} and absent(a,"10.3.3.33")
+            and has(b[RUN],r"^ +neighbor 10\.12\.0\.1 prefix-list EXPORT out *$"))
         score["Lo1 -X- Lo33"] &= score["Lo1 -> Lo3"] and score["R2 · beide Präfixe / both prefixes"]
     if n == 46:
+        connected = set(re.findall(r"^ *C +(\d+\.\d+\.\d+\.\d+/\d+) +is directly connected", b[ROUTE], re.M))
         score["Transit · kein Dienst / no service"] = (
-            all(absent(b,x) for x in ("10.3.3.3","10.1.1.1"))
+            connected == {"10.12.0.0/24", "10.23.0.0/24"}
+            and all(absent(b,x) for x in ("10.3.3.3","10.1.1.1"))
             and not has(b[ROUTE],r"^ *(?:S|O|D|B|R)\*? +(?:[A-Z0-9]+ +)?\d+\."))
         score["GRE · Tunnel0"] = all(has(d[ROUTE],r"^O +10\.[13]\.[13]\.[13](?:/32)? .+Tunnel0")
             and has(block(d[RUN],"interface Tunnel0"),r"tunnel destination "+re.escape(dst)+r"\b")

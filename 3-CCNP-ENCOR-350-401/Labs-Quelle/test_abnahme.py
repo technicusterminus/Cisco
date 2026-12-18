@@ -48,7 +48,12 @@ IPV4 DESTINATION ADDRESS:  10.10.10.11
 IP PROTOCOL:               1
 counter packets:           5"""
 SAMPLES = {
- 1:[FULL,"Routing entry for 10.1.16.0/22"],2:[EIGRP,FULL],3:[BGP,"Paths: (2 available, best #1, table default)"],
+ 1:[FULL,"Routing entry for 10.1.16.0/22"],2:[EIGRP,FULL],3:[BGP,"""BGP routing table entry for 198.51.100.0/24, version 4
+Paths: (2 available, best #1, table default)
+    10.12.0.2 from 10.12.0.2 (20.20.20.20)
+      Origin IGP, localpref 200, valid, external, best
+    10.13.0.2 from 10.13.0.2 (3.3.3.3)
+      Origin IGP, localpref 100, valid, external"""],
  4:["GigabitEthernet0/0 PBR",TRACK],5:[BUNDLE],6:["Name [ENCOR]"],7:["Gi0/0.10 10 110 P Active local 10.10.10.3 10.10.10.1"],
  8:["Clock is synchronized, stratum 3, reference is 127.127.1.1", SYNC,
     "Clock is synchronized, stratum 5, reference is 10.0.23.1"],
@@ -71,6 +76,50 @@ def evidence(n):
 
 
 class Assessment(unittest.TestCase):
+    def test_preserve_working_configuration(self):
+        # Keep the operational outputs green, remove one pre-existing setting.
+        for n, (primary, *context) in a.PRESERVE.items():
+            self.assertIn(tuple(context), a.facts(a.configs(n)[primary]))
+            for host in a.rules(n):
+                with self.subTest(lab=n, host=host):
+                    data = evidence(n)
+                    key = host, "show running-config"
+                    if tuple(context) not in a.facts(data[key]):
+                        continue
+                    data[key] = "\n".join(line for line in data[key].splitlines()
+                                          if a.norm(line) != context[-1])
+                    self.assertNotIn(tuple(context), a.facts(data[key]))
+                    self.assertFalse(all(a.evaluate(n, data).values()))
+
+    def test_ipsec_profile_precedes_binding_on_both_ends(self):
+        for h in ("CE1", "CE2"):
+            cfg = a.configs(14)[h]
+            binding = "tunnel protection ipsec profile PROF"
+            self.assertLess(cfg.index("\ncrypto ipsec profile PROF"), cfg.index(binding))
+            data = evidence(14)
+            data[h, "show running-config"] = cfg.replace(binding, "") + "\nend\n"
+            self.assertFalse(all(a.evaluate(14, data).values()))
+
+    def test_election_and_policy(self):
+        data = evidence(1)
+        for priority, valid in [(0, False), (50, True), (201, False)]:
+            data["R4", "show running-config"] = a.configs(1)["R4"].replace(
+                "ip ospf priority 100", f"ip ospf priority {priority}") + "\nend\n"
+            self.assertEqual(all(a.evaluate(1, data).values()), valid)
+        data = evidence(3)
+        key = "R1", "show ip bgp 198.51.100.0"
+        good = data[key]
+        for bad in [good.replace(", best\n", "\n") + ", best",
+                    good.replace("localpref 200", "localpref 50"), good.splitlines()[0],
+                    good.replace("best #1", "best #2"), good.replace("198.51.100.0", "192.0.2.0")]:
+            data[key] = bad
+            self.assertFalse(all(a.evaluate(3, data).values()))
+        data = evidence(29)
+        key = "R1", "show running-config"
+        data[key] = data[key].replace("permit ip host 10.1.0.12 any",
+                                      "permit ip host 10.1.0.12 any\n 20 permit ip any any")
+        self.assertFalse(all(a.evaluate(29, data).values()))
+
     def test_live_ios_notation(self):
         for mask,expected in [("",True),(" mask 255.255.255.0",True),(" mask 255.255.255.128",False)]:
             seen = a.facts("router bgp 65100\n network 198.51.100.0"+mask)
