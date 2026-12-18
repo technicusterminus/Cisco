@@ -6,6 +6,28 @@ Starte unter Windows [ENCOR-Start.cmd](../ENCOR-Start.cmd) oder im Verzeichnis `
 
 ## Prüfungsvarianten und Praxis
 
+## Persönliche Vorbereitung
+
+Öffne „Lernplan bis zum Prüfungstermin“, setze Datum und tägliche Lernzeit. Der Plan verteilt die Zeit auf eine Aufgabe und Wiederholung. Er gewichtet nach Fehlerbild und Fälligkeit neu, wenn das Lernprofil geladen wird. Für sieben und drei Tage vor dem Termin schlägt er die bisher ungenutzten Reserveformen vor. Diese benötigen einen zusammenhängenden Zweistundentermin. Am Prüfungstag ist nur ein kurzer Abruf vorgesehen. Die Planung bleibt lokal im Browser.
+
+Der Fehlercoach schlägt anhand deiner Eingabe, Zeit und Sicherheit einen möglichen Fehlergrund vor. Im Prüfungsbericht kannst du die Zuordnung je Frage ändern. Hochsicher falsch beantwortete Aufgaben erhalten mehr Gewicht. Das Gewicht halbiert sich alle 21 Tage. Jüngere Erfolge senken die Priorität. Die Folgeschritte verknüpfen Karten, Abruf, neue Varianten und passende Konsolenübungen.
+
+Prüfungsreife umfasst acht selbst gewählte Trainingskriterien. Öffne die Einzelansicht für Messwerte und offene Punkte. Maßgeblich sind die ersten Reserveversuche, mindestens 85 Prozent je Form, 80 Prozent pro Domäne über beide Formen, vier von fünf CLI-Ketten pro Form, mindestens elf der zwölf Zuordnungen und vollständige Abgaben in der Zeit. Weitere Kriterien betreffen den Diagnoseerfolg, das jüngste CML Exam und die Stabilität über drei Sieben-Tage-Fenster. Wurde schon die alte Reservefassung bearbeitet, gilt die neue Fassung als Übung und der unbekannte Erstversuch bleibt offen. Keine Punktzahl ist eine Bestehensprognose.
+
+### Freie Blinddiagnose
+
+Öffne „Blinddiagnose“. Du hast 20 Minuten für eine lokale, zufällig gestörte Zweigstelle. Über den Gerätenamen wechselst du die Konsole. Ein Fragezeichen zeigt den unterstützten Befehlsumfang. Die Simulation bildet einen begrenzten IOS-Befehlssatz ab. Alternative Reihenfolgen und verschiedene Lösungen werden anhand des Zustands bewertet. Nach der letzten Konfigurationsänderung zählen nur erneut durchgeführte Prüfungen. Eine während der Arbeit verursachte Unterbrechung bleibt protokolliert. Beim Verlassen läuft die Uhr weiter. Der Versuch wird beim nächsten Öffnen fortgesetzt oder nach Zeitablauf ausgewertet.
+
+Die lokale Diagnose speichert maximal 160 Verlaufseinträge bis zur Abgabe. Nutze ausschließlich fiktive Daten. Für einen separaten Geräteversuch gibt es zusätzlich den CML-Blindmodus. Die lokale Simulation zählt nicht als CML-Nachweis.
+
+### Controller und API
+
+Die fünf interaktiven Konsolen bilden Geräteinventar und Bereitstellung, Versionskonflikte, befristete Konfigurationsänderungen, die Auswahl eines WAN-Pfads und die Aktualisierung einer Zugangssitzung ab. Wähle Methode und Ressource, gib bei Bedarf JSON ein und untersuche die Antwort. Ein fehlerhafter Aufruf kann korrigiert werden. Die Bewertung verlangt den richtigen Endzustand und einen eigenen Kontrollabruf. Verbotene Änderungen oder verursachte Ausfälle zählen auch nach der Reparatur. Der befristete Commit läuft in Anfrageschritten ab. Der Aufruf am angegebenen Rollback-Schritt löst bereits die Rücknahme aus.
+
+Die Schnittstellen sind reduzierte lokale Übungsmodelle. Sie senden keine Befehle an produktive Systeme. Beim Verlassen einer Konsole wird ihr Zustand verworfen. Nur abgegebene Ergebnisse fließen ins Lernprofil ein. Die acht dreistufigen Übungen bleiben separat verfügbar.
+
+## Lernprofil
+
 Auf der Startseite führen die nächsten Lernschritte direkt zur Übung. Unter „Lernziele“ kannst du alle 47 Ziele nach Domäne und Nachweis filtern. Der Verlauf öffnet die letzten acht abgegebenen Prüfungen. Die drei Angaben sind unabhängig voneinander.
 
 - Für „Wissen“ habe ich als Übungsschwelle acht verschiedene bewertete Aufgaben der Stufen 1 bis 3 mit mindestens 85 Prozent richtigen letzten Antworten angesetzt. Karten, Labore und Selbstauskünfte zählen dafür nicht.
@@ -22,11 +44,11 @@ Die „38 Praxisaufgaben“ verlangen je zwei unterschiedliche Konfigurationen o
 
 ## So übst du mit den neuen Fällen
 
-Wähle „90 Exhibit-Aufgaben“ und filtere nach Domäne. Die 30 englischen Fälle zeigen zum Beispiel ein IPv6-Routingprotokoll, eine Access-Liste oder einen API-Verlauf. Pro Fall triffst du drei Entscheidungen. Erst danach zeigt der Trainer die deutschen Begründungen für jede Antwortoption und weiterführende Quellen. Verlassen vor der dritten Entscheidung verwirft den Fall. Für die Verknüpfungen zu externen Quellen benötigst du Internetzugang.
+Wähle „90 Exhibit-Aufgaben“ und filtere nach Domäne. Die 30 englischen Fälle zeigen zum Beispiel ein IPv6-Routingprotokoll, eine Access-Liste oder einen API-Verlauf. Pro Fall triffst du drei Entscheidungen. Erst danach zeigt der Trainer die deutschen Begründungen für jede Antwortoption und einen lokalen Lernhinweis. Verlassen vor der dritten Entscheidung verwirft den Fall.
 
 In den Abschlussprüfungen markierst du bei „Choose two“ oder „Choose three“ die geforderte Anzahl. Ein erneutes Antippen nimmt die Auswahl zurück. Die vollständige richtige Kombination zählt einen Punkt. Alle Zuordnungen erfordern Ziehen und Ablegen. Auch im Fachprüfmodus ist keine Klicklösung möglich. Bei einer CLI-Aufgabe startet jeder Konfigurationsschritt im globalen Konfigurationsmodus. Die Auswertung nennt den Befund, die Befehlsfolge, eine Gegenprobe und bis zu acht Fehlversuche. Der Vergleich erkennt ausgewählte gleichwertige Befehlsfolgen und Kurzformen. Er simuliert keine vollständige IOS-Sitzung.
 
-Die bisherige Prüfungsbank bleibt für abgegebene und laufende Versuche im Browser lesbar. Die klassische Ausgabe trägt die Version 3, die neue dynamische Ausgabe die Version 8. Die bisherigen Versionen 4, 5 und 6 bleiben separat exportierbar. Ein Erstversuch jeder Version kann auf Vorwissen aus der älteren Fassung beruhen. Die externen Links sind nach Lernziel ausgewählte Vertiefungen. Die Aufgaben und Musterantworten stammen aus dem Trainer.
+Die bisherige Prüfungsbank bleibt für abgegebene und laufende Versuche im Browser lesbar. Die klassische Ausgabe trägt die Version 3, die neue dynamische Ausgabe die Version 8. Die bisherigen Versionen 4, 5 und 6 bleiben separat exportierbar. Ein Erstversuch jeder Version kann auf Vorwissen aus der älteren Fassung beruhen. Zu jedem Ziel gibt es einen lokal gespeicherten Lernhinweis.
 
 ## Was wird gemessen?
 
@@ -55,7 +77,7 @@ Der Nachweis setzt alle folgenden Kriterien voraus.
 - Mindestens fünf gemessene Aufgaben ohne Lückentexte. Pro Aufgabe wird die Dauer durch das Zeitbudget geteilt, vier Minuten bei Stufe 5 und zwei Minuten bei anderen Stufen. Der Median der bis zu neun zuletzt bearbeiteten unterschiedlichen Aufgaben darf 1 nicht überschreiten.
 - Zwei erfolgreich bearbeitete unterschiedliche praktische Aufgaben für die 19 Ziele im Praxismenü. Auch erfolgreiche Konfigurations- und Diagnoseaufgaben der Stufen 4 und 5 zählen. Für einen praktischen Nachweis ist keine echte CML-Sitzung zwingend. Prüfe den Transfer zusätzlich in CML.
 
-Die drei Fragen zu einem gemeinsamen Exhibit zählen als ein Transferfall, wenn alle drei beim ersten und letzten Versuch richtig waren. Einfache Wissensabfragen aus der Ausschlussliste, Lückentexte und Karten ergeben keinen Transfer. Bei dynamischen Fällen zählt je Lernziel das Entscheidungsmuster. Die wiederholte Konfiguration derselben Praxisaufgabe zählt ebenfalls nur einmal. Ein zunächst verfehlter Transfer kann über andere Fälle desselben Ziels nachgewiesen werden. Nutze die Reserveaufgaben bewusst, denn der Bestand an unabhängigen Fällen ist endlich.
+Die drei Fragen zu einem gemeinsamen Exhibit zählen als ein Transferfall, wenn alle drei beim ersten und letzten Versuch richtig waren. Einfache Wissensabfragen aus der Ausschlussliste, Lückentexte und Karten ergeben keinen Transfer. Varianten eines Generators und Durchläufe desselben Workflows ergeben jeweils nur einen eigenständigen Nachweis pro Lernziel. Der erste und letzte Erfolg sind für den Transfer erforderlich. Die wiederholte Konfiguration derselben Praxisaufgabe zählt ebenfalls nur einmal. Ein zunächst verfehlter Transfer kann über andere Fälle desselben Ziels nachgewiesen werden. Nutze die Reserveaufgaben bewusst, denn der Bestand an unabhängigen Fällen ist endlich.
 
 Für die Themenpriorität zählen die letzten zehn Versuche. Jeder weitere Versuch reduziert das frühere Gewicht auf 75 Prozent. Nach 21 Tagen halbiert sich der Beitrag eines Fehlers. Fehler mit hoher Sicherheit zählen doppelt. Höhere Aufgabenstufen erhalten mehr Gewicht. Langsame richtige Antworten erhöhen den Übungsbedarf leicht. Fällige Themen bekommen zwei Zusatzpunkte. Die Grundintervalle liegen bei 1, 3, 7, 14 und 30 Tagen. Schnelle richtige Antworten verlängern, langsame verkürzen sie. Karten haben einen eigenen Zeitplan mit zehn Minuten nach einem Fehler und einem Tag nach dem nächsten Erfolg. Wenn nichts fällig ist, kannst du vorzeitig üben.
 
@@ -64,12 +86,12 @@ Für die Themenpriorität zählen die letzten zehn Versuche. Jeder weitere Versu
 Im ENCOR-Ordner mit dem für die Lab-Grader eingerichteten Python ausführen. Ersetze Host und Benutzer. Das Passwort wird verdeckt im Terminal abgefragt.
 
 ```powershell
-python Labs-Quelle/cml_exam.py 05 https://CML-HOST --user USER
+python Labs-Quelle/cml_exam.py 05 https://CML-HOST --user USER --blind
 ```
 
 Voraussetzungen sind eine erreichbare CML-Instanz, die zum jeweiligen Repair-Lab passenden Images, Konsolenzugang und die Rechte zum Importieren und Entfernen eigener Labs. Bei einem selbst signierten Zertifikat bevorzugt die lokale CA einrichten. Die Option `--insecure` deaktiviert die Zertifikatsprüfung und ist nur für eine vertrauenswürdige isolierte Testumgebung gedacht.
 
-Öffne in CML nur das neu erstellte Lab mit der im Terminal genannten Kennung. Warte auf den Arbeitsauftrag. Ab dann laufen 20 Minuten. Repariere die Störungen und gib mit Enter im Terminal ab. Die vollständige Prüfung kann länger dauern. Bei Überschreitung des Zeitlimits wird der Versuch als nicht bestanden gespeichert. Die importierte Kopie wird nach der Abgabe entfernt. Nach einem Verbindungsabbruch die angezeigte Import-ID kontrollieren. Lade das Lernprofil neu. Für andere unterstützte Repair-Labs die Nummer ersetzen. Mit `--count 1` oder `--count 3` lässt sich die Anzahl kompatibler Fehler ändern. Der Modus `--self-test` repariert selbst und schreibt keinen persönlichen Nachweis.
+Öffne in CML nur das neu erstellte Lab mit der im Terminal genannten Kennung. Warte auf den Arbeitsauftrag. Ab dann laufen 20 Minuten. Repariere die Störungen und gib mit Enter im Terminal ab. Die vollständige Prüfung kann länger dauern. Bei Überschreitung des Zeitlimits wird der Versuch als nicht bestanden gespeichert. Die importierte Kopie wird nach der Abgabe entfernt. Nach einem Verbindungsabbruch die angezeigte Import-ID kontrollieren. Lade das Lernprofil neu. Für andere unterstützte Repair-Labs die Nummer ersetzen. Im Blindmodus wählt der Trainer eine zufällige kompatible Fehlerkombination und blendet Ticketnummern, Anzahl und Gerätevorgaben während der Bearbeitung aus. Für einen geführten Durchgang ersetze `--blind` durch `--count 1`, `--count 2` oder `--count 3`. Der Modus `--self-test` repariert selbst und schreibt keinen persönlichen Nachweis.
 
 ## Optionaler Anki-Abgleich
 
@@ -105,7 +127,7 @@ Verwende einen Browser, einen Tab für Prüfungen und stets dieselbe lokale Adre
 
 ## Prüfungen der Software
 
-In `Trainer` mit Python, Playwright und Microsoft Edge `python -m unittest test_bank test_variants` (benötigt auch Node.js), `python test_hub.py` und `python test_adaptive.py` starten. Der Integrationstest nutzt eine temporäre Lab-Datei und ein frisches Browserprofil. Er prüft unter anderem die Lernziele, Bereichszahlen, Zuordnungen, Timer, Auswertung und Übergabe der Trainer. Eine separate Auswertung berechnet für jede der 47 Generatorfamilien 512 Lösungen oder Entscheidungen anhand der englischen Angaben neu. Die getrennte Rechenprüfung liest die Daten ohne Browser und prüft unter anderem Python-Ergebnisse, JSON-Datentypen, IPv6-Aggregation, MTU, Wildcards und QoS-Budgets. Der Browser prüft die Bedienung und die Statistik an synthetischen Daten. Eine unabhängige fachliche oder psychometrische Validierung steht aus.
+In `Trainer` mit Python, Playwright und Microsoft Edge `python -m unittest test_bank test_variants` (benötigt auch Node.js), `node test_practice.cjs`, `python test_hub.py` und `python test_adaptive.py` starten. Der Integrationstest nutzt eine temporäre Lab-Datei und ein frisches Browserprofil. Er prüft unter anderem die Lernziele, Bereichszahlen, Zuordnungen, Timer, Auswertung und Übergabe der Trainer. Eine separate Auswertung berechnet für jede der 47 Generatorfamilien 512 Lösungen oder Entscheidungen anhand der englischen Angaben neu. Die getrennte Rechenprüfung liest die Daten ohne Browser und prüft unter anderem Python-Ergebnisse, JSON-Datentypen, IPv6-Aggregation, MTU, Wildcards und QoS-Budgets. Der Browser prüft die Bedienung und die Statistik an synthetischen Daten. Eine unabhängige fachliche oder psychometrische Validierung steht aus.
 
 ## Generalprobe G und H
 

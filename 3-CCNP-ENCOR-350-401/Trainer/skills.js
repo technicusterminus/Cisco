@@ -1,10 +1,16 @@
 // Count first-attempt case evidence separately from later corrections.
 // These static slots ask for isolated definitions or straightforward recall.
+function evidenceKey(e){
+ // A single template contributes at most one independent assessment.
+ if(e.src==='Workflow')return e.src+'|'+String(e.id).split('-')[0]
+ if(e.src==='Variante')return e.src+'|'+e.code
+ return e.src+'|'+e.id
+}
 const recallOnly=new Set('A-23 A-26 A-27 B-1 B-3 B-12 B-26 B-35 B-41 C-24 D-19 D-24 D-32 E-25 E-26 F-7 F-16 F-23 F-41'.split(' '))
 function evaluateSkill(events,now=Date.now(),goal=''){
  const list=events.filter(e=>e.t<=now&&!['Anki','Selbstauskunft'].includes(e.src)).sort((a,b)=>a.t-b.t)
  const code=list[0]?.code||goal
- const key=e=>e.src+'|'+e.id
+ const key=e=>evidenceKey(e)
  const latest=new Map(),first=new Map()
  for(const e of list){
   if(!first.has(key(e)))first.set(key(e),e)
@@ -25,12 +31,12 @@ function evaluateSkill(events,now=Date.now(),goal=''){
    exhibits.get(name).push(e.ok&&latest.get(id).ok)
   }
   if(!e.ok||!latest.get(id).ok)continue
-  if(e.src==='Workflow'||e.src==='Kombifall'||e.src==='Incident'||e.src==='Praxis'||e.src==='CLI'||e.src==='Variante'||
+  if(e.src==='Blindlab'||e.src==='Controller'||e.src==='Workflow'||e.src==='Kombifall'||e.src==='Incident'||e.src==='Praxis'||e.src==='CLI'||e.src==='Variante'||
     (e.src.startsWith('Exam ')&&!recallOnly.has(e.id)))cases.add(id)
  }
  for(const [name,results] of exhibits)if(results.length===3&&results.every(Boolean))cases.add(name)
  const times=tested.sort((a,b)=>a.t-b.t).filter(x=>x.ms>0&&x.src!=='Lückentext'&&x.level>=2)
-   .slice(-9).map(x=>x.ms/(x.level===5?240000:120000)).sort((a,b)=>a-b)
+   .slice(-9).map(x=>x.ms/(x.src==='Blindlab'?1200000:x.src==='Controller'?600000:x.level===5?240000:120000)).sort((a,b)=>a-b)
  const n=times.length,median=n?(times[(n-1)>>1]+times[n>>1])/2:null
  const gates=[[tested.length>=15,tested.length+'/15 Aufgaben'],[ratio>=.85,'mind. 85 % richtig'],
   [retained,later?'zweite Wiederholung nach weiteren 7 Tagen':'Wiederholungen nach je 7 Tagen'],
@@ -163,7 +169,7 @@ function extras(){
  return '<section><h2>Nachweise · '+passed+' / 47 Lernziele</h2><p>15 Aufgaben, 85 % richtige letzte Antworten, drei Transferfälle im Erstversuch, zwei Wiederholungen im Abstand von je sieben Tagen und ein Zeitmedian aus mindestens fünf Aufgaben. Bei praktischen Zielen zählen zwei unterschiedliche Praxisaufgaben. Selbsteinschätzungen sind keine Praxisnachweise. Öffne die Themen im Lernstand für fehlende Kriterien. Die Quote ist keine Bestehensprognose.</p><details><summary>Alle Lernziele und offene Kriterien</summary>'+Object.keys(cards).sort().map(c=>{
   const evidence=evaluateSkill(profile.find(p=>p.code===c)?.list||[],Date.now(),c)
   return '<p><b>'+c+'</b> · '+evidence.n+' Aufgaben · '+(evidence.open.join(', ')||'Kriterien erfüllt')+' · <a href="/CML-Labs/'+labfiles[destinations[c]]+'">Lab '+destinations[c]+'</a> <button onclick="recall(\''+c+'\')">Lückentext</button></p>'
- }).join('')+'</details><details><summary>CML · Live-Prüfung starten</summary><p>Im ENCOR-Verzeichnis den Befehl mit deiner CML-Adresse ausführen. Die Sitzung erstellt eine eigene Kopie, setzt zwei kompatible Fehler und prüft nach deiner Abgabe alle Tickets. Nach 20 Minuten zählt die Abgabe als verspätet. Das Terminal bleibt bis zur Abgabe geöffnet. Die Kopie wird anschließend entfernt.</p><pre>python Labs-Quelle/cml_exam.py 05 https://CML-HOST --user USER</pre><p>Danach diese Seite neu laden. Details und Voraussetzungen stehen in der Anleitung.</p></details><details><summary>Anki-Abgleich</summary><p>Fällige Karten aus dem letzten lokalen Abgleich werden bevorzugt. Die Exportdatei enthält nur Kartenpositionen und den letzten Wiederholungsbedarf. Die optionale Übertragung aktualisiert die Markierung für Nacharbeit in Anki.</p><button onclick="exportAnki()">Kartenstatus exportieren</button></details><details><summary>Fachliche Zweitprüfung</summary><p>Separater Prüfmodus für eine zweite Fachperson. Enthält die Bank, neue Praxisfälle und Stichproben der Generatoren und beeinflusst den Lernstand nicht.</p><button onclick="editorial()">Fachprüfung öffnen</button></details><details><summary>Gemeinsame Auswertung</summary><p>Freiwilliger Export von Erstversuchen mit zufälliger Profil-ID, Aufgabenkennung, Treffer, Auswahlindizes, Variantenkennung und Sekunden. Keine Freitexte, Namen oder Geräteadressen. Die Auswertung kann Antwortoptionen zeigen. Erst nach deinen Prüfungen öffnen. Zum Vergleich mehrere Dateien auswählen. Die Auswertung bleibt im Browser.</p><button onclick="exportResults()">Dynamische Erstversuche</button> <button onclick="exportResults(6)">Archiv v6</button> <button onclick="exportResults(5)">Archiv v5</button> <button onclick="exportResults(4)">Archiv v4</button> <button onclick="exportResults(3)">Klassische Erstversuche</button><input type="file" multiple accept=".json" onchange="importPilot(this.files)"><div id="pilot" style="overflow:auto"></div></details></section>'
+ }).join('')+'</details><details><summary>CML · Live-Prüfung starten</summary><p>Im ENCOR-Verzeichnis den Befehl mit deiner CML-Adresse ausführen. Die Sitzung erstellt eine eigene Kopie, wählt im Blindmodus verdeckte Fehler und prüft nach deiner Abgabe alle Tickets. Nach 20 Minuten zählt die Abgabe als verspätet. Das Terminal bleibt bis zur Abgabe geöffnet. Die Kopie wird anschließend entfernt.</p><pre>python Labs-Quelle/cml_exam.py 05 https://CML-HOST --user USER --blind</pre><p>Danach diese Seite neu laden. Details und Voraussetzungen stehen in der Anleitung.</p></details><details><summary>Anki-Abgleich</summary><p>Fällige Karten aus dem letzten lokalen Abgleich werden bevorzugt. Die Exportdatei enthält nur Kartenpositionen und den letzten Wiederholungsbedarf. Die optionale Übertragung aktualisiert die Markierung für Nacharbeit in Anki.</p><button onclick="exportAnki()">Kartenstatus exportieren</button></details><details><summary>Fachliche Zweitprüfung</summary><p>Separater Prüfmodus für eine zweite Fachperson. Enthält die Bank, neue Praxisfälle und Stichproben der Generatoren und beeinflusst den Lernstand nicht.</p><button onclick="editorial()">Fachprüfung öffnen</button></details><details><summary>Gemeinsame Auswertung</summary><p>Freiwilliger Export von Erstversuchen mit zufälliger Profil-ID, Aufgabenkennung, Treffer, Auswahlindizes, Variantenkennung und Sekunden. Keine Freitexte, Namen oder Geräteadressen. Die Auswertung kann Antwortoptionen zeigen. Erst nach deinen Prüfungen öffnen. Zum Vergleich mehrere Dateien auswählen. Die Auswertung bleibt im Browser.</p><button onclick="exportResults()">Dynamische Erstversuche</button> <button onclick="exportResults(6)">Archiv v6</button> <button onclick="exportResults(5)">Archiv v5</button> <button onclick="exportResults(4)">Archiv v4</button> <button onclick="exportResults(3)">Klassische Erstversuche</button><input type="file" multiple accept=".json" onchange="importPilot(this.files)"><div id="pilot" style="overflow:auto"></div></details></section>'
 }
 
 // Cued retrieval from the English deck. No answer key from a final exam.

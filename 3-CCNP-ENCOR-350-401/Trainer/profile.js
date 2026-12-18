@@ -3,10 +3,10 @@ window.Learn=(()=>{
  const codes='3.2.b 3.2.b 3.2.c 3.2.d 3.1.b 3.1.c 3.3.c 3.3.a 3.3.b 5.2.a 5.1.b 3.3.d 2.2.a 2.2.b 2.3.a 2.3.b 1.4 4.3 4.6 6.1 1.1.a 5.4.a 3.1.a 2.2.b 3.2.a 3.2.c 3.2.a 3.2.b 3.2.d 3.2.b 3.1.c 3.3.d 4.1 3.2.b 4.4 6.6 3.1.a 4.1 4.6 1.3.a 1.2.a 6.5 5.4.c 3.3.b 2.2.a 3.3.c 1.3.b 4.1'.split(' ')
  const lab=n=>codes[Number(n)-1]
  function read(){try{return JSON.parse(localStorage.getItem(key))||[]}catch{return []}}
- function log(src,code,id,ok,level=2,sure=false,ms=0,t=Date.now()){
+ function log(src,code,id,ok,level=2,sure=false,ms=0,t=Date.now(),cause=''){
   const data=read()
   if(src.startsWith('Lab Grader')&&Number(id)===37)code='3.2.c'
-  data.push({src,code:String(code),id:String(id),ok:!!ok,level,sure:!!sure,ms,t})
+  data.push({src,code:String(code),id:String(id),ok:!!ok,level,sure:!!sure,ms,t,...(cause?{cause}:{})})
   try{localStorage.setItem(key,JSON.stringify(data.slice(-10000)))}catch{alert('Lernprofil konnte nicht gespeichert werden.')}
  }
  function assess(events,now=Date.now()){
@@ -28,7 +28,7 @@ window.Learn=(()=>{
    }
    const pace=last.ms>120000 ? .6 : last.ms>0&&last.ms<30000&&last.ok ? 1.2 : 1
    const due=last.t+86400000*pace*[1,3,7,14,30][Math.min(streak,4)]
-   const levels=[1,2,3,4,5].filter(l=>new Set(list.filter(x=>x.ok&&x.level===l).map(x=>x.src+x.id)).size>=2)
+   const levels=[1,2,3,4,5].filter(l=>new Set(list.filter(x=>x.ok&&x.level===l).map(x=>typeof evidenceKey==='function'?evidenceKey(x):x.src+x.id)).size>=2)
    return {code,list,risk:risk+(due<=now?2:0),due,levels,streak}
   }).sort((a,b)=>b.risk-a.risk||a.due-b.due)
  }
