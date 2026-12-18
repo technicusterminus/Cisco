@@ -35,14 +35,24 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
           const items=recallItems(code)
           const pool=bank.filter(x=>x.code===code)
           if(!hints[code]||!pool.length||pool.length+items.length<10||items.some(x=>x.mask===x.answer))throw Error(code)
-          const e=Array.from({length:10},(_,i)=>({id:i,code,t:i*86400000,ms:1000,ok:true,level:i===0?5:2,src:i?'Lückentext':'Exam A'}))
-          if(!evaluateSkill(e).ready||evaluateSkill(e.slice(1)).ready||evaluateSkill(e.map(x=>({...x,t:1}))).ready)throw Error('skill')
+          const e=Array.from({length:15},(_,i)=>({id:String(i),code,t:i*86400000,ms:1000,ok:true,level:i<2?5:2,src:i<3?'Incident':'Rechnen'}))
+          if(!evaluateSkill(e).ready||evaluateSkill(e.slice(1)).ready||evaluateSkill(e.map(x=>({...x,t:1}))).ready)throw Error('skill '+code)
+          if(evaluateSkill(e.map((x,i)=>i===2?{...x,src:'Rechnen'}:x)).ready)throw Error('transfer')
+          if(evaluateSkill(e.map((x,i)=>({...x,ms:i%3?400000:200}))).ready)throw Error('slow median')
+          if(evaluateSkill(e.map((x,i)=>({...x,t:Math.min(10,i)*86400000}))).ready)throw Error('retention')
+          if(operations[code]&&evaluateSkill(e.map(x=>({...x,level:2}))).ready)throw Error('practice')
           if(evaluateSkill(e.map(x=>({...x,src:'Anki'}))).ready)throw Error('self')
         }
         if(dueCard('1.4',['X','Y'],[1]).card!=='Y')throw Error('due')
         if(!cliMatch('int vlan 20','interface Vlan20')||cliMatch('int gi3','interface Gi2'))throw Error('aliases')
         const sample={title:'JSON',key:'{"x":true,"y":1}'}
         if(!accepts({...sample,draft:'{"y":1,"x":true}'})||accepts({...sample,draft:'{"x":true,"y":"1"}'}))throw Error('JSON')
+        for(const code in operations){
+          for(const j of [0,1]){
+           const op=operation(code,j,30)
+           if(!operationOK({...op,draft:op.key})||operationOK({...op,draft:'invalid'}))throw Error(op.id)
+          }
+        }
         let prompts=new Set()
         for(let f=0;f<6;f++){
           const q=build(f)
@@ -86,6 +96,11 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     for f in range(6):
         page.evaluate("f=>launch(f)",f)
         assert page.evaluate("exam.q.filter(x=>x.targets).length===6")
+        assert page.evaluate("exam.q.filter(x=>x.rationale).length===12 && exam.q.every(x=>x.version===4)")
+        before=page.evaluate("exam.q.map(x=>x.prompt)")
+        page.reload()
+        assert page.evaluate("exam.q.map(x=>x.prompt)")==before
+        assert page.evaluate("timedForm(exam.form,[exam]).filter(x=>x.rationale).every(x=>!exam.q.some(y=>x.prompt===y.prompt))")
         for index in page.evaluate("exam.q.map((x,i)=>x.targets?i:-1).filter(i=>i>=0)"):
             page.evaluate("i=>examScreen(i)",index)
             for j in range(3):
@@ -134,7 +149,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         const file=obj=>new File([JSON.stringify(obj)],'data.json')
         await importPilot([file(row),file(row),file({...row,id:'second'})])
         if(document.querySelectorAll('#pilot tr').length!==361||!$('pilot').textContent.includes('2 verschiedene'))throw Error('pilot rows '+document.querySelectorAll('#pilot tr').length)
-        const synthetic=Array.from({length:40},(_,j)=>({version:3,id:String(j),attempts:[row.attempts[0].map(([id,ok,ms,opts])=>j%2?[id,0,null,[]]:[id,ok,ms,opts])]}))
+        const synthetic=Array.from({length:40},(_,j)=>({version:4,id:String(j),attempts:[row.attempts[0].map(([id,ok,ms,opts,...seed])=>j%2?[id,0,null,[],...seed]:[id,ok,ms,opts,...seed])]}))
         const data=summarize(synthetic)
         if(!data.items.every(t=>t.p===0.5&&t.r===1&&t.omitted===20&&t.flag==='Mittel'))throw Error('correlation')
         let rejects=0
@@ -164,9 +179,23 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         }
         if(Learn.read().filter(e=>e.src==='Exhibit').length!==90)throw Error('log')
     }""")
+    page.evaluate("""()=>{
+        if(summarize([{version:3,id:'legacy',attempts:[build(0).map(observation)]}]).items.length!==60)throw Error('classic')
+        for(const code in operations)for(const j of [0,1]){
+          practice(code,j)
+          $('solution').value='invalid'
+          $('gradeOp').click()
+          if(!$('solution').disabled)throw Error(code)
+        }
+        for(let i=0;i<incidents.length;i++){
+          incident(i)
+          document.querySelector('button[data-index="0"]').click()
+          if(!Learn.read().at(-1).ok)throw Error(i)
+        }
+    }""")
     count=page.evaluate('Learn.read().length')
     page.evaluate('editorial()')
-    assert page.locator('#reviewId option').count()==450
+    assert page.locator('#reviewId option').count()==583
     page.select_option('#reviewId','A-51')
     page.click('#inspect')
     page.locator('#valuePool .chip').first.click()
@@ -185,6 +214,27 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     page.click('#acceptKey')
     assert page.evaluate('Learn.read().length')==count
     assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem(reviewKey))).length===2")
+    page.evaluate("""()=>{
+      const notes=JSON.parse(localStorage.getItem(reviewKey))
+      const a={version:4,reviewer:'one',notes},b=structuredClone(a)
+      b.reviewer='two'
+      b.notes['A-51'].status='accepted'
+      const data=reconcileReviews([{id:'A-51'},{id:'X30-3'}],[a,a,b])
+      if(data.profiles!==2||data.rows[0].state!=='Widerspruch'||data.rows[1].state!=='Zweifach bestätigt')throw Error('review')
+      for(const code of Object.keys(cards)){
+        const fresh=Array.from({length:6},(_,i)=>build(i)).flat().filter(x=>x.code===code).map(x=>({id:x.id,src:'Exam '+x.id[0],level:x.steps?5:x.key?4:2}))
+        dossiers.forEach(([c,t,v,rows],i)=>{if(c===code)rows.forEach((_,j)=>fresh.push({id:'X'+i+'-'+j,src:'Exhibit',level:3}))})
+        incidents.forEach(([c],i)=>{if(c===code)fresh.push({id:'I'+(i+1),src:'Incident',level:3})})
+        if(operations[code])operations[code].forEach((_,j)=>fresh.push({id:String(j),src:'Praxis',level:4}))
+        recallItems(code).forEach((_,j)=>fresh.push({id:String(j),src:'Lückentext',level:2}))
+        const evidence=fresh.map((e,i)=>({...e,t:i*86400000,ms:10000,code,ok:true}))
+        const assessed=evaluateSkill(evidence)
+        if(!assessed.ready)throw Error(code+' '+assessed.open)
+      }
+      launch(1,false)
+      if(exam.q.some(x=>x.version!==3))throw Error('classic mode')
+      submitFinal()
+    }""")
     page.evaluate("launch(0);exam.end=1;clock()")
     assert page.evaluate('archive.at(-1).timeout')
     for i in range(6):
@@ -233,6 +283,6 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     assert result["hexOk"] and not result["nbad"] and min(result["seen"].values())==3000
     print(result["seen"])
     assert not errors
-    print("OK · 360 items + 90 exhibit questions, 24 multi, pilot analytics, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
+    print("OK · 72 generated slots, 38 practicals, 20 incidents, 360 items + 90 exhibit questions, 24 multi, pilot analytics, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
     browser.close()
     server.shutdown()

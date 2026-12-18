@@ -315,6 +315,8 @@ function reasonList(x,reasons){
  }).join('')
 }
 function debrief(x){
+ if(x.rationale)return reasonList(x,x.rationale)
+ if(x.operation)return esc(x.why)
  const f='ABCDEF'.indexOf(x.id[0]),n=+x.id.slice(2)
  if(x.targets){
   const j=x.a.map((v,i)=>v===i?'':'<li>'+esc(x.targets[i])+' · '+(v==null?'offen':esc(x.opts[v]))+' → '+esc(x.opts[i])+'</li>').join('')
@@ -363,22 +365,39 @@ function caseAnswer(i){
 }
 
 // Separate review workspace. Never writes personal learning events or attempts.
-const reviewKey='encor.editor.v3'
+const reviewKey='encor.editor.v4'
 function editorial(){
  if(!confirm('Nur zur fachlichen Prüfung. Hier werden reservierte Prüfungsaufgaben sichtbar. In einem separaten Browserprofil fortfahren?'))return
  const pool=Array.from({length:6},(_,i)=>build(i)).flat()
  dossiers.forEach(([code,title,exhibit,rows],i)=>rows.forEach(([prompt,a,b,c,...reasons],j)=>{
   pool.push({...choices(title,prompt,[a,b,c],reasons),id:'X'+(i+1)+'-'+(j+1),code,exhibit,text:'Choose the best answer.'})
  }))
+ incidents.forEach((_,i)=>pool.push(incidentItem(i)))
+ Object.keys(operations).forEach(code=>operations[code].forEach((_,j)=>pool.push({...operation(code,j,24),operation:true,text:'Write the requested input. Start IOS in global configuration mode.'})))
+ // Reproducible blind samples for each decision path, with no learner data.
+ const codes=[...new Set(exhibitSlots.flatMap(slots=>Object.values(slots)))]
+ for(const code of codes){
+  const used=new Set()
+  for(let i=1;i<=256;i++){
+   const v=variant(code,Math.imul(i,2654435761)>>>0)
+   if(!used.has(v.pattern)){
+    used.add(v.pattern)
+    pool.push({...v,id:'V'+code+'-'+v.seed})
+   }
+  }
+ }
  pool.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}))
+ const reviewer=localStorage.getItem(reviewKey+'.id')||crypto.randomUUID()
+ localStorage.setItem(reviewKey+'.id',reviewer)
  const notes=JSON.parse(localStorage.getItem(reviewKey)||'{}')
  function menu(){
   const done=Object.keys(notes).filter(id=>notes[id].status)
-  show('<section><h2>Fachprüfung · Ausgabe 3</h2><p>'+done.length+' / '+pool.length+' gesichtet · '+done.filter(id=>notes[id].status==='revise').length+' mit Korrekturbedarf. Die Bearbeitung wird separat in diesem Browser gespeichert.</p><p>Prüfe die Aufgabe zunächst ohne Lösungshilfe. Vergleiche danach deine Antwort mit dem Schlüssel. Bewerte Eindeutigkeit, fachliche Richtigkeit und Beleg. Die Notizen enthalten deine Eingaben.</p><button id="pending">Nächste offene Aufgabe</button> <button id="saveNotes">Prüfprotokoll exportieren</button><p><select aria-label="Aufgabe" id="reviewId">'+pool.map(x=>'<option value="'+x.id+'">'+x.id+' · '+x.code+' · '+esc(x.title)+' · '+(notes[x.id]?.status||'offen')+'</option>').join('')+'</select> <button id="inspect">Öffnen</button></p><button onclick="home()">Lernprofil</button></section>')
+  show('<section><h2>Fachprüfung · Ausgabe 4</h2><p>'+done.length+' / '+pool.length+' gesichtet · '+done.filter(id=>notes[id].status==='revise').length+' mit Korrekturbedarf. Die Bearbeitung wird separat in diesem Browser gespeichert.</p><p>Prüfe die Aufgabe zunächst ohne Lösungshilfe. Vergleiche danach deine Antwort mit dem Schlüssel. Bewerte Eindeutigkeit, fachliche Richtigkeit und Beleg. Die Notizen enthalten deine Eingaben.</p><button id="pending">Nächste offene Aufgabe</button> <button id="saveNotes">Prüfprotokoll exportieren</button><details><summary>Protokolle vergleichen</summary><p>Nur pro Prüfprofil den letzten Export wählen. Bei Wiederholung zählt die erste Datei. Erst nach Abschluss der eigenen Prüfung öffnen.</p><input id="compareReports" type="file" multiple accept=".json"><div id="comparison"></div></details><p><select aria-label="Aufgabe" id="reviewId">'+pool.map(x=>'<option value="'+x.id+'">'+x.id+' · '+x.code+' · '+esc(x.title)+' · '+(notes[x.id]?.status||'offen')+'</option>').join('')+'</select> <button id="inspect">Öffnen</button></p><button onclick="home()">Lernprofil</button></section>')
+  $('compareReports').onchange=e=>readReviews(pool,e.target.files)
   $('pending').disabled=done.length===pool.length
   $('pending').onclick=()=>inspect(pool.find(x=>!notes[x.id]?.status))
   $('inspect').onclick=()=>inspect(pool.find(x=>x.id===$('reviewId').value))
-  $('saveNotes').onclick=()=>downloadJSON('encor-fachpruefung-v3.json',{version:3,notes})
+  $('saveNotes').onclick=()=>downloadJSON('encor-fachpruefung-v4.json',{version:4,reviewer,notes})
  }
  function inspect(x){
   const existing=notes[x.id]
@@ -413,4 +432,33 @@ function editorial(){
   }
  }
  menu()
+}
+
+// Keep reviewers separate from participants. A profile ID deduplicates files,
+// not people. A disagreement is a request for review, never an automatic re-key.
+function reconcileReviews(pool,reports){
+ const reviewers=new Set(),cases=new Map(pool.map(x=>[x.id,[]]))
+ for(const r of reports){
+  if(r.version!==4||typeof r.reviewer!=='string'||!r.reviewer||!r.notes||typeof r.notes!=='object'||Array.isArray(r.notes))throw Error('Erwartet werden Fachprotokolle der Ausgabe 4.')
+  if(reviewers.has(r.reviewer))continue
+  reviewers.add(r.reviewer)
+  for(const [id,entry] of Object.entries(r.notes)){
+   if(!cases.has(id))throw Error('Unbekannte Aufgabe')
+   if(entry.status===null)continue
+   if(!['accepted','revise'].includes(entry.status)||!entry.note?.trim()||!entry.response?.trim())throw Error('Unvollständiger Befund')
+   cases.get(id).push(entry)
+  }
+ }
+ return {profiles:reviewers.size,rows:[...cases].map(([id,entries])=>{
+  const positives=entries.filter(e=>e.status==='accepted').length
+  return {id,count:entries.length,state:positives<entries.length?(positives?'Widerspruch':'Überarbeiten'):positives>=2?'Zweifach bestätigt':positives?'Einzelbefund':'Offen',entries}
+ })}
+}
+async function readReviews(pool,files){
+ const out=$('comparison')
+ try{
+  const data=reconcileReviews(pool,await Promise.all([...files].map(async f=>JSON.parse(await f.text()))))
+  const conflicts=data.rows.filter(r=>['Überarbeiten','Widerspruch'].includes(r.state))
+  out.innerHTML='<p>'+data.profiles+' Prüfprofile · '+data.rows.filter(r=>r.state==='Zweifach bestätigt').length+' zweifach bestätigt · '+conflicts.length+' mit Einwänden. Die Profilkennung prüft keine persönliche Unabhängigkeit.</p>'+conflicts.map(r=>'<details><summary>'+esc(r.id)+' · '+r.state+'</summary>'+r.entries.map(e=>'<p>'+esc(e.status)+' · '+esc(e.note)+'</p>').join('')+'</details>').join('')
+ }catch(e){out.textContent='Import fehlgeschlagen. '+e.message}
 }
