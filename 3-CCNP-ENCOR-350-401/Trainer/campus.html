@@ -15,10 +15,10 @@ progress{accent-color:#00776c;max-width:30%}input{padding:10px;font:inherit;widt
 .chip{touch-action:none;user-select:none;cursor:grab}.zone{background:#f0f6fa;border-style:dashed;cursor:default}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.ghost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);opacity:.9}
 table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid #dde8ef;text-align:left;overflow-wrap:anywhere}article{white-space:pre-wrap;margin:12px 0;overflow-wrap:anywhere}code{overflow-wrap:anywhere}
 @media(max-width:540px){body{padding:6px}.tiles,table{font-size:13px}.chip,.zone{padding:7px}}
-</style>
+section a{overflow-wrap:anywhere}section pre{white-space:pre-wrap;overflow-wrap:anywhere}section button[aria-pressed=true]{outline:2px solid #087569}#pilot table{white-space:nowrap}#pilot td,#pilot th{padding:6px 9px;text-align:right;border-bottom:1px solid #aacbc6}#pilot th{background:#12354c;color:white}#pilot{max-height:65vh}#pilot th{position:sticky;top:0}</style>
 <header><a href="/">ENCOR / LERNPROFIL</a><span id="clock">350-401</span></header>
 <main id="view">Bitte über den lokalen Starter öffnen · python Labs-Quelle/encor_hub.py</main>
-<script src="/Trainer/exam-bank.js"></script><script src="/Trainer/practicals.js"></script><script src="/Trainer/skills.js"></script><script>
+<script src="/Trainer/exam-bank.js"></script><script src="/Trainer/practicals.js"></script><script src="/Trainer/exhibits.js"></script><script src="/Trainer/review.js"></script><script src="/Trainer/skills.js"></script><script>
 let externalDue={}
 const $=s=>document.getElementById(s),view=$('view')
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -44,8 +44,8 @@ async function home(){
  const focus=profile.filter(x=>x.risk>0)
  const next=focus[0]
  const metrics=[['Bewertete Versuche',all.length],['Fällige Themen',due.length],['Tests abgegeben',archive.length]]
- show('<section><small>TRAININGSPLAN · LOKAL</small><h1>'+ (next?'Nächste Wiederholung · '+next.code:'Dein ENCOR-Training')+'</h1><div class="grid">'+metrics.map(([k,v])=>'<div class="metric">'+k+'<strong class="big">'+v+'</strong></div>').join('')+'</div><nav><button class="primary" onclick="workshop()">Diagnose & Topologien</button><a href="/Trainer/adaptive-exam.html">Adaptive Prüfung</a><button onclick="study()">Anki-Karten lernen</button></nav></section>'+
- '<section><h2>Abschlussprüfungen</h2><p>Je 60 Aufgaben · 120 Minuten · Auswertung nach Abgabe. Eigene Aufgaben pro Form · 45 Auswahlfragen, 6 Zuordnungen, 5 Diagnoseketten und 4 Eingaben. Beim Wiederholen zählt der erste Versuch separat.</p><div class="grid">'+['A · Grundlagen','B · Konfiguration','C · Diagnose','D · Design','E · Security & Automation','F · Generalprobe'].map((t,i)=>'<button onclick="launch('+i+')">'+t+'<br><small>'+(archive.some(x=>x.form===i&&x.q[0].version===2)?'Wiederholen':'Unbearbeitet')+'</small></button>').join('')+'</div>'+archive.map((e,i)=>'<p><button onclick="report('+i+')">'+letter(e.form)+(e.q[0].version===2?'':' (Archiv)')+' · '+new Date(e.date).toLocaleString('de-DE')+' · '+points(e)+' / 60 · '+(archive.findIndex(x=>x.form===e.form&&x.q[0].version===e.q[0].version)===i?'Erstversuch':'Wiederholung')+'</button></p>').reverse().join('')+'</section>'+
+ show('<section><small>TRAININGSPLAN · LOKAL</small><h1>'+ (next?'Nächste Wiederholung · '+next.code:'Dein ENCOR-Training')+'</h1><div class="grid">'+metrics.map(([k,v])=>'<div class="metric">'+k+'<strong class="big">'+v+'</strong></div>').join('')+'</div><nav><button class="primary" onclick="caseLibrary()">90 Exhibit-Aufgaben</button><button onclick="workshop()">Diagnose & Topologien</button><a href="/Trainer/adaptive-exam.html">Adaptive Prüfung</a><button onclick="study()">Anki-Karten lernen</button></nav></section>'+
+ '<section><h2>Abschlussprüfungen</h2><p>Je 60 Aufgaben · 120 Minuten · Auswertung nach Abgabe. Eigene Aufgaben pro Form · 41 Einfach- und 4 Mehrfachauswahlen, 6 Zuordnungen, 5 Diagnoseketten und 4 Eingaben. Beim Wiederholen zählt der erste Versuch separat.</p><div class="grid">'+['A · Grundlagen','B · Konfiguration','C · Diagnose','D · Design','E · Security & Automation','F · Generalprobe'].map((t,i)=>'<button onclick="launch('+i+')">'+t+'<br><small>'+(archive.some(x=>x.form===i&&x.q[0].version===3)?'Wiederholen':'Unbearbeitet')+'</small></button>').join('')+'</div>'+archive.map((e,i)=>'<p><button onclick="report('+i+')">'+letter(e.form)+(e.q[0].version===3?'':' (Archiv)')+' · '+new Date(e.date).toLocaleString('de-DE')+' · '+points(e)+' / 60 · '+(archive.findIndex(x=>x.form===e.form&&x.q[0].version===e.q[0].version)===i?'Erstversuch':'Wiederholung')+'</button></p>').reverse().join('')+'</section>'+
  '<section><h2>Mein Lernstand</h2><p>Zuletzt mehr Gewicht für sichere Fehlentscheidungen. Wiederholung nach 1, 3, 7, 14 oder 30 Tagen. Stufen mit zwei verschiedenen gelösten Aufgaben werden als geübt angezeigt.</p><small>1 Erkennen · 2 Erklären · 3 Interpretieren · 4 Konfigurieren · 5 Diagnose unter Zeitdruck</small>'+domains()+profile.map(topic).join('')+'<details><summary>Lab-Ergebnis nachtragen</summary><p>Für Geräteaufgaben ohne lokalen Grader. Die Angabe ist eine Selbsteinschätzung.</p><select id="lab">'+Array.from({length:48},(_,i)=>'<option value="'+(i+1)+'">Lab '+(i+1)+'</option>').join('')+'</select> <button onclick="manual(true)">Gelöst</button> <button onclick="manual(false)">Offen</button></details></section>'+
  '<section><h2>Trainingsbibliothek</h2><div class="grid">'+tools.map((p,i)=>'<a href="/Trainer/'+p+'">'+['Adaptive Exam · EN','Campus & WAN · EN','Ticket-Trainer · DE','Transfercheck · DE','Rechentrainer · DE','Klassische Prüfung · DE'][i]+'</a>').join('')+'</div></section>'+extras()+analytics())
 }
@@ -86,7 +86,7 @@ function analytics(){
   return {k,n:g.length,p:Math.round(100*g.filter(x=>!x.ok).length/g.length),s:times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length/1000)+' s':'—'}
  }).sort((a,b)=>b.p-a.p||b.n-a.n).map(x=>'<tr><td>'+esc(x.k)+'</td><td>'+x.n+'</td><td>'+x.p+' %</td><td>'+x.s+'</td></tr>').join('')+'</table></details></section>'
 }
-function placeValues(x){
+function placeValues(x,reviewDrop){
  const pool=$('valuePool'),zones=$('valueZones')
  function chip(i,parent){
   const el=document.createElement('div')
@@ -99,13 +99,13 @@ function placeValues(x){
    el.onpointermove(e)
    el.onpointerup=el.onpointercancel=el.onlostpointercapture=t=>{
     ghost.remove();el.onpointermove=el.onpointerup=el.onpointercancel=el.onlostpointercapture=null
-    if(!exam||exam.q[exam.i]!==x||Date.now()>=exam.end)return
+    if(!reviewDrop&&(!exam||exam.q[exam.i]!==x||Date.now()>=exam.end))return
     const dest=document.elementFromPoint(t.clientX,t.clientY)?.closest('.zone')
     if(t.type==='pointerup'&&dest&&Math.hypot(e.clientX-t.clientX,e.clientY-t.clientY)>6){
      if(Math.hypot(t.clientX-e.clientX,t.clientY-e.clientY)<6)return
      const j=+dest.dataset.slot,k=x.a.indexOf(i)
      if(k>=0)x.a[k]=x.a[j]
-     x.a[j]=i;examScreen()
+     x.a[j]=i;reviewDrop?reviewDrop():examScreen()
     }
    }
   }
@@ -113,7 +113,7 @@ function placeValues(x){
  for(const i of x.order)if(!x.a.includes(i))chip(i,pool)
  for(const i of x.places){
   const z=document.createElement('div')
-  z.className='zone';z.dataset.slot=i;z.textContent=(x.version===2?'ABC'[i]+' · ':'')+x.targets[i];zones.append(z)
+  z.className='zone';z.dataset.slot=i;z.textContent=(x.version>=2?'ABC'[i]+' · ':'')+x.targets[i];zones.append(z)
   if(x.a[i]!=null)chip(x.a[i],z)
  }
 }
@@ -318,7 +318,12 @@ function examScreen(idx=exam.i){
  clock()
 }
 function flag(){exam.q[exam.i].flag=!exam.q[exam.i].flag;examScreen()}
-function pick(i){if(Date.now()>=exam.end)return submitFinal(true);exam.q[exam.i].pick=i;examScreen()}
+function pick(i){if(Date.now()>=exam.end)return submitFinal(true);const x=exam.q[exam.i]
+ if(x.multi){
+  if(x.selected.includes(i))x.selected=x.selected.filter(k=>k!==i)
+  else if(x.selected.length<x.multi.length)x.selected.push(i)
+ }else x.pick=i
+ examScreen()}
 function clock(){
  if(!exam)return
  const left=Math.ceil((exam.end-Date.now())/1000)
@@ -329,7 +334,7 @@ function submitFinal(timeout=false){
  if(!timeout&&!confirm('Submit with '+exam.q.filter(x=>!placed(x)).length+' unanswered?'))return
  account()
  exam.date=Date.now();exam.timeout=timeout
- for(const x of exam.q)if(placed(x))Learn.log('Exam '+letter(exam.form),x.code,x.id,solved(x),x.steps?5:x.key?4:x.targets?3:2,x.sure,x.ms)
+ for(const x of exam.q)if(placed(x)||x.miss||x.selected?.length)Learn.log('Exam '+letter(exam.form),x.code,x.id,solved(x),x.steps?5:x.key?4:x.targets?3:2,x.sure,x.ms)
  archive.push(exam)
  localStorage.setItem('encor.finals',JSON.stringify(archive))
  exam=null;localStorage.removeItem(examKey)
@@ -342,7 +347,7 @@ function report(i){
   const g=e.q.filter(x=>x.code[0]==d+1)
   return '<p>'+n+' · '+points({q:g})+' / '+g.length+'</p>'
  }).join('')+'</section><section>'+e.q.map((x,j)=>{
-  if(x.version===2)return detail(x,j)
+  if(x.version>=2)return detail(x,j)
   if(x.targets)return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.title+' · '+(solved(x)?'Richtig':placed(x)?'Falsch':'Offen')+'</summary><pre>'+esc(x.prompt)+'</pre>'+x.targets.map((t,k)=>'<p>'+t+' → '+x.opts[k]+' · Deine Wahl '+(x.opts[x.a[k]]??'—')+'</p>').join('')+x.why+'</details>'
   const why=finals[x.id].slice(2)
   return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.code+' · '+esc(x.title)+' · '+(solved(x)?'Richtig':!placed(x)?'Offen':'Falsch')+'</summary><p>'+x.text+'</p><pre>'+esc(x.prompt)+'</pre><p>Deine Antwort · '+esc(x.opts[x.pick]??'—')+'</p>'+x.order.map(k=>'<p><b>'+(k===x.answer?'✓ ':'')+esc(x.opts[k])+'</b> · '+esc(why[k][2])+'</p>').join('')+'</details>'
