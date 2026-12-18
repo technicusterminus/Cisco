@@ -366,7 +366,7 @@ function caseAnswer(i){
 }
 
 // Separate review workspace. Never writes personal learning events or attempts.
-const reviewKey='encor.editor.v6'
+const reviewKey='encor.editor.v8'
 function editorial(){
  if(!confirm('Nur zur fachlichen Prüfung. Hier werden reservierte Prüfungsaufgaben sichtbar. In einem separaten Browserprofil fortfahren?'))return
  const pool=reviewPool()
@@ -382,11 +382,11 @@ function reviewPool(){
  incidents.forEach((_,i)=>pool.push(incidentItem(i)))
  Object.keys(operations).forEach(code=>operations[code].forEach((_,j)=>pool.push({...operation(code,j,24),operation:true,text:'Write the requested input. Start IOS in global configuration mode.'})))
  // Reproducible blind samples for each decision path, with no learner data.
- const codes=[...new Set(liveSlots.flatMap(slots=>Object.values(slots)))]
+ const codes=[...new Set(examSlots.flatMap(slots=>Object.values(slots)))]
  for(const code of codes){
   const used=new Set()
   for(let i=1;i<=256;i++){
-   const v=generateCurrent(code,Math.imul(i,2654435761)>>>0)
+   const v=generateExam(code,Math.imul(i,2654435761)>>>0)
    if(!used.has(v.pattern)){
     used.add(v.pattern)
     pool.push({...v,generated:true,id:'V'+code+'-'+v.seed})
@@ -403,13 +403,13 @@ function reviewMenu(pool,findings){
  const notes=JSON.parse(localStorage.getItem(reviewKey)||'{}')
  function menu(){
   const done=Object.keys(notes).filter(id=>notes[id].status)
-  show('<section><h2>Fachprüfung · Ausgabe 6</h2><p>'+done.length+' / '+pool.length+' gesichtet · '+done.filter(id=>notes[id].status==='revise').length+' mit Korrekturbedarf. Die Bearbeitung wird separat in diesem Browser gespeichert.</p><p>Prüfe die Aufgabe zunächst ohne Lösungshilfe. Vergleiche danach deine Antwort mit dem Schlüssel. Bewerte Eindeutigkeit, fachliche Richtigkeit und Beleg. Die Notizen enthalten deine Eingaben.</p><details><summary>Redaktionskontrolle · '+findings.length+' Hinweise</summary><p>Automatische Prüfung auf gleiche Optionen, fehlende Angaben, auffällige Längen und Wortwahl. Jeder Hinweis erfordert eine fachliche Entscheidung.</p>'+findings.map(e=>'<button data-review="'+esc(e.id)+'">'+esc(e.id+' · '+e.notes.join(', '))+'</button>').join('')+'</details><button id="pending">Nächste offene Aufgabe</button> <button id="saveNotes">Prüfprotokoll exportieren</button><details><summary>Protokolle vergleichen</summary><p>Nur pro Prüfprofil den letzten Export wählen. Bei Wiederholung zählt die erste Datei. Erst nach Abschluss der eigenen Prüfung öffnen.</p><input id="compareReports" type="file" multiple accept=".json"><div id="comparison"></div></details><p><select aria-label="Aufgabe" id="reviewId">'+pool.map(x=>'<option value="'+x.id+'">'+x.id+' · '+x.code+' · '+esc(x.title)+' · '+(notes[x.id]?.status||'offen')+'</option>').join('')+'</select> <button id="inspect">Öffnen</button></p><button onclick="home()">Lernprofil</button></section>')
+  show('<section><h2>Fachprüfung · Ausgabe 8</h2><p>'+done.length+' / '+pool.length+' gesichtet · '+done.filter(id=>notes[id].status==='revise').length+' mit Korrekturbedarf. Die Bearbeitung wird separat in diesem Browser gespeichert.</p><p>Prüfe die Aufgabe zunächst ohne Lösungshilfe. Vergleiche danach deine Antwort mit dem Schlüssel. Bewerte Eindeutigkeit, fachliche Richtigkeit und Beleg. Die Notizen enthalten deine Eingaben.</p>'+screeningPanel()+'<details><summary>Redaktionskontrolle · '+findings.length+' Hinweise</summary><p>Automatische Prüfung auf gleiche Optionen, fehlende Angaben, auffällige Längen und Wortwahl. Jeder Hinweis erfordert eine fachliche Entscheidung.</p>'+findings.map(e=>'<button data-review="'+esc(e.id)+'">'+esc(e.id+' · '+e.notes.join(', '))+'</button>').join('')+'</details><button id="pending">Nächste offene Aufgabe</button> <button id="saveNotes">Prüfprotokoll exportieren</button><details><summary>Protokolle vergleichen</summary><p>Nur pro Prüfprofil den letzten Export wählen. Bei Wiederholung zählt die erste Datei. Erst nach Abschluss der eigenen Prüfung öffnen.</p><input id="compareReports" type="file" multiple accept=".json"><div id="comparison"></div></details><p><select aria-label="Aufgabe" id="reviewId">'+pool.map(x=>'<option value="'+x.id+'">'+x.id+' · '+x.code+' · '+esc(x.title)+' · '+(notes[x.id]?.status||'offen')+'</option>').join('')+'</select> <button id="inspect">Öffnen</button></p><button onclick="home()">Lernprofil</button></section>')
   view.querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>inspect(pool.find(x=>x.id===b.dataset.review)))
   $('compareReports').onchange=e=>readReviews(pool,e.target.files)
   $('pending').disabled=done.length===pool.length
   $('pending').onclick=()=>inspect(pool.find(x=>!notes[x.id]?.status))
   $('inspect').onclick=()=>inspect(pool.find(x=>x.id===$('reviewId').value))
-  $('saveNotes').onclick=()=>downloadJSON('encor-fachpruefung-v6.json',{version:6,reviewer,notes})
+  $('saveNotes').onclick=()=>downloadJSON('encor-fachpruefung-v8.json',{version:8,reviewer,notes})
  }
  function inspect(x){
   const existing=notes[x.id]
@@ -451,7 +451,7 @@ function reviewMenu(pool,findings){
 function reconcileReviews(pool,reports){
  const reviewers=new Set(),cases=new Map(pool.map(x=>[x.id,[]]))
  for(const r of reports){
-  if(r.version!==6||typeof r.reviewer!=='string'||!r.reviewer||!r.notes||typeof r.notes!=='object'||Array.isArray(r.notes))throw Error('Erwartet werden Fachprotokolle der Ausgabe 6.')
+  if(r.version!==8||typeof r.reviewer!=='string'||!r.reviewer||!r.notes||typeof r.notes!=='object'||Array.isArray(r.notes))throw Error('Erwartet werden Fachprotokolle der Ausgabe 8.')
   if(reviewers.has(r.reviewer))continue
   reviewers.add(r.reviewer)
   for(const [id,entry] of Object.entries(r.notes)){
@@ -466,12 +466,24 @@ function reconcileReviews(pool,reports){
   return {id,count:entries.length,state:positives<entries.length?(positives?'Widerspruch':'Überarbeiten'):positives>=2?'Zweifach bestätigt':positives?'Einzelbefund':'Offen',entries}
  })}
 }
+// Compare only co-rated items for two distinct reviewer profiles.
+function agreement(data){
+ if(data.profiles!==2)return null
+ const pairs=data.rows.filter(r=>r.entries.length===2).map(r=>r.entries.map(e=>Number(e.status==='accepted')))
+ const n=pairs.length
+ if(!n)return null
+ const p=pairs.filter(([a,b])=>a===b).length/n
+ const share=i=>pairs.reduce((s,a)=>s+a[i],0)/n
+ const a=share(0),b=share(1),expected=a*b+(1-a)*(1-b)
+ return {n,p,kappa:expected===1?null:(p-expected)/(1-expected)}
+}
 async function readReviews(pool,files){
  const out=$('comparison')
  try{
   const data=reconcileReviews(pool,await Promise.all([...files].map(async f=>JSON.parse(await f.text()))))
+  const reliability=agreement(data)
   const conflicts=data.rows.filter(r=>['Überarbeiten','Widerspruch'].includes(r.state))
-  localStorage.setItem('peer6',JSON.stringify({confirmed:data.rows.filter(r=>r.state==='Zweifach bestätigt').length,total:data.rows.length,issues:conflicts.length}))
-  out.innerHTML='<p>'+data.profiles+' Prüfprofile · '+data.rows.filter(r=>r.state==='Zweifach bestätigt').length+' zweifach bestätigt · '+conflicts.length+' mit Einwänden. Die Profilkennung prüft keine persönliche Unabhängigkeit.</p>'+conflicts.map(r=>'<details><summary>'+esc(r.id)+' · '+r.state+'</summary>'+r.entries.map(e=>'<p>'+esc(e.status)+' · '+esc(e.note)+'</p>').join('')+'</details>').join('')
+  localStorage.setItem('peer8',JSON.stringify({confirmed:data.rows.filter(r=>r.state==='Zweifach bestätigt').length,total:data.rows.length,issues:conflicts.length}))
+  out.innerHTML=(reliability?'<p>Gemeinsam bewertet '+reliability.n+' von '+data.rows.length+' · Übereinstimmung '+Math.round(100*reliability.p)+' % · Cohen-Kappa '+(reliability.kappa?.toFixed(2)??'nicht bestimmbar')+'</p>':'<p>Für die Übereinstimmung genau zwei Profile mit gemeinsam bewerteten Einträgen wählen.</p>')+'<p>'+data.profiles+' Prüfprofile · '+data.rows.filter(r=>r.state==='Zweifach bestätigt').length+' zweifach bestätigt · '+conflicts.length+' mit Einwänden. Die Profilkennung prüft keine persönliche Unabhängigkeit.</p>'+conflicts.map(r=>'<details><summary>'+esc(r.id)+' · '+r.state+'</summary>'+r.entries.map(e=>'<p>'+esc(e.status)+' · '+esc(e.note)+'</p>').join('')+'</details>').join('')
  }catch(e){out.textContent='Import fehlgeschlagen. '+e.message}
 }

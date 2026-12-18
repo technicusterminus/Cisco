@@ -235,5 +235,39 @@ class Verify(unittest.TestCase):
         self.assertEqual(len(output.splitlines()),7168)
         self.assertEqual(len(seen),42)
 
+
+    def test_virtualization_and_json(self):
+        script="const shuffle=a=>a\n"+Path(__file__).with_name("variants.js").read_text(encoding="utf-8-sig")+"""
+        for(const code of ['2.1.a','2.1.b','6.2']){
+          for(let j=0;j<512;j++)console.log(JSON.stringify(generateExam(code,Math.imul(j,2654435761)>>>0)))
+        }"""
+        output=subprocess.check_output(["node","-"],input=script,encoding="utf8")
+        seen=set()
+        for line in output.splitlines():
+            x=json.loads(line)
+            seen.add((x["code"],x["pattern"]))
+            p=x["prompt"]
+            if x["code"]=="2.1.a":
+                result="Type 2 hypervisor" if "desktop OS" in p else "OS-level container" if "namespace" in p else "Type 1 hypervisor"
+                self.assertEqual(result,x["opts"][x["answer"]])
+            elif x["code"]=="2.1.b":
+                _,cores,mem,c,r=map(int,re.findall(r"\d+",p))
+                self.assertTrue(cores>=2*c and mem>=2*r)
+                result="CPU only" if cores==2*c else "Memory only" if mem==2*r else "Neither resource"
+                self.assertEqual(result,x["opts"][x["answer"]])
+            else:
+                nums=list(map(int,re.findall(r"\d+",p)))
+                if "devices" in p:
+                    obj={"devices":[{"hostname":"BR"+str(nums[0]),"managed":"managed true" in p,"id":nums[1]}]}
+                elif "top-level array" in p:
+                    obj=[{"name":a,"vlan":n} for a,n in zip(["voice","data"],nums)]
+                elif "mtu" in p:
+                    obj={"interface":{"mtu":nums[0],"description":None,"allowed":nums[1:]}}
+                else:
+                    obj={"site":"BR"+str(nums[0]),"policy":{"rate":nums[1],"active":"active true" in p,"exceptions":[]}}
+                self.assertEqual(json.dumps(obj,sort_keys=True),json.dumps(json.loads(x["key"]),sort_keys=True))
+        self.assertEqual(len(output.splitlines()),1536)
+        self.assertEqual(len(seen),11)
+
 if __name__=="__main__":
     unittest.main()

@@ -382,25 +382,64 @@ function generateCurrent(code,seed){
   rationale:idx.map(i=>i===k?reasons[k]:'Diese Option passt zu folgendem anderen Befund. '+reasons[i])}
 }
 
+
+// Edition 8 adds two slots per form. Previous seed mappings remain immutable.
+const examSlots=liveSlots.map((row,i)=>({...row,58:'6.2',...[
+ {9:'2.1.a'},{2:'1.1.b'},{9:'2.1.b'},{9:'2.1.a'},{10:'2.1.b'},{10:'2.1.b'}
+][i]}))
+function generateExam(code,seed){
+ if(!['6.2','2.1.a','2.1.b'].includes(code))return generateCurrent(code,seed)
+ const n=10+seed%170,k=(seed>>>12)%4,enabled=!!(seed&256)
+ const common={code,seed,pattern:String(k),ms:0,generated:true}
+ if(code==='6.2'){
+  const name='BR'+n,mtu=1400+n%100,vlans=[n,n+10],speed=n*100
+  const [prompt,key,why]=[
+   ['Create an object with key devices containing a one-element array. Its object has hostname "'+name+'", boolean managed '+enabled+' and numeric id '+n+'.',
+    {devices:[{hostname:name,managed:enabled,id:n}]},'devices enthält eine Liste. Die ID ist numerisch und managed ein Wahrheitswert.'],
+   ['Return a top-level array of two objects with keys vlan and name. Use numeric VLANs '+vlans.join(' then ')+' and names "voice" then "data" in that order.',
+    [{vlan:n,name:'voice'},{vlan:n+10,name:'data'}],'Das Array steht auf oberster Ebene. Die Reihenfolge verbindet VLAN und Namen.'],
+   ['Write an object with key interface containing an object with numeric mtu '+mtu+', description null, and allowed set to an array of the integers '+vlans.join(' then ')+'.',
+    {interface:{mtu,description:null,allowed:vlans}},'description benötigt den JSON-Wert null. Die erlaubten VLANs bilden ein geordnetes Zahlenarray.'],
+   ['Create an object with site "'+name+'" and policy containing an object with numeric rate '+speed+', boolean active '+enabled+' and exceptions set to an empty array.',
+    {site:name,policy:{rate:speed,active:enabled,exceptions:[]}},'policy ist ein Objekt. Die Ausnahmen bleiben als leere Liste erhalten.']
+  ][k]
+  return {...common,title:'JSON',prompt,key:JSON.stringify(key),draft:'',why,text:'Submit valid JSON only. Include exactly the requested keys, preserving types and array order.'}
+ }
+ const cpu=4+seed%9,ram=4+(seed>>>9)%13,availableCpu=cpu*2+(k===1?0:2),availableRam=ram*2+(k===0?0:3)
+ const [title,prompt,opts,answer,rationale]=code==='2.1.a'?
+  ['Hypervisor placement','Site '+n+'. '+[
+   'A virtualization kernel owns the hardware directly. Management is through a privileged VM. How is this deployed?',
+   'The VM application depends on an existing desktop OS and its drivers. Which architecture is in use?',
+   'The workload starts as a process in an isolated namespace and shares the host kernel. What runs the workload?',
+   'The server boots a standalone hypervisor. All general-purpose operating systems run as guests. Which architecture is in use?'
+  ][k],['Type 1 hypervisor','Type 2 hypervisor','OS-level container'],[0,1,2,0][k],
+  ['Typ 1 kontrolliert die Hardware direkt. Eine separate Verwaltungs-VM ändert die Einordnung nicht.','Ein gehosteter Hypervisor benötigt ein vorhandenes Betriebssystem als Unterbau.','Container isolieren Prozesse und teilen sich den Kernel ihres Hosts.']]
+  :['VM admission','Cluster '+n+'. A host has '+availableCpu+' dedicated cores and '+availableRam+' GiB available. Two identical VMs each reserve '+cpu+' cores and '+ram+' GiB. No overcommit. Which resource is exhausted after admission?',
+  ['CPU only','Memory only','Neither resource'],[1,0,2,2][k],
+  ['Es bleiben '+(availableCpu-2*cpu)+' Kerne. Nur bei null ist die CPU vollständig reserviert.','Es bleiben '+(availableRam-2*ram)+' GiB. Nur bei null ist der Speicher ausgeschöpft.','Beide Reserven müssen größer als null sein. Prüfe die freien Ressourcen nach Abzug beider VMs.']]
+ const idx=[answer,...[0,1,2].filter(i=>i!==answer)]
+ return {...common,pattern:String(code==='2.1.b'?answer:k),title,prompt,opts:idx.map(i=>opts[i]),answer:0,order:shuffle([0,1,2]),why:rationale[answer],rationale:idx.map(i=>rationale[i]),text:'Choose the best answer.'}
+}
+
 function timedForm(form,history=archive){
  const past=history.flatMap(e=>e.q).filter(x=>x.rationale||x.generated)
  return build(form).map(x=>{
-  const code=liveSlots[form][Number(x.id.slice(2))]
-  if(!code)return {...x,version:6}
+  const code=examSlots[form][Number(x.id.slice(2))]
+  if(!code)return {...x,version:8}
   if(x.code!==code)throw Error('Invalid exam mapping '+x.id)
   const seen=past.filter(p=>p.code===code)
   const counts=new Map()
   for(const p of seen)counts.set(p.pattern,1+(counts.get(p.pattern)||0))
   let best,low=Infinity
   for(let n=0;n<128;n++){
-   const v=generateCurrent(code,crypto.getRandomValues(new Uint32Array(1))[0])
+   const v=generateExam(code,crypto.getRandomValues(new Uint32Array(1))[0])
    if(seen.some(p=>p.prompt===v.prompt))continue
    const count=counts.get(v.pattern)||0
    if(count<low){best=v;low=count}
    if(!low)break
   }
-  if(!best)best=generateCurrent(code,crypto.getRandomValues(new Uint32Array(1))[0])
-  return {...best,generated:true,id:x.id,version:6}
+  if(!best)best=generateExam(code,crypto.getRandomValues(new Uint32Array(1))[0])
+  return {...best,generated:true,id:x.id,version:8}
  })
 }
 function operation(code,j,n){

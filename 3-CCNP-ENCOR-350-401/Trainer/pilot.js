@@ -31,17 +31,18 @@ function pilotPanel(){
  return '<section><details><summary>Externe Pilotstudie · Reserve G und H</summary><p>Jede Person nutzt ein eigenes Profil und bearbeitet zuerst genau eine zufällig zugeteilte Reserve ohne Hilfen. Wenn beide Formen vorliegen, zählt hier nur die erste. Die Auswertung ist freiwillig. Bei der späteren Nachbefragung dieselbe Profilkennung verwenden.</p><label>Späteres Prüfungsergebnis <select id="outcome"><option value="">Keine Angabe</option><option value="pass">Bestanden</option><option value="fail">Nicht bestanden</option></select></label> <button onclick="exportCohort()">Erstversuch exportieren</button><p>Die Datei enthält eine zufällige Profilkennung, Antwortindizes, Zeiten, Punkte je Aufgabe und das optionale Ergebnis. Keine Namen oder Freitexte. Nur bewusst weitergeben. Die Auswertung läuft lokal.</p><input type="file" multiple accept=".json" onchange="readCohort(this.files)"><div id="cohort"></div></details></section>'
 }
 function exportCohort(){
- const e=archive.find(x=>x.q[0].version===7)
+ const e=archive.find(x=>[7,9].includes(x.q[0].version))
  if(!e)return alert('Zuerst eine Reserveprüfung abschließen.')
  const id=localStorage.getItem('encor.participant')||crypto.randomUUID()
  localStorage.setItem('encor.participant',id)
- downloadJSON('encor-pilot-v7-'+id+'.json',{version:7,id,attempts:[e.q.map(observation)],outcome:$('outcome').value})
+ const version=e.q[0].version
+ downloadJSON('encor-pilot-v'+version+'-'+id+'.json',{version,id,attempts:[e.q.map(observation)],outcome:$('outcome').value})
 }
 function cohortStats(rows){
  if(!rows.length)throw Error('Dateien fehlen')
  const persons=new Map()
  for(const r of rows){
-  if(r.version!==7||r.attempts?.length!==1||!['','pass','fail'].includes(r.outcome))throw Error('Nur Erstexporte der Reserve mit Ergebnisfeld verwenden.')
+  if(![7,9].includes(r.version)||r.version!==rows[0].version||r.attempts?.length!==1||!['','pass','fail'].includes(r.outcome))throw Error('Nur Erstexporte einer gemeinsamen Reservefassung mit Ergebnisfeld verwenden.')
   const old=persons.get(r.id)
   if(old&&(JSON.stringify(old.attempts)!==JSON.stringify(r.attempts)||old.outcome&&r.outcome&&old.outcome!==r.outcome))throw Error('Widersprüchliche Daten für dasselbe Profil')
   if(!old||r.outcome)persons.set(r.id,r)
@@ -60,7 +61,10 @@ function cohortStats(rows){
    const passed=sample.filter(x=>x.outcome==='pass').length
    return {lo,hi,n:sample.length,passed,ci:sample.length?interval(passed,sample.length):null}
   })
-  return {form,n,mean,alpha,bands,flags:items.filter(x=>x.n>=30&&x.flag!=='Mittel').map(x=>x.id+' · '+x.flag)}
+  const responses=bands.reduce((s,b)=>s+b.n,0)
+  const cli=items.filter(x=>x.id in reserveIncidents)
+  const practical=result.version===9&&cli.length===5?cli.reduce((s,t)=>s+t.p,0)/5:null
+  return {form,n,mean,alpha,bands,responses,practical,flags:items.filter(x=>x.n>=30&&x.flag!=='Mittel').map(x=>x.id+' · '+x.flag)}
  })
  return result
 }
@@ -68,7 +72,31 @@ async function readCohort(files){
  const out=$('cohort')
  try{
   const result=cohortStats(await Promise.all([...files].map(async f=>JSON.parse(await f.text()))))
-  out.innerHTML='<p>'+result.profiles+' unterschiedliche Profile. Ergebnisse sind Selbstauskünfte. Unter 30 Fällen je Gruppe nur explorativ. Die Intervalle zeigen Unsicherheit, keine Bestehensgarantie.</p>'+result.forms.map(g=>'<h3>Form '+g.form+' · n = '+g.n+'</h3><p>Mittelwert '+(g.mean?.toFixed(1)??'—')+'/60 · KR-20 '+(g.alpha?.toFixed(2)??'—')+'</p>'+g.bands.map(b=>'<p>'+b.lo+'–'+b.hi+' Punkte · '+b.passed+'/'+b.n+' bestanden '+(b.ci?'(95 % Wilson '+b.ci.map(v=>Math.round(100*v)).join('–')+' %)':'')+'</p>').join('')+'<p>'+g.flags.join(', ')+'</p>').join('')+'<button id="stats7">Kennzahlen speichern</button>'
+  out.innerHTML='<p>Ausgabe '+result.version+' · '+result.profiles+' unterschiedliche Profile. Ergebnisse sind Selbstauskünfte. Unter 30 Fällen je Gruppe nur explorativ. Die Intervalle zeigen Unsicherheit, keine Bestehensgarantie.</p>'+result.forms.map(g=>'<h3>Form '+g.form+' · n = '+g.n+'</h3><p>Rückmeldungen '+g.responses+'/'+g.n+' · CLI-Treffer '+(g.practical===null?'—':Math.round(100*g.practical)+' %')+'</p><p>Mittelwert '+(g.mean?.toFixed(1)??'—')+'/60 · KR-20 '+(g.alpha?.toFixed(2)??'—')+'</p>'+g.bands.map(b=>'<p>'+b.lo+'–'+b.hi+' Punkte · '+b.passed+'/'+b.n+' bestanden '+(b.ci?'(95 % Wilson '+b.ci.map(v=>Math.round(100*v)).join('–')+' %)':'')+'</p>').join('')+'<p>'+g.flags.join(', ')+'</p>').join('')+'<button id="stats7">Kennzahlen speichern</button>'
   $('stats7').onclick=()=>downloadJSON('encor-reserve-statistik.json',result)
  }catch(e){out.textContent='Import fehlgeschlagen. '+e.message}
+}
+
+// A screening rule for systematic answer-position and wording cues.
+function lengthAudit(){
+ const rows=[]
+ function audit(label,data){
+  const items=data.filter(x=>x.opts&&!x.targets&&!x.multi&&x.opts.length===3)
+  let longer=0,shorter=0,tied=0
+  for(const x of items){
+   const n=x.opts[x.answer].trim().length,others=x.opts.filter((_,i)=>i!==x.answer).map(t=>t.trim().length)
+   if(n>Math.max(...others))longer++
+   else if(n<Math.min(...others))shorter++
+   else if(others.includes(n))tied++
+  }
+  const total=items.length
+  rows.push({label,total,longer,shorter,tied,flag:total>=20&&Math.max(longer,shorter)>total*.5})
+ }
+ audit('A–F',Array.from({length:6},(_,i)=>build(i)).flat())
+ for(const i of [6,7])audit(letter(i),reserveForm(i))
+ audit('Kombifälle',combined.map((_,j)=>pairItems(j)[1]))
+ return rows
+}
+function screeningPanel(){
+ return '<details><summary>Sprachliche Hinweise im Aufgabenbestand</summary><p>Einfachauswahl mit drei Optionen. Gezählt werden eindeutig längste und kürzeste richtige Antworten. Sichtung bei mehr als 50 % in einer Richtung ab 20 Fällen. Gleichstände mit der Lösung zählen separat.</p>'+lengthAudit().map(r=>'<p>'+r.label+' · '+r.total+' Fragen · längste '+r.longer+' · kürzeste '+r.shorter+' · gleich lang '+r.tied+(r.flag?' · prüfen':'')+'</p>').join('')+'</details>'
 }
