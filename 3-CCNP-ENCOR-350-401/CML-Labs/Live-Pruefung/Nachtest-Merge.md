@@ -26,7 +26,7 @@ Getestet wurden frische CML-Kopien nach Merge 69c9c00. Die Tabelle zählt pro Pr
 | Hauptlabs mit CML | 45/45 | 01–19 und 23–36 mit regulärer Abnahme, 37 und 44–48 mit Variante 1, 38–39 mit SNMPv3 bzw. NETCONF, 40–43 mit je vier simulierten Zuständen auf dem Übungsserver |
 | Live-Grader | 34/34 | Fehler erkennen, reparieren und wieder einbauen. Die Nummer 37 steht hier für Routenfilter, im Hauptpfad für Verteiler. |
 | Aufbauvarianten | 34/34 | Import, Start, Konsolenzugang und Schnittstellen. Der vollständige Aufbau nach Musterlösung war kein Bestandteil dieser Probe. |
-| Zusatzvarianten | 15/16 | Unter anderem OSPFv3, IOL, ACL, AAA, VXLAN, QoS, Spiegelung und Controller-Übungen |
+| Zusatzvarianten | 16/16 nach Wiederholung von 11B | Unter anderem OSPFv3, IOL, ACL, AAA, VXLAN, QoS, Spiegelung und Controller-Übungen |
 | Offline | 20–22 | Lokale Übungen und Tests der Bewertungsregeln für Fallstudien. Kein CML-Start erforderlich. |
 
 ## Befunde
@@ -37,4 +37,4 @@ Getestet wurden frische CML-Kopien nach Merge 69c9c00. Die Tabelle zählt pro Pr
 - **16** reserviert in der regulären Reparaturvariante 10 GiB pro Leaf. Bei einem Bootloader-Prompt bricht der Test ab, bevor er Konfigurationsbefehle sendet. Die reguläre Bewertung verlangt keine feste Admin-Kontozeile mehr. Der frische Nachtest ergab 6/6 Punkte einschließlich NVE-Peering und Host-Ping. Der Grader bestand separat mit fünf Tickets.
 - **18** verwendet eindeutige Schnittstellenplätze in der kombinierten Topologie. Die kombinierte Variante und die separaten Spiegelungsübungen bestanden den Nachtest. Die Sitzungsprüfung ersetzt keinen Paketmitschnitt.
 - **19** adressiert für die Reparatur den CSR1. Die Nachprüfung unterscheidet zwischen abgelehntem Zugriff und erfolgreichem authentifiziertem Abruf.
-- **11, AAA-Zusatz** In [11B](../11-Zugriff-AAA/AAA-Server/README.md) blieben ARP für beide Server und die Anmeldeversuche ohne Antwort. Der CLIENT war erreichbar. Die Ursache ist offen. Im separaten TACACS-Mini-Lab wurden Erreichbarkeit und Dienststart bestätigt. Das Hauptlab 11 bestand beide Prüfwege.
+- **11, AAA-Zusatz** Die ursprünglichen Container antworteten nicht auf ARP. [11B](../11-Zugriff-AAA/AAA-Server/README.md) verwendet jetzt zwei getrennte Ubuntu-Knoten. Im Nachtest am 18. Dezember funktionierten beide EXEC-Stufen, die Ablehnung des lokalen Kontos, der Fallback bei Ausfall und die Rückkehr zu TACACS+. RADIUS bestätigte einen Accept und einen Reject ohne fehlende Antwort.
