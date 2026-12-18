@@ -767,6 +767,9 @@ def main(argv=None):
     speichere_stand(stand)
     if a.ausgabe:
         zeige_ausgaben(ergebnisse)
+    if os.environ.get("ENCOR_PROFILE") == "1":
+        from encor_hub import record
+        record(lab["num"], fertig, "Grader "+teil)
     return 0 if fertig else 1
 
 

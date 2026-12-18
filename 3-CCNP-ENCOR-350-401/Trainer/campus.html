@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ENCOR · Lernprofil</title>
+<style>
+*{box-sizing:border-box}body{background:#edf3f6;color:#132e43;font:16px/1.55 system-ui;margin:auto;max-width:1080px;padding:16px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header,pre{background:#102e44;color:#e6fcff;border-radius:16px;padding:20px}
+header{letter-spacing:2px;font-weight:750}header a{color:#71efd2}#clock{font:700 20px monospace}
+section,aside{background:white;border-radius:16px;padding:clamp(15px,3vw,28px);margin:14px 0}
+h1,h2,h3,p{margin:0 0 12px}h2{font-size:22px}small,summary,a{color:#006c64;font-weight:650}button,select,.chip,.zone{border:1px solid #bacdd6;border-radius:10px;background:white;padding:11px;color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere;text-align:left}button:hover,.chip,button[aria-pressed=true]{background:#d5f6ee;border-color:#008171}button.primary{background:#00695f;color:white;font-weight:bold}button:disabled{opacity:.6;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 monospace}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;margin:14px 0}
+.grid a,.metric{padding:15px;border-radius:12px;background:#edf5f8;text-decoration:none}
+strong.big{font-size:28px;display:block}details{padding:12px 0;border-top:1px solid #e2eaed}summary{cursor:pointer}.bad{color:#a83a12}.map{display:flex;gap:4px;flex-wrap:wrap;margin:14px 0}.map button{font-size:14px;padding:6px;min-width:33px;text-align:center}.done{background:#cef1e6}.flag{border-bottom:4px solid orange}.active{outline:2px solid #147}
+progress{accent-color:#00776c;max-width:30%}input{padding:10px;font:inherit;width:100%;border:1px solid #a2b7c5;border-radius:8px}svg{width:100%;max-height:230px}svg text{font:600 15px system-ui;fill:#133b52;text-anchor:middle}
+.chip{touch-action:none;user-select:none;cursor:grab}.zone{background:#f0f6fa;border-style:dashed;cursor:default}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.ghost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);opacity:.9}
+table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid #dde8ef;text-align:left;overflow-wrap:anywhere}article{white-space:pre-wrap;margin:12px 0;overflow-wrap:anywhere}code{overflow-wrap:anywhere}
+@media(max-width:540px){body{padding:6px}.tiles,table{font-size:13px}.chip,.zone{padding:7px}}
+</style>
+<header><a href="/">ENCOR / LERNPROFIL</a><span id="clock">350-401</span></header>
+<main id="view">Bitte über den lokalen Starter öffnen · python Labs-Quelle/encor_hub.py</main>
+<script>
+const $=s=>document.getElementById(s),view=$('view')
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function show(html){view.innerHTML=html;scrollTo(0,0)}
+const tools=['adaptive-exam.html','architektur.html','ticket-trainer.html','transfercheck.html','encor-rechentrainer.html','../Pruefungssimulation/encor-pruefungssimulation.html']
+const labfiles={"10":"10-ACL-CoPP/README.md","11":"11-Zugriff-AAA/README.md","12":"12-Multicast-PIM/README.md","13":"13-VRF-Lite/README.md","14":"14-GRE-IPsec/README.md","15":"15-LISP/README.md","16":"16-VXLAN/README.md","17":"17-QoS-MQC/README.md","18":"18-NetFlow-SPAN/README.md","19":"19-Programmierbarkeit-EEM/README.md","20":"20-Python-REST-Drills/README.md","21":"21-Design-Fallstudien.md","22":"22-Security-Szenarien.md","23":"23-Capstone-Campus-Edge-Troubleshooting/README.md","24":"24-Capstone-WAN-Overlay-Troubleshooting/README.md","25":"25-EIGRP-Klassisch-Summary-Stub/README.md","26":"26-iBGP-RouteReflector-Communities/README.md","27":"27-Redistribution-Routenfilter/README.md","28":"28-OSPF-Areatypen-Summary-Auth/README.md","29":"29-PBR-Quelle-Anwendung/README.md","30":"30-Capstone-Routing-Troubleshooting/README.md","31":"31-MST-Regionen-PVST-Interop/README.md","32":"32-Multicast-SSM-Bidir-MSDP/README.md","33":"33-Diagnose-Ping-Traceroute-Debug/README.md","34":"34-OSPF-Filter-Netztyp-MTU/README.md","35":"35-IPSLA-Tracking-Jitter/README.md","36":"36-EEM-Applets/README.md","37":"37-Verteiler/README.md","38":"38-SNMPv3/README.md","39":"39-NETCONF/README.md","40":"40-SDA/README.md","41":"41-SDWAN/README.md","42":"42-REST/README.md","43":"43-Security-Design/README.md","44":"44-Zweigstelle/README.md","45":"45-Partnernetz/README.md","46":"46-Aussenstelle/README.md","47":"47-Migration/README.md","48":"48-Betriebsuebergabe/README.md","01":"01-OSPFv2-Multiarea/README.md","02":"02-EIGRP-OSPFv3/README.md","03":"03-eBGP-Policy/README.md","04":"04-PBR-IPSLA/README.md","05":"05-VLAN-Trunk-EtherChannel/README.md","06":"06-STP-MST-Schutz/README.md","07":"07-FHRP-HSRP-VRRP-GLBP/README.md","08":"08-NTP-Syslog-SNMP/README.md","09":"09-NAT-PAT/README.md"}
+const destinations={"1.1.a":"21","1.1.b":"07","1.2.a":"41","1.2.b":"41","1.3.a":"40","1.3.b":"40","1.4":"17","2.1.a":"21","2.1.b":"21","2.1.c":"21","2.2.a":"13","2.2.b":"14","2.3.a":"15","2.3.b":"16","3.1.a":"05","3.1.b":"05","3.1.c":"06","3.2.a":"25","3.2.b":"34","3.2.c":"03","3.2.d":"29","3.3.a":"08","3.3.b":"09","3.3.c":"07","3.3.d":"12","4.1":"33","4.2":"18","4.3":"18","4.4":"35","4.5":"21","4.6":"19","5.1.a":"11","5.1.b":"11","5.2.a":"10","5.2.b":"10","5.3":"42","5.4.a":"43","5.4.b":"43","5.4.c":"43","5.4.d":"43","6.1":"20","6.2":"20","6.3":"20","6.4":"20","6.5":"42","6.6":"36","6.7":"20"}
+const names=['Architecture','Virtualization','Infrastructure','Assurance','Security','Automation']
+let cards,all,profile,archive=JSON.parse(localStorage.getItem('encor.finals')||'[]')
+async function home(){
+ $('clock').textContent='350-401'
+ const lablog=await (await fetch('/labs.json')).text()
+ const seen=new Set(Learn.read().filter(x=>x.src.startsWith('Lab ')).map(x=>x.t))
+ for(const line of lablog.trim().split('\n').filter(Boolean)){
+  const [t,n,ok,src]=JSON.parse(line)
+  if(!seen.has(t))Learn.log('Lab '+src,Learn.lab(n),n,ok,4,false,0,t)
+ }
+ cards=await (await fetch('/cards.json')).json()
+ all=Learn.read();profile=Learn.assess(all)
+ const due=profile.filter(x=>x.due<=Date.now())
+ const focus=profile.filter(x=>x.risk>0)
+ const next=focus[0]
+ const metrics=[['Bewertete Versuche',all.length],['Fällige Themen',due.length],['Tests abgegeben',archive.length]]
+ show('<section><small>TRAININGSPLAN · LOKAL</small><h1>'+ (next?'Nächste Wiederholung · '+next.code:'Dein ENCOR-Training')+'</h1><div class="grid">'+metrics.map(([k,v])=>'<div class="metric">'+k+'<strong class="big">'+v+'</strong></div>').join('')+'</div><nav><button class="primary" onclick="workshop()">Diagnose & Topologien</button><a href="/Trainer/adaptive-exam.html">Adaptive Prüfung</a><button onclick="study()">Anki-Karten lernen</button></nav></section>'+
+ '<section><h2>Abschlussprüfungen</h2><p>Je 60 Aufgaben · 120 Minuten · Auswertung nach Abgabe. Die sechs Formen teilen fachliche Grundlagen. Beim Wiederholen zählt der erste Versuch separat.</p><div class="grid">'+['A · Grundlagen','B · Konfiguration','C · Diagnose','D · Design','E · Security & Automation','F · Generalprobe'].map((t,i)=>'<button onclick="launch('+i+')">'+t+'<br><small>'+(archive.some(x=>x.form===i)?'Wiederholen':'Unbearbeitet')+'</small></button>').join('')+'</div>'+archive.map((e,i)=>'<p><button onclick="report('+i+')">'+letter(e.form)+' · '+new Date(e.date).toLocaleString('de-DE')+' · '+points(e)+' / 60 · '+(archive.findIndex(x=>x.form===e.form)===i?'Erstversuch':'Wiederholung')+'</button></p>').reverse().join('')+'</section>'+
+ '<section><h2>Mein Lernstand</h2><p>Zuletzt mehr Gewicht für sichere Fehlentscheidungen. Wiederholung nach 1, 3, 7, 14 oder 30 Tagen. Stufen mit zwei verschiedenen gelösten Aufgaben werden als geübt angezeigt.</p><small>1 Erkennen · 2 Erklären · 3 Interpretieren · 4 Konfigurieren · 5 Diagnose unter Zeitdruck</small>'+domains()+profile.map(topic).join('')+'<details><summary>Lab-Ergebnis nachtragen</summary><p>Für Geräteaufgaben ohne lokalen Grader. Die Angabe ist eine Selbsteinschätzung.</p><select id="lab">'+Array.from({length:48},(_,i)=>'<option value="'+(i+1)+'">Lab '+(i+1)+'</option>').join('')+'</select> <button onclick="manual(true)">Gelöst</button> <button onclick="manual(false)">Offen</button></details></section>'+
+ '<section><h2>Trainingsbibliothek</h2><div class="grid">'+tools.map((p,i)=>'<a href="/Trainer/'+p+'">'+['Adaptive Exam · EN','Campus & WAN · EN','Ticket-Trainer · DE','Transfercheck · DE','Rechentrainer · DE','Klassische Prüfung · DE'][i]+'</a>').join('')+'</div></section>'+analytics())
+}
+function manual(ok){let n=$('lab').value;Learn.log('Selbstauskunft',Learn.lab(n),n,ok,4);home()}
+function domains(){
+ return names.map((d,i)=>{
+ const g=all.filter(x=>x.code[0]==i+1),score=a=>Math.round(100*a.filter(x=>x.ok).length/a.length)
+ return '<p class="row"><b>'+d+'</b>'+(g.length?'<progress max="100" value="'+score(g)+'"></progress> '+score(g)+' % · n='+g.length+(g.length>=20?' · letzte 10 vs. vorige 10: '+(score(g.slice(-10))-score(g.slice(-20,-10)))+' Pp.':''):'Keine Daten')+'</p>'
+ }).join('')
+}
+function goal(code){return Object.keys(cards).filter(k=>k===code||k.startsWith(code+'.'))}
+function topic({code,list,due,levels,risk}){
+ const g=goal(code),n=destinations[g[0]]
+ return '<details><summary>'+esc(code)+' · '+list.filter(x=>x.ok).length+'/'+list.length+' richtig · '+(due<=Date.now()?'fällig':new Date(due).toLocaleDateString('de-DE'))+'</summary><p>Geübte Stufen '+(levels.join(', ')||'—')+' · Quellen '+esc([...new Set(list.map(x=>x.src))].join(', '))+'</p>'+
+ (n?'<a href="/CML-Labs/'+labfiles[n]+'">Lab '+n+' öffnen</a> · <button onclick="study(\''+g[0]+'\')">Karten zu '+g[0]+'</button><p>Anki-Suche · <code>'+g.map(k=>'tag:ziel_'+k.replaceAll('.','_')).join(' OR ')+'</code></p>':'')+'</details>'
+}
+function study(code){
+ const choices=Object.keys(cards).sort()
+ code=code||profile.flatMap(x=>goal(x.code))[0]||choices[0]
+ const list=cards[code],item=list[Math.floor(Math.random()*list.length)]
+ const clean=s=>new DOMParser().parseFromString(s.replace(/<br\s*\/?>/gi,'\n'),'text/html').body.textContent
+ show('<section><select id="tag" onchange="study(this.value)">'+choices.map(c=>'<option '+(c===code?'selected':'')+'>'+c+'</option>').join('')+'</select><article>'+esc(clean(item[0]))+'</article><button id="flip">Antwort zeigen</button><div id="back"></div></section>')
+ $('flip').onclick=()=>{
+  $('flip').hidden=true
+  $('back').innerHTML='<article>'+esc(clean(item[1]))+'</article><button>Wiederholen</button> <button>Gewusst</button>'
+  $('back').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{Learn.log('Anki',code,list.indexOf(item),i,1);study(code)})
+ }
+}
+function analytics(){
+ const counts=new Map()
+ for(const e of all){
+  const key=e.src+' · '+e.code+' · '+e.id
+  if(!counts.has(key))counts.set(key,[])
+  counts.get(key).push(e)
+ }
+ return '<section><h2>Aufgabenschwierigkeit</h2><p>Eigene Versuche, keine Vergleichsgruppe. Unter fünf Antworten ist die Stichprobe besonders klein. Zeiten nur für gemessene Antworten.</p><details><summary>'+counts.size+' Aufgaben · höchste Fehlerquote zuerst</summary><table><tr><th>Aufgabe</th><th>n</th><th>Fehler</th><th>Ø Zeit</th></tr>'+[...counts].map(([k,g])=>{
+  const times=g.map(x=>x.ms).filter(Boolean)
+  return {k,n:g.length,p:Math.round(100*g.filter(x=>!x.ok).length/g.length),s:times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length/1000)+' s':'—'}
+ }).sort((a,b)=>b.p-a.p||b.n-a.n).map(x=>'<tr><td>'+esc(x.k)+'</td><td>'+x.n+'</td><td>'+x.p+' %</td><td>'+x.s+'</td></tr>').join('')+'</table></details></section>'
+}
+function practical(id,f){
+ const n=f+2
+ const items={
+  7:['WAN scheduler','The shaping rate is '+(n*20)+' Mbps. Match each explicit percentage to its bandwidth in Mbps.',['10%','25%','40%'],[n*2,n*5,n*8],'Multipliziere die Bezugsrate mit dem Anteil. Die Werte sind hier Rechenbudgets, keine gemessenen Durchsätze.'],
+  14:['VXLAN packet','Host A sends to host B. A is behind 10.0.'+n+'.1. B is behind 10.0.'+n+'.2. Tenant segment '+(10000+n)+' spans both sites.',['Outer source','Outer destination','VNI'],['10.0.'+n+'.1','10.0.'+n+'.2',10000+n],'Das äußere Paket läuft vom lokalen zum entfernten VTEP. Die VNI identifiziert das logische Segment.'],
+  22:['OSPF path cost','R1 → R2 costs '+n+'. R2 → R3 costs '+(n+1)+'. R3 → R4 costs '+(n+2)+'. No alternate links. Match the cumulative cost from R1 to each router, excluding stub networks.',['R2','R3','R4'],[n,2*n+1,3*n+3],'Die gerichteten Ausgangskosten entlang des Weges werden addiert. Ein zusätzliches Zielnetz ist hier ausgeschlossen.'],
+  36:['Probe timing','A probe starts every '+n+' seconds. Timeout is '+(n*100)+' ms. Threshold is '+(n*50)+' ms. Match values in milliseconds.',['Interval','Response deadline','Threshold'],[n*1000,n*100,n*50],'Nur der Startabstand muss von Sekunden in Millisekunden umgerechnet werden.'],
+  42:['ACL address ranges','Base 10.'+n+'.0.0. Match each contiguous wildcard mask to the last matching address.',['0.0.0.7','0.0.0.31','0.0.0.127'],[7,31,127].map(y=>'10.'+n+'.0.'+y),'Die gesetzten Wildcard-Bits dürfen variieren. Bei Startwert null entspricht das letzte Oktett der Wildcard.'],
+  51:['Python output','v = ['+n+', '+(n+3)+', '+(3*n+5)+']',['v[-1]','sum(v[:2])','v[1] - v[0]'],[3*n+5,2*n+3,3],'Der negative Index wählt das letzte Element. Der Slice umfasst die ersten zwei Werte. Die Differenz ist konstant.']
+ }
+ if(!items[id])return {}
+ const [title,prompt,targets,values,why]=items[id]
+ return {title,prompt,targets,opts:values.map(String),why,text:'Drag each value to the correct target.',a:[null,null,null],places:shuffle([0,1,2])}
+}
+function placed(x){return x.targets?!x.a.includes(null):x.pick!=null}
+function solved(x){return x.targets?x.a.every((v,i)=>i===v):x.pick===x.answer}
+function placeValues(x){
+ const pool=$('valuePool'),zones=$('valueZones')
+ function chip(i,parent){
+  const el=document.createElement('div')
+  el.className='chip';el.textContent=x.opts[i];parent.append(el)
+  el.onpointerdown=e=>{
+   if(!e.isPrimary||e.button)return
+   e.preventDefault();el.setPointerCapture(e.pointerId)
+   const ghost=el.cloneNode(true);ghost.classList.add('ghost');document.body.append(ghost)
+   el.onpointermove=t=>{ghost.style.left=t.clientX+'px';ghost.style.top=t.clientY+'px'}
+   el.onpointermove(e)
+   el.onpointerup=el.onpointercancel=el.onlostpointercapture=t=>{
+    ghost.remove();el.onpointermove=el.onpointerup=el.onpointercancel=el.onlostpointercapture=null
+    if(!exam||exam.q[exam.i]!==x||Date.now()>=exam.end)return
+    const dest=document.elementFromPoint(t.clientX,t.clientY)?.closest('.zone')
+    if(t.type==='pointerup'&&dest&&Math.hypot(e.clientX-t.clientX,e.clientY-t.clientY)>6){
+     const j=+dest.dataset.slot,k=x.a.indexOf(i)
+     if(k>=0)x.a[k]=x.a[j]
+     x.a[j]=i;examScreen()
+    }
+   }
+  }
+ }
+ for(const i of x.order)if(!x.a.includes(i))chip(i,pool)
+ for(const i of x.places){
+  const z=document.createElement('div')
+  z.className='zone';z.dataset.slot=i;z.textContent=x.targets[i];zones.append(z)
+  if(x.a[i]!=null)chip(x.a[i],z)
+ }
+}
+// Reserved exam bank. Never used for practice selection.
+const finals=[["1.1.a","Campus layout",["Two tiers","Access switches uplink to a collapsed core","Verteilung und Core teilen sich eine Ebene.","One distribution pair also handles backbone transit"],
+["Three tiers","Several distribution blocks need a dedicated transit layer","Der Core verbindet eigenständige Verteilblöcke.","A new building attaches its own distribution to a separate campus backbone"],
+["Hybrid cloud","Private compute and public workloads need coordinated connectivity","Die Dienste liegen in zwei Betriebsumgebungen.","The company keeps payroll on premises and scales analytics in a public region"]],
+["1.1.b","Failure domains",["FHRP","Hosts must keep a stable next hop after a router fails","Das virtuelle Gateway bleibt bestehen.","Workstations cannot change their configured gateway"],
+["SSO","Standby supervisor must take over inside one chassis","Der Supervisorzustand wird synchronisiert.","Only the primary route processor is being removed"],
+["Path diversity","One excavator can currently disconnect both carriers","Die letzte Meile muss physisch getrennt sein.","Two independent circuits enter via a single trench"]],
+["1.2.a","Branch startup",["Validator","First contact and controller discovery fail","Die erste Vermittlung erfolgt hier.","Onboarding fails before an Edge learns available management peers"],
+["Controller","OMP policy distribution stops","Der Controller verteilt Steuerdaten.","Control policy changes never reach OMP peers"],
+["Manager","Central template editing is unavailable","Der Manager verwaltet Vorlagen.","Operators cannot create a feature template"]],
+["1.2.b","WAN decisions",["Application-aware routing","Voice must leave a lossy but reachable transport","Die Pfadwahl berücksichtigt Messwerte.","Jitter violates the SLA while BFD remains up"],
+["Local breakout","SaaS traffic must avoid the hub detour","Der lokale Ausstieg spart den Umweg.","Cloud traffic hairpins through a remote site"],
+["Additional underlay","Site needs connectivity after its sole access circuit fails","Ein Overlay schafft keine Ersatzleitung.","A branch lacks any backup physical provider"]],
+["1.3.a","Campus overlay",["Fabric edge","Attach a new endpoint and encapsulate frames","Am Rand beginnt die Kapselung.","A workstation moves to another access switch"],
+["Control plane node","Resolve the current locator of a mobile endpoint","Die Zuordnung liegt im Mapping-Dienst.","An ingress node needs an EID lookup"],
+["Border","Hand traffic to a nonfabric routing domain","Der Border stellt den Übergang her.","An external firewall must receive fabric routes"]],
+["1.3.b","Migration",["Fusion routing","Two isolated VNs need selected shared service routes","Selektive Importe begrenzen die Sichtbarkeit.","A central firewall imports only DNS prefixes between VRFs"],
+["L2 handoff","Legacy hosts must temporarily stay in the same subnet","Die Übergangsphase verlangt eine gemeinsame Broadcast-Domäne.","A traditional VLAN needs temporary broadcast continuity"],
+["L3 handoff","A routed neighbor must exchange prefixes at the boundary","Der Übergang tauscht Routen aus.","The external peer speaks BGP on a dedicated subinterface"]],
+["1.4","Traffic conditioning",["Shape","Bursts should wait before reaching the provider","Der Puffer verschiebt den Versand.","Delay is acceptable but burst loss is not"],
+["Police","Immediately discard excess traffic","Die Überschreitung führt direkt zum Verwerfen.","A contract requires a hard drop above CIR"],
+["Mark","Rewrite the IP service class for the next hop","Das DSCP-Feld kennzeichnet die Klasse.","Downstream scheduling relies on a rewritten DSCP"]],
+["1.4","Queue policy at 80 Mbps",["priority percent 10","Voice requires an 8 Mbps strict queue","Ein Zehntel von 80 ergibt 8 mit Vorrang.","Provide a bounded low-latency class at one tenth of capacity"],
+["bandwidth percent 25","ERP requires 20 Mbps without strict priority","Ein Viertel reserviert 20 ohne starre Obergrenze.","Reserve one quarter under congestion without LLQ"],
+["bandwidth percent 40","Video requires a 32 Mbps minimum","40 Prozent ergeben 32.","Guarantee two fifths of the parent rate"]],
+["1.1.b","Continuity",["NSF","Keep forwarding using retained entries during control recovery","Die Weiterleitung nutzt bestehende Einträge.","Retain the FIB while routing sessions recover"],
+["Object tracking","Reduce gateway priority when an upstream probe fails","Tracking verbindet Messwert und Priorität.","Tie an SLA object to a gateway election"],
+["Preemption","A recovered higher priority peer must regain the active role","Der stärkere Router verdrängt den aktiven.","Restore the original active router without waiting for a failure"]],
+["2.1.a","Compute platform",["Bare metal hypervisor","Virtualization layer boots directly on the server","Typ 1 sitzt direkt auf der Hardware.","No general-purpose host operating system boots first"],
+["Hosted hypervisor","Desktop operating system starts the virtualization application","Typ 2 nutzt einen Host.","The lab uses a VM application installed on a laptop OS"],
+["Guest OS","The kernel inside one VM needs patching","Nur das System der VM ist betroffen.","Only the virtual server needs an OS upgrade"]],
+["2.1.b","VM sizing",["vCPU","Guest compute is saturated but host CPU is idle","Die virtuelle CPU-Zuteilung prüfen.","Increase parallel compute capacity in a VM"],
+["Virtual disk","The guest volume has no free blocks","Die Kapazität des Datenträgers ist erschöpft.","Extend a full data volume"],
+["Guest RAM","Guest swaps heavily despite host memory headroom","Mehr zugeteilter Arbeitsspeicher reduziert Auslagerungen.","Reduce paging by increasing memory allocation"]],
+["2.1.c","Host connectivity",["Port group VLAN","Only one tenant has an incorrect tag on egress","Die Portgruppe legt die VLAN-Zuordnung fest.","Guest NIC is up but attached to an incorrect broadcast domain"],
+["Physical uplink","Local guests exchange frames but the host cable is disconnected","Der lokale Switch funktioniert ohne Außenverbindung.","All traffic to the adjacent switch fails while local flows work"],
+["Virtual NIC","Only one VM reports a disconnected adapter","Die einzelne virtuelle Netzkarte prüfen.","One guest has no virtual Ethernet device"]],
+["2.2.a","Routing context",["show ip route vrf BLUE","Check the tenant routing table","Der VRF-Zusatz grenzt die Tabelle ein.","Which command displays BLUE prefixes without sending traffic?"],
+["show vrf","Check interface membership across tenants","Die Übersicht zeigt die Mitglieder.","Which command lists all named routing instances?"],
+["ping vrf BLUE 10.1.1.1","Generate an active test inside the tenant","Der Test nutzt die benannte Instanz.","Which command checks the return path to a tenant probe?"]],
+["2.2.b","Tunnel diagnostics",["GRE","Carry multicast over an IP tunnel without built-in encryption","GRE kapselt verschiedene Nutzlasten.","Run a dynamic routing protocol over a simple multiprotocol wrapper"],
+["ESP","Provide encrypted IPsec payloads","ESP kann den Inhalt verschlüsseln.","Inspect the encrypted tunnel payload protocol"],
+["IKE","Negotiate keys and security associations","Der Schlüsselaustausch bereitet die SAs vor.","Troubleshoot the negotiation phase before encrypted traffic starts"]],
+["2.3.b","Overlay packet",["VNI","Identify the logical VXLAN segment","Die Kennung trennt Segmente.","Identify the 24-bit overlay identifier"],
+["Outer destination IP","Route the packet toward the receiving VTEP","Das Transportnetz sieht das äußere Ziel.","Identify the header field used for the final VTEP lookup in the underlay"],
+["Inner destination MAC","Select the target Ethernet station after decapsulation","Der innere Frame bleibt erhalten.","Identify the Ethernet destination preserved through encapsulation"]],
+["3.1.a","DTP peer is dynamic auto",["dynamic desirable","Negotiate actively without forcing a trunk","Desirable beginnt die Aushandlung.","Bring up a negotiated trunk while the other end waits"],
+["dynamic auto","Remain willing but never initiate trunk negotiation","Auto wartet auf die Gegenseite.","Leave both ends waiting in dynamic mode"],
+["access","Enforce a permanent endpoint port","Access unterbindet Trunkbildung.","Prevent trunking even when the neighbor requests it"]],
+["3.1.b","Channel protocol",["active","Initiate standards-based LACP","Active beginnt den Austausch.","The remote end uses LACP passive"],
+["desirable","Initiate Cisco PAgP","Desirable ist der aktive PAgP-Modus.","The remote end uses PAgP auto"],
+["on","Force aggregation without negotiation","On verzichtet auf das Protokoll.","The neighbor is a manually bundled device with no protocol"]],
+["3.1.c","STP protection",["BPDU Guard","Disable a host port on receipt of any BPDU","Der Hostport darf keine BPDU empfangen.","An office jack must err-disable if a switch appears"],
+["Root Guard","Block a superior BPDU on a downstream link","Die Root-Position wird geschützt.","A downstream switch must never take over the root role"],
+["Loop Guard","Prevent a silent alternate port becoming designated","Fehlende BPDUs dürfen keine Schleife erzeugen.","A redundant port stops hearing its expected BPDUs"]],
+["3.1.c","Bridge election",["Priority 4096","Win against priority 8192 regardless of MAC","Der kleinere Prioritätswert gewinnt.","Select the value that beats priority 16384 with a lower configured number"],
+["Lowest MAC","Break a tie in priority and system ID extension","Die MAC entscheidet bei Gleichstand.","All candidate bridges have the same priority in this VLAN"],
+["Lowest path cost","Select the preferred route to the elected root","Die Pfadkosten folgen erst nach der Root-Wahl.","Candidate uplinks advertise the same root with different accumulated costs"]],
+["3.2.a","EIGRP alternatives with current FD 100",["RD 80 and total 130","Identify the only feasible backup","80 ist strikt kleiner als 100.","Which candidate satisfies strict feasibility?"],
+["RD 100 and total 140","Identify the path failing feasibility by equality","Gleichheit reicht nicht.","Which candidate reports exactly the local feasible distance?"],
+["RD 120 and total 160","Identify the neighbor advertising a distance above the FD","120 überschreitet 100.","Which candidate reports 20 more than the feasible distance?"]],
+["3.2.b","OSPF neighbor state",["INIT","Peer Hello omits the local router ID","Die Gegenseite bestätigt den Empfang noch nicht.","Only one router has learned the peer from Hellos"],
+["2-WAY","Bidirectional Hellos between two DROTHERs on Ethernet","Zwei DROTHER bleiben regulär hier.","Two non-designated neighbors see each other but exchange no DBDs by design"],
+["FULL","Adjacent routers finished database synchronization","Die Datenbanken sind abgeglichen.","All requested LSAs have been received and synchronized"]],
+["3.2.b","OSPF database",["Type 1","Describe links originating from an individual router within an area","Jeder Router erzeugt eine Router-LSA.","Inspect a router-specific description within an area"],
+["Type 2","Describe a transit segment on behalf of its DR","Der DR beschreibt das Netz.","Find a multiaccess pseudonode originated by a DR"],
+["Type 3","Advertise a network from another area through an ABR","Der ABR vermittelt zwischen Areas.","Find an interarea prefix learned from the backbone"]],
+["3.2.b","OSPF costs with 10000 Mbps reference",["10","Single 1 Gbps link","10000 geteilt durch 1000 ergibt 10.","Two sequential links each cost 5"],
+["100","Single 100 Mbps link","10000 geteilt durch 100 ergibt 100.","A single link has one hundredth of the reference bandwidth"],
+["11","One 10 Gbps link followed by one 1 Gbps link","Die Kosten 1 und 10 addieren sich.","A path combines one reference-speed link with a link ten times slower"]],
+["3.2.c","BGP selection with earlier criteria tied",["Higher local preference","Choose a preferred exit throughout the local AS","Die lokale Präferenz wirkt AS-weit.","Change a policy that iBGP peers should honor before AS path length"],
+["Shorter AS path","Compare the number of traversed AS entries","Die kürzere Sequenz gewinnt.","Both paths have matching local preference and different AS counts"],
+["Lower MED","Compare ingress suggestions from the same adjacent AS","Der geringere MED ist günstiger.","AS paths and origin match and the adjacent AS signals two costs"]],
+["3.2.c","BGP states",["Connect","Wait for TCP establishment after initiating a session","Der TCP-Aufbau läuft.","TCP three-way handshake is still pending in the initial state"],
+["OpenSent","Wait for a peer OPEN after sending the local OPEN","Die OPEN-Parameter fehlen noch.","The local OPEN is on the wire and the remote OPEN is missing"],
+["Established","Exchange UPDATE messages","Erst jetzt werden Routen ausgetauscht.","The peer has just sent a valid route withdrawal"]],
+["3.2.d","Policy routing",["ip policy route-map EDGE","Apply policy to ingress traffic on an interface","Die Schnittstellenpolicy wirkt beim Eingang.","Route packets entering a branch LAN port by source"],
+["ip local policy route-map EDGE","Apply policy to locally generated traffic","Routereigener Verkehr nutzt die lokale Policy.","Steer traffic sourced by a router process"],
+["set ip next-hop 10.0.0.2","Select the forwarding neighbor in a matching clause","Set legt die Aktion fest.","Define the forwarding action inside the route map"]],
+["3.3.a","Time distribution",["NTP stratum 2","One hop downstream from a stratum 1 server","Der Stratumwert steigt um eins.","An NTP server synchronizes directly to a primary time server"],
+["PTP boundary clock","Terminate timing upstream and redistribute on downstream ports","Die Uhr übernimmt beide Rollen.","A timing device acts as an upstream client and downstream master"],
+["PTP transparent clock","Account for residence time in a transit device","Die Korrektur berücksichtigt die Verweildauer.","The switch updates a timing correction field"]],
+["3.3.b","NAT design",["Static NAT","Publish a stable one-to-one address","Die Zuordnung ist fest.","An internal host needs a permanent public mapping"],
+["Dynamic NAT","Allocate temporary one-to-one addresses from a pool","Die Adresse wird bei Bedarf vergeben.","A temporary address is leased from a pool without overloading"],
+["PAT","Share one address across simultaneous clients","Portnummern trennen die Verbindungen.","Multiple users use the same global IP and distinct ports"]],
+["3.3.b","NAT perspective",["Inside local","Private source seen before outbound translation","Die interne Adresse vor Umsetzung.","The capture on the LAN shows an untranslated internal client"],
+["Inside global","Translated source observed by the public server","So erscheint der interne Host außen.","The ISP capture shows the translated internal sender"],
+["Outside global","Public server address assigned by its owner","Die externe Originaladresse gehört dem Ziel.","Identify the public address assigned to the remote destination"]],
+["3.3.c","HSRP standby at 110 with preemption",["Active remains","Current priority 130 falls by 10","120 bleibt höher als 110.","The active score is now 111"],
+["Standby takes over","Current priority 120 falls by 20","100 liegt unter 110.","The active score is now 109"],
+["Priorities tie","Current priority 140 falls by 30","140 minus 30 ergibt 110.","Both peers now advertise 110"]],
+["3.3.c","VRRP IPv4",["255","Identify the address owner priority","255 ist dem Eigentümer vorbehalten.","Which priority is reserved for a router owning the virtual address?"],
+["100","Identify the default nonowner priority","Der Standardwert ist 100.","Which value applies when no backup priority is explicitly set?"],
+["0","Signal relinquishment of the master role","Null signalisiert die Aufgabe der Rolle.","Which priority can accelerate takeover on orderly shutdown?"]],
+["3.3.d","Multicast trees",["IGMPv3","Signal source-specific interest from a receiver","Version 3 enthält Quellenfilter.","A host joins an IPv4 group with an INCLUDE source list"],
+["PIM Register","Carry initial source packets to the RP","Der erste Router registriert die Quelle.","The first-hop DR encapsulates an initial multicast packet toward the RP"],
+["RPF","Reject packets arriving on the wrong upstream interface","Die Rückwegprüfung schützt vor Schleifen.","A multicast drop follows an unexpected incoming interface"]],
+["3.1.a","802.1Q frames",["Native VLAN","Place untagged ingress on a default trunk","Ohne Tag gilt die native Zuordnung.","An untagged frame arrives on a trunk without native tagging"],
+["Allowed list","Restrict which VLANs may cross the trunk","Die Liste begrenzt den Transport.","VLAN 87 exists but is excluded from trunk transport"],
+["Voice VLAN","Separate phone traffic from a PC on an access port","Das Telefon nutzt ein eigenes VLAN.","A handset tags its own traffic while an attached PC remains untagged"]],
+["4.1","Tools",["Extended ping","Select a source and test reachability","Der Quellparameter prüft den Rückweg.","Vary DF and source parameters in an ICMP test"],
+["Traceroute","Locate the last responding hop","Die schrittweise TTL zeigt Zwischenstationen.","Discover intermediate routers using progressively larger TTL values"],
+["Conditional debug","Limit detailed event output to one interface","Die Bedingung begrenzt die Ausgabe.","Narrow logging to a selected peer during troubleshooting"]],
+["4.2","Flexible NetFlow",["Record","Define key and collected fields","Der Record beschreibt die Daten.","Choose the observation keys that distinguish flows"],
+["Exporter","Specify collector transport and address","Das Exportziel steht im Exporter.","Change UDP port and destination for collected telemetry"],
+["Monitor","Associate the cache and record with observed traffic","Der Monitor führt die Bausteine zusammen.","Attach a flow cache to the measurement point"]],
+["4.3","SPAN source directions",["rx","Copy frames entering the source interface","Empfang am Quellport.","A mirror must exclude all transmissions by the observed switch port"],
+["tx","Copy only frames leaving the source interface","Versand am Quellport.","Only packets sent toward the host matter"],
+["both","Observe a complete exchange at a single source port","Beide Richtungen werden gespiegelt.","Capture requests and replies on the observed port"]],
+["4.4","IP SLA configuration",["frequency 30","Start a new probe every half minute","Frequency zählt Sekunden.","Begin two probes per minute at a constant interval"],
+["timeout 1500","Wait at most one and a half seconds for a reply","Timeout zählt Millisekunden.","Set the reply deadline to 1500 milliseconds"],
+["threshold 500","Define a half-second performance boundary","Die Schwelle dient der Leistungsbewertung.","Mark operations above 0.5 seconds as exceeding a threshold"]],
+["4.5","Catalyst Center",["Provisioning","Deploy intended device settings","Provisionierung setzt den Sollzustand um.","Push an intended template to the inventory"],
+["Assurance","Correlate client symptoms with network health","Assurance verbindet Messwerte.","Investigate an affected client through correlated health events"],
+["AI baseline","Identify unusual behavior relative to historical patterns","Das Modell vergleicht mit normalem Verhalten.","Detect a departure from the learned weekly trend"]],
+["4.6","NETCONF",["hello","Advertise capabilities at session start","Das Gerät meldet unterstützte Funktionen.","Identify support for candidate before editing"],
+["get-config","Read configuration from a named datastore","Die Operation liest Konfiguration.","Retrieve only running configuration without operational data"],
+["edit-config","Submit configuration changes to a target datastore","Die Operation schreibt in den Zielbestand.","Merge a configuration subtree into candidate"]],
+["5.1.a","Local access",["login local","Authenticate against the router user database without AAA","Die Leitung nutzt lokale Konten.","A standalone switch must consult its local usernames"],
+["transport input ssh","Permit only secure shell on VTY","Die Zeile schränkt das Protokoll ein.","VTY must reject cleartext Telnet"],
+["exec-timeout 5 0","Close an idle session after five minutes","Minuten und Sekunden bestimmen das Limit.","An idle CLI must be disconnected after 300 seconds"]],
+["5.1.b","AAA operations",["Authentication","Validate the identity presented at login","Die Identität wird bestätigt.","Determine who is trying to connect"],
+["Authorization","Decide whether a shell is permitted","Die Rechte werden geprüft.","Determine whether a user may execute a command"],
+["Accounting","Record the duration of an administrative session","Die Nutzung wird protokolliert.","Measure which user opened a session and when"]],
+["5.1.b","Method list group tacacs+ local",["Stop and deny","Server explicitly rejects a valid local user","Ein Reject beendet diese Methodenliste.","Central account disabled and server returns FAIL"],
+["Try the local database","All servers return an availability error","Ein Fehler erlaubt die nächste Methode.","Server group exhausted after timeouts"],
+["Accept central identity","Server confirms the credentials","Die erfolgreiche Authentisierung beendet die Suche.","Server confirms the password before shell authorization"]],
+["5.2.a","Wildcard masks",["0.0.0.3","Match exactly addresses .8 through .11 starting at .8","Zwei freie Bits liefern vier Adressen.","Ignore only the lowest two address bits"],
+["0.0.0.15","Match .32 through .47 starting at .32","Vier freie Bits liefern sechzehn Adressen.","Ignore the lowest four bits"],
+["0.0.0.63","Match .128 through .191 starting at .128","Sechs freie Bits liefern 64 Adressen.","Ignore six low-order bits"]],
+["5.2.a","Inbound ACL first match",["Sequence 10","Permit tcp any host 192.0.2.1 eq 443 matches HTTPS to that host","Der erste Treffer erlaubt den Dienst.","Which line accepts TCP 443 before a general host deny?"],
+["Sequence 20","Deny ip any host 192.0.2.1 matches ICMP after the HTTPS exception","ICMP fällt nicht unter TCP.","Which explicit line blocks SSH to the same host after a web permit?"],
+["Implicit deny","No line matches and no catch-all is configured","Ohne Treffer greift die implizite Sperre.","Which rule applies when a packet falls off the end?"]],
+["5.2.b","Control plane policy",["Class map","Identify management traffic using an ACL","Die Klasse selektiert Verkehr.","Group matching protocols under a named selector"],
+["Policy map","Define the conform and exceed actions","Die Policy enthält die Behandlung.","Set a policing rate on the selected class"],
+["Control plane attachment","Activate the policy on traffic punted to the CPU","Die Bindung setzt die Policy in Kraft.","Enforce the resulting policy at the router CPU boundary"]],
+["5.3","API protection",["TLS certificate validation","Verify server identity against a trusted issuer","Die Zertifikatskette bestätigt die Gegenstelle.","Reject an untrusted server certificate"],
+["Token scope","Limit the client to reading inventory","Der Umfang begrenzt Rechte.","Remove write privileges while retaining read access"],
+["Token expiration","Bound how long a credential remains valid","Die Laufzeit begrenzt das Zeitfenster.","Require clients to renew credentials after a short interval"]],
+["5.4.a","Threat response",["Detection","Alert on suspicious traffic without changing forwarding","Erkennung meldet den Befund.","Generate an alert without interrupting the flow"],
+["Prevention","Inline inspection must drop malicious traffic","Die aktive Kontrolle blockiert Pakete.","Stop a matching packet before delivery"],
+["Containment","Move an affected host into a restricted segment","Isolation begrenzt die Ausbreitung.","Limit communication from a compromised endpoint after detection"]],
+["5.4.b","Endpoint lifecycle",["Profiling","Identify a device as a printer from network attributes","Profiling bestimmt den Gerätetyp.","Infer endpoint type from DHCP attributes"],
+["Posture","Check whether mandatory patches are installed","Der Zustand entscheidet über Konformität.","Evaluate whether disk encryption meets policy"],
+["Remediation","Provide access to an update server until compliant","Die Nachbesserung stellt den Sollzustand her.","Offer a restricted path to a patch repository"]],
+["5.4.c","Firewall analysis",["State tracking","Permit a reply associated with an established connection","Die Sitzungstabelle ordnet den Rückverkehr zu.","Associate a return segment with an existing TCP flow"],
+["Application identification","Distinguish applications sharing TCP 443","Portnummern allein reichen nicht.","Recognize a collaboration application on a nonstandard port"],
+["URL filtering","Deny browsing by destination category","Die Zielkategorie entscheidet.","Block sites classified as gambling"]],
+["5.4.d","Group policy",["SGT","Represent the security identity of a source","Der Tag kennzeichnet die Gruppe.","Carry source classification through the fabric"],
+["SGACL","Apply permissions between source and destination groups","Die Matrix bestimmt die Durchsetzung.","Define the permit matrix for two tags"],
+["MACsec","Protect data on one Ethernet hop","Die Sicherung endet am jeweiligen Link.","Secure an individual switch-to-switch link"]],
+["5.2.b","Policer in steady state at 2 Mbps with excess dropped",["0 Mbps dropped","Incoming rate is 1.5 Mbps","Die Rate bleibt unter der Grenze.","Input rate exactly equals the CIR"],
+["0.5 Mbps dropped","Incoming rate is 2.5 Mbps","Die Differenz beträgt 0,5.","The source transmits 2500 kbps"],
+["2 Mbps dropped","Incoming rate is 4 Mbps","Die Hälfte liegt über der Grenze.","Traffic arrives at twice the committed rate"]],
+["6.1","Python values with a = [2, 5, 9]",["9","Evaluate a[-1]","Der negative Index beginnt am Ende.","Evaluate max(a)"],
+["7","Evaluate sum(a[:2])","Der Slice endet vor Index 2.","Evaluate a[0] + a[1]"],
+["3","Evaluate len(a)","Die Liste enthält drei Elemente.","Evaluate a[1] - a[0]"]],
+["6.1","Python dictionaries",["KeyError","Access a missing key with square brackets in a plain dict","Der direkte Zugriff verlangt den Schlüssel.","Evaluate {}[\"absent\"]"],
+["None","Call get on a missing key without a default","Ohne Vorgabe liefert get den Nullwert.","Evaluate {}.get(\"absent\")"],
+["False","Check membership of an absent key with in","Der Test liefert einen Wahrheitswert.","Evaluate \"absent\" in {}"]],
+["6.2","JSON values",["true","Encode an enabled Boolean","Boolesche Literale sind kleingeschrieben.","Represent a feature flag using a JSON primitive of Boolean type"],
+["\"true\"","Encode four letters as a string","Anführungszeichen erzeugen Text.","Preserve the textual spelling of an enabled state"],
+["[true]","Encode an array containing one Boolean","Eckige Klammern bilden ein Array.","Send a list with a single positive flag"]],
+["6.3","YANG structures",["leaf","Model one scalar value","Ein Blatt hat einen Wert.","Store the interface name as a single value"],
+["list","Model repeated structured interface entries","Die Liste enthält mehrere Datensätze.","Represent multiple keyed neighbors"],
+["container","Group related children as a single structure","Ein Container gruppiert Knoten.","Create a nonrepeating parent for child settings"]],
+["6.4","Controller operations",["Inventory request","Retrieve managed device identifiers","Das Inventar liefert Gerätekennungen.","List device serial numbers before rollout"],
+["Task lookup","Check a queued configuration job","Die Task-ID verfolgt die Ausführung.","Resolve a returned job ID to its completion status"],
+["Operational readback","Verify actual forwarding state after a completed job","Erst das Auslesen belegt die Wirkung.","Compare observed settings to intent after a completed action"]],
+["6.5","REST result",["201","Resource created successfully","Die Ressource wurde angelegt.","The response points to a newly allocated resource"],
+["204","Successful response with no content","Ein leerer Body ist hier normal.","The server returns success without a response body"],
+["409","Write conflicts with current resource state","Der aktuelle Zustand verhindert die Änderung.","The current version prevents applying the requested change"]],
+["6.6","EEM actions",["event syslog pattern","Start when a matching message arrives","Der Detektor reagiert auf das Muster.","Select an applet trigger based on log text"],
+["action 1.0 cli command","Execute an IOS command within an applet","Die CLI-Aktion führt einen Befehl aus.","Execute a show operation inside the automation"],
+["action 2.0 syslog msg","Publish an event notification","Die Syslog-Aktion meldet den Vorgang.","Write a message after the check completes"]],
+["6.7","Orchestration",["Agentless push","Controller connects over SSH without a resident client","Die Steuerung eröffnet die Sitzung.","Run changes from a central host over SSH"],
+["Agent pull","Resident process periodically requests its desired state","Der lokale Agent holt Vorgaben ab.","Nodes check in on a recurring schedule"],
+["Idempotence","Repeated application of identical intent causes no further change","Erneutes Anwenden bleibt ohne zusätzliche Wirkung.","A second successful run reports zero changes"]],
+["6.5","REST operations",["GET","Retrieve the current representation","GET liest die Ressource.","Read an interface resource without modifying it"],
+["PATCH","Send a partial update where supported","Die Änderung betrifft einzelne Felder.","Update one property without replacing an entire object"],
+["DELETE","Remove the addressed resource","Die Ressource wird gelöscht.","Remove a stale object at its URI"]]]
+const letter=i=>'ABCDEF'[i]
+const points=e=>e.q.filter(x=>solved(x)).length
+const examKey='encor.activeFinal'
+let exam=JSON.parse(localStorage.getItem(examKey)||'null'),opened=0
+function build(form){
+ const list=finals.map(([code,title,...cases],id)=>{
+  const v=(id+form)%6,idx=v%3
+  const reverse=(form===3||form===1&&id%2===0||form===5&&id%5===0)
+  const clues=cases.map(c=>c[v<3?1:3])
+  const opts=reverse?clues:cases.map(c=>c[0])
+  const text=reverse?'Which observation or requirement matches this item?':'Which option best matches the following requirement or observation?'
+  const prompt=reverse?cases[idx][0]:clues[idx]
+  return {code,title,id,opts,prompt,text,reverse,answer:idx,order:shuffle([0,1,2]),ms:0,...practical(id,form)}
+ })
+ // Emphasis affects sequence, never the domain totals.
+ const preferred=[[1,2],[3,6],[3,4],[1,5],[5,6],[]][form]
+ return shuffle(list).sort((a,b)=>Number(preferred.includes(+b.code[0]))-Number(preferred.includes(+a.code[0])))
+}
+function launch(form){
+ if(!confirm('Prüfung '+letter(form)+' starten? Die Uhr läuft 120 Minuten, auch wenn du die Seite verlässt.'))return
+ exam={form,q:build(form),i:0,end:Date.now()+7200000}
+ examScreen()
+}
+function persist(){localStorage.setItem(examKey,JSON.stringify(exam))}
+function account(){if(opened&&exam)exam.q[exam.i].ms+=Math.max(0,Math.min(Date.now(),exam.end)-opened);opened=Date.now()}
+function examScreen(idx=exam.i){
+ account();exam.i=idx;persist()
+ const x=exam.q[idx]
+ show('<section lang="en"><nav><small>FORM '+letter(exam.form)+' · '+(idx+1)+' / 60</small><button aria-pressed="'+!!x.flag+'" onclick="flag()">Flag</button></nav><h2>'+esc(x.title)+'</h2><p>'+x.text+'</p><pre>'+esc(x.prompt)+'</pre>'+(x.targets?'<div class="tiles" id="valuePool"></div><div class="tiles" id="valueZones"></div>':x.order.map(i=>'<p><button style="width:100%" aria-pressed="'+(x.pick===i)+'" onclick="pick('+i+')">'+esc(x.opts[i])+'</button></p>').join(''))+'<label><input style="width:auto" type="checkbox" '+(x.sure?'checked':'')+' onchange="exam.q[exam.i].sure=this.checked;persist()"> Confident</label><div class="map">'+exam.q.map((z,i)=>'<button onclick="examScreen('+i+')" class="'+(idx===i?'active ':'')+(z.flag?'flag ':'')+(placed(z)?'done':'')+'">'+(i+1)+'</button>').join('')+'</div><nav><button onclick="examScreen('+(idx-1)+')" '+(!idx?'disabled':'')+'>Previous</button><button onclick="submitFinal()">Submit exam</button><button class="primary" onclick="examScreen('+(idx+1)+')" '+(idx===59?'disabled':'')+'>Next</button></nav></section>')
+ if(x.targets)placeValues(x)
+ clock()
+}
+function flag(){exam.q[exam.i].flag=!exam.q[exam.i].flag;examScreen()}
+function pick(i){if(Date.now()>=exam.end)return submitFinal(true);exam.q[exam.i].pick=i;examScreen()}
+function clock(){
+ if(!exam)return
+ const left=Math.ceil((exam.end-Date.now())/1000)
+ if(left<=0)return submitFinal(true)
+ $('clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
+}
+function submitFinal(timeout=false){
+ if(!timeout&&!confirm('Submit with '+exam.q.filter(x=>!placed(x)).length+' unanswered?'))return
+ account()
+ exam.date=Date.now();exam.timeout=timeout
+ for(const x of exam.q)if(placed(x))Learn.log('Exam '+letter(exam.form),x.code,x.id,solved(x),x.targets?3:x.reverse?2:1,x.sure,x.ms)
+ archive.push(exam)
+ localStorage.setItem('encor.finals',JSON.stringify(archive))
+ exam=null;localStorage.removeItem(examKey)
+ report(archive.length-1)
+}
+function report(i){
+ const e=archive[i]
+ $('clock').textContent='FORM '+letter(e.form)
+ show('<section><small>'+(e.timeout?'ZEIT ABGELAUFEN':'AUSWERTUNG')+'</small><h1>'+points(e)+' / 60</h1><p>'+e.q.filter(x=>!placed(x)).length+' offen · '+e.q.filter(x=>x.sure&&placed(x)&&!solved(x)).length+' sicher, aber falsch. Kein offizieller Bestehensmaßstab.</p>'+names.map((n,d)=>{
+  const g=e.q.filter(x=>x.code[0]==d+1)
+  return '<p>'+n+' · '+points({q:g})+' / '+g.length+'</p>'
+ }).join('')+'</section><section>'+e.q.map((x,j)=>{
+  if(x.targets)return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.title+' · '+(solved(x)?'Richtig':placed(x)?'Falsch':'Offen')+'</summary><pre>'+esc(x.prompt)+'</pre>'+x.targets.map((t,k)=>'<p>'+t+' → '+x.opts[k]+' · Deine Wahl '+(x.opts[x.a[k]]??'—')+'</p>').join('')+x.why+'</details>'
+  const why=finals[x.id].slice(2)
+  return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.code+' · '+esc(x.title)+' · '+(solved(x)?'Richtig':!placed(x)?'Offen':'Falsch')+'</summary><p>'+x.text+'</p><pre>'+esc(x.prompt)+'</pre><p>Deine Antwort · '+esc(x.opts[x.pick]??'—')+'</p>'+x.order.map(k=>'<p><b>'+(k===x.answer?'✓ ':'')+esc(x.opts[k])+'</b> · '+esc(why[k][2])+'</p>').join('')+'</details>'
+ }).join('')+'</section>')
+}
+setInterval(clock,500)
+window.addEventListener('pagehide',()=>{if(exam){account();persist()}})
+const scenarios=[["3.2.b","34","OSPF adjacency","R1 and R2 share Ethernet in area 0. R1 is not forming an adjacency. Inspect R2 first. Both sides require MTU 1500.","show ip ospf interface Gi1","Gi1 area 0 · No Hellos (Passive interface)","router ospf 1;no passive-interface Gi1","show ip ospf neighbor","10.0.0.1 EXSTART · DBD advertises 1500 · local IP MTU 1400","interface Gi1;ip mtu 1500","10.0.0.1 FULL/DR · network 10.9.0.0/24 installed","Zuerst verhindert der passive Port Hellos. Erst der Datenbankaustausch zeigt den MTU-Konflikt. Eine passende IP-MTU vermeidet die Umgehung der DBD-Prüfung."],["3.1.b","05","Access bundle","Gi0/1 must join Po1. The far side runs LACP passive. VLAN 70 exists locally and must cross Po1 without removing other VLANs. The bundle has no other members.","show etherchannel summary","Po1(SD) · Gi0/1(I) · both ends passive","interface Gi0/1;no channel-group 1 mode passive;channel-group 1 mode active","show interfaces trunk","Po1 trunking · allowed VLANs 10,20 · native 99","interface Port-channel1;switchport trunk allowed vlan add 70","Po1(SU) · Gi0/1(P) · VLAN 70 forwarding","Zwei passive Ports starten keinen Austausch. Das gebildete Bündel transportiert anschließend nur die erlaubten VLANs. Add erhält die bestehende Liste."],["3.3.c","07","Gateway continuity","D1 is active with priority 120. Its tracked WAN link is down. D2 has priority 105. Set D1 to 100 during failure and restore takeover on D2. Work on D1, then D2.","show standby Vlan10","D1 priority 110 · configured 120 · Track 1 down decrement 10","interface Vlan10;standby 10 track 1 decrement 20","show standby brief","D1 Active 100 · D2 Standby 105 · D2 preempt disabled","interface Vlan10;standby 10 preempt","D2 Active 105 · D1 Standby 100","Der Abzug muss die aktive Priorität unter 105 bringen. Der Standby braucht zusätzlich Preemption, solange der aktive Router noch Hellos sendet."],["5.1.b","11","Branch AAA","Keep the console open. Configure login and EXEC list OPS to prefer TACACS+ and fall back to local on server errors only. VTY bindings already point to OPS.","show running-config | include aaa authentication","aaa authentication login OPS local group tacacs+","aaa authentication login OPS group tacacs+ local","show running-config | include aaa authorization","Central login succeeded · aaa authorization exec OPS local","aaa authorization exec OPS group tacacs+ local","Central account level 15 · explicit rejection denied · timeout uses local","Der erste Treffer beendet die Methodenliste. Anmeldung und EXEC-Rechte brauchen getrennte Listen. Ein Reject ist kein Ausfall."],["4.4","35","Service monitoring","Start the existing probe 8 now and keep it running. Track object 8 must monitor the reachability of that probe. The old object is unused and can be replaced.","show ip sla configuration 8","Operation 8 configured · not scheduled","ip sla schedule 8 life forever start-time now","show track 8","Track 8 · IP SLA 7 reachability Down · SLA 8 OK","no track 8;track 8 ip sla 8 reachability","Track 8 · IP SLA 8 reachability Up","Eine konfigurierte Operation startet erst nach der Planung. Der Tracker muss anschließend auf die richtige Operationsnummer zeigen."],["3.2.c","03","Provider peering","Under BGP 65001, repair the peer at 192.0.2.2 in AS 65002. Advertise the existing exact route 10.8.0.0/16 only. Remove the stale /24 statement.","show ip bgp summary","192.0.2.2 remote AS 65003 Idle · OPEN bad peer AS","router bgp 65001;no neighbor 192.0.2.2 remote-as 65003;neighbor 192.0.2.2 remote-as 65002","show running-config | section router bgp","Established · network 10.8.0.0 mask 255.255.255.0 · no filters","router bgp 65001;no network 10.8.0.0 mask 255.255.255.0;network 10.8.0.0 mask 255.255.0.0","Established · advertised 10.8.0.0/16","Erst müssen die OPEN-Parameter stimmen. Danach braucht die network-Anweisung exakt die vorhandene Maskenlänge."]]
+const maps=[["3.1.c","STP","Root S1 connects to S2 and S3 at equal cost. S2 has the lower bridge ID. Place the roles on the S3 ports and identify S1.","Root bridge","Root port","Alternate port","Bridge S1","S3 toward S1","S3 toward S2","Beide Nicht-Root-Switches nutzen den direkten Uplink. S2 gewinnt die Wahl auf dem Querlink durch die niedrigere Bridge-ID."],["1.3.a","SD-Access","A client leaves the campus toward a legacy service. Place each role at the correct location.","Fabric Edge","Control Plane Node","Border Node","Client attachment","Mapping lookup","External handoff","Der Edge kapselt den Verkehr, der Mapping-Dienst liefert den Locator und der Border übergibt an das klassische Netz."],["1.2.a","SD-WAN","The branch establishes control connectivity before sending user data. Place the roles.","Validator","Controller","WAN Edge","Initial discovery","OMP policy","IPsec forwarding","Der Validator vermittelt, der Controller verteilt OMP-Informationen und die Edge überträgt Nutzdaten."],["2.3.b","VXLAN","Place each field in the correct part of an encapsulated Ethernet packet.","Remote VTEP address","VNI","Host destination MAC","Outer IP","VXLAN header","Inner frame","Das Underlay nutzt die äußere IP. Die VNI trennt Segmente und der innere Frame enthält die Host-MAC."],["5.4.d","TrustSec","Classify a host, enforce access and protect the final Ethernet link.","SGT","SGACL","MACsec","Source identity","Group matrix","Hop encryption","Ein Tag klassifiziert den Host. Die Regelmatrix entscheidet über Zugriff. MACsec schützt den Link."],["1.4","QoS","Place each mechanism on the WAN egress path. The parent buffers bursts and the child prioritizes voice.","DSCP marking","Shaping","LLQ","Set class bits","Parent rate","Child voice queue","Die Markierung kennzeichnet die Klasse. Der Shaper begrenzt die Elternrate und die priorisierte Warteschlange bedient Sprache."]]
+let challenge
+function workshop(){
+ show('<section><small>TRANSFER · SIMULIERTE CLI</small><h1>Fehlerketten</h1><p>Vier Schritte in vier Minuten. Gib vollständige IOS-Befehle ein. Mehrere Konfigurationszeilen durch Semikolon oder Zeilenumbruch trennen. Die Übung prüft den geforderten Lösungsweg, keine beliebigen IOS-Alternativen.</p><div class="grid">'+scenarios.map((x,i)=>'<button onclick="cli('+i+')">'+x[0]+' · '+x[2]+'</button>').join('')+'</div></section><section><h2>Netzdiagramme · Drag & Drop</h2><div class="grid">'+maps.map((x,i)=>'<button onclick="diagram('+i+')">'+x[1]+'</button>').join('')+'</div></section>')
+}
+function cli(i){
+ const x=scenarios[i],start=Date.now(),commands=[x[4],x[6],x[7],x[9]]
+ let stage=0,bad=false
+ show('<section><small>LAB '+x[1]+' · '+x[0]+'</small><h2>'+x[2]+'</h2><p>'+esc(x[3])+'</p><pre id="terminal"></pre><p id="request"></p><textarea id="cmd" rows="4" style="width:100%;font-size:16px" spellcheck="false"></textarea><nav><button id="run" class="primary">Run</button><button id="give">Show solution</button></nav></section>')
+ function prompt(){
+  $('request').textContent=['Inspect the first fault.','Enter the first fix from global configuration mode.','Verify the result and isolate the remaining issue.','Enter the second fix from global configuration mode.'][stage]
+ }
+ function finish(done){
+  clearInterval(timer)
+  const ms=Date.now()-start,ok=done&&!bad&&ms<=240000
+  Learn.log('CLI',x[0],x[2],ok,5,false,ms)
+  $('clock').textContent=''
+  $('cmd').remove();$('run').remove();$('give').remove()
+  $('request').innerHTML='<b>'+(ok?'Ohne Hilfe gelöst':done?'Nach Korrektur gelöst':'Erneut üben')+'</b><pre>'+esc(commands.join('\n').replaceAll(';','\n'))+'</pre>'+x[11]+'<p><button onclick="workshop()">Weitere Fälle</button></p>'
+ }
+ const timer=setInterval(()=>{
+  const left=240-Math.floor((Date.now()-start)/1000)
+  $('clock').textContent=left+' s'
+  if(left<=0)finish(false)
+ },500)
+ $('give').onclick=()=>finish(false)
+ const norm=s=>s.trim().toLowerCase().split(/[;\n]+/).map(t=>t.trim().replace(/\s+/g,' ')).join(';')
+ $('run').onclick=()=>{
+  const entry=$('cmd').value
+  if(!entry.trim())return
+  if(norm(entry)!==norm(commands[stage])){
+   bad=true
+   $('terminal').textContent+='\n% Check the expected command sequence. Hint: '+commands[stage].split(' ').slice(0,2).join(' ')+' …'
+   return
+  }
+  $('terminal').textContent+='\n> '+entry+'\n'+[x[5],'Configuration applied.',x[8],x[10]][stage]
+  $('cmd').value=''
+  if(++stage===4)return finish(true)
+  prompt()
+ }
+ prompt()
+}
+function diagram(i){
+ const [code,name,prompt,...r]=maps[i],a=[null,null,null],start=Date.now()
+ show('<section><small>'+code+' · DRAG & DROP</small><h2>'+name+'</h2><p>'+prompt+'</p><svg viewBox="0 0 360 160">'+(i===0?'<path d="M180 24 L75 120 H285 Z" stroke="#31858d" stroke-width="4" fill="none"/>':i===3?'<rect x="5" y="8" width="350" height="144" fill="#e1f3f1"/><rect x="100" y="55" width="254" height="90" fill="#c0d9ea"/>':'<path d="M60 80 H300" stroke="#31858d" stroke-dasharray="6 4" stroke-width="4"/>')+
+ (i===0?[[180,24,'S1 · A'],[75,120,'S2'],[285,120,'S3'],[262,62,'B'],[180,120,'C']]:[0,1,2].map(k=>[60+k*120,i===3?30+45*k:80,'ABC'[k]])).map(([x,y,t])=>'<rect x="'+(x-32)+'" y="'+(y-17)+'" width="64" height="34" rx="9" fill="#ceedee"/><text x="'+x+'" y="'+(y+5)+'">'+t+'</text>').join('')+'</svg><div id="tiles" class="tiles"></div><div class="tiles" id="zones"></div><button class="primary" id="grade" disabled>Check placement</button><p id="why"></p></section>')
+ const order=shuffle([0,1,2])
+ function paint(){
+  $('tiles').innerHTML='';$('zones').innerHTML=''
+  function chip(k,host){
+   const el=document.createElement('div');el.className='chip';el.textContent=r[k];host.append(el)
+   el.onpointerdown=e=>{
+    if(!e.isPrimary||e.button)return
+    e.preventDefault();el.setPointerCapture(e.pointerId)
+    const ghost=el.cloneNode(true);ghost.classList.add('ghost');document.body.append(ghost)
+    el.onpointermove=t=>{ghost.style.left=t.clientX+'px';ghost.style.top=t.clientY+'px'}
+    el.onpointermove(e)
+    el.onpointerup=el.onpointercancel=el.onlostpointercapture=t=>{
+     ghost.remove();el.onpointerup=el.onpointercancel=el.onlostpointercapture=el.onpointermove=null
+     const dest=document.elementFromPoint(t.clientX,t.clientY)?.closest('.zone')
+     if(dest&&t.type==='pointerup'&&Math.hypot(t.clientX-e.clientX,t.clientY-e.clientY)>6){
+      const at=a.indexOf(k),j=Number(dest.dataset.i)
+      if(at!==-1)a[at]=a[j]
+      a[j]=k;paint()
+     }
+    }
+   }
+  }
+  order.filter(k=>!a.includes(k)).forEach(k=>chip(k,$('tiles')))
+  a.forEach((k,j)=>{
+   let dest=document.createElement('div');dest.className='zone';dest.dataset.i=j;dest.textContent='ABC'[j]+' · '+r[3+j];$('zones').append(dest)
+   if(k!=null)chip(k,dest)
+  })
+  $('grade').disabled=a.includes(null)
+ }
+ paint()
+ $('grade').onclick=()=>{
+  const ok=a.every((v,j)=>j===v)
+  Learn.log('Diagramm',code,name,ok,3,false,Date.now()-start)
+  $('grade').disabled=true;$('zones').inert=true
+  $('why').innerHTML='<b>'+(ok?'Richtig':'Noch einmal üben')+'</b><br>'+r.slice(0,3).map((t,k)=>'ABC'[k]+' → '+t).join(' · ')+'<p>'+r[6]+'</p><button onclick="workshop()">Weitere Fälle</button>'
+ }
+}
+if(exam)examScreen();else home()
+</script></html>

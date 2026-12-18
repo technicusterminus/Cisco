@@ -1,5 +1,6 @@
 """Unknown CML cases with console grading."""
 import argparse
+import os
 import random
 import re
 from pathlib import Path
@@ -403,6 +404,9 @@ def main():
     for k,v in score.items():
         print("OK  " if v else "FAIL",k)
     print(sum(score.values()),"/",len(score))
+    if os.environ.get("ENCOR_PROFILE") == "1":
+        from encor_hub import record
+        record(n, bool(score) and all(score.values()), "Mixed")
     return 0 if all(score.values()) else 1
 
 

@@ -472,7 +472,7 @@ function submit(){
  if(locked)return next()
  let c=queue[index],ok=c.drag?slots.every((v,i)=>v===i):selected.length===c.count&&selected.every(i=>i<c.count)
  let format=a=>a.map((v,i)=>(c.drag?c.targets[i]+' → ':'')+c.answers[v]).join('<br>')
- let r={c,ok,choice:format(c.drag?slots:selected),solution:format(Array.from({length:c.count},(_,i)=>i))};records.push(r)
+ let r={c,ok,choice:format(c.drag?slots:selected),solution:format(Array.from({length:c.count},(_,i)=>i))};records.push(r);window.Learn?.log('Campus',c.id,c.name,ok,2)
  if(exam)return next()
  locked=true;draw();$('feedback').innerHTML=explain(r);$('go').textContent=index+1===queue.length?'Ergebnis':'Weiter';$('go').scrollIntoView({block:'nearest'})
 }

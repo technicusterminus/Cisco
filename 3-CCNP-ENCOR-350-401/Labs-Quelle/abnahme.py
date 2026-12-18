@@ -1,5 +1,6 @@
 """Local ENCOR learner assessment. Never connects to devices or stores transcripts."""
 import argparse
+import os
 from functools import lru_cache
 import random
 import re
@@ -306,6 +307,9 @@ def main():
             print(f"Lab {n} · auf OPS in CML ausführen: python3 /opt/lab.py")
             print(folder(n) / "README.md")
             return 2
+        if 40 <= n <= 43 and os.environ.get("ENCOR_PROFILE") == "1":
+            from encor_hub import case_session
+            return case_session(n)
         cmd = ["fallkonsole.py",str(n)] if 40 <= n <= 43 else ["../Labs-Quelle/mixed_cases.py",str(n),"grade"]
         return subprocess.call([sys.executable,*cmd],cwd=ROOT)
     try:
@@ -319,6 +323,9 @@ def main():
     for label, ok in scores.items():
         print("OK  " if ok else "OFFEN", label)
     print(sum(scores.values()), "/", len(scores))
+    if os.environ.get("ENCOR_PROFILE") == "1":
+        from encor_hub import record
+        record(n, bool(scores) and all(scores.values()), "Abnahme")
     return 0 if scores and all(scores.values()) else 1
 
 

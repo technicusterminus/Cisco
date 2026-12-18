@@ -314,7 +314,7 @@ const gens={bgp:{name:'BGP Best Path',gen:genBgp},stp:{name:'STP: Root, Root Por
 let cur='bgp',task=null,stats={r:0,t:0},counted=false;
 const modesEl=document.getElementById('modes'),taskEl=document.getElementById('task'),statEl=document.getElementById('stat');
 function renderModes(){modesEl.innerHTML='';Object.entries({all:{name:'Gemischt'},...gens}).forEach(([k,v])=>{const b=document.createElement('button');b.textContent=v.name;b.className=k===cur?'on':'';b.onclick=()=>{cur=k;renderModes();next()};modesEl.appendChild(b)});}
-function next(){counted=false;const k=cur==='all'?pick(Object.keys(gens)):cur;task=gens[k].gen();
+function next(){counted=false;const k=cur==='all'?pick(Object.keys(gens)):cur;task=gens[k].gen();task.mode=k;
   let h=`<div class="q">${task.q}</div>${task.x||''}`;
   task.fields.forEach((f,i)=>{let inp;
     if(f.sel)inp=`<select id="f${i}"><option value="">– wählen –</option>${f.sel.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
@@ -328,7 +328,7 @@ const nrm=s=>String(s).trim().toLowerCase().replace(/\s+/g,'');
 function val(f,i){const el=document.getElementById('f'+i);if(f.multi)return[...el.querySelectorAll('input:checked')].map(x=>x.value);return el.value;}
 function good(f,v){if(f.hex){const h=x=>nrm(x).replace(/^0x/,'');return h(v)===h(f.a)}if(f.multi){const a=new Set(f.a);return v.length===a.size&&v.every(x=>a.has(x))}return nrm(v)===nrm(f.a);}
 function check(){let ok=0;task.fields.forEach((f,i)=>{const g=good(f,val(f,i));mark(i,g);if(g)ok++});
-  if(!counted){stats.t++;if(ok===task.fields.length)stats.r++;counted=true}
+  if(!counted){window.Learn?.log('Rechnen',({bgp:'3.2.c',stp:'3.1.c',dr:'3.2.b',ospf:'3.2.b',cost:'3.2.b',eigrp:'3.2.a',var:'3.2.a',hsrp:'3.3.c',dscp:'1.4'})[task.mode],task.mode,ok===task.fields.length,2);stats.t++;if(ok===task.fields.length)stats.r++;counted=true}
   if(ok===task.fields.length)showSteps();updateStat();}
 function mark(i,g){const el=document.getElementById('f'+i),m=document.getElementById('m'+i);el.classList.remove('ok','bad');el.classList.add(g?'ok':'bad');m.className='mark '+(g?'ok':'bad');m.textContent=g?'✓':'✗';}
 function solve(){task.fields.forEach((f,i)=>{const g=good(f,val(f,i));mark(i,g);if(!g){const s=document.getElementById('s'+i);s.textContent='Richtig: '+(f.multi?f.a.join(', '):f.a);s.classList.remove('hide')}});

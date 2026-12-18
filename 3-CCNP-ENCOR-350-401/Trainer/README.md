@@ -1,5 +1,7 @@
 # Trainer
 
+[Gemeinsames Lernprofil und sechs Abschlussprüfungen](Lernprofil.md) · Unter Windows mit [ENCOR-Start.cmd](../ENCOR-Start.cmd) starten.
+
 Fünf Übungsprogramme, jeweils als einzelne HTML-Datei. Im Browser öffnen, sie laufen offline.
 
 ## Adaptive Prüfung
@@ -8,7 +10,7 @@ Fünf Übungsprogramme, jeweils als einzelne HTML-Datei. Im Browser öffnen, sie
 
 - **Gemischt** bietet 20, 40 oder 60 Fälle mit jeweils zwei Minuten Zeitbudget pro Fall und einer gemeinsamen Uhr. Pro 20 Fälle entfallen 3 auf Architektur, 2 auf Virtualisierung, 6 auf Infrastruktur, 2 auf Assurance, 4 auf Sicherheit und 3 auf Automatisierung. Die Aufteilung orientiert sich am [Cisco-Blueprint v1.2](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Umfang und Bewertung sind eigene Trainingsregeln.
 - **Fokus** priorisiert für sechs der zehn Plätze bisherige Fehlerthemen. Pro Thema erscheinen höchstens drei Diagnosevarianten oder eine Zuordnung. Freie Plätze werden aus dem übrigen Bestand ergänzt.
-- **Aufgaben** umfassen 21 Diagnosevorlagen mit je zwei von vier möglichen Fehlern und sechs Zuordnungen per Drag-and-drop. Bei längeren Durchgängen erscheint dasselbe Szenario mit unterschiedlichen Fehlerpaaren. Ziehe zum Korrigieren einen Begriff erneut auf ein Ziel. Bei Mehrfachwahl zuerst die alte Auswahl abwählen.
+- **Aufgaben** umfassen 37 Diagnosevorlagen mit null bis drei von vier möglichen Fehlern und sechs Zuordnungen per Drag-and-drop. Bei längeren Durchgängen erscheint dasselbe Szenario mit unterschiedlichen Fehlerpaaren. Ziehe zum Korrigieren einen Begriff erneut auf ein Ziel. Bei Mehrfachwahl zuerst die alte Auswahl abwählen.
 - **Lernprofil** berücksichtigt pro Thema die letzten sechs Vorkommen aus höchstens 20 gespeicherten Prüfungen. Jede vollständige Antwort reduziert das bisherige Fehlergewicht auf 60 Prozent. Fehler erhöhen es um zwei Punkte, selbstsichere Fehler um drei. Offene Aufgaben zählen in der Prüfung null Punkte und erhöhen das Fehlergewicht nicht. Häufig verwechselte Einstellungen werden bei der Wahl neuer Fehlerpaare bevorzugt. Der Verlauf ist eine Lernhilfe und keine Bestehensprognose.
 - **Fortsetzen** funktioniert im selben Browserprofil am gleichen Dateipfad mit erlaubtem lokalem Speicher. Verwende nur einen Tab. Beim erneuten Öffnen nach Fristende erfolgt die Auswertung automatisch. Den Verlauf kannst du auf der Startseite löschen.
 

@@ -14,11 +14,11 @@ with sync_playwright() as pw:
       for(const b of bank){
         check(b.rows.length===4 && b.rows.every(r=>r.length===(b.task?5:3)))
         check(labs[b.lab])
-        for(const f of pairs){
-          const q={id:b.id,f,a:b.task?f:[0,1,2,3]}
+        for(const f of patterns){
+          const q={id:b.id,f,a:b.task?(f.length?f:[4]):[0,1,2,3]}
           check(correct(q))
           if(b.task){
-            for(const alt of pairs)check(correct({...q,a:alt})===(alt===f))
+            for(const alt of patterns)check(correct({...q,a:alt.length?alt:[4]})===(alt===f))
           }
         }
       }
@@ -46,8 +46,8 @@ with sync_playwright() as pw:
         b = page.evaluate("bank[current().id]")
         assert page.evaluate("document.documentElement.scrollWidth<=390")
         if b["task"]:
-            for idx in page.evaluate("current().f"):
-                page.get_by_text(b["rows"][idx][3], exact=True).click()
+            for idx in page.evaluate("current().f.length?current().f:[4]"):
+                page.locator(".options button").nth(page.evaluate(f"idx=>[...current().order,4].indexOf(idx)",idx)).click()
         else:
             for j,row in enumerate(b["rows"]):
                 tile = page.get_by_text(row[0],exact=True)

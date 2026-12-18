@@ -501,47 +501,64 @@ function renderChoice(q,locked){const multi=q.c.length>1;
   return h;}
 function pick(oi){const q=S.qs[S.i],a=S.ans[S.i];if(q.c.length>1){const k=a.indexOf(oi);if(k>=0)a.splice(k,1);else if(a.length<q.c.length)a.push(oi)}else S.ans[S.i]=[oi];render();}
 
-// Reihenfolge: Ziehen oder Pfeile
+// Reihenfolge: Ziehen
 function renderOrder(q,locked){const a=S.ans[S.i];
-  let h=`<div class="hint">Bring die Elemente in die richtige Reihenfolge: ziehen oder mit den Pfeilen verschieben.</div><ol class="ord" id="ord">`;
+  let h=`<div class="hint">Bring die Elemente in die richtige Reihenfolge: per Drag-and-drop verschieben.</div><ol class="ord" id="ord">`;
   a.forEach((v,k)=>{const cls=locked?(v===k?'ok':'bad'):'';
-    h+=`<li draggable="${!locked}" data-k="${k}" class="${cls}"><span class="n">${k+1}.</span><span class="t">${rich(q.o[v])}</span>${locked?(v!==k?`<span class="right">gehört auf Platz ${v+1}</span>`:''):`<button class="sec" ${k==0?'disabled':''} onclick="mv(${k},-1)" aria-label="nach oben">↑</button><button class="sec" ${k==a.length-1?'disabled':''} onclick="mv(${k},1)" aria-label="nach unten">↓</button>`}</li>`});
+    h+=`<li draggable="${!locked}" data-k="${k}" class="${cls}"><span class="n">${k+1}.</span><span class="t">${rich(q.o[v])}</span>${locked?(v!==k?`<span class="right">gehört auf Platz ${v+1}</span>`:''):''}</li>`});
   h+=`</ol>`;
   if(locked&&!ok(S.i))h+=`<div class="hint">Richtige Reihenfolge:</div><ol>${q.o.map(x=>`<li>${rich(x)}</li>`).join('')}</ol>`;
   return h;}
-function mv(k,d){const a=S.ans[S.i],j=k+d;if(j<0||j>=a.length)return;[a[k],a[j]]=[a[j],a[k]];S.touched[S.i]=true;render();}
-function wireOrder(){const ol=document.getElementById('ord');if(!ol)return;let from=null;
-  ol.querySelectorAll('li').forEach(li=>{
-    li.addEventListener('dragstart',e=>{from=+li.dataset.k;li.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(from))}catch(_){}});
-    li.addEventListener('dragend',()=>li.classList.remove('drag'));
-    li.addEventListener('dragover',e=>{e.preventDefault();li.classList.add('over')});
-    li.addEventListener('dragleave',()=>li.classList.remove('over'));
-    li.addEventListener('drop',e=>{e.preventDefault();const to=+li.dataset.k;if(from===null||from===to)return;const a=S.ans[S.i];const [x]=a.splice(from,1);a.splice(to,0,x);S.touched[S.i]=true;render();});});}
-
-// Zuordnung: Karte antippen, dann Feld antippen, oder ziehen
+function dragOnly(el,selector,drop){
+  el.draggable=false;
+  el.style.touchAction='none';
+  el.style.userSelect='none';
+  el.onpointerdown=e=>{
+    if(!e.isPrimary||e.button)return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    const ghost=el.cloneNode(true);
+    ghost.style.cssText='position:fixed;pointer-events:none;transform:translate(-50%,-50%);z-index:9999;background:#def3ef;color:#132e43;padding:8px;border-radius:8px;max-width:65vw';
+    document.body.append(ghost);
+    el.onpointermove=t=>{
+      ghost.style.left=t.clientX+'px';ghost.style.top=t.clientY+'px';
+      if(t.clientY>innerHeight-35)window.scrollBy(0,20);
+      if(t.clientY<35)window.scrollBy(0,-20);
+    };
+    el.onpointermove(e);
+    el.onpointerup=el.onpointercancel=el.onlostpointercapture=t=>{
+      ghost.remove();el.onpointerup=el.onpointermove=el.onpointercancel=el.onlostpointercapture=null;
+      if(!el.isConnected||t.type!=='pointerup'||Math.hypot(t.clientX-e.clientX,t.clientY-e.clientY)<6)return;
+      const dest=document.elementFromPoint(t.clientX,t.clientY)?.closest(selector);
+      if(dest)drop(dest);
+    };
+  };
+}
+function wireOrder(){
+  app.querySelectorAll('#ord li').forEach(li=>dragOnly(li,'#ord li',target=>{
+    const from=+li.dataset.k,to=+target.dataset.k;
+    if(from===to)return;
+    const a=S.ans[S.i];
+    a.splice(to,0,a.splice(from,1)[0]);S.touched[S.i]=true;render();
+  }));
+}
 function renderMatch(q,locked){const a=S.ans[S.i];const reuse=q.o.length<q.l.length||q.reuse;
-  let h=`<div class="hint">Ordne jedem Begriff links die passende Karte zu: ziehen, oder erst die Karte und dann das Feld antippen.${reuse?' Eine Karte kann mehrfach passen.':''}</div>`;
+  let h=`<div class="hint">Ordne jedem Begriff links die passende Karte zu: per Drag-and-drop ablegen.${reuse?' Eine Karte kann mehrfach passen.':''}</div>`;
   if(!locked){const used=new Set(a.filter(x=>x!==null));
     h+=`<div class="pool" id="pool">${q.porder.filter(p=>reuse||!used.has(p)).map(p=>`<span class="chip${S.sel===p?' pick':''}" draggable="true" data-p="${p}">${rich(q.o[p])}</span>`).join('')||'<span class="hint">Alle Karten verteilt.</span>'}</div>`;}
   q.lorder.forEach(li=>{const v=a[li];let cls='zone';if(locked)cls+=v===q.c[li]?' ok':' bad';
-    h+=`<div class="mrow"><div>${rich(q.l[li])}</div><div><div class="${cls}" data-l="${li}">${v===null?'<span class="ph">hier ablegen</span>':`<span class="chip" data-p="${v}" data-from="${li}">${rich(q.o[v])}</span>`}</div>${locked&&v!==q.c[li]?`<div class="right">richtig: ${rich(q.o[q.c[li]])}</div>`:''}</div></div>`});
+    h+=`<div class="mrow"><div>${rich(q.l[li])}</div><div><div class="${cls}" data-l="${li}">${v===null?'<span class="ph">hier ablegen</span>':`<span draggable="true" class="chip" data-p="${v}" data-from="${li}">${rich(q.o[v])}</span>`}</div>${locked&&v!==q.c[li]?`<div class="right">richtig: ${rich(q.o[q.c[li]])}</div>`:''}</div></div>`});
   return h;}
 function place(li,p){const q=S.qs[S.i],a=S.ans[S.i];const reuse=q.o.length<q.l.length||q.reuse;
   if(!reuse){const k=a.indexOf(p);if(k>=0)a[k]=null;}
   a[li]=p;S.sel=null;render();}
-function wireMatch(){let drag=null;
-  app.querySelectorAll('.chip').forEach(ch=>{
-    ch.addEventListener('dragstart',e=>{drag={p:+ch.dataset.p,from:ch.dataset.from};try{e.dataTransfer.setData('text/plain',ch.dataset.p)}catch(_){}});
-    ch.addEventListener('click',e=>{e.stopPropagation();if(ch.dataset.from!==undefined){S.ans[S.i][+ch.dataset.from]=null;S.sel=null;render();return}
-      S.sel=S.sel===+ch.dataset.p?null:+ch.dataset.p;render();});});
-  app.querySelectorAll('.zone').forEach(z=>{
-    z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over')});
-    z.addEventListener('dragleave',()=>z.classList.remove('over'));
-    z.addEventListener('drop',e=>{e.preventDefault();if(!drag)return;if(drag.from!==undefined)S.ans[S.i][+drag.from]=null;place(+z.dataset.l,drag.p);drag=null;});
-    z.addEventListener('click',()=>{if(S.sel!==null)place(+z.dataset.l,S.sel);});});
-  const pool=document.getElementById('pool');
-  if(pool){pool.addEventListener('dragover',e=>e.preventDefault());pool.addEventListener('drop',e=>{e.preventDefault();if(drag&&drag.from!==undefined){S.ans[S.i][+drag.from]=null;drag=null;render()}});}}
-
+function wireMatch(){
+  app.querySelectorAll('.chip').forEach(ch=>dragOnly(ch,'.zone,#pool',target=>{
+    if(ch.dataset.from!==undefined)S.ans[S.i][+ch.dataset.from]=null;
+    if(target.id==='pool')render();
+    else place(+target.dataset.l,+ch.dataset.p);
+  }));
+}
 function check(){S.done[S.i]=true;const id=qid(S.qs[S.i]);let w=lsGet(poolKey()+'_wrong')||[];
   if(ok(S.i))w=w.filter(x=>x!==id);else if(!w.includes(id))w.push(id);lsSet(poolKey()+'_wrong',w);render();}
 function go(d){S.i+=d;S.sel=null;render();}
@@ -564,6 +581,7 @@ function finish(){
   if(!S||S.finished)return;
   clearInterval(timer);
   S.finished=true;
+  if(POOL===BUILTIN)S.qs.forEach((q,i)=>{if(answered(i))window.Learn?.log('Simulation',q.d,qid(q),ok(i),2)});
   if(S.deadline)lsSet(runKey,null);
   const per={};S.qs.forEach((q,i)=>{const d=q.d||1;per[d]=per[d]||{r:0,n:0};per[d].n++;if(ok(i))per[d].r++});
   const r=S.qs.filter((_,i)=>ok(i)).length,n=S.qs.length,p=n?Number((100*r/n).toFixed(1)):0,met=100*r>=80*n;

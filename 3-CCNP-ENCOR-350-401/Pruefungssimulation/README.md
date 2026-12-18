@@ -41,7 +41,7 @@ Die Auswertung zeigt das Ergebnis pro Domäne und listet alle falschen oder offe
 
 ## Ordnen und Zuordnen
 
-Wie in der echten Prüfung gibt es Fragen, bei denen du Elemente in eine Reihenfolge bringst oder Begriffe zuordnest. Am Rechner ziehst du sie mit der Maus. Auf Tablet und Handy tippst du erst die Karte und dann das Feld an, die Reihenfolge änderst du mit den Pfeilen. Gewertet wird nur die vollständig richtige Lösung.
+Zuordnungen und Reihenfolgen erfordern Ziehen und Ablegen mit Maus oder Touch. Ein Klick allein verändert keine Antwort. Gewertet wird nur die vollständig richtige Lösung.
 
 ## So nutzt du sie
 

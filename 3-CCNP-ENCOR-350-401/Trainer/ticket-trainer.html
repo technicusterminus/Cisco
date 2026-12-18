@@ -99,7 +99,7 @@ function render(){const t=S.t,answered=S.pick!==null;
   else h+=`<div class="nav"><button class="sec" onclick="home()">Beenden</button></div>`;
   h+=`</div>`;app.innerHTML=h;}
 function choose(i){if(S.pick!==null)return;S.pick=i;const t=S.t,right=S.opts[i]===t;
-  const k=right?(S.hint?'hint':'ok'):'bad';S.r[k]++;
+  const k=right?(S.hint?'hint':'ok'):'bad';S.r[k]++;window.Learn?.log('Tickets',Learn.lab(t.l),id(t),k==='ok',3);
   if(k==='hint'&&P[id(t)]==='ok'){}else P[id(t)]=k;save();render();}
 function done(){const n=S.qs.length;
   app.innerHTML=`<div class="card"><h1>Runde beendet</h1><div class="stat" style="font-size:1rem"><span>Richtig ohne Hinweis: <b>${S.r.ok}</b></span><span>Mit Hinweis: <b>${S.r.hint}</b></span><span>Falsch: <b>${S.r.bad}</b></span><span>von ${n}</span></div>
