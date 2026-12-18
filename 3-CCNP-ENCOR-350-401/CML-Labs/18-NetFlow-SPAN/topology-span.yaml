@@ -138,15 +138,15 @@ nodes:
     type: physical
   - id: i1
     label: Ethernet0/1
-    slot: 0
+    slot: 1
     type: physical
   - id: i2
     label: Ethernet0/2
-    slot: 0
+    slot: 2
     type: physical
   - id: i3
     label: Ethernet0/3
-    slot: 0
+    slot: 3
     type: physical
 - id: n1
   label: SW2
@@ -185,15 +185,15 @@ nodes:
     type: physical
   - id: i1
     label: Ethernet0/1
-    slot: 0
+    slot: 1
     type: physical
   - id: i2
     label: Ethernet0/2
-    slot: 0
+    slot: 2
     type: physical
   - id: i3
     label: Ethernet0/3
-    slot: 0
+    slot: 3
     type: physical
 - id: n2
   label: H1
@@ -218,15 +218,15 @@ nodes:
     type: physical
   - id: i1
     label: Ethernet0/1
-    slot: 0
+    slot: 1
     type: physical
   - id: i2
     label: Ethernet0/2
-    slot: 0
+    slot: 2
     type: physical
   - id: i3
     label: Ethernet0/3
-    slot: 0
+    slot: 3
     type: physical
 - id: n3
   label: H2
@@ -251,15 +251,15 @@ nodes:
     type: physical
   - id: i1
     label: Ethernet0/1
-    slot: 0
+    slot: 1
     type: physical
   - id: i2
     label: Ethernet0/2
-    slot: 0
+    slot: 2
     type: physical
   - id: i3
     label: Ethernet0/3
-    slot: 0
+    slot: 3
     type: physical
 - id: n4
   label: ANA1
@@ -284,15 +284,15 @@ nodes:
     type: physical
   - id: i1
     label: Ethernet0/1
-    slot: 0
+    slot: 1
     type: physical
   - id: i2
     label: Ethernet0/2
-    slot: 0
+    slot: 2
     type: physical
   - id: i3
     label: Ethernet0/3
-    slot: 0
+    slot: 3
     type: physical
 - id: n5
   label: ANA2
@@ -317,15 +317,15 @@ nodes:
     type: physical
   - id: i1
     label: Ethernet0/1
-    slot: 0
+    slot: 1
     type: physical
   - id: i2
     label: Ethernet0/2
-    slot: 0
+    slot: 2
     type: physical
   - id: i3
     label: Ethernet0/3
-    slot: 0
+    slot: 3
     type: physical
 - id: n6
   label: H3
@@ -351,15 +351,15 @@ nodes:
     type: physical
   - id: i1
     label: Ethernet0/1
-    slot: 0
+    slot: 1
     type: physical
   - id: i2
     label: Ethernet0/2
-    slot: 0
+    slot: 2
     type: physical
   - id: i3
     label: Ethernet0/3
-    slot: 0
+    slot: 3
     type: physical
 - id: n7
   label: CSR1
@@ -418,15 +418,15 @@ nodes:
     type: physical
   - id: i1
     label: Ethernet0/1
-    slot: 0
+    slot: 1
     type: physical
   - id: i2
     label: Ethernet0/2
-    slot: 0
+    slot: 2
     type: physical
   - id: i3
     label: Ethernet0/3
-    slot: 0
+    slot: 3
     type: physical
 links:
 - id: l0

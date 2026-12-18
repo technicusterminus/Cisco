@@ -168,7 +168,7 @@ INVALID = re.compile(r"--More--|^\s*% ?(?:Invalid|Incomplete|Ambiguous|Unknown c
 def evaluate(n, evidence):
     scores = {}
     for host, (required, forbidden) in rules(n).items():
-        cfg = evidence.get((host, "show running-config"), "")
+        cfg = evidence.get((host, "show running-config"), "").replace("\r", "")
         data = facts(cfg)
         complete = (("hostname " + host,) in data and not INVALID.search(cfg)
                     and (n == 16 or re.search(r"^end\s*$", cfg, re.M) is not None)

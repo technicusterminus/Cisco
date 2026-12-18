@@ -1,6 +1,6 @@
 # Lab 16 – VXLAN: VTEP, VNI und Ingress Replication
 
-Die Grader- und die Bauvariante verwenden jeweils 10 GiB pro Leaf.
+Bau-, Reparatur- und Grader-Variante verwenden jeweils 10 GiB pro Leaf.
 
 Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topology-repair-grader.yaml) verwenden. Die Hauptprüfung mit `abnahme.py` nutzt weiterhin `topology-repair.yaml`.
 

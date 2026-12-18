@@ -16,7 +16,7 @@ KOPF = "hostname {h}\nno ip domain-lookup\nservice timestamps log datetime msec\
 
 
 def iol_ifaces(n=4):
-    return [{"id": f"i{i}", "label": f"Ethernet0/{i}", "slot": 0, "type": "physical"} for i in range(n)]
+    return [{"id": f"i{i}", "label": f"Ethernet0/{i}", "slot": i, "type": "physical"} for i in range(n)]
 
 
 def csr_ifaces():

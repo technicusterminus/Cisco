@@ -559,6 +559,33 @@ class CmlRegression(unittest.TestCase):
                 mock.call(node, f[richtung][node]) for node in ("R4", "REC")])
             dev.reset_mock()
 
+    def test_grader_variante_32(self):
+        f = self.labs["32"]["faults"][3]
+        self.assertEqual(f["probe"][1], "show ip pim interface")
+        self.assertIn("interface Loopback1", f["revert"])
+        import lab_32
+        self.assertIn("no ip msdp sa-filter out 10.255.0.3", lab_32.LAB["faults"][3]["revert"])
+
+    def test_http_geraet(self):
+        f = self.labs["19"]["faults"][0]
+        self.assertEqual(f["node"], "CSR1")
+
+    def test_acl_schlussregel(self):
+        p = self.labs["10"]["faults"][0]["probe"][2]
+        first = "10 permit icmp any any echo-reply"
+        self.assertNotRegex(first, p)
+        self.assertRegex(first + "\n  50 deny ip any any log", p)
+
+    def test_loader(self):
+        from live_test import Telnet
+        dev = Telnet("localhost", {}, 1)
+        dev._connect = mock.Mock()
+        dev._send = mock.Mock()
+        dev._read = mock.Mock(return_value="\rloader >   \x08")
+        with self.assertRaisesRegex(SystemExit, "Bootloader"):
+            dev._sock("LEAF1")
+        dev._send.assert_called_once_with("LEAF1", "")
+
     def test_elternport(self):
         dev = mock.Mock()
         dev.run.side_effect = ["Gi0/0 up up\nGi0/2 administratively down down",

@@ -7,6 +7,9 @@ LAB = dict(
         ("R2", "show ip pim neighbor", r"10\.0\.23\.2"),
         ("R2", "show ip pim neighbor", r"10\.0\.24\.2"),
         ("R4", "show ip pim rp mapping", r"RP: 10\.255\.0\.2"),
+        # Erst die Ende-zu-Ende-Probe, dann die Tabelle. PIM-Joins sind periodisch.
+        ("SRC", "ping 239.1.1.1 repeat 5", r"Reply to request \d+ from 192\.168\.3\.10\b"),
+        ("SRC", "ping 239.1.1.1 repeat 5", r"Reply to request \d+ from 192\.168\.4\.10\b"),
         ("R2", "show ip mroute 239.1.1.1", r"\(\*, 239\.1\.1\.1\)"),
     ],
     faults=[
@@ -24,6 +27,6 @@ LAB = dict(
              revert=["interface GigabitEthernet0/1", "ip pim sparse-mode"], settle=10),
         # Ticket 4: Multicast-Routing ist auf R2 (dem RP) abgeschaltet.
         dict(probe=("R2", "show running-config | include multicast-routing|ip pim rp-address", r"(?m)^ip multicast-routing"),
-             inject=["no ip multicast-routing"], revert=["ip multicast-routing"], settle=20),
+             inject=["no ip multicast-routing"], revert=["ip multicast-routing"], settle=150),
     ],
 )

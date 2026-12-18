@@ -27,7 +27,7 @@ Ablauf nur prüfen, ohne Geräte:
 Die Muster in den Lab-Definitionen (checks, probe) stammen aus der IOS-Dokumentation. Weicht die Ausgabe
 deines Images ab, zeigt der Bericht Befehl, Muster und Ausgabe: Dann ist das Muster zu korrigieren, nicht das Lab.
 """
-from grader_dateien import variante
+from grader_dateien import variante, grader_lab
 import argparse, datetime, glob, importlib, os, re, socket, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,7 +41,7 @@ PROMPT = re.compile(rb"[\r\n][\w.\-/]+(\([\w.\-/ ]+\))?[>#] ?$")
 
 def load_labs(only, alt=False):
     """Die erzeugten Labs (ab 32). Mit alt=True zusätzlich die älteren, die `alt_labs` aus ihren Dateien liest."""
-    labs = [importlib.import_module(os.path.basename(f)[:-3]).LAB
+    labs = [grader_lab(f)
             for f in sorted(glob.glob(os.path.join(HERE, "lab_[0-9]*.py")))]
     if alt:
         import alt_labs
@@ -100,7 +100,12 @@ class Telnet:
         if node not in self.socks:
             self.socks[node] = self._connect(node)
             self._send(node, "")
-            seen = self._anmelden(node, self._read(node, 15).rstrip())
+            prompt = self._read(node, 15).rstrip()
+            if re.search(r"(?im)^\s*loader\s*>", prompt):
+                self.socks.pop(node).close()
+                raise SystemExit(f"{node} steht im NX-OS-Bootloader (loader >). "
+                                 "Keine CLI-Befehle gesendet. Siehe Startwiederherstellung in Lab 16.")
+            seen = self._anmelden(node, prompt)
             if re.search(r"\(config[^)]*\)#$", seen):  # jemand hat die Konsole im Konfigurationsmodus verlassen
                 self._send(node, "end")
                 seen = self._read(node, 10).rstrip()

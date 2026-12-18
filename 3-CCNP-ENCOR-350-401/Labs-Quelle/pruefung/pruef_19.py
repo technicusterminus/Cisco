@@ -10,8 +10,8 @@ LAB = dict(
         ("CSR1", "show track 1", r"Reachability is Up"),
     ],
     faults=[
-        # Ticket 1: `ip http authentication local` fehlt, RESTCONF antwortet mit 401.
-        dict(probe=("CSR1", "show running-config | include ip http", r"ip http authentication local"),
+        # Ticket 1: Die HTTP-Methode gehört zu CSR1. Den Clientvergleich 401/200 separat ausführen.
+        dict(node="CSR1", probe=("CSR1", "show running-config | include ip http", r"ip http authentication local"),
              inject=["no ip http authentication local"], revert=["ip http authentication local"], settle=10),
         # Ticket 2: NETCONF-YANG ist abgeschaltet.
         dict(probe=("CSR1", "show running-config | include restconf|netconf-yang", r"(?m)^netconf-yang\s*$"),

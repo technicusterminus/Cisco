@@ -50,6 +50,8 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 3. **Empfänger anmelden.** Setze auf REC1 und REC2 unter `interface Gi0/0` den Befehl `ip igmp join-group 239.1.1.1`.
    - **Prüfen:** `show ip igmp groups` auf R3 und R4 zeigt die Gruppe. `show ip mroute 239.1.1.1` auf R2 zeigt einen Eintrag `(*, 239.1.1.1)`.
    - **Denkfrage:** Woher weiß R2 von den Empfängern? Welche Aufgabe hat der IGMP-Querier?
+**Vorhersage vor Schritt 4** · Der RP zeigt einen gemeinsamen Baum, aber nur REC1 antwortet. Beweist das einen Ausfall von R4? Notiere zwei konkurrierende Ursachen. Prüfe auf R4 die lokale IGMP-Mitgliedschaft und den RPF-Weg zu 192.168.1.10, dann auf REC2 den Unicast-Rückweg zu SRC. Vergleiche die Ergebnisse mit R3 und REC1. Nach erneuter Aktivierung von Multicast-Routing können die periodischen Joins mehrere Intervalle brauchen.
+
 4. **Quelle starten.** Sende auf SRC `ping 239.1.1.1 repeat 100`.
    - **Erst vorhersagen:** Welcher Eintrag erscheint auf R3 nach kurzer Zeit zusätzlich zu `(*, G)`, und mit welchem Flag?
    - **Prüfen:** REC1 und REC2 antworten (die Antwort kommt per Unicast zurück). `show ip mroute` auf R3 zeigt nach kurzer Zeit einen Eintrag `(192.168.1.10, 239.1.1.1)` mit dem Flag `T`.

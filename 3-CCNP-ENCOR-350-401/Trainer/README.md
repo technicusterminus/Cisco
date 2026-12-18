@@ -1,6 +1,12 @@
 # Trainer
 
-Zwei Übungsprogramme, beide als einzelne HTML-Datei. Im Browser öffnen, sie laufen offline.
+Drei Übungsprogramme, beide als einzelne HTML-Datei. Im Browser öffnen, sie laufen offline.
+
+## Befund und Gegenprobe
+
+[Transfercheck öffnen](transfercheck.html) · 20 neue Fälle zu allen sechs Bereichen des [Cisco-Blueprints v1.2](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Plane zunächst 20 Minuten ein. Entscheide vor dem Aufdecken der zweiten Frage, was die Ausgabe wirklich belegt. Wähle dann eine Gegenprobe. Markiere hohe Sicherheit vor der Auswertung.
+
+Wiederhole zuerst falsch beantwortete Fälle mit hoher Sicherheit im verlinkten Lab. Notiere vor jedem Eingriff eine Erwartung und eine Beobachtung, die sie widerlegen würde. Verändere anschließend genau eine Bedingung und erkläre die abweichende Ausgabe. Eine fehlerfreie Runde ist ein Lernsignal. Für eine Prognose der Prüfungsleistung ist die Stichprobe zu klein.
 
 ## Rechentrainer
 
@@ -30,4 +36,4 @@ Datei: [`ticket-trainer.html`](ticket-trainer.html). Die 173 Tickets aus den Gra
 
 ## So nutzt du sie
 
-Den Rechentrainer am besten in kurzen Runden zwischendurch, 10 Minuten am Tag reichen. Den Ticket-Trainer nach jedem Lab für dessen Tickets und in der Prüfungsphase für alle. Wer ein Ticket ohne Hinweis lösen kann, kann es auch an der echten Konsole.
+Den Rechentrainer am besten in kurzen Runden zwischendurch, 10 Minuten am Tag reichen. Den Ticket-Trainer nach jedem Lab für dessen Tickets und in der Prüfungsphase für alle. Überprüfe sichere Treffer anschließend an einer frischen Konsole ohne Lösungshinweis.
