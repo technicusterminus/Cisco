@@ -63,6 +63,12 @@ def cards():
 
 
 def resource(path):
+    if path == "due.json":
+        try:
+            data = json.loads((Path.home()/".encor-due.json").read_text("utf8"))
+            return json.dumps(data if isinstance(data, dict) else {}).encode()
+        except (OSError, ValueError):
+            return b"{}"
     if path == "cards.json":
         return json.dumps(cards()).encode()
     if path == "labs.json":

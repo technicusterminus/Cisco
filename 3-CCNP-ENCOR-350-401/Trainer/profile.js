@@ -20,10 +20,14 @@ window.Learn=(()=>{
    const last=list.at(-1),recent=list.slice(-10)
    let risk=0,streak=0
    for(const x of recent){
-    risk=risk*.65+(x.ok?0:x.sure?4:2)
+    const age=Math.max(0,now-x.t)/86400000
+    const weight=(1+.2*(x.level-1))*Math.pow(.5,age/21)
+    const slow=x.ms>(x.level===5?240000:120000)
+    risk=risk*.75+weight*(x.ok?(slow ? .5:0):x.sure?4:2)
     streak=x.ok?streak+1:0
    }
-   const due=last.t+86400000*[1,3,7,14,30][Math.min(streak,4)]
+   const pace=last.ms>120000 ? .6 : last.ms>0&&last.ms<30000&&last.ok ? 1.2 : 1
+   const due=last.t+86400000*pace*[1,3,7,14,30][Math.min(streak,4)]
    const levels=[1,2,3,4,5].filter(l=>new Set(list.filter(x=>x.ok&&x.level===l).map(x=>x.src+x.id)).size>=2)
    return {code,list,risk:risk+(due<=now?2:0),due,levels,streak}
   }).sort((a,b)=>b.risk-a.risk||a.due-b.due)
