@@ -1,5 +1,7 @@
 # Lab 21 – Design-Fallstudien: Campus, WAN, SD-WAN, SD-Access, Virtualisierung, Catalyst Center
 
+[Campus & WAN](../Trainer/architektur.html) · 21 interaktive Fälle zu Architektur, QoS, SD-Access und SD-WAN mit Gegenproben und Prüfungsmodus.
+
 [Automatische Bewertung](Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 21` starten.
 
 [Interaktiver Fall 21B im Browser](20-Python-REST-Drills/controller_lab/README.md) · Unterscheide KI-Hinweis, Task-Status und tatsächlich wirksame Änderung.

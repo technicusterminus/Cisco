@@ -4,7 +4,7 @@ Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topol
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 11` starten.
 
-[Praxis 11B mit TACACS+ und FreeRADIUS](AAA-Server/README.md) · Prüfe nach dem Fallback-Lab die Serverantworten und die tatsächlich zugewiesenen EXEC-Rechte.
+[Praxis 11B mit TACACS+ und RADIUS](AAA-Server/README.md) · Prüfe nach dem Fallback-Lab die Serverantworten und die tatsächlich zugewiesenen EXEC-Rechte.
 
 [Vertiefung E](../Transfer.md) · Serverablehnung, Timeout und Befehlsautorisierung unterscheiden.
 

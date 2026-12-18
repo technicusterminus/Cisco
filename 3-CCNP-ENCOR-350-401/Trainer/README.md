@@ -1,6 +1,18 @@
 # Trainer
 
-Drei Übungsprogramme, jeweils als einzelne HTML-Datei. Im Browser öffnen, sie laufen offline.
+Vier Übungsprogramme, jeweils als einzelne HTML-Datei. Im Browser öffnen, sie laufen offline.
+
+## Campus & WAN
+
+[21 Fälle öffnen](architektur.html) · Wähle einen Themenblock oder die gemischte Runde. Plane je Block etwa elf Minuten ein. Das Training zeigt nach jeder Abgabe die Begründung. Im Prüfungsmodus erhältst du die Auflösung erst am Ende. Der Zeitmesser läuft ohne automatische Abgabe. Eine Mehrfachauswahl oder Zuordnung zählt nur vollständig richtig. Wiederhole Fehler direkt in derselben Sitzung.
+
+| Thema | Ziele | Vertiefung |
+|---|---|---|
+| Architektur und QoS | 1.1.a, 1.1.b, 1.4 | [Designentscheidungen](../CML-Labs/21-Design-Fallstudien.md) und [QoS](../CML-Labs/17-QoS-MQC/) |
+| SD-Access | 1.3.a, 1.3.b | [Campus mit unbekanntem Fehler](../CML-Labs/40-SDA/) |
+| Catalyst SD-WAN | 1.2.a, 1.2.b | [Filiale mit unbekanntem Fehler](../CML-Labs/41-SDWAN/) |
+
+Beantworte die Gegenprobe in eigenen Worten, bevor du die Musterantwort öffnest. Diese Vertiefung wird nicht automatisch bewertet. Die Fälle sind eigene Übungen zum [Blueprint](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Die Gewichtung innerhalb dieser Vertiefung ist didaktisch gewählt.
 
 ## Befund und Gegenprobe
 

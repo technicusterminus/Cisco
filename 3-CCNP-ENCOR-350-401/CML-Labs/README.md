@@ -1,5 +1,7 @@
 # CCNP ENCOR 350-401 v1.2 – Labs zum Kompendium
 
+[Campus & WAN](../Trainer/architektur.html) · 21 interaktive Fälle zu Architektur, QoS, SD-Access und SD-WAN mit Gegenproben und Prüfungsmodus.
+
 [Nachtest vom 18. Dezember 2026 und Lernziele nach Prüfungsgewicht](Live-Pruefung/Nachtest-Merge.md)
 
 [Befund und Gegenprobe](../Trainer/transfercheck.html) · 20 neue Transferfälle mit Auswertung und gezielten Wiederholungen.

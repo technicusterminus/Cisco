@@ -1,5 +1,7 @@
 # 40 · Campus · SD-Access
 
+[Campus & WAN](../../Trainer/architektur.html) · 21 interaktive Fälle zu Architektur, QoS, SD-Access und SD-WAN mit Gegenproben und Prüfungsmodus.
+
 **12 Minuten · Befundsimulation** · [Zur Übersicht](../Pruefstrecke.md)
 
 Client 10.8.0.7 (SGT 12) → ERP 10.9.0.8 (SGT 30), TCP/443 must pass. EID = endpoint IP, RLOC = fabric edge. ERP @ Edge-B 10.0.0.2. VN BLUE = VNI 5100.

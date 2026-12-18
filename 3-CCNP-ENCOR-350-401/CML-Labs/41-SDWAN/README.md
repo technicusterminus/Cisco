@@ -1,5 +1,7 @@
 # 41 · Branch · SD-WAN
 
+[Campus & WAN](../../Trainer/architektur.html) · 21 interaktive Fälle zu Architektur, QoS, SD-Access und SD-WAN mit Gegenproben und Prüfungsmodus.
+
 **12 Minuten · Befundsimulation** · [Zur Übersicht](../Pruefstrecke.md)
 
 VPN 10 · Branch → HQ 10.90.0.0/16 via TLOC 10.0.0.8 / biz-internet. Branch ↔ Controller → OMP → local policy → RIB.

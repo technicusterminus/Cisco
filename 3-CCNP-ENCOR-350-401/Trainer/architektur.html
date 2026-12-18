@@ -1,0 +1,487 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campus & WAN · ENCOR 1.0</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#eff4f6;color:#112d42;font:16px/1.5 system-ui;max-width:950px;padding:18px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{background:#102e43;padding:22px;border-radius:18px;color:white}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(22px,4vw,32px);margin:0}h2{font-size:22px}small,b,label{font-weight:650}header small{color:#77e6cf;letter-spacing:.12em}main{border-radius:16px;background:white;padding:clamp(14px,3vw,30px);box-shadow:0 7px 30px #1233  ;margin:16px 0}
+button,select,.tile,.target{border:1px solid #b6c8ce;border-radius:10px;color:inherit;font:inherit;background:white;padding:11px;cursor:pointer;text-align:left;overflow-wrap:anywhere}button:enabled:hover,select:hover,.target.over{border-color:#07796e;background:#e3f7f2}button:focus-visible,select:focus-visible{outline:3px solid #f69835}button:disabled{cursor:default}button.primary{background:#006c62;color:white;font-weight:bold}button.primary:enabled:hover{background:#00524a}button.primary:disabled{opacity:.45}nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}progress{width:100%;accent-color:#007d71;height:9px;margin:10px 0 18px}article{background:#eff5f8;border-left:4px solid #34779a;padding:15px;white-space:pre-wrap;margin:12px 0 18px}#options{display:grid;gap:8px;margin:14px 0}button[aria-pressed=true],.tile{background:#e8f4fb;border-color:#2479a9}button.good,.good,.target.good{background:#e0f7e9;border-color:#28815e}button.bad,.bad,.target.bad{background:#fff0e6;border-color:#af562a}aside{padding:16px;border-radius:10px;margin:15px 0}summary{cursor:pointer;color:#00675d;padding:8px 0;font-weight:600}footer,small{font-size:14px}a{color:#006c62}.tile{cursor:grab;touch-action:none;user-select:none;font-weight:600}.target{border-style:dashed;cursor:default;background:#f6f9fa}.target .tile{margin-top:6px}.pool,.targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ghost{position:fixed;pointer-events:none;opacity:.9;z-index:5;transform:translate(-50%,-50%);box-shadow:0 5px 16px #1233}#clock{font:600 21px monospace}#feedback:empty{display:none}@media(max-width:520px){body{padding:8px}.tile,.target{padding:8px;font-size:14px}select{max-width:100%}}
+</style>
+<header><div><small>ENCOR · 1.0 ARCHITEKTUR</small><h1>Campus & WAN</h1></div><span id="clock">00:00</span></header>
+<nav><select id="topic" aria-label="Thema"><option value="-1">Alle Themen · 21</option><option value="0">Architektur & QoS · 7</option><option value="1">SD-Access · 7</option><option value="2">SD-WAN · 7</option></select><select id="mode" aria-label="Modus"><option>Training mit Erklärung</option><option>Prüfung mit Auswertung am Ende</option></select><button id="restart">Neu starten</button></nav>
+<main id="panel"></main><footer><span>Eigene Übungsfälle · Richtzeit 90 Sekunden pro Fall</span><a href="../CML-Labs/21-Design-Fallstudien.md">Lab 21 vertiefen</a></footer>
+<script>
+const cases=[
+  {
+    "id": "1.1.a",
+    "name": "Campusausbau",
+    "reference": "Die anderen Blöcke behalten über den eigenständigen Core ihren Transit, sofern kein Dienst im ausgefallenen Block liegt.",
+    "scene": "Heute: 2 Verteilerblöcke. In zwei Jahren: 8. Jeder Block soll unabhängig gewartet werden. Zwischen den Blöcken ist nur schneller L3-Transit gefordert.",
+    "ask": "Welcher Entwurf begrenzt die Zahl direkter Kopplungen bei wachsendem Campus?",
+    "answers": [
+      "Eigener gerouteter Core zwischen den Distribution-Paaren",
+      "Vollvermaschung aller Distribution-Paare",
+      "Ein campusweites Layer-2-VLAN mit zentralem STP-Root"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "Ein Core entkoppelt die Blöcke. Eine Vollvermaschung wächst bei acht Blöcken auf 28 Paarverbindungen. Ein gemeinsames VLAN vergrößert die Fehlerdomäne.",
+    "probe": "Skizziere den Ausfall eines Distribution-Paars. Welche anderen Blöcke verlieren ihren Transit?",
+    "group": 0
+  },
+  {
+    "id": "1.1.a",
+    "name": "Hybrid Cloud",
+    "reference": "Die Cloud muss das Campuspräfix über den jeweils verbleibenden Zugang erreichen. Ein erfolgreicher ausgehender Lookup genügt nicht.",
+    "scene": "Primärpfad: private Cloud-Anbindung. Backup: IPsec über Internet. Beide verlassen das Gebäude über denselben Router und dieselbe Hauseinführung.",
+    "ask": "Welche zwei Änderungen schützen gegen den Verlust des Routers und gegen einen Kabelschaden an der Hauseinführung?",
+    "answers": [
+      "Zweites unabhängiges Edge-Gerät mit funktionierendem Routing",
+      "Physisch getrennte Hauseinführung für den Ersatzpfad",
+      "Zweite VRF auf dem vorhandenen Router",
+      "Höhere Präferenz für den privaten Pfad"
+    ],
+    "count": 2,
+    "drag": false,
+    "targets": [],
+    "why": "Die beiden Fehler treffen unterschiedliche Ressourcen. Eine VRF teilt die Hardware, eine Präferenz verändert lediglich die Pfadauswahl.",
+    "probe": "Prüfe bei Ausfall jedes einzelnen Pfads auch die Rückroute aus der Cloud.",
+    "group": 0
+  },
+  {
+    "id": "1.1.b",
+    "name": "Gateway bleibt aktiv",
+    "reference": "Solange D1 weiter Hellos sendet, verdrängt D2 den aktiven Router ohne Preemption trotz höherer Priorität nicht.",
+    "scene": "D1: HSRP active, priority 120. D2: standby, priority 105, preempt. D1 verliert den einzigen Upstream. Sein SVI bleibt up. Kein alternativer Transit.",
+    "ask": "Welcher Eingriff verschiebt das Gateway nur beim Verlust des Upstreams auf D2?",
+    "answers": [
+      "Auf D1 die Erreichbarkeit des Upstreams verfolgen und bei Ausfall 20 abziehen",
+      "Auf D1 bei Ausfall 15 abziehen",
+      "Nur die HSRP-Holdtime verkürzen"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "120 − 20 = 100. D2 kann mit 105 übernehmen. Bei 15 entsteht Gleichstand, keine verlässliche Übernahme. Bei intakten Hellos hilft die Holdtime nicht.",
+    "probe": "Was ändert sich ohne preempt auf D2?",
+    "group": 0
+  },
+  {
+    "id": "1.1.b",
+    "name": "Supervisor-Wechsel",
+    "reference": "Zuerst den aktiven Supervisor wechseln und den Paketverlust messen. Danach das gesamte Chassis isolieren und die Übernahme auf dem zweiten Pfad beobachten.",
+    "scene": "Ein Chassis besitzt zwei synchronisierte Supervisoren im SSO-Betrieb. Der Abnahmetest zieht die Stromversorgung des gesamten Chassis ab.",
+    "ask": "Welche Aussage beschreibt die verbleibende Lücke?",
+    "answers": [
+      "Für den Chassisverlust braucht es einen unabhängigen Weiterleitungspfad",
+      "SSO überträgt das Gateway automatisch an den Nachbarswitch",
+      "NSF hält die ASICs nach vollständigem Stromausfall aktiv"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "SSO schützt vor dem Verlust des aktiven Supervisors. Auch NSF braucht eine funktionsfähige Weiterleitungsebene. Eine zweite Stromquelle hilft nur bei entsprechend getrennten Fehlerursachen.",
+    "probe": "Plane je einen Test für Supervisor und komplettes Chassis.",
+    "group": 0
+  },
+  {
+    "id": "1.4",
+    "name": "Engpass am WAN",
+    "reference": "Steigen die Drops nur in VOICE, vergleiche die angebotene Rate mit dem LLQ-Budget. Prüfe auch die tatsächliche Zuordnung der Pakete.",
+    "scene": "policy-map CHILD\n class VOICE\n  priority percent 15\n class ERP\n  bandwidth percent 30\n! Bezugsrate beider Prozentwerte: 20 Mbit/s",
+    "ask": "Welche zwei Aussagen gelten bei dauerhafter Überlast?",
+    "answers": [
+      "VOICE erhält eine priorisierte Klasse mit 3 Mbit/s Budget",
+      "ERP hat eine Bandbreitenzusage von 6 Mbit/s",
+      "ERP wird bei 6 Mbit/s grundsätzlich abgeschnitten",
+      "VOICE hat auch bei Überlast unbegrenzten Vorrang"
+    ],
+    "count": 2,
+    "drag": false,
+    "targets": [],
+    "why": "Die LLQ wird bei Überlast begrenzt. Die Bandbreitenzusage der ERP-Klasse ist keine feste Obergrenze. Freie Kapazität kann anderweitig genutzt werden.",
+    "probe": "Suche in show policy-map interface nach klassenspezifischen Drops.",
+    "group": 0
+  },
+  {
+    "id": "1.4",
+    "name": "Provider verwirft Bursts",
+    "reference": "Mit Shaping kann die lokale Queue bei Bursts wachsen. Die Provider-Drops sollten bei passenden Burst-Parametern sinken.",
+    "scene": "Gi0/0: 1 Gbit/s. Vertrag: 100 Mbit/s. Der Provider verwirft überzählige Pakete sofort. Lokal bleibt die Ausgangswarteschlange leer.",
+    "ask": "Wie kann der Router Lastspitzen puffern und seine eigene Klassenplanung wirksam machen?",
+    "answers": [
+      "Parent mit shape average 100000000 und untergeordneter Ausgangspolicy",
+      "Nur den interface bandwidth-Wert auf 100000 ändern",
+      "Eingehend alle Klassen mit DSCP EF markieren"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "Shaping hält Pakete zurück und schafft einen planbaren Engpass. Die Bandwidth-Angabe taktet den Port nicht. Eine einheitliche Markierung entfernt die Unterscheidung.",
+    "probe": "Vergleiche lokale Queue-Tiefe und Provider-Drops bei gleicher Last.",
+    "group": 0
+  },
+  {
+    "id": "1.1.b",
+    "name": "Passender Schutz",
+    "reference": "Verknüpfe das Tracking der entfernten Erreichbarkeit mit einer ausreichenden HSRP-Prioritätsabsenkung und Preemption am Standby.",
+    "scene": "Ordne jeder Anforderung den unmittelbar passenden Mechanismus zu.",
+    "ask": "Ziehe die drei Begriffe auf ihre Ziele.",
+    "answers": [
+      "HSRP",
+      "SSO",
+      "IP SLA mit Tracking"
+    ],
+    "count": 3,
+    "drag": true,
+    "targets": [
+      "Virtuelles Gateway zwischen zwei Routern",
+      "Supervisor-Wechsel im Chassis",
+      "Pfadstörung hinter einem aktiven Port erkennen"
+    ],
+    "why": "HSRP stellt das Gateway bereit. SSO hält Zustand im Chassis bereit. IP SLA liefert einen Messwert für Tracking und löst allein noch keinen Gateway-Wechsel aus.",
+    "probe": "Kombiniere zwei Mechanismen gegen einen ausgefallenen WAN-Next-Hop.",
+    "group": 0
+  },
+  {
+    "id": "1.3.a",
+    "name": "Umzug im Campus",
+    "reference": "Ist B lokal korrekt und die zentrale Zuordnung noch alt, prüfe Registrierung und Instanz auf B. Erst nach korrektem zentralem Eintrag ist ein alter Cache am entfernten Edge die nächste Spur.",
+    "scene": "Host 10.7.1.8 wechselt von Edge A zu Edge B. B erkennt ihn lokal. Die Fabric-Control-Plane führt seine EID weiterhin mit dem RLOC von A. Beide RLOCs sind erreichbar.",
+    "ask": "Welchen Vorgang prüfst du zuerst?",
+    "answers": [
+      "LISP-Registrierung von B in der passenden Instanz",
+      "Neuvergabe der Anycast-Gateway-MAC an B",
+      "Änderung der IGP-Kosten zum alten Standort"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "Die zentrale Zuordnung ist bereits falsch. Eine Pfadänderung zum alten RLOC korrigiert sie nicht. Das gemeinsame Gateway ermöglicht Mobilität.",
+    "probe": "Vergleiche lokale EID, Registrierung im Control-Plane-Knoten und entfernten Map-Cache.",
+    "group": 1
+  },
+  {
+    "id": "1.3.a",
+    "name": "Große Pakete",
+    "reference": "Die kleinste funktionierende MTU entlang des Pfads begrenzt das äußere Paket. Ermittle die größte erfolgreiche DF-Größe und berücksichtige, ob dein Werkzeug Nutzdaten oder IP-Paketgröße angibt.",
+    "scene": "Kleine Pakete zwischen zwei Edges funktionieren. Große Pakete mit DF scheitern nur über einen bestimmten Transitlink. Die EID ist korrekt aufgelöst.",
+    "ask": "Welche zwei Kontrollen grenzen die Ursache ein?",
+    "answers": [
+      "MTU aller beteiligten Underlay-Links vergleichen",
+      "DF-Proben mit steigender Größe zwischen den RLOCs senden",
+      "Alle Endpunkte in eine gemeinsame VN verschieben",
+      "Die Lease-Zeit von DHCP halbieren"
+    ],
+    "count": 2,
+    "drag": false,
+    "targets": [],
+    "why": "VXLAN benötigt zusätzlichen Platz für äußere Header. Die Größenabhängigkeit und der einzelne Pfad sprechen für ein MTU-Problem. VN und Lease erklären es nicht.",
+    "probe": "Prüfe den Rückweg separat. Welche tatsächliche Paketgröße trägt der engste Link?",
+    "group": 1
+  },
+  {
+    "id": "1.3.b",
+    "name": "Klassisches Rechenzentrum",
+    "reference": "DNS soll in beiden VNs funktionieren. Unerlaubte Dienste und direktes Routing zwischen den VNs müssen scheitern.",
+    "scene": "Zwei VNs sollen denselben DNS-Server im klassischen Netz erreichen. Die VNs dürfen untereinander keine allgemeine Erreichbarkeit erhalten. Vorgesehen ist ein L3-Handoff mit Fusion-Router.",
+    "ask": "Welcher Ansatz erfüllt die Vorgabe?",
+    "answers": [
+      "VRF-getrennter Handoff am Border, gezielter Austausch der Dienst- und Rückrouten sowie DNS-Filter",
+      "Alle Präfixe zwischen beiden VNs importieren",
+      "Nur auf beiden Edges dieselbe Anycast-Gateway-Adresse verwenden"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "Der Border liefert den Übergang. Selektiver Routenaustausch schafft den Hin- und Rückweg, die Filter begrenzen die Dienste. Ein pauschaler Import verletzt die Trennung.",
+    "probe": "Teste DNS, einen unerlaubten Dienst und direkte Kommunikation zwischen den VNs.",
+    "group": 1
+  },
+  {
+    "id": "1.3.b",
+    "name": "Einseitiger Übergang",
+    "reference": "Der Lookup muss einen spezifischen Pfad zur Clientadresse über den vorgesehenen Übergang liefern. Prüfe anschließend den vollständigen TCP-Handshake.",
+    "scene": "Fabric → Altbestand: SYN am Server sichtbar. SYN-ACK verlässt den Server. Der klassische Router schickt das Client-Präfix per Default zum Internet. Kein NAT vorgesehen.",
+    "ask": "Welche Änderung behebt den belegten Fehler?",
+    "answers": [
+      "Rückroute zum Fabric-Clientpräfix im richtigen Routingkontext über den Border einrichten",
+      "Die LISP-Registrierung des Servers auf jedem Edge erzwingen",
+      "Den Ingress-SGT aller Clients vereinheitlichen"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "Der Hinweg ist belegt. Die Weiterleitungsentscheidung des klassischen Routers lenkt die Antwort fehl. Identitätsänderungen ersetzen keine Rückroute.",
+    "probe": "Prüfe den Lookup für die konkrete Client-IP am klassischen Router.",
+    "group": 1
+  },
+  {
+    "id": "1.3.a",
+    "name": "Zugriff nach Rolle",
+    "reference": "Vergleiche die tatsächlich ermittelten Quell- und Zielgruppen beider Flows und die Trefferzähler der passenden Regel.",
+    "scene": "Zwei Geräte befinden sich in derselben VN. Die Routen stimmen. Nur die Gruppe Gast soll den Druckdienst nicht nutzen dürfen. Die Fabric unterstützt gruppenbasierte Richtlinien.",
+    "ask": "Welche zwei Informationen brauchst du für die Prüfung?",
+    "answers": [
+      "Tatsächliche SGT-Zuordnung der Endpunkte",
+      "Wirksame Gruppenrichtlinie für Quelle und Ziel am Durchsetzungspunkt",
+      "Seriennummer des Control-Plane-Knotens",
+      "Einen eigenen RLOC für jedes einzelne Endgerät"
+    ],
+    "count": 2,
+    "drag": false,
+    "targets": [],
+    "why": "Die VN trennt Routingkontexte. SGT und Gruppenrichtlinie differenzieren innerhalb desselben Kontexts. Ein RLOC bezeichnet hier den Standort hinter einem Edge.",
+    "probe": "Prüfe die Gegenrichtung getrennt und vergleiche mit einem berechtigten Gerät.",
+    "group": 1
+  },
+  {
+    "id": "1.3.b",
+    "name": "Schrittweise Migration",
+    "reference": "Verifiziere die Klassifikation unbekannter Quellen und die dazugehörige Standardregel mit einer erlaubten und einer gesperrten Verbindung.",
+    "scene": "Ein klassisches Gebäude bleibt über einen gerouteten Übergang angebunden. Die Altgeräte übertragen keine Gruppentags. Auf der Fabric-Seite gelten SGT-Regeln.",
+    "ask": "Was muss vor der Freigabe entschieden werden?",
+    "answers": [
+      "An welcher Vertrauensgrenze externe Quellen klassifiziert und Regeln durchgesetzt werden",
+      "Wie der klassische Router VXLAN aus der IP-Adresse rekonstruiert",
+      "Welche OSPF-Metrik den ursprünglichen SGT erhält"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "IP-Erreichbarkeit garantiert keine Weitergabe der Identität. Für die Übergangszeit braucht es eine definierte Klassifikation und eine überprüfbare Durchsetzung.",
+    "probe": "Teste einen unbekannten externen Client mit dem vorgesehenen Standardverhalten.",
+    "group": 1
+  },
+  {
+    "id": "1.3.a",
+    "name": "Paket durch die Fabric",
+    "reference": "Der Mapping-Dienst liegt außerhalb des internen Nutzdatenpfads. Bei zwei internen Edges ist auch kein externer Border-Übergang nötig.",
+    "scene": "Ein Client greift über die Fabric auf ein klassisches Netz zu. Ordne die Funktionen zu. Mehrere Rollen können auf einem Gerät liegen.",
+    "ask": "Ziehe jede Rolle zur passenden Aufgabe.",
+    "answers": [
+      "Fabric Edge",
+      "Control Plane Node",
+      "Border Node"
+    ],
+    "count": 3,
+    "drag": true,
+    "targets": [
+      "Client anschließen und VXLAN kapseln",
+      "EID-RLOC-Zuordnungen bereitstellen",
+      "Übergang ins externe Routing herstellen"
+    ],
+    "why": "Der Edge kapselt Endpunktverkehr. Der Control Plane Node beantwortet Mapping-Anfragen. Der Border verbindet externe Netze. Nutzdaten müssen nicht durch den Mapping-Dienst laufen.",
+    "probe": "Welche Komponente bleibt bei einem bereits aufgelösten internen Datenstrom außerhalb des Paketpfads?",
+    "group": 1
+  },
+  {
+    "id": "1.2.a",
+    "name": "Manager offline",
+    "reference": "Prüfe den erfolgreichen Auftrag im Manager und anschließend den wirksamen Zustand sowie einen Testfluss auf der Edge.",
+    "scene": "Der SD-WAN Manager ist unerreichbar. OMP-Sitzungen zu den Controllern sind stabil. BFD ist auf beiden Transporten up. Die installierte Policy ist unverändert.",
+    "ask": "Welche unmittelbare Auswirkung ist zu erwarten?",
+    "answers": [
+      "Bestehender Verkehr kann weiterlaufen, zentrale Änderungen über den Manager sind gestört",
+      "Alle Edges verlieren sofort ihre OMP-Routen",
+      "Der Validator übernimmt die Verschlüsselung des Nutzverkehrs"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "Management, Steuerung und Weiterleitung haben getrennte Aufgaben. Die gemeldeten Zustände belegen intakte Kontroll- und Datenpfade zum Messzeitpunkt.",
+    "probe": "Welchen Nachweis würdest du für eine neu ausgerollte Konfiguration verlangen?",
+    "group": 2
+  },
+  {
+    "id": "1.2.a",
+    "name": "Route ohne Datenpfad",
+    "reference": "Ein Eintrag in der OMP-Tabelle allein reicht nicht. Prüfe den aktiven Eintrag im richtigen VPN, die FIB und einen Datenfluss.",
+    "scene": "VPN 20: Präfix über OMP empfangen. Remote-TLOC über biz-internet nicht auflösbar. BFD für dieses TLOC-Paar down. Kein anderer Pfad.",
+    "ask": "Welche zwei Prüfungen sind vorrangig?",
+    "answers": [
+      "Transport-Erreichbarkeit und NAT für das TLOC-Paar prüfen",
+      "Tunnelzustand und BFD beider WAN Edges vergleichen",
+      "Nur den Empfang der OMP-Route erneut bestätigen",
+      "Die Benutzerrolle des Manager-Administrators ändern"
+    ],
+    "count": 2,
+    "drag": false,
+    "targets": [],
+    "why": "Ein empfangenes Präfix braucht einen nutzbaren Next-Hop. BFD und Tunnelzustand grenzen den Datenpfad ein. Der erneute Nachweis derselben OMP-Information reicht nicht.",
+    "probe": "Vergleiche empfangen, installiert und tatsächlich weitergeleitet für dasselbe Ziel.",
+    "group": 2
+  },
+  {
+    "id": "1.2.b",
+    "name": "Sprache über zwei Carrier",
+    "reference": "Dann erfüllt kein Pfad alle Grenzwerte. Die konfigurierte Policy bestimmt, ob ein Ausweichpfad zulässig ist oder der Verkehr verworfen wird.",
+    "scene": "SLA: Verlust ≤ 1 %, Latenz ≤ 100 ms, Jitter ≤ 20 ms.\nMPLS: 0,2 % / 70 ms / 26 ms\nInternet: 0,8 % / 92 ms / 11 ms\nBeide Tunnel up. Messfenster abgeschlossen.",
+    "ask": "Welcher Transport erfüllt alle drei Bedingungen?",
+    "answers": [
+      "Nur Internet",
+      "Nur MPLS",
+      "Beide, da beide Tunnel up sind"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "MPLS überschreitet mit 26 ms den Jitter-Grenzwert. Internet bleibt bei allen Messwerten im Budget. BFD up allein ist kein SLA-Nachweis.",
+    "probe": "Erhöhe den Internetverlust auf 2 %. Was musst du über die konfigurierte Ersatzregel wissen?",
+    "group": 2
+  },
+  {
+    "id": "1.2.b",
+    "name": "Zweite Leitung",
+    "reference": "Verfolge beide Leitungen bis zum Übergabepunkt und prüfe Stromkreis, Gebäudeeinführung und gemeinsame Carrier-Infrastruktur.",
+    "scene": "Zwei Farben und zwei Tunnel. Beide Zugänge nutzen dieselbe letzte Meile. Die Filiale verlangt Betrieb auch bei vollständiger Trennung dieses Kabels.",
+    "ask": "Welche Maßnahme erfüllt die Anforderung?",
+    "answers": [
+      "Unabhängig geführten Zugang beschaffen und den Ausfall unter Last prüfen",
+      "Auf demselben Anschluss eine dritte Farbe konfigurieren",
+      "Die BFD-Intervalle verkürzen"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "Eine schnellere Erkennung schafft keine alternative Leitung. Logische Vielfalt und physische Ausfallsicherheit sind getrennt zu prüfen.",
+    "probe": "Dokumentiere den gemeinsamen Strom- und Kabelweg beider CPEs.",
+    "group": 2
+  },
+  {
+    "id": "1.2.a",
+    "name": "Neue Filiale",
+    "reference": "Eine aktive OMP-Sitzung plus ein tatsächlich empfangenes passendes Präfix im vorgesehenen VPN belegen den Austausch.",
+    "scene": "Die Edge erreicht den Validator. Zertifikatsprüfung und erste Anmeldung waren erfolgreich. Keine Controller-Verbindung. Keine OMP-Nachbarn. Die Service-VPNs sind lokal up.",
+    "ask": "Wo setzt die nächste Prüfung an?",
+    "answers": [
+      "Erreichbarkeit und Aufbau der sicheren Kontrollverbindung zum Controller über das Transportnetz",
+      "BFD einer noch nicht aufgebauten Ende-zu-Ende-Anwendungsstrecke",
+      "Lokale VLAN-Priorität der Telefone"
+    ],
+    "count": 1,
+    "drag": false,
+    "targets": [],
+    "why": "Die anfängliche Orchestrierung gelang. Für den OMP-Austausch fehlt die Kontrollverbindung. Lokale Service-Schnittstellen belegen diese Verbindung nicht.",
+    "probe": "Welcher Zustand belegt nach der Reparatur auch den Austausch eines konkreten Präfixes?",
+    "group": 2
+  },
+  {
+    "id": "1.2.b",
+    "name": "Hub oder direkter Pfad",
+    "reference": "Der SaaS-Flow soll lokal mit Sicherheitsnachweis austreten. Der interne Flow muss weiterhin am zentralen Kontrollpunkt sichtbar sein.",
+    "scene": "SaaS soll lokal ins Internet. Interne Anwendungen müssen weiterhin durch die zentrale Firewall. Die Filiale hat einen lokalen Internetanschluss, bisher aber nur zentrale Inspektion.",
+    "ask": "Welche zwei Punkte gehören vor dem Umstieg in den Entwurf?",
+    "answers": [
+      "Verkehrsklassen und Pfadwahl für SaaS und interne Ziele trennen",
+      "Schutz und Protokollierung am lokalen Internetübergang sicherstellen",
+      "Alle Standardrouten in allen VPNs auf den lokalen Ausgang setzen",
+      "Die zentrale Firewall als weiterhin durchlaufen voraussetzen"
+    ],
+    "count": 2,
+    "drag": false,
+    "targets": [],
+    "why": "Lokaler Ausstieg kann Umwege verkürzen. Er verlagert aber die Sicherheitskontrolle. Ein pauschaler Ausgang kann den vorgeschriebenen zentralen Pfad umgehen.",
+    "probe": "Überprüfe je einen SaaS- und internen Flow mit Pfad und Sicherheitsprotokoll.",
+    "group": 2
+  },
+  {
+    "id": "1.2.a",
+    "name": "Vom Start zum Paket",
+    "reference": "Bei direktem Tunnel verläuft der Weg vom LAN zur lokalen Edge, durch das Transportnetz zur entfernten Edge und in deren LAN.",
+    "scene": "Ordne die Beteiligten nach ihrer jeweiligen Hauptfunktion im Catalyst SD-WAN zu.",
+    "ask": "Ziehe die Komponenten auf die Aufgaben.",
+    "answers": [
+      "Validator (vBond)",
+      "Controller (vSmart)",
+      "WAN Edge",
+      "Manager (vManage)"
+    ],
+    "count": 4,
+    "drag": true,
+    "targets": [
+      "Erste Kontaktvermittlung und Orchestrierung",
+      "OMP-Routen und zentrale Steuerungsrichtlinien verteilen",
+      "Nutzverkehr über den Datenpfad senden",
+      "Konfiguration und Überwachung zentral verwalten"
+    ],
+    "why": "Der Validator vermittelt den Einstieg. Der Controller verteilt Steuerinformationen. Die Edges leiten Pakete weiter. Der Manager stellt die zentrale Betriebssicht bereit.",
+    "probe": "Zeichne den Nutzdatenpfad zwischen zwei Standorten ohne Managementkomponenten.",
+    "group": 2
+  }
+];
+const $=id=>document.getElementById(id),topics=['Architektur & QoS','SD-Access','SD-WAN'];
+let queue,index,records,started,elapsed,active,exam,selected,slots,locked,order;
+function shuffle(list){
+ let a=[...list];
+ for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a
+}
+function tick(){
+ if(active)elapsed=Math.floor((Date.now()-started)/1000);
+ $('clock').textContent=[Math.floor(elapsed/60),elapsed%60].map(x=>String(x).padStart(2,'0')).join(':')
+}
+setInterval(tick,500)
+function start(list){
+ queue=shuffle(list||cases.filter(c=>$('topic').value==-1||c.group==$('topic').value));
+ index=0;records=[];started=Date.now();active=true;exam=$('mode').selectedIndex===1;tick();render()
+}
+function render(){
+ const c=queue[index];locked=false;selected=[];slots=c.answers.map(()=>null);order=shuffle(c.answers.map((_,i)=>i))
+ $('panel').innerHTML='<div class="row"><b>'+topics[c.group]+' · '+c.id+'</b><small>Fall '+(index+1)+' / '+queue.length+'</small></div><progress max="'+queue.length+'" value="'+index+'"></progress><h2>'+c.name+'</h2><article>'+c.scene+'</article><b>'+c.ask+'</b><div id="options"></div><div id="feedback" aria-live="polite"></div><div class="row"><small>'+(c.drag?'Nur Drag & Drop · Erneutes Ziehen korrigiert die Zuordnung.':c.count===1?'Eine Antwort wählen':'Genau zwei Antworten wählen')+'</small><button class="primary" id="go" disabled>'+(exam?'Abgeben':'Prüfen')+'</button></div>'
+ $('go').onclick=submit;draw()
+}
+function draw(){
+ const c=queue[index],o=$('options');o.replaceChildren()
+ if(!c.drag){
+  for(let i of order){
+   let b=document.createElement('button'),on=selected.includes(i);b.textContent=c.answers[i];b.setAttribute('aria-pressed',on)
+   if(locked){b.disabled=true;b.className=i<c.count?'good':on?'bad':''}
+   b.onclick=()=>{if(on)selected=selected.filter(x=>x!==i);else if(c.count===1)selected=[i];else if(selected.length<c.count)selected.push(i);draw();o.children[order.indexOf(i)].focus({preventScroll:true})};o.append(b)
+  }
+ }else{
+  o.innerHTML='<div class="pool"></div><div class="targets"></div>'
+  function tile(i,parent){
+   let el=document.createElement('div');el.className='tile';el.textContent=c.answers[i];parent.append(el)
+   if(locked)return
+   el.onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary)return
+    e.preventDefault();el.setPointerCapture(e.pointerId)
+    const ghost=el.cloneNode(true);ghost.classList.add('ghost');ghost.style.width=el.offsetWidth+'px';document.body.append(ghost)
+    function hit(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('.target')}
+    function move(e){ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';document.querySelectorAll('.over').forEach(t=>t.classList.remove('over'));hit(e)?.classList.add('over')}
+    move(e);el.onpointermove=move
+    function end(e){
+     ghost.remove();el.onpointermove=el.onpointerup=el.onpointercancel=null
+     let t=hit(e);if(e.type==='pointerup'&&t&&!locked){
+      let j=+t.dataset.slot,source=slots.indexOf(i);if(source>=0)slots[source]=slots[j];slots[j]=i
+     }draw()
+    }
+    el.onpointerup=el.onpointercancel=end
+   }
+  }
+  order.filter(i=>!slots.includes(i)).forEach(i=>tile(i,o.firstChild))
+  c.targets.forEach((label,j)=>{let t=document.createElement('div');t.className='target'+(locked?(slots[j]===j?' good':' bad'):'');t.dataset.slot=j;t.textContent=label;o.lastChild.append(t);if(slots[j]!=null)tile(slots[j],t)})
+ }
+ $('go').disabled=!locked&&(c.drag?slots.includes(null):selected.length!==c.count)
+}
+function explain(r){
+ const c=r.c;
+ return '<aside class="'+(r.ok?'good':'bad')+'"><b>'+(r.ok?'Richtig':'Noch einmal prüfen')+' · '+c.name+'</b><p>'+c.ask+'</p>'+(r.ok?'':'<p>Deine Wahl<br>'+r.choice+'</p>')+'<p><b>Lösung</b><br>'+r.solution+'</p><p>'+c.why+'</p><b>Gegenprobe</b> '+c.probe+'<details><summary>Gegenprobe auflösen</summary><p>'+c.reference+'</p></details></aside>'
+}
+function submit(){
+ if(locked)return next()
+ let c=queue[index],ok=c.drag?slots.every((v,i)=>v===i):selected.length===c.count&&selected.every(i=>i<c.count)
+ let format=a=>a.map((v,i)=>(c.drag?c.targets[i]+' → ':'')+c.answers[v]).join('<br>')
+ let r={c,ok,choice:format(c.drag?slots:selected),solution:format(Array.from({length:c.count},(_,i)=>i))};records.push(r)
+ if(exam)return next()
+ locked=true;draw();$('feedback').innerHTML=explain(r);$('go').textContent=index+1===queue.length?'Ergebnis':'Weiter';$('go').scrollIntoView({block:'nearest'})
+}
+function next(){
+ window.scrollTo(0,0)
+ if(++index<queue.length)return render()
+ tick();active=false;let wrong=records.filter(r=>!r.ok)
+ $('panel').innerHTML='<h2>'+ (records.length-wrong.length)+' von '+records.length+' vollständig richtig</h2>'+topics.map((s,i)=>{let g=records.filter(r=>r.c.group===i);return g.length?'<p>'+s+' · '+g.filter(r=>r.ok).length+' / '+g.length+'</p>':''}).join('')+(wrong.length?'<button id="retry" class="primary">Fehler wiederholen</button>':'<p>Alle Fälle gelöst. Begründe die Gegenproben jetzt ohne Lösungshilfe.</p>')+records.map(r=>'<details><summary>'+ (r.ok?'✓ ':'✗ ')+r.c.name+'</summary><article>'+r.c.scene+'</article>'+explain(r)+'</details>').join('')
+ if(wrong.length)$('retry').onclick=()=>start(wrong.map(r=>r.c))
+}
+$('restart').onclick=()=>start();$('topic').onchange=$('mode').onchange=()=>start();start()
+</script></html>

@@ -9,7 +9,7 @@ Wähle den passenden Aufbau. Öffne zuerst die verlinkte Aufgabe. Die Messwerte 
 | 4.3 | [18B SPAN und RSPAN](18-NetFlow-SPAN/Spiegelung/README.md) · [18C ERSPAN](18-NetFlow-SPAN/ERSPAN/README.md) | IOL-L2 und Alpine bzw. CSR1000v und Alpine |
 | 4.5 | [21B Catalyst Center](20-Python-REST-Drills/controller_lab/README.md) | Interaktive Fallanalyse, lokal oder API-Aufrufe zwischen Ubuntu-VMs |
 | 4.6 | [19B Protokollvergleich](19-Programmierbarkeit-EEM/Protokollvergleich.md) | CSR1000v und API-CLIENT aus Lab 19 |
-| 5.1.b | [11B AAA](11-Zugriff-AAA/AAA-Server/README.md) | IOL-XE, TACACS+ und FreeRADIUS |
+| 5.1.b | [11B AAA](11-Zugriff-AAA/AAA-Server/README.md) | IOL-XE und zwei Ubuntu-Knoten für TACACS+ und RADIUS |
 | 6.4 | [20B SD-WAN Manager](20-Python-REST-Drills/controller_lab/README.md) | Inventar, BFD und Dienstqualität per HTTP |
 
 Beim abschließenden Importvergleich aller 80 YAML-Dateien stimmten jeweils die Anzahl der Knoten und Verbindungen sowie die Lab-Notizen mit dem zurückgelesenen Stand überein. Gestartet wurden für diese Prüfung die sechs Zusatzaufbauten und Lab 19. Astra hat die Aufgaben unabhängig geprüft und die beiden interaktiven Controller-Fälle in Chrome einschließlich der Fehlerpfade durchlaufen.
@@ -52,7 +52,7 @@ Der Controller hatte rund 22,8 GiB frei. Die zwei NX-OS-Leafs des ursprüngliche
 
 ## Ziel 5-1-b
 
-**11B** · Die TACACS+-Konten erreichten bei VTY-Anmeldung auf R1 die EXEC-Stufen 1 und 15. Das lokale Reservekonto wurde bei erreichbarem Server abgewiesen. Nach Umschalten auf eine unbelegte Serveradresse erreichte es auf R1 Stufe 15. Für den separaten RADIUS-Nachtest wurde neu importiert. Nach Ergänzung der FreeRADIUS-Module und des Clients zeigte R1 ein Access-Accept, ein Access-Reject und null Timeouts. Die Einzeltests belegen keine RADIUS-Befehlsautorisierung.
+**11B** · Am 18. Dezember 2026 vergab TACACS+ nach VTY-Anmeldung in der Ubuntu-Variante die EXEC-Stufen 1 und 15. Das Reservekonto wurde bei erreichbarem Server abgewiesen. Bei nicht erreichbarem Server erhielt es Stufe 15. Nach Rückkehr zum Server erreichte leser wieder Stufe 1. RADIUS meldete einen Accept und einen Reject bei zwei Antworten. Der RADIUS-Einzeltest prüft keine VTY-Bindung.
 
 ## Ziel 6-4
 
