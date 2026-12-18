@@ -1,6 +1,6 @@
 # Trainer
 
-Drei Übungsprogramme, beide als einzelne HTML-Datei. Im Browser öffnen, sie laufen offline.
+Drei Übungsprogramme, jeweils als einzelne HTML-Datei. Im Browser öffnen, sie laufen offline.
 
 ## Befund und Gegenprobe
 

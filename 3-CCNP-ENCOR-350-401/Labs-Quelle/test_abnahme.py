@@ -13,6 +13,15 @@ from unittest.mock import patch
 import abnahme as a
 
 
+class VxlanRules(unittest.TestCase):
+    def test_leaf_account_is_not_a_vxlan_ticket(self):
+        rules = a.rules(16)
+        for host in ("LEAF1", "LEAF2"):
+            required, forbidden = rules[host]
+            self.assertFalse(any(x[0].startswith("username ") for x in required | forbidden))
+            self.assertTrue(any(x[0].startswith("interface ") for x in required))
+
+
 def neighbors(state):
     return "\n".join(f"10.1.0.{i} 1 {state} 00:00:30 10.0.0.{i} Gi0/{i}" for i in range(1,4))
 

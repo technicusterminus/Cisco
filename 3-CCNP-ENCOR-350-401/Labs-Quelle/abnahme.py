@@ -91,6 +91,9 @@ def rules(n):
     for h, cfg in good.items():
         target, broken = facts(cfg), facts(bad[h])
         required, forbidden = target - broken, broken - target
+        if n == 16 and h in ("LEAF1", "LEAF2"):
+            # CML provisions the NX-OS admin account independently of VXLAN.
+            required = {x for x in required if not x[0].startswith("username admin ")}
         if n == 18 and h.startswith("SW"):
             continue  # RSPAN is a paper exercise on IOSvL2.
         # Removing an entire interface or routing process is not a repair.
