@@ -1,0 +1,336 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ENCOR · Adaptive Exam</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:18px;max-width:980px;background:#eef3f6;color:#152f43;font:16px/1.5 system-ui}header,nav,.row{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}header,pre{background:#102c40;color:#dffaf6;border-radius:16px;padding:20px}header{letter-spacing:2px;font-weight:750}#time{font: bold 21px monospace;color:#69efcf}section{background:white;margin:15px 0;padding:clamp(14px,3vw,28px);border-radius:16px;box-shadow:0 6px 22px #1635500b}h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(24px,4vw,36px)}h2{font-size:21px}small,summary,a{color:#036960;font-weight:650}button,select,.tile,.target{border:1px solid #b7cbd6;background:white;color:inherit;border-radius:10px;padding:11px;font:inherit;cursor:pointer;text-align:left;overflow-wrap:anywhere}button:hover,button[aria-pressed=true],.tile{background:#def3ef;border-color:#008275}button.main{background:#00695f;color:white;font-weight:bold}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.65 monospace}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.tile{touch-action:none;user-select:none;cursor:grab}.target{border-style:dashed;background:#f1f6fa;cursor:default}.ghost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);opacity:.88}.map{display:flex;gap:5px;flex-wrap:wrap;margin:16px 0}.map button{font-size:14px;padding:6px;min-width:34px;text-align:center}.done{background:#cef1e6}.mark{border-bottom:4px solid #cf7900}.current{outline:2px solid #124c83}details{border-top:1px solid #dfe9ee;padding:12px 0}summary{cursor:pointer}.bad{color:#a43e13}progress{accent-color:#087c72;max-width:35%}#warn{background:#ffe2ae}footer{font-size:14px} @media(max-width:540px){body{padding:7px}.options{grid-template-columns:1fr}.tile,.target{font-size:14px;padding:8px}}
+</style>
+<header>ENCOR / ADAPTIVE EXAM <span id="time"></span></header><div id="warn"></div><main id="app"></main>
+<footer>Offline · Eigene Trainingsfälle · Keine Prognose des Cisco-Prüfungsergebnisses</footer>
+<script>
+const source=`1.1|Campus HA|07|The campus must survive a chassis loss, a duct cut and a supervisor failure within each chassis. Both gateways must share one virtual IP.
+Distribution chassis|2|1|Add a second distribution chassis|SSO allein überlebt keinen vollständigen Chassisverlust.
+Fiber routes|separate ducts|same duct|Separate the physical paths|Ein Kabelschaden kann beide logischen Wege gleichzeitig treffen.
+Supervisor redundancy|SSO|none|Enable stateful switchover|SSO übernimmt den Zustand innerhalb des Chassis.
+Gateway|HSRP pair|physical IP only|Deploy an FHRP|Eine virtuelle Adresse entkoppelt Hosts vom aktiven Router.
+
+1.2|SD-WAN|41|Voice requires loss at most 1%, jitter at most 25 ms and delay at most 120 ms. A second carrier must use a separate last mile.
+Loss|0.6%|1.3%|Resolve packet loss|Ein aktiver BFD-Tunnel kann trotzdem zu viele Pakete verlieren.
+Jitter|19 ms|31 ms|Reduce delay variation|Jitter beschreibt Schwankungen der Laufzeit.
+Delay|105 ms|128 ms|Reduce path latency|Vergleiche die absolute Laufzeit separat mit dem SLA.
+Last mile|diverse|shared|Change the backup circuit route|Eine zweite Farbe beseitigt den gemeinsamen Ausfallpunkt nicht.
+
+1.3|Fabric migration|40|Host H moved to Edge B in VN BLUE. Its tag must be STAFF. The legacy router must return traffic through Border 1. Inspect independent snapshots.
+H mapping|RLOC B|RLOC A|Refresh the LISP registration|Die EID muss am aktuellen Standort registriert sein.
+Access port VN|BLUE|RED|Correct the routing context|Die VN trennt die Weiterleitungstabellen.
+H classification|STAFF|GUEST|Correct the SGT assignment|Der SGT steuert die gruppenbasierte Richtlinie.
+Legacy lookup for H|Border 1|ISP|Repair the return route|Der klassische Router braucht einen Rückweg zur Fabric.
+
+1.4|WAN QoS|17|The ISP rate is 50 Mbps. Buffer bursts locally. Voice requires strict priority for EF. ERP needs a minimum of 10 Mbps based on the shaped rate.
+Parent action|shape|police|Use shaping instead of policing|Shaping puffert überschüssige Pakete.
+Parent rate (bps)|50000000|5000000|Correct the parent rate|50 Mbit/s entsprechen 50 Millionen Bit pro Sekunde.
+VOICE|match EF / priority|match EF / bandwidth|Use LLQ for voice|Eine Bandbreitenzusage erzeugt keinen strikten Vorrang.
+ERP bandwidth|20%|15%|Increase the ERP guarantee|20 Prozent von 50 ergeben 10 Mbit/s.
+
+2.2|VRF-Lite|13|Keep tenant A entirely inside VRF EAST. Its LAN is 10.7.0.0/24, gateway .1. Reach the server through 172.16.0.2 on the EAST transit.
+LAN VRF|EAST|global|Bind the LAN interface to EAST|Die Eingangs-VRF bestimmt den Lookup.
+LAN address|10.7.0.1/24|10.7.1.1/24|Correct the LAN gateway address|Das Gateway muss im lokalen Subnetz liegen.
+Server static route table|EAST|global|Install the route in EAST|Die globale Route wird hier nicht automatisch importiert.
+Static next hop|172.16.0.2|172.16.0.6|Correct the transit next hop|Der Nachbar liegt an der vereinbarten Transitadresse.
+
+2.3|VXLAN|16|Join VLAN 30 to remote VNI 10030. Static replication uses peer 10.0.0.2. Outer packets need 1550 bytes of IP MTU. Preserve all mappings.
+VLAN 30 vn-segment|10030|10003|Align the VLAN mapping|Beide Seiten benötigen dieselbe Segmentkennung.
+NVE peer-ip|10.0.0.2|10.0.0.22|Correct the remote VTEP|Die Replikationsliste muss auf den entfernten Tunnelendpunkt zeigen.
+Underlay IP MTU|1600|1500|Increase the transport MTU|Die äußeren Header benötigen zusätzliche Kapazität.
+NVE admin|up|down|Enable the NVE interface|Ein abgeschaltetes NVE kann keine Nutzdaten kapseln.
+
+3.1.a|Trunks|05|SW1 must form an explicit trunk to a fixed trunk. Carry VLANs 10 and 20 tagged. Match native VLAN 99. DTP frames are prohibited.
+Administrative mode|trunk|dynamic auto|Force trunk mode|Dynamic auto garantiert keinen statischen Trunk.
+Allowed VLANs|10,20,99|10,99|Extend the allowed list|VLAN 20 fehlt sonst im Datenpfad.
+Native VLAN|99|1|Align the native VLAN|Untagged Frames müssen auf beiden Seiten gleich zugeordnet werden.
+Negotiation of Trunking|Off|On|Disable DTP|Der statische Modus allein verhindert DTP-Verkehr nicht.
+
+3.1.b|EtherChannel|05|Gi0/1 and Gi0/2 must join Po1 using LACP. Both remote ports are passive. Both local ports must operate at 1 Gbps.
+Gi0/1 mode|active|passive|Make Gi0/1 initiate negotiation|Zwei passive Partner starten keine Verhandlung.
+Gi0/2 mode|active|on|Enable LACP on Gi0/2|Der Modus on verwendet keine LACP-Pakete.
+Gi0/2 group|1|3|Move Gi0/2 into the intended bundle|Die lokale Gruppennummer bestimmt das lokale Bündel.
+Gi0/1 speed|1000|100|Correct Gi0/1 speed|Die Mitglieder benötigen kompatible Geschwindigkeiten.
+
+3.2.b|OSPF|34|R1 and R2 share an Ethernet segment. R1 uses area 0, hello/dead 10/40 and IP MTU 1500. R2 must form adjacency without ignoring MTU.
+R2 area|0|1|Align the area ID|Die Area muss auf diesem Segment übereinstimmen.
+R2 timers|10/40|30/120|Align the hello and dead intervals|Unterschiedliche Intervalle verhindern die Nachbarschaft.
+R2 IP MTU|1500|1400|Align the IP MTU|Die DBD-Prüfung kann den Aufbau in ExStart blockieren.
+R2 passive|no|yes|Allow Hellos on the interface|Eine passive Schnittstelle sendet keine Hellos.
+
+3.2.c|eBGP|03|R1 in AS 65001 must peer with directly connected 192.0.2.2 in AS 65002. Advertise only 10.8.0.0/16 using a network statement. The exact route exists.
+Neighbor address|192.0.2.2|192.0.2.6|Correct the peer address|Die TCP-Sitzung muss an den direkten Nachbarn gehen.
+remote-as|65002|65001|Set the external AS|Das entfernte AS wird im OPEN geprüft.
+Network statement|10.8.0.0/16|10.8.0.0/24|Match the aggregate prefix length|Das network-Kommando verlangt die passende Maskenlänge.
+Outbound prefix list|permit 10.8.0.0/16|deny 10.8.0.0/16|Permit the aggregate outbound|Eine lokal erzeugte Route kann im Export gefiltert werden.
+
+3.3.b|PAT|09|Translate all of 10.2.0.0/24 through one WAN address using port overloading. Gi1 faces users and Gi2 faces the ISP.
+Gi1 NAT role|inside|none|Mark Gi1 as inside|Der Quellverkehr tritt am Inside-Port ein.
+Gi2 NAT role|outside|none|Mark Gi2 as outside|Der Provideranschluss ist der Outside-Port.
+Source wildcard for 10.2.0.0|0.0.0.255|0.0.0.127|Expand the source match|127 erfasst nur die untere Hälfte des Netzes.
+Overload|enabled|disabled|Allow port multiplexing|Ports unterscheiden mehrere interne Verbindungen an einer Adresse.
+
+3.3.c|HSRP|07|D1 must win normally and D2 must take over when D1 loses its sole uplink. D2 priority is 105. D1 preempts. The existing group is 10.
+D1 group|10|11|Align the group|Verschiedene Gruppen führen keine gemeinsame Wahl durch.
+D1 priority|120|100|Raise the normal priority to 120|D1 muss im Normalbetrieb über 105 liegen.
+D1 tracking decrement|20|10|Set the decrement to 20|Nach Normalisierung bleiben 100 statt 110 Punkte.
+D2 preempt|enabled|disabled|Enable takeover on D2|Bei weiterlaufenden Hellos muss D2 den aktiven Router verdrängen.
+
+4.2|NetFlow|18|Collect inbound flows on Gi1 and export to 10.1.1.9 over UDP 2055. The collector accepts IPFIX only.
+Monitor interface|Gi1|Gi2|Move the monitor|Der Monitor muss am beobachteten Anschluss hängen.
+Direction|input|output|Reverse the direction|Ausgehende Pakete sind hier die falsche Stichprobe.
+Destination|10.1.1.9|10.1.1.19|Correct the collector address|Ein gefüllter Cache belegt keinen Empfang beim Collector.
+Protocol|IPFIX|NetFlow v9|Change the export format|Das Format muss zum Decoder des Collectors passen.
+
+4.4|IP SLA|35|Probe 10.7.7.7 from Loopback0 every 10 seconds. The existing track must follow reachability. Use ICMP echo.
+Target|10.7.7.7|10.7.7.1|Correct the destination|Nur der vereinbarte Endpunkt misst den gewünschten Pfad.
+Source|Loopback0|Gi2|Pin the source to the loopback|Die Quelle beeinflusst den Rückweg.
+Frequency (s)|10|60|Shorten the sampling interval|Die Frequenz bestimmt den Abstand der Proben.
+Schedule|running forever|not scheduled|Start the operation|Eine Definition allein erzeugt keine Messung.
+
+5.1.b|AAA|11|Use TACACS+ first for VTY login and EXEC rights. Use local only on server failure. Named lists OPS must apply to VTY 0–4.
+Login OPS|group tacacs+ local|local group tacacs+|Change the login order|Ein lokaler Treffer darf die zentrale Entscheidung nicht vorwegnehmen.
+Exec OPS|group tacacs+ local|local|Consult the server for EXEC|Anmeldung und Rechtevergabe sind getrennte Schritte.
+VTY login list|OPS|default|Bind the named login list|Eine benannte Liste wirkt erst durch ihre Zuweisung.
+VTY exec list|OPS|default|Bind the named authorization list|Für die EXEC-Stufe braucht die Leitung die Autorisierungsliste.
+
+5.2.a|ACL|10|Only HTTPS from 10.5.0.0/24 to host 192.0.2.5 may enter Gi1 from users. Log all other denied packets. One permit followed by one deny.
+Permit source|10.5.0.0/24|10.5.0.0/16|Narrow the source network|Eine /16 lässt zusätzliche Quellen zu.
+Destination port|tcp 443|tcp 80|Correct the service match|HTTPS nutzt hier TCP 443.
+Gi1 direction|in|out|Apply the filter inbound|Die Clients senden zum Router hin.
+Final rule|deny ip any any log|deny ip any any|Log denied traffic|Die Sperre allein liefert keine geforderte Protokollierung.
+
+5.2.b|CoPP|10|Protect the local control plane. Limit SSH to 128 kbps, drop excess traffic and leave transit traffic untouched. The management class must match only SSH.
+Policy placement|control-plane input|Gi1 input|Move the service policy|Am physischen Eingang kann auch Transitverkehr betroffen sein.
+Class match|TCP destination 22|TCP destination 23|Correct the management port|TCP 23 bezeichnet Telnet.
+CIR (bps)|128000|1280000|Reduce the committed rate|128 kbit/s entsprechen 128000 bit/s.
+Exceed action|drop|transmit|Discard excess traffic|Ein Zähler ohne Verwerfen begrenzt die Last nicht.
+
+5.4.d|Segmentation|43|Separate guests from staff at the routing layer. Assign printers tag 17, deny guest access to printers by group and encrypt the access link at Layer 2.
+Guest and staff VRFs|distinct|shared|Separate routing contexts|VRFs trennen die Routingtabellen.
+Printer SGT|17|71|Fix endpoint classification|Die Regel benötigt die richtige Zielgruppe.
+Guest to printer contract|deny|permit|Change the group policy|Die Klassifikation allein erzwingt noch kein Verbot.
+Access link|MACsec|cleartext|Enable link encryption|MACsec schützt den Ethernet-Link.
+
+6.5|RESTCONF|42|Read interface state without modifying it. The server accepts only YANG JSON via HTTPS. Inspect the client configuration.
+Method|GET|DELETE|Use a read operation|GET liest den Zustand, DELETE würde die Ressource entfernen.
+Scheme|https|http|Use TLS transport|HTTPS schützt den Transport.
+Accept|application/yang-data+json|application/yang-data+xml|Request the supported representation|Accept legt das gewünschte Antwortformat fest.
+Resource|interfaces|routing|Select the interface subtree|Der Routingbaum liefert keine vollständigen Schnittstellendaten.
+
+6.1|Python|20|Given rows = [{"up": True, "mtu": 1500}, {"up": False, "mtu": 9000}], return a list of integer MTUs for active interfaces only. Inspect the expression components.
+Iterator|for r in rows|for r in rows[1:]|Include the first record|Der Slice ab Index 1 überspringt den aktiven Eintrag.
+Predicate|if r["up"]|if not r["up"]|Invert the filter|Nur der Wahrheitswert True soll durchgelassen werden.
+Field|r["mtu"]|r["up"]|Extract the numeric field|Das Feld up enthält den Status statt der MTU.
+Container|list|set|Preserve order and duplicates|Eine Menge entfernt Duplikate und garantiert keine Listenreihenfolge.
+
+6.6|EEM|36|On a Gi1 link-down syslog, collect interface details before writing a notification. The CLI session starts at user EXEC. All steps are required.
+Pattern|Gi1.*down|Gi1.*up|Correct the event match|Das Ereignis muss auf den Ausfall reagieren.
+Action 1.0|enable|disable|Enter privileged EXEC|Die Sitzung muss in den privilegierten Modus wechseln.
+Action 2.0|show interfaces Gi1|show interfaces Gi2|Inspect the affected port|Die Ausgabe muss vom betroffenen Port stammen.
+Action 3.0|syslog message|no action|Emit the notification|Die Diagnoseausgabe allein erzeugt keine Meldung.
+
+1.2.a|SD-WAN roles|41
+Validator|Initial orchestration|Der Validator vermittelt den Erstkontakt.
+Controller|OMP distribution|Der Controller verteilt Steuerinformationen.
+Manager|Central configuration|Der Manager verwaltet die Konfiguration.
+WAN Edge|Forward user traffic|Die Edge transportiert Nutzdaten.
+
+2.1|Virtualization|21
+Type 1 hypervisor|Runs directly on hardware|Typ 1 benötigt kein separates Host-Betriebssystem darunter.
+Type 2 hypervisor|Runs on a host OS|Typ 2 nutzt ein vorhandenes Betriebssystem.
+vSwitch|Local layer 2 forwarding|Der virtuelle Switch vermittelt Frames.
+vNIC|Guest network adapter|Die virtuelle Netzkarte verbindet den Gast.
+
+3.3.d|Multicast|12
+IGMP|Host membership|IGMP signalisiert die IPv4-Gruppenmitgliedschaft.
+RPF|Validate incoming path|RPF prüft den Eingang in Richtung Quelle oder RP.
+PIM|Build distribution trees|PIM erzeugt den Verteilbaum zwischen Routern.
+RP|Shared tree root in ASM|Der Rendezvous Point bildet die Wurzel des gemeinsamen Baums.
+
+4.3|Mirroring|18
+SPAN|Local mirror port|SPAN spiegelt lokal.
+RSPAN|Dedicated remote VLAN|RSPAN transportiert Frames über ein spezielles VLAN.
+ERSPAN|GRE transport|ERSPAN nutzt ein geroutetes Netz.
+NetFlow|Flow records|NetFlow liefert Datensätze statt vollständiger Frames.
+
+5.4|Security roles|43
+MACsec|Encrypt Ethernet frames|MACsec schützt den einzelnen Link.
+SGT|Label a security group|Der SGT trägt die Gruppenzuordnung.
+NGFW|Application-aware inspection|Die Firewall kann Anwendungen erkennen.
+Posture assessment|Check endpoint compliance|Die Prüfung bewertet den Gerätezustand.
+
+6.5|HTTP responses|42
+401|Authentication required|Prüfe die Anmeldung.
+403|Access forbidden|Prüfe die Berechtigung.
+404|Resource not found|Prüfe Pfad und Ressourcenschlüssel.
+202|Accepted for processing|Die Verarbeitung kann noch ausstehen.`
+const bank=source.split('\n\n').map((block,id)=>{
+ const [header,...lines]=block.split('\n'),[code,title,lab,task]=header.split('|')
+ return {id,code,title,lab,task,d:+code[0]-1,rows:lines.map(x=>x.split('|'))}
+})
+const domains=['Architecture','Virtualization','Infrastructure','Network Assurance','Security','Automation']
+const labs={"10":"10-ACL-CoPP/README.md","11":"11-Zugriff-AAA/README.md","12":"12-Multicast-PIM/README.md","13":"13-VRF-Lite/README.md","14":"14-GRE-IPsec/README.md","15":"15-LISP/README.md","16":"16-VXLAN/README.md","17":"17-QoS-MQC/README.md","18":"18-NetFlow-SPAN/README.md","19":"19-Programmierbarkeit-EEM/README.md","20":"20-Python-REST-Drills/README.md","21":"21-Design-Fallstudien.md","22":"22-Security-Szenarien.md","23":"23-Capstone-Campus-Edge-Troubleshooting/README.md","24":"24-Capstone-WAN-Overlay-Troubleshooting/README.md","25":"25-EIGRP-Klassisch-Summary-Stub/README.md","26":"26-iBGP-RouteReflector-Communities/README.md","27":"27-Redistribution-Routenfilter/README.md","28":"28-OSPF-Areatypen-Summary-Auth/README.md","29":"29-PBR-Quelle-Anwendung/README.md","30":"30-Capstone-Routing-Troubleshooting/README.md","31":"31-MST-Regionen-PVST-Interop/README.md","32":"32-Multicast-SSM-Bidir-MSDP/README.md","33":"33-Diagnose-Ping-Traceroute-Debug/README.md","34":"34-OSPF-Filter-Netztyp-MTU/README.md","35":"35-IPSLA-Tracking-Jitter/README.md","36":"36-EEM-Applets/README.md","37":"37-Verteiler/README.md","38":"38-SNMPv3/README.md","39":"39-NETCONF/README.md","40":"40-SDA/README.md","41":"41-SDWAN/README.md","42":"42-REST/README.md","43":"43-Security-Design/README.md","44":"44-Zweigstelle/README.md","45":"45-Partnernetz/README.md","46":"46-Aussenstelle/README.md","47":"47-Migration/README.md","48":"48-Betriebsuebergabe/README.md","01":"01-OSPFv2-Multiarea/README.md","02":"02-EIGRP-OSPFv3/README.md","03":"03-eBGP-Policy/README.md","04":"04-PBR-IPSLA/README.md","05":"05-VLAN-Trunk-EtherChannel/README.md","06":"06-STP-MST-Schutz/README.md","07":"07-FHRP-HSRP-VRRP-GLBP/README.md","08":"08-NTP-Syslog-SNMP/README.md","09":"09-NAT-PAT/README.md"}
+const $=id=>document.getElementById(id),app=$('app'),key='encor-adaptive-v1'
+let db={history:[],exam:null}
+try{db=JSON.parse(localStorage.getItem(key))||db}catch{}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(db))}
+ catch{$('warn').textContent='Speicherung gesperrt. Ergebnisse gelten nur in diesem Tab.'}
+}
+function shuffle(items){
+ let a=[...items]
+ for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a
+}
+const indices=[0,1,2,3],pairs=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]]
+function complete(q){return bank[q.id].task?q.a.length===2:q.a.every(x=>x!==null)}
+function correct(q){return complete(q)&&(bank[q.id].task?q.a.every(i=>q.f.includes(i)):q.a.every((v,i)=>v===i))}
+function mistakes(q){
+ if(!complete(q))return []
+ return indices.filter(i=>bank[q.id].task?q.f.includes(i)!==q.a.includes(i):q.a[i]!==i)
+}
+function stats(history){
+ const all=history.flatMap(e=>e.q)
+ return bank.map(b=>{
+  const recent=all.filter(q=>q.id===b.id).slice(-6)
+  const attempts=recent.filter(complete),miss=attempts.filter(q=>!correct(q))
+  const errors=indices.map(i=>miss.filter(q=>mistakes(q).includes(i)).length)
+  const risk=attempts.reduce((s,q)=>s*.6+(correct(q)?0:q.sure?3:2),0)
+  return {b,recent,errors,risk,miss:miss.length,n:attempts.length}
+ })
+}
+function make(focus,rounds,history){
+ const profile=stats(history),q=[]
+ const weights=[3,2,6,2,4,3]
+ function add(pool){
+  const weight=p=>Math.random()+p.risk*1.5+(p.recent.length?0:.6)-(p.b.task?9:100)*q.filter(x=>x.id===p.b.id).length
+  const p=pool.map(p=>[weight(p),p]).sort((a,b)=>b[0]-a[0])[0][1]
+  const b=p.b,previous=[...p.recent,...q.filter(x=>x.id===b.id)]
+  const ranked=pairs.map(f=>{
+   if(q.some(x=>x.id===b.id&&String(x.f)===String(f)))return [-100,f]
+   const age=previous.slice().reverse().findIndex(x=>String(x.f)===String(f))
+   return [Math.random()+f.reduce((s,i)=>s+p.errors[i],0)-(age<0?0:30-age),f]
+  }).sort((a,b)=>b[0]-a[0])
+  q.push({id:b.id,f:b.task?ranked[0][1]:[],order:shuffle(indices),a:b.task?[]:indices.map(()=>null)})
+ }
+ if(focus){
+  for(let i=0;i<10;i++){
+   const weak=profile.filter(p=>p.miss&&q.filter(x=>x.id===p.b.id).length<(p.b.task?3:1))
+   add(i<6&&weak.length?weak:profile)
+  }
+ }else for(let r=0;r<rounds;r++)weights.forEach((n,d)=>{
+  for(let i=0;i<n;i++)add(profile.filter(p=>p.b.d===d))
+ })
+ return shuffle(q)
+}
+function show(html){app.innerHTML=html;window.scrollTo(0,0)}
+const pct=list=>Math.round(100*list.filter(correct).length/list.length)+'%'
+function analysis(){
+ const list=stats(db.history).filter(p=>p.miss).sort((a,b)=>b.risk-a.risk)
+ if(!list.length)return '<p>Noch keine Fehlantworten in den letzten sechs Fällen je Thema.</p>'
+ return list.map(({b,miss,n,errors})=>{
+  let row=b.rows[errors.indexOf(Math.max(...errors))]
+  return '<details><summary>'+b.code+' · '+b.title+' — '+miss+' Fehler bei '+n+' Antworten</summary>Häufige Fehlerquelle · '+row[0]+'<p>'+row.at(-1)+'</p><a href="../CML-Labs/'+labs[b.lab]+'">Lab '+b.lab+' vertiefen</a></details>'
+ }).join('')
+}
+function home(){
+ $('time').textContent=''
+ show('<section><small>350-401 · SECHS BEREICHE</small><h1>Prüfung starten</h1><p>Englische Aufgaben, deutsche Auswertung nach Abgabe. Je Fall zählt nur die vollständige Lösung. Die Uhr läuft auch bei geschlossenem Tab weiter.</p><nav><select id="length" aria-label="Umfang"><option value="1">20 Fälle · 40 min</option><option value="2">40 Fälle · 80 min</option><option value="3">60 Fälle · 120 min</option></select><button class="main" onclick="start(false)">Gemischte Prüfung</button><button onclick="start(true)">Fokus · 10 Fälle / 20 min</button></nav><p>Gemischt folgt den Bereichsgewichten. Fokus reserviert bei vorhandenen Fehlern sechs Plätze für Schwächen. Bei wenigen Fehlerthemen werden freie Plätze aufgefüllt. Ohne Verlauf startet eine Standortbestimmung.</p></section><section><h2>Meine Lernziele</h2>'+analysis()+'</section><section><h2>Verlauf auf diesem Gerät</h2>'+db.history.map((e,i)=>'<p><button onclick="report('+i+')">'+new Date(e.date).toLocaleString('de-DE')+' · '+e.q.length+' Fälle · '+pct(e.q)+'</button></p>').reverse().join('')+'<button onclick="clearProfile()">Verlauf löschen</button></section>')
+}
+function clearProfile(){if(confirm('Alle persönlichen Ergebnisse löschen?')){db.history=[];save();home()}}
+function start(focus){
+ const q=make(focus,+$('length').value,db.history)
+ db.exam={q,i:0,end:Date.now()+q.length*120000}
+ save();render();tick()
+}
+function exhibit(q){
+ const b=bank[q.id]
+ return '<small>'+domains[b.d]+' / '+b.code+'</small><h2>'+b.title+'</h2>'+(b.task?'<p>'+b.task+'</p><pre>'+b.rows.map(([field,good,bad],i)=>field+'   →   '+(q.f.includes(i)?bad:good)).join('\n')+'</pre><b>Which TWO changes meet the requirements?</b>':'<b>Drag each item to its matching function.</b>')
+}
+function render(){
+ const {q,i}=db.exam,x=q[i],b=bank[x.id]
+ show('<section lang="en"><nav><strong>Question '+(i+1)+' / '+q.length+'</strong><span id="count"></span><button aria-pressed="'+!!x.flag+'" onclick="toggleFlag()">Flag for review</button></nav>'+exhibit(x)+'<div id="answers"></div><label><input type="checkbox" '+(x.sure?'checked':'')+' onchange="current().sure=this.checked;save()"> I am confident</label><div id="map" class="map"></div><nav><button onclick="go('+(i-1)+')" '+(!i?'disabled':'')+'>Back</button><button onclick="finish(false)">Submit exam</button><button class="main" onclick="go('+(i+1)+')" '+(i===q.length-1?'disabled':'')+'>Next →</button></nav></section>')
+ draw()
+}
+function current(){return db.exam.q[db.exam.i]}
+function go(i){db.exam.i=i;save();render()}
+function toggleFlag(){current().flag=!current().flag;save();render()}
+function choose(i){
+ const a=current().a
+ if(a.includes(i))a.splice(a.indexOf(i),1)
+ else if(a.length<2)a.push(i)
+ draw()
+}
+function draw(){
+ save()
+ const x=current(),b=bank[x.id],o=$('answers'),e=db.exam
+ $('count').textContent=e.q.filter(complete).length+' answered'
+ $('map').innerHTML=e.q.map((v,i)=>'<button class="'+(complete(v)?'done ':'')+(v.flag?'mark ':'')+(i===e.i?'current':'')+'" onclick="go('+i+')">'+(i+1)+(v.flag?' ⚑':'')+'</button>').join('')
+ if(b.task){
+  o.innerHTML='<div class="grid options">'+x.order.map(i=>'<button aria-pressed="'+x.a.includes(i)+'" onclick="choose('+i+')">'+(x.a.includes(i)?'✓ ':'')+b.rows[i][3]+'</button>').join('')+'</div>'
+  return
+ }
+ o.innerHTML='<div class="grid"></div><div class="grid"></div>'
+ function tile(i,host){
+  const el=document.createElement('div')
+  el.className='tile';el.textContent=b.rows[i][0];host.append(el)
+  el.onpointerdown=event=>{
+   if(!event.isPrimary||event.button)return
+   event.preventDefault();el.setPointerCapture(event.pointerId)
+   const ghost=el.cloneNode(true);ghost.classList.add('ghost');document.body.append(ghost)
+   el.onpointermove=t=>{ghost.style.left=t.clientX+'px';ghost.style.top=t.clientY+'px'}
+   el.onpointermove(event)
+   function release(t){
+    ghost.remove();el.onpointermove=el.onpointerup=el.onpointercancel=el.onlostpointercapture=null
+    if(!db.exam||current()!==x)return
+    const target=document.elementFromPoint(t.clientX,t.clientY)?.closest('.target')
+    if(t.type==='pointerup'&&target){
+     const j=+target.dataset.slot,k=x.a.indexOf(i)
+     if(k>=0)x.a[k]=x.a[j]
+     x.a[j]=i
+    }
+    draw()
+   }
+   el.onpointerup=el.onpointercancel=el.onlostpointercapture=release
+  }
+ }
+ x.order.filter(i=>!x.a.includes(i)).forEach(i=>tile(i,o.firstChild))
+ b.rows.forEach((row,i)=>{
+  const t=document.createElement('div');t.className='target';t.dataset.slot=i;t.textContent=row[1];o.lastChild.append(t)
+  if(x.a[i]!=null)tile(x.a[i],t)
+ })
+}
+function tick(){
+ if(!db.exam)return
+ const s=Math.ceil((db.exam.end-Date.now())/1000)
+ if(s<=0)return finish(true)
+ $('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+}
+function finish(expired){
+ const e=db.exam
+ if(!expired&&!confirm('Submit now? Unanswered: '+e.q.filter(x=>!complete(x)).length))return
+ db.history.push({date:Date.now(),q:e.q,expired});db.history=db.history.slice(-20)
+ db.exam=null;save();report(db.history.length-1)
+}
+function review(q,i){
+ const b=bank[q.id]
+ return '<details><summary class="'+(correct(q)?'':'bad')+'">'+(i+1)+' · '+b.title+' · '+(!complete(q)?'Offen':correct(q)?'Richtig':q.sure?'Sicher, aber falsch':'Falsch')+'</summary>'+exhibit(q)+b.rows.map((r,j)=>{
+  const picked=q.a.includes(j),needed=q.f.includes(j)
+  const label=b.task?(picked?(needed?'Richtig erkannt':'Unnötig geändert'):(needed?'Übersehen':'Korrekt belassen'))+' · '+r[3]+' → '+r[1]:r[1]+' → '+r[0]+' · Deine Wahl: '+(b.rows[q.a[j]]?.[0]||'—')
+  return '<p><strong class="'+((b.task?picked!==needed:q.a[j]!==j)?'bad':'')+'">'+label+'</strong><br>'+r.at(-1)+'</p>'
+ }).join('')+'</details>'
+}
+function report(i){
+ $('time').textContent=''
+ const {q,expired}=db.history[i]
+ show('<section><small>'+(expired?'ZEIT ABGELAUFEN':'AUSWERTUNG')+'</small><h1>'+pct(q)+' · '+q.filter(correct).length+' / '+q.length+'</h1><p>Offen '+q.filter(x=>!complete(x)).length+' · Sicher, aber falsch '+q.filter(x=>x.sure&&complete(x)&&!correct(x)).length+'</p>'+domains.map((d,j)=>{
+  const g=q.filter(x=>bank[x.id].d===j),n=g.filter(correct).length
+  return g.length?'<div class="row"><span>'+d+' · '+n+'/'+g.length+'</span><progress value="'+n+'" max="'+g.length+'"></progress></div>':''
+ }).join('')+'<p></p><button class="main" onclick="home()">Lernziele und nächste Prüfung</button></section><section><h2>Lösungen und Diagnose</h2>'+q.map(review).join('')+'</section>')
+}
+if(db.exam){render();tick()}else home()
+setInterval(tick,500)
+</script></html>

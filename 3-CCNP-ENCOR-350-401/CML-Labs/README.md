@@ -1,5 +1,7 @@
 # CCNP ENCOR 350-401 v1.2 – Labs zum Kompendium
 
+[Adaptive Prüfung](../Trainer/adaptive-exam.html) · Englische Aufgaben mit wechselnden Fehlerpaaren, deutsche Auswertung und persönliche Lernziele.
+
 [Campus & WAN](../Trainer/architektur.html) · 21 interaktive Fälle zu Architektur, QoS, SD-Access und SD-WAN mit Gegenproben und Prüfungsmodus.
 
 [Nachtest vom 18. Dezember 2026 und Lernziele nach Prüfungsgewicht](Live-Pruefung/Nachtest-Merge.md)
