@@ -4,12 +4,12 @@ const chains=[["3.1.a","SW1 must carry VLAN 70 to SW2. Use a static trunk and re
 ["4.4","Probe 11 must test 192.0.2.11 every 15 seconds forever. Existing echo is correct but unscheduled. Track 11 must follow it.","show ip sla configuration 11","frequency 60, not scheduled","ip sla 11;frequency 15;exit;ip sla schedule 11 life forever start-time now","show track 11","Tracking SLA 1, no dependencies","no track 11;track 11 ip sla 11 reachability","Probe und Tracking müssen auf dieselbe Nummer verweisen."],
 ["5.1.a","R1 already has SSH keys and local users, no AAA. Secure VTY 0 through 4 using SSH only and local logins.","show running-config | section line vty","transport input all, login","line vty 0 4;transport input ssh","show running-config | section line vty","login still uses line password","line vty 0 4;login local","Transport und Identitätsprüfung werden getrennt konfiguriert."],
 ["3.1.b","Build Po2 from unused access links Gi1 and Gi2. Remote is LACP passive. Enable Gi1 first and then match Gi2 speed to 1000.","show etherchannel summary","No groups. Gi1 fixed 1000 full","interface Gi1;channel-group 2 mode active","show interfaces Gi2 status","Gi2 fixed 100 full, both ends support 1000","interface Gi2;speed 1000;channel-group 2 mode active","Aktive Aushandlung und gleiche Geschwindigkeit sind erforderlich."],
-["3.2.c","Under BGP 65100 peer directly with 10.1.1.2 AS 65200, then originate installed 172.16.0.0/16. Default IPv4 activation.","show ip bgp summary","No neighbor configured","router bgp 65100;neighbor 10.1.1.2 remote-as 65200","show ip bgp","Established. Local network statement missing","router bgp 65100;network 172.16.0.0 mask 255.255.0.0","Die Sitzung erzeugt noch keine lokale Ankündigung."],
+["3.2.c","Under BGP 65100 peer directly with 10.1.1.2 AS 65200, then originate installed 172.16.0.0/16. Default IPv4 activation.","show ip bgp summary","No neighbor configured","router bgp 65100;neighbor 10.1.1.2 remote-as 65200","show ip bgp","Local prefix missing from BGP","router bgp 65100;network 172.16.0.0 mask 255.255.0.0","Die Sitzung erzeugt noch keine lokale Ankündigung."],
 ["3.3.c","On D2 Vlan20, group 20 must beat priority 110 by 5 and reclaim after a 30 second minimum delay.","show standby brief","D2 standby priority 100","interface Vlan20;standby 20 priority 115","show standby Vlan20","Preemption disabled","interface Vlan20;standby 20 preempt delay minimum 30","Priorität und verzögerte Übernahme erfüllen zwei Bedingungen."],
 ["4.3","Use local SPAN session 1. Capture both directions of Gi1 on unused Gi4. Remove stale session first.","show monitor session 1","Source Gi2 rx. No destination","no monitor session 1;monitor session 1 source interface Gi1 both","show monitor session 1","Gi1 both, destination unset","monitor session 1 destination interface Gi4","Quelle und Analyseport sind getrennte Sitzungsparameter."],
 ["5.1.b","OPS login and EXEC method lists already exist. Bind both to VTY 5 through 15, login first.","show running-config | section line vty","line vty 5 15 uses default","line vty 5 15;login authentication OPS","show running-config | section line vty","Login OPS, EXEC default","line vty 5 15;authorization exec OPS","Die zweite Liste bestimmt die Shell-Rechte."],
 ["3.1.c","Set SW3 as preferred root for VLAN 40 with priority 4096. Harden host port Gi9 against BPDUs and enable immediate forwarding.","show spanning-tree vlan 40","Local priority base 32768, other 8192","spanning-tree vlan 40 priority 4096","show running-config interface Gi9","Access VLAN 40, no edge protection","interface Gi9;spanning-tree portfast;spanning-tree bpduguard enable","Kleinere Priorität gewinnt. BPDU Guard schützt den Edge-Port."],
-["3.2.b","R3 must peer on Gi1 in process 3. Remote MTU is 1500. Restore Hello transmission then align IP MTU.","show ip protocols","OSPF 3 passive Gi1","router ospf 3;no passive-interface Gi1","show ip ospf interface Gi1","ExStart, local IP MTU 1400","interface Gi1;ip mtu 1500","Erst nach Hellos wird der DBD-Konflikt sichtbar."],
+["3.2.b","R3 must peer on Gi1 in process 3. Remote MTU is 1500. Restore Hello transmission then align IP MTU.","show ip protocols","OSPF 3 passive Gi1","router ospf 3;no passive-interface Gi1","show ip interface Gi1","Local IP MTU 1400, remote IP MTU 1500","interface Gi1;ip mtu 1500","Erst nach Hellos wird der DBD-Konflikt sichtbar."],
 ["3.3.a","Configure time source 10.0.0.8 then source requests from Loopback8. Remove obsolete peer 10.0.0.9.","show ntp associations","10.0.0.9 reach 0","no ntp server 10.0.0.9;ntp server 10.0.0.8","show running-config | include ntp","Server correct. Source not pinned","ntp source Loopback8","Die Serveradresse bestimmt das Ziel, die Loopback die stabile Quelle."],
 ["4.2","Attach existing monitor EDGE inbound on Gi3. Use existing exporter OUT and set its destination to 10.9.0.9 on UDP 2055.","show flow interface Gi3","No IPv4 monitor","interface Gi3;ip flow monitor EDGE input","show flow exporter OUT","Destination unset, transport unset","flow exporter OUT;destination 10.9.0.9;transport udp 2055","Der Monitor erfasst am Eingang, der Exporter transportiert Datensätze."],
 ["5.2.a","Named extended ACL WEB ends with sequence 30 deny ip any any. Permit only HTTPS from host 10.0.0.9 to 10.0.1.8 at 10. Apply to Gi1 LAN ingress.","show ip access-lists WEB","30 deny ip any any","ip access-list extended WEB;10 permit tcp host 10.0.0.9 host 10.0.1.8 eq 443","show ip interface Gi1","Inbound access list not set","interface Gi1;ip access-group WEB in","Der Treffer muss vor dem Deny stehen und am Eingang wirken."],
@@ -99,7 +99,7 @@ const inspections=[["Inspect Gi1 switchport attributes.","List trunks and their 
 ["Inspect mirror session 1.","Recheck mirror session 1."],
 ["Read the VTY section of the running configuration.","Recheck the same VTY section."],
 ["Inspect the spanning tree for VLAN 40.","Read the running interface stanza for Gi9."],
-["List active IP routing protocol settings.","Inspect OSPF interface settings for Gi1."],
+["List active IP routing protocol settings.","Inspect IPv4 interface details for Gi1."],
 ["List NTP associations.","Filter running configuration lines containing ntp."],
 ["Inspect flow monitors bound to Gi3.","Inspect flow exporter OUT."],
 ["Read IPv4 ACL WEB.","Inspect IPv4 interface details for Gi1."],
@@ -119,9 +119,16 @@ const inspections=[["Inspect Gi1 switchport attributes.","List trunks and their 
 ["Inspect SLA operation 22 configuration.","Read SLA statistics for operation 22."],
 ["Inspect SSH server status.","Read the VTY section of the running configuration."]]
 function build(form){
- const qs=examBank[form].map(([header,prompt,right,b,c,why])=>{
+ const qs=examBank[form].map(([header,prompt,right,b,c,why,wrongB,wrongC,...more])=>{
   const [code,...title]=header.split(' ')
-  return {code,title:title.join(' '),prompt,opts:[right,b,c],why,answer:0,order:shuffle([0,1,2]),text:'Choose the best answer.'}
+  const opts=[right,b,c,...more.filter((_,i)=>i%2===0)]
+  const x={code,title:title.join(' '),prompt,opts,why,answer:0,order:shuffle(opts.map((_,i)=>i)),text:'Choose the best answer.'}
+  if(more.length){
+   x.multi=opts.length===4?[0,3]:[0,3,4]
+   x.selected=[]
+   x.text=(opts.length===4?'Choose two.':'Choose three.')+' Select the complete set for credit. Select again to remove.'
+  }
+  return x
  })
  for(const [code,prompt,cmd1,out1,cmd2,cmd3,out2,cmd4,why] of chains.slice(form*5,form*5+5)){
   qs.push({code,inspect:inspections[form*5+qs.length-45],title:'Incident response',prompt,steps:[cmd1,cmd2,cmd3,cmd4],outputs:[out1,'Change recorded. Inspect the remaining issue.',out2,'Sequence submitted.'],why,attempts:[],draft:'',text:'Enter IOS commands. Begin each fix in global configuration mode. Use one command per line. No configuration wrappers. A wrong step locks in a miss. You can still complete the incident.'})
@@ -133,7 +140,7 @@ function build(form){
  for(const [code,title,prompt,key,why] of written.slice(form*4,form*4+4)){
   qs.push({code,title,prompt,key,why,draft:'',text:title==='EEM'?'Enter one command per line.':'Type the requested result. Do not include markdown.'})
  }
- return shuffle(qs.map((x,i)=>({...x,version:2,id:letter(form)+'-'+(i+1),ms:0})))
+ return shuffle(qs.map((x,i)=>({...x,version:3,id:letter(form)+'-'+(i+1),ms:0})))
 }
 function ios(s){
  return s.trim().toLowerCase().replace(/\b(?:gigabitethernet|gi)\s*(?=\d)/g,'gi')
@@ -148,8 +155,25 @@ function ios(s){
  .split(/[;\n]+/).map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>x&&x!=='configure terminal'&&x!=='end').join(';')
 }
 function cliMatch(given,expected){
- const a=ios(given),b=ios(expected)
+ // Named objects and pipe filters must retain their configured spelling.
+ const sensitive=string=>[...string.matchAll(/(?:\|\s*(?:include|inc|section|sec|sect)\s+|(?:prefix-list|route-map|exporter|flow monitor|policy-map|class|group|authentication login|login authentication|authorization exec|access-group|access-list extended|access-lists|name|service-policy input)\s+)([a-z][\w.-]*)/gi)].map(m=>m[1]).filter(s=>!/^(?:line|router|aaa|ntp|http|netconf|multicast-routing|control-plane)$/i.test(s))
+ if(JSON.stringify(sensitive(given))!==JSON.stringify(sensitive(expected)))return false
+ const clean=s=>ios(s).replace(/(?:;exit)+$/,'')
+  .replace(/\b(?:lo|loopback)\s*(?=\d)/g,'loopback')
+  .replace(/(interface |standby )(?:vl|vlan)\s*(?=\d)/g,'$1vlan')
+  .replace(/\b(?:etherch|etherchan)\b/g,'etherchannel')
+  .replace(/\bsumm?(?=;|$)/g,'summary')
+  .replace(/^(show )ip bgp\b/,'$1bgp ipv4 unicast')
+  .replace(/^(show ip ospf )nei(?:gh)?$/,'$1neighbor')
+  .replace(/(\d+\.\d+\.\d+\.\d+) 0\.0\.0\.0(?= |;|$)/g,'host $1')
+  .replace(/(^|;)monitor session 1 source interface gi1(?=;|$)/g,'$1monitor session 1 source interface gi1 both')
+  .replace(/;switchport trunk allowed vlan add 70$/,';switchport trunk allowed vlan 10,20,70')
+  .replace(/;instance 2 vlan 30,20$/, ';instance 2 vlan 20,30')
+ const a=clean(given),b=clean(expected)
  if(a===b)return true
+ if(b==='ip http secure-server;restconf'&&a==='restconf;ip http secure-server')return true
+ if(b==='flow exporter out;destination 10.9.0.9;transport udp 2055'&&a==='flow exporter out;transport udp 2055;destination 10.9.0.9')return true
+ if(b==='show ip access-lists web'&&a==='show access-lists web')return true
  if(b==='interface gi2;no ip ospf hello-interval'&&a==='interface gi2;ip ospf hello-interval 10')return true
  const lines=b.split(';')
  return lines.length===3&&/^interface /.test(lines[0])&&/^(standby|spanning-tree)/.test(lines[1])&&a===[lines[0],lines[2],lines[1]].join(';')
@@ -169,12 +193,14 @@ function accepts(x){
  }catch{return false}
 }
 function placed(x){
+ if(x.multi)return x.selected.length===x.multi.length
  if(x.steps)return x.attempts.length===4
  if(x.key)return !!x.draft.trim()
  return x.targets?!x.a.includes(null):x.pick!=null
 }
 function solved(x){
  if(!placed(x))return false
+ if(x.multi)return x.multi.every(i=>x.selected.includes(i))
  if(x.steps)return !x.miss&&x.steps.every((s,j)=>cliMatch(x.attempts[j],s))
  if(x.key)return accepts(x)
  return x.targets?x.a.every((v,i)=>v===i):x.pick===x.answer
@@ -185,7 +211,7 @@ function runStep(){
  if(!x.draft.trim()||j>=4)return
  if(cliMatch(x.draft,x.steps[j])){
   x.attempts.push(x.draft);x.draft='';x.retry=false
- }else{x.miss=x.retry=true}
+ }else{x.miss=x.retry=true;x.errors??=[];if(x.errors.length<8)x.errors.push([j,x.draft.slice(0,400)])}
  examScreen()
 }
 function plot(x){
@@ -209,12 +235,12 @@ function inputPart(x){
   const j=x.attempts?.length
   const info=x.steps?'<pre>'+esc(x.attempts.map((cmd,k)=>'> '+cmd+'\n'+x.outputs[k]).join('\n'))+'</pre>':''
   if(j===4)return info
-  return info+(x.steps?'<b>Step '+(j+1)+' / 4 · '+(j%2?'Apply the fix ('+x.steps[j].split(';').length+' lines)':esc(x.inspect?.[j/2]||'Inspect state'))+'</b>':'')+'<textarea spellcheck="false" aria-label="Answer" style="width:100%;padding:12px;font:16px monospace" rows="5" oninput="exam.q[exam.i].draft=this.value;persist()">'+esc(x.draft)+'</textarea>'+(x.steps?'<button id="execute" onclick="runStep()">Run</button> '+(x.retry?'Check the command. Expected prefix: '+esc(x.steps[j].split(' ').slice(0,2).join(' '))+' …':''):'')
+  return info+(x.steps?'<b>Step '+(j+1)+' / 4 · '+(j%2?'Apply the fix':esc(x.inspect?.[j/2]||'Inspect state'))+'</b>':'')+'<textarea spellcheck="false" aria-label="Answer" style="width:100%;padding:12px;font:16px monospace" rows="5" oninput="exam.q[exam.i].draft=this.value;persist()">'+esc(x.draft)+'</textarea>'+(x.steps?'<button id="execute" onclick="runStep()">Run</button> '+(x.retry?'Check the command. Expected prefix: '+esc(x.steps[j].split(' ').slice(0,2).join(' '))+' …':''):'')
  }
- return x.order.map(i=>'<p><button style="width:100%" aria-pressed="'+(x.pick===i)+'" onclick="pick('+i+')">'+esc(x.opts[i])+'</button></p>').join('')
+ return (x.multi?'<p>'+x.selected.length+' / '+x.multi.length+' selected</p>':'')+x.order.map(i=>'<p><button style="width:100%" aria-pressed="'+marked(x,i)+'" onclick="pick('+i+')" '+(x.multi&&!marked(x,i)&&placed(x)?'disabled':'')+'>'+(marked(x,i)?'✓ ':'')+esc(x.opts[i])+'</button></p>').join('')
 }
 function detail(x,j){
- const actual=x.steps?x.attempts.join('\n')+(x.miss?'\nFehlversuch registriert':''):x.key?x.draft:x.targets?x.a.map((v,i)=>x.targets[i]+' → '+(x.opts[v]??'—')).join('\n'):x.opts[x.pick]
- const answer=x.steps?x.steps.join('\n').replaceAll(';','\n'):x.key?x.key.replaceAll(x.title==='EEM'?';':'\u0000','\n'):x.targets?x.targets.map((t,k)=>t+' → '+x.opts[k]).join('\n'):x.opts[x.answer]
- return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.code+' · '+esc(x.title)+' · '+(solved(x)?'Richtig':placed(x)?'Falsch':'Offen')+'</summary><article>'+esc(x.prompt)+'</article>Deine Antwort<pre>'+esc(actual||'—')+'</pre>Lösung<pre>'+esc(answer)+'</pre>'+esc(x.why)+'</details>'
+ const actual=x.steps?x.attempts.join('\n')+(x.miss?'\nFehlversuch registriert':''):x.key?x.draft:x.targets?x.a.map((v,i)=>x.targets[i]+' → '+(x.opts[v]??'—')).join('\n'):x.multi?x.selected.map(i=>x.opts[i]).join('\n'):x.opts[x.pick]
+ const answer=x.steps?x.steps.join('\n').replaceAll(';','\n'):x.key?x.key.replaceAll(x.title==='EEM'?';':'\u0000','\n'):x.targets?x.targets.map((t,k)=>t+' → '+x.opts[k]).join('\n'):answers(x)
+ return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.code+' · '+esc(x.title)+' · '+(solved(x)?'Richtig':placed(x)?'Falsch':'Offen')+'</summary><article>'+esc(x.prompt)+'</article>Deine Antwort<pre>'+esc(actual||'—')+'</pre>Lösung<pre>'+esc(answer)+'</pre>'+(x.version===3?debrief(x):esc(x.why))+studyLinks(x.code)+'</details>'
 }

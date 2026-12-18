@@ -54,7 +54,10 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
               if(!solved({...x,attempts:x.steps})||solved({...x,attempts:x.steps,miss:true}))throw Error('cli')
             }else if(x.key){
               if(!solved({...x,draft:x.key})||solved({...x,draft:'wrong'}))throw Error(x.key)
-            }else if(new Set(x.opts).size!==(x.targets?4:3))throw Error(x.title)
+            }else if(new Set(x.opts).size!==(x.targets?4:x.multi?x.multi.length+2:3))throw Error(x.title)
+            if(!detail(x,0).includes('cisco.com/')||detail(x,0).includes('undefined'))throw Error('review '+x.id)
+            if(x.pick==null&&!x.key&&!x.steps&&!x.targets&&guidance(x).length!==x.opts.length)throw Error('reasons')
+            if(x.multi&&solved({...x,selected:[0,1]}))throw Error('partial')
             prompts.add(x.title+x.prompt+x.text)
           }
         }
@@ -103,7 +106,17 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
             else:
                 page.fill("textarea",x["key"])
             assert page.evaluate("solved(exam.q[exam.i])"),page.evaluate("exam.q[exam.i]")
-        page.evaluate("exam.q.forEach(x=>{if(!x.targets&&!x.key&&!x.steps)x.pick=x.answer});persist()")
+        multi=page.evaluate("exam.q.map((x,i)=>x.multi?i:-1).filter(i=>i>=0)")
+        assert len(multi)==4
+        for idx in multi:
+            page.evaluate("idx=>examScreen(idx)",idx)
+            page.click('button[onclick="pick(1)"]')
+            assert not page.evaluate("solved(exam.q[exam.i])")
+            page.click('button[onclick="pick(1)"]')
+            for k in page.evaluate("exam.q[exam.i].multi"):
+                page.click(f'button[onclick="pick({k})"]')
+            assert page.evaluate("solved(exam.q[exam.i])")
+        page.evaluate("exam.q.forEach(x=>{if(!x.multi&&!x.targets&&!x.key&&!x.steps)x.pick=x.answer});persist()")
         if f==0:
             page.reload()
             assert page.evaluate("points(exam)===60")
@@ -121,11 +134,57 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         const file=obj=>new File([JSON.stringify(obj)],'data.json')
         await importPilot([file(row),file(row),file({...row,id:'second'})])
         if(document.querySelectorAll('#pilot tr').length!==361||!$('pilot').textContent.includes('2 verschiedene'))throw Error('pilot rows '+document.querySelectorAll('#pilot tr').length)
+        const synthetic=Array.from({length:40},(_,j)=>({version:3,id:String(j),attempts:[row.attempts[0].map(([id,ok,ms,opts])=>j%2?[id,0,null,[]]:[id,ok,ms,opts])]}))
+        const data=summarize(synthetic)
+        if(!data.items.every(t=>t.p===0.5&&t.r===1&&t.omitted===20&&t.flag==='Mittel'))throw Error('correlation')
+        let rejects=0
+        for(const bad of [{...row,version:2},{...row,attempts:[row.attempts[0].slice(1)]},{...row,attempts:[row.attempts[0],row.attempts[0]]}]){
+         try{summarize([bad])}catch{rejects++}
+        }
+        if(rejects!==3)throw Error('pilot validation')
         recall('2.3.b')
     }""")
     page.fill('#term','wrong')
     page.click('#recall button')
     assert page.evaluate("Learn.read().at(-1).src==='Lückentext'&&!Learn.read().at(-1).ok")
+    page.evaluate("""()=>{
+        if(!cliMatch('restconf;ip http secure-server','ip http secure-server;restconf'))throw Error('order')
+        if(cliMatch('int Gi1;ip access-group web in','int Gi1;ip access-group WEB in'))throw Error('name')
+        if(!cliMatch('show bgp ipv4 unicast summary','show ip bgp summary'))throw Error('BGP')
+        if(dossiers.length!==30)throw Error('count')
+        caseLibrary()
+        for(let i=0;i<30;i++){
+          caseStart(i)
+          for(let j=0;j<3;j++){
+            const x=activeCase.items[j]
+            if(x.reasons.length!==3||new Set(x.opts).size!==3)throw Error(i)
+            document.querySelector('button[onclick="caseAnswer(0)"]').click()
+          }
+          if(!document.querySelector('h1').textContent.includes('3 / 3'))throw Error(i)
+        }
+        if(Learn.read().filter(e=>e.src==='Exhibit').length!==90)throw Error('log')
+    }""")
+    count=page.evaluate('Learn.read().length')
+    page.evaluate('editorial()')
+    assert page.locator('#reviewId option').count()==450
+    page.select_option('#reviewId','A-51')
+    page.click('#inspect')
+    page.locator('#valuePool .chip').first.click()
+    page.click('#compare')
+    assert page.locator('#finding').count()==0
+    for j in range(3):
+        page.locator('#valuePool .chip').first.drag_to(page.locator(f'[data-slot="{j}"]'))
+    page.click('#compare')
+    page.fill('#finding','Test')
+    page.click('#reviseKey')
+    page.select_option('#reviewId','X30-3')
+    page.click('#inspect')
+    page.fill('#verdict','Test')
+    page.click('#compare')
+    page.fill('#finding','Test')
+    page.click('#acceptKey')
+    assert page.evaluate('Learn.read().length')==count
+    assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem(reviewKey))).length===2")
     page.evaluate("launch(0);exam.end=1;clock()")
     assert page.evaluate('archive.at(-1).timeout')
     for i in range(6):
@@ -174,6 +233,6 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     assert result["hexOk"] and not result["nbad"] and min(result["seen"].values())==3000
     print(result["seen"])
     assert not errors
-    print("OK · 360 items, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
+    print("OK · 360 items + 90 exhibit questions, 24 multi, pilot analytics, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
     browser.close()
     server.shutdown()
