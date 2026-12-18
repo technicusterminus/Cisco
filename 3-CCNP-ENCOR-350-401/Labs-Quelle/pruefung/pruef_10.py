@@ -1,7 +1,7 @@
 """Prüfdefinition Lab 10 – ACL und CoPP. Texte liest alt_labs aus den Lab-Dateien."""
 
 # OUTSIDE-IN darf nicht mit einem `deny ip any any` an Stelle 5 beginnen.
-OUTSIDE_OK = r"(?s)\A(?!.*\n\s*5 deny ip any any).*10 permit icmp any any echo-reply"
+OUTSIDE_OK = r"(?s)\A(?!.*\n\s*5 deny ip any any).*10 permit icmp any any echo-reply.*\n\s*50 deny ip any any log\b"
 
 LAB = dict(
     num="10",
@@ -15,8 +15,8 @@ LAB = dict(
     faults=[
         # Ticket 1: ein `deny ip any any` an Stelle 5 sperrt alles vor den permit-Zeilen.
         dict(probe=("R1", "show ip access-lists OUTSIDE-IN", OUTSIDE_OK),
-             inject=["ip access-list extended OUTSIDE-IN", "5 deny ip any any"],
-             revert=["ip access-list extended OUTSIDE-IN", "no 5"], settle=5),
+             inject=["ip access-list extended OUTSIDE-IN", "no 50", "5 deny ip any any log"],
+             revert=["ip access-list extended OUTSIDE-IN", "no 5", "50 deny ip any any log"], settle=5),
         # Ticket 2: DMZ-IN hängt in Richtung `out` statt `in`.
         dict(probe=("R1", "show running-config interface GigabitEthernet0/2", r"ip access-group DMZ-IN in"),
              inject=["interface GigabitEthernet0/2", "no ip access-group DMZ-IN in", "ip access-group DMZ-IN out"],

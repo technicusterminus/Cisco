@@ -2,6 +2,8 @@
 
 **Ziele 5.1.a und 5.1.b · 35 Minuten** · Starte die [Topologie](topology.yaml) separat. R1 und CLIENT sind IOL-XE-Router. Die CML-Dienste `tacplus` und `radius` laufen auf eigenen Knoten. Alle Adressen liegen in 192.0.2.0/24. Diese isolierte Kopie verwendet ausschließlich Testkonten und Telnet für die gut beobachtbare VTY-Sitzung. Keine externen Verbindungen hinzufügen. In Betriebsnetzen SSH verwenden.
 
+**Vor dem Anmeldetest** · Beim Nachtest am 18. Dezember 2026 war der CLIENT erreichbar, beide Server blieben trotz laufender Knoten ohne ARP-Antwort. Prüfe auf R1 nach den Pings mit `show ip arp` die Einträge für .2, .3 und als Kontrolle .4. Bleiben .2 und .3 auf `Incomplete`, prüfe zuerst die Netzwerkschnittstellen und IP-Adressen der Dienstknoten. Eine fehlende Serverantwort belegt keine Ablehnung der Zugangsdaten. Ein lokaler Fallback bei Nichterreichbarkeit ist ein anderer Testfall als ein explizites Reject. Für das Üben des lokalen Zugriffs steht das [Hauptlab](../README.md) bereit.
+
 **Start an R1** · Konsole offen halten. Mit `enable`, `show ip interface brief`, `ping 192.0.2.2` und `ping 192.0.2.3` den Managementpfad prüfen. Bei ARP-Verlust den Ping wiederholen. Lies mit `show running-config | section aaa` und `show running-config | section line vty` die Methodenlisten. Welche Liste steuert Login und welche den Start der EXEC-Sitzung?
 
 | Dienst | Konto | Nur für dieses Lab |

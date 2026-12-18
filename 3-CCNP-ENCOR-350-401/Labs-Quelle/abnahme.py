@@ -91,6 +91,9 @@ def rules(n):
     for h, cfg in good.items():
         target, broken = facts(cfg), facts(bad[h])
         required, forbidden = target - broken, broken - target
+        if n == 16 and h in ("LEAF1", "LEAF2"):
+            # CML provisions the NX-OS admin account independently of VXLAN.
+            required = {x for x in required if not x[0].startswith("username admin ")}
         if n == 18 and h.startswith("SW"):
             continue  # RSPAN is a paper exercise on IOSvL2.
         # Removing an entire interface or routing process is not a repair.
@@ -168,7 +171,7 @@ INVALID = re.compile(r"--More--|^\s*% ?(?:Invalid|Incomplete|Ambiguous|Unknown c
 def evaluate(n, evidence):
     scores = {}
     for host, (required, forbidden) in rules(n).items():
-        cfg = evidence.get((host, "show running-config"), "")
+        cfg = evidence.get((host, "show running-config"), "").replace("\r", "")
         data = facts(cfg)
         complete = (("hostname " + host,) in data and not INVALID.search(cfg)
                     and (n == 16 or re.search(r"^end\s*$", cfg, re.M) is not None)

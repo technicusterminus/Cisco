@@ -1,5 +1,7 @@
 # CCNP ENCOR in CML
 
+[Nachtest vom 18. Dezember 2026 und Lernziele nach Prüfungsgewicht](Live-Pruefung/Nachtest-Merge.md)
+
 [**Automatische Bewertung für alle 48 Hauptlabs**](Bewertung.md)
 
 [**Labs 37–48 · Unbekannte Tickets mit automatischer Bewertung**](Pruefstrecke.md) · 12–15 Minuten pro Auftrag

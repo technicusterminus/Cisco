@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Trägt die Tickets aus CML-Fehlerlisten und lab_NN.py in ../Trainer/ticket-trainer.html ein (wiederholbar)."""
-from grader_dateien import variante
+from grader_dateien import variante, grader_lab
 from pathlib import Path
 import glob, importlib, json, os, re, sys
 
@@ -51,7 +51,7 @@ def markdown_labs(generated):
 
 
 def main():
-    labs = [importlib.import_module(os.path.basename(f)[:-3]).LAB
+    labs = [grader_lab(f)
             for f in sorted(glob.glob(os.path.join(HERE, "lab_[0-9]*.py")))]
     src = open(PATH, encoding="utf-8").read()
     labs = list(markdown_labs({l["num"] for l in labs})) + labs

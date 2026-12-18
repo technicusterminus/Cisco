@@ -231,3 +231,14 @@ LAB["checks"] = [("R2", "show ip msdp summary", r"10\.255\.0\.3\s.*Up"), ("R2", 
                  ("SRC", "ping 239.1.1.1 repeat 10", r"Reply to request")]
 
 LAB["diagnose"] = [(node, cmd) for node in ['REC', 'R4'] for cmd in ['show ip igmp interface', 'show ip igmp groups detail', 'show ip igmp membership', 'show running-config | include igmp', 'show ip rpf 192.168.1.10']]
+
+# Der Standardimport hat ein MSDP-Filterticket. Die separate Grader-Datei
+# übt bei Ticket 4 stattdessen PIM auf der lokalen RP-Schnittstelle.
+GRADER = dict(LAB, faults=LAB["faults"][:3] + [
+    dict(node="R2", ctx="interface Loopback1", old=" ip pim sparse-mode", new=None,
+         find="Vergleiche die RP-Adresse in show ip pim rp mapping mit den Einträgen in show ip pim interface auf R2.",
+         cause="Auf der RP-Schnittstelle Loopback1 fehlt PIM. Eine aktive MSDP-Sitzung allein belegt keine Quellenregistrierung.",
+         fix="Aktiviere ip pim sparse-mode auf Loopback1 von R2. Prüfe den Eintrag und sende erneut an 239.1.1.1.",
+         inject=["interface Loopback1", "no ip pim sparse-mode"],
+         revert=["interface Loopback1", "ip pim sparse-mode"],
+         probe=("R2", "show ip pim interface", r"\bLoopback1\b"), settle=10)])

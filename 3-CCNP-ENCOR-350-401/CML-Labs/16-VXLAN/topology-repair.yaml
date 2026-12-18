@@ -28,6 +28,7 @@ nodes:
 - id: n0
   label: LEAF1
   node_definition: nxosv9000
+  ram: 10240
   x: 250
   y: 200
   configuration: |
@@ -98,6 +99,7 @@ nodes:
 - id: n1
   label: LEAF2
   node_definition: nxosv9000
+  ram: 10240
   x: 550
   y: 200
   configuration: |

@@ -1,5 +1,9 @@
 # CCNP ENCOR 350-401 v1.2 – Labs zum Kompendium
 
+[Nachtest vom 18. Dezember 2026 und Lernziele nach Prüfungsgewicht](Live-Pruefung/Nachtest-Merge.md)
+
+[Befund und Gegenprobe](../Trainer/transfercheck.html) · 20 neue Transferfälle mit Auswertung und gezielten Wiederholungen.
+
 **Live-Grader für 34 Gerätelabs** · [Anleitung](../Labs-Quelle/README.md). Für `pruefe_lab.py` die Datei `topology-repair-grader.yaml` verwenden, falls vorhanden, sonst `topology-repair.yaml`. Der Autortest wählt automatisch. Für `abnahme.py` weiterhin die Standarddatei verwenden. Nummer 37 bezeichnet beim Grader [Routenfilter](37-Routenfilter-RouteMap-ASPath/) und in der Prüfstrecke [Verteiler](37-Verteiler/).
 
 [**Automatische Bewertung für alle 48 Hauptlabs**](Bewertung.md) · [Ergebnisse vor und nach der Reparatur](Live-Pruefung/Bewertung-48.md)
