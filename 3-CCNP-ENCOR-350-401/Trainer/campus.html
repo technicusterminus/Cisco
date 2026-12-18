@@ -37,8 +37,8 @@ async function home(){
  const lablog=await (await fetch('/labs.json')).text()
  const seen=new Set(Learn.read().filter(x=>x.src.startsWith('Lab ')).map(x=>x.t))
  for(const line of lablog.trim().split('\n').filter(Boolean)){
-  const [t,n,ok,src]=JSON.parse(line)
-  if(!seen.has(t))Learn.log('Lab '+src,Learn.lab(n),n,ok,4,false,0,t)
+  const [t,n,ok,src,cause]=JSON.parse(line)
+  if(!seen.has(t))Learn.log('Lab '+src,Learn.lab(n),n,ok,4,false,0,t,cause)
  }
  externalDue=await (await fetch('/due.json')).json()
  cards=await (await fetch('/cards.json')).json()

@@ -8,6 +8,34 @@ for(const name of ['practicals','skills','field','control','coach']){
 }
 vm.runInContext('('+testPractice.toString()+')()',box)
 function testPractice(){
+ globalThis.destinations={'3.2.b':[]}
+ const cause=(x,timeout=false)=>inferCause({pick:0,answer:1,...x},timeout)
+ assert.equal(cause({opts:['OSPF','EIGRP']}),'mix')
+ assert.equal(cause({multi:[1,2],selected:[1]}),'constraint')
+ assert.equal(cause({ms:140000}),'time')
+ assert.equal(cause({prompt:'show ip route'}),'evidence')
+ assert.equal(cause({}),'knowledge')
+ assert.equal(cause({steps:['show run','int Gi1'],attempts:[],errors:[[0,'int Gi1']]}),'order')
+ const q={code:'3.2.b',opts:['OSPF','EIGRP'],pick:0,answer:1,sure:true}
+ const exams=[{date:1,q:[q]}]
+ const historyCoach=[]
+ const queue=t=>coachQueue(historyCoach,exams,t)
+ assert.equal(queue(2).length,2)
+ q.coach='order'
+ assert.equal(queue(2).length,1)
+ const review=(t,ok)=>historyCoach.push({t,ok,src:'Coach',code:q.code,id:q.code+'/order'})
+ review(2,false)
+ assert.equal(queue(3)[0].due,600002)
+ review(3,true)
+ assert.equal(queue(4)[0].stage,0)
+ let at=600002
+ for(const delay of [1,3,7]){
+  review(at,true)
+  at+=delay*86400000
+  assert.equal(queue(at)[0].due,at)
+ }
+ review(at,true)
+ assert.equal(queue(at).length,0)
  const variants=new Set()
  const wanted='interface Gi0/2;switchport trunk allowed vlan add 318'
  for(const list of ['318,10,91,20','10,20,91,318'])assert.ok(cliMatch('int gi0/2;switchport trunk allowed vlan '+list,wanted))

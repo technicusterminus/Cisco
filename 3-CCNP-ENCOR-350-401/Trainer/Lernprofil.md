@@ -14,9 +14,15 @@ Der Fehlercoach schlägt anhand deiner Eingabe, Zeit und Sicherheit einen mögli
 
 Prüfungsreife umfasst acht selbst gewählte Trainingskriterien. Öffne die Einzelansicht für Messwerte und offene Punkte. Maßgeblich sind die ersten Reserveversuche, mindestens 85 Prozent je Form, 80 Prozent pro Domäne über beide Formen, vier von fünf CLI-Ketten pro Form, mindestens elf der zwölf Zuordnungen und vollständige Abgaben in der Zeit. Weitere Kriterien betreffen den Diagnoseerfolg, das jüngste CML Exam und die Stabilität über drei Sieben-Tage-Fenster. Wurde schon die alte Reservefassung bearbeitet, gilt die neue Fassung als Übung und der unbekannte Erstversuch bleibt offen. Keine Punktzahl ist eine Bestehensprognose.
 
+### Fehlercoach und Wiederholungen
+
+Öffne im Lernprofil „Fehlercoach“. Die Prüfungsauswertung zeigt die beobachteten Fehlerspuren. Eine falsche Antwort trotz hoher Sicherheit löst zusätzlich eine Übung zur Selbsteinschätzung aus. Bei einem manuellen Wechsel des Fehlergrunds bestimmt deine Auswahl die Folgeübung. Die Einstufungen sind Vermutungen, besonders bei langen Antwortzeiten.
+
+„Jetzt üben“ erzeugt eine englische Variante zum betroffenen Lernziel. Für Zeitdruck gilt ein Übungsziel von 90 Sekunden. Nach einem Fehler wird die nächste Aufgabe nach zehn Minuten fällig. Nach Erfolg steigen die Abstände auf einen, drei und sieben Tage. Nach vier erfolgreichen, fristgerechten Abrufen ist die Reihe abgeschlossen. Ein neuer Fehler eröffnet sie erneut. Diese Übungen zählen nicht als unabhängige Leistungsnachweise.
+
 ### Freie Blinddiagnose
 
-Öffne „Blinddiagnose“. Du hast 20 Minuten für eine lokale, zufällig gestörte Zweigstelle. Über den Gerätenamen wechselst du die Konsole. Ein Fragezeichen zeigt den unterstützten Befehlsumfang. Die Simulation bildet einen begrenzten IOS-Befehlssatz ab. Alternative Reihenfolgen und verschiedene Lösungen werden anhand des Zustands bewertet. Nach der letzten Konfigurationsänderung zählen nur erneut durchgeführte Prüfungen. Eine während der Arbeit verursachte Unterbrechung bleibt protokolliert. Beim Verlassen läuft die Uhr weiter. Der Versuch wird beim nächsten Öffnen fortgesetzt oder nach Zeitablauf ausgewertet.
+Öffne „Blinddiagnose“. Du hast 20 Minuten für eine lokale, zufällig gestörte Zweigstelle. Über den Gerätenamen wechselst du die Konsole. Die Aufgabenstellung enthält keine Befehlsliste. Die WAN-Gegenstelle in der ersten Zweigstelle ist schreibgeschützt. Die Simulation bildet einen begrenzten IOS-Befehlssatz ab. Alternative Reihenfolgen und verschiedene Lösungen werden anhand des Zustands bewertet. Nach der letzten Konfigurationsänderung zählen nur erneut durchgeführte Prüfungen. Eine während der Arbeit verursachte Unterbrechung bleibt protokolliert. Beim Verlassen läuft die Uhr weiter. Der Versuch wird beim nächsten Öffnen fortgesetzt oder nach Zeitablauf ausgewertet.
 
 In beiden Fällen musst du die betroffene Einstellung vor der Änderung untersuchen. Eine passende Zustandsanzeige oder die laufende Konfiguration liefert den Befund. Das Programm kann prüfen, welche Ausgaben du aufgerufen hast. Ob du sie richtig interpretiert hast, zeigt sich erst beim Eingriff. Ein unveränderter Befehl entwertet vorhandene Messungen nicht.
 
@@ -92,10 +98,12 @@ Für die Themenpriorität zählen die letzten zehn Versuche. Jeder weitere Versu
 Im ENCOR-Ordner mit dem für die Lab-Grader eingerichteten Python ausführen. Ersetze Host und Benutzer. Das Passwort wird verdeckt im Terminal abgefragt.
 
 ```powershell
-python Labs-Quelle/cml_exam.py 05 https://CML-HOST --user USER --blind
+python Labs-Quelle/cml_exam.py auto https://CML-HOST --user USER --blind
 ```
 
 Voraussetzungen sind eine erreichbare CML-Instanz, die zum jeweiligen Repair-Lab passenden Images, Konsolenzugang und die Rechte zum Importieren und Entfernen eigener Labs. Bei einem selbst signierten Zertifikat bevorzugt die lokale CA einrichten. Die Option `--insecure` deaktiviert die Zertifikatsprüfung und ist nur für eine vertrauenswürdige isolierte Testumgebung gedacht.
+
+Mit `auto` wählt der Trainer eine von drei Topologien aus. Für einen gezielten Versuch kannst du die gewünschte Labnummer einsetzen. Der Prüfungsimport enthält keine Trainingsnotizen oder Aufgabenfelder. Die automatische Abnahme prüft die ursprünglichen Störungen, zuvor intakte Prüfungen, Designvorgaben, zusätzliche Funktionstests und Zeit. Sie erfasst den Endzustand. Zwischenzeitliche Ausfälle und deine persönliche Befehlsfolge werden in CML nicht durchgehend aufgezeichnet. Bei einem Fehlversuch erhält das Lernprofil den wichtigsten erkannten Fehlergrund.
 
 Öffne in CML nur das neu erstellte Lab mit der im Terminal genannten Kennung. Warte auf den Arbeitsauftrag. Ab dann laufen 20 Minuten. Repariere die Störungen und gib mit Enter im Terminal ab. Die vollständige Prüfung kann länger dauern. Bei Überschreitung des Zeitlimits wird der Versuch als nicht bestanden gespeichert. Die importierte Kopie wird nach der Abgabe entfernt. Nach einem Verbindungsabbruch die angezeigte Import-ID kontrollieren. Lade das Lernprofil neu. Für andere unterstützte Repair-Labs die Nummer ersetzen. Im Blindmodus wählt der Trainer eine zufällige kompatible Fehlerkombination und blendet Ticketnummern, Anzahl und Gerätevorgaben während der Bearbeitung aus. Für einen geführten Durchgang ersetze `--blind` durch `--count 1`, `--count 2` oder `--count 3`. Der Modus `--self-test` repariert selbst und schreibt keinen persönlichen Nachweis.
 

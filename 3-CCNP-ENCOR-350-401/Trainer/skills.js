@@ -9,7 +9,7 @@ function evidenceKey(e){
 }
 const recallOnly=new Set('A-23 A-26 A-27 B-1 B-3 B-12 B-26 B-35 B-41 C-24 D-19 D-24 D-32 E-25 E-26 F-7 F-16 F-23 F-41'.split(' '))
 function evaluateSkill(events,now=Date.now(),goal=''){
- const list=events.filter(e=>e.t<=now&&!['Anki','Selbstauskunft'].includes(e.src)).sort((a,b)=>a.t-b.t)
+ const list=events.filter(e=>e.t<=now&&!['Anki','Selbstauskunft','Coach'].includes(e.src)).sort((a,b)=>a.t-b.t)
  const code=list[0]?.code||goal
  const key=e=>evidenceKey(e)
  const latest=new Map(),first=new Map()
