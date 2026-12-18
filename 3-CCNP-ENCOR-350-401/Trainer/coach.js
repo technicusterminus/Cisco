@@ -105,16 +105,19 @@ function examReadiness(exams,events,now=Date.now()){
  const drag=group.filter(x=>x.targets)
  gate('Zuordnungen ≥ 90 %',rate(drag),drag.length===12&&drag.filter(solved).length>=11)
  gate('Zeit · beide vollständig in 120 min',valid.filter(e=>!e.timeout&&e.q.every(placed)).length+'/2',valid.length===2&&valid.every(e=>!e.timeout&&e.q.every(placed)))
+ const ordered=events.filter(e=>e.t<=now).sort((a,b)=>a.t-b.t)
  const seen=new Map()
- for(const e of events)if(['Blindlab','Kombifall'].includes(e.src)&&!seen.has(evidenceKey(e)))seen.set(evidenceKey(e),e)
+ for(const e of ordered)if(!e.repeat&&['Blindlab','Kombifall'].includes(e.src)&&!seen.has(evidenceKey(e)))seen.set(evidenceKey(e),e)
  const cases=[...seen.values()].slice(-10),hits=cases.filter(e=>e.ok).length
  gate('Diagnose · ≥ 80 % bei mindestens fünf Erstversuchen',hits+'/'+cases.length,cases.length>=5&&hits>=.8*cases.length)
  const live=events.filter(e=>e.src==='Lab Grader CML Exam').at(-1)
  gate('Letztes CML Exam bestanden',live?'Lab '+live.id+(live.ok?' ✓':' offen'):'—',live?.ok)
- const dated=events.filter(e=>e.t<=now&&e.t>=now-28*86400000&&e.level>=2&&!['Anki','Selbstauskunft'].includes(e.src))
+ const initial=new Map()
+ for(const e of ordered)if(!e.repeat&&e.level>=2&&!['Anki','Selbstauskunft'].includes(e.src)&&!initial.has(evidenceKey(e)))initial.set(evidenceKey(e),e)
+ const dated=[...initial.values()].filter(e=>e.t>now-21*86400000)
  const windows=[0,1,2].map(i=>dated.filter(e=>e.t<=now-i*604800000&&e.t>now-(i+1)*604800000))
- const stable=windows.every(w=>new Set(w.map(e=>e.code+evidenceKey(e))).size>=10&&w.filter(e=>e.ok).length>=.8*w.length)&&dated.length&&Math.max(...dated.map(e=>e.t))-Math.min(...dated.map(e=>e.t))>=14*86400000
- gate('Stabilität · drei Wochenfenster mit je zehn Fällen und ≥ 80 %',windows.reverse().map(w=>w.length?Math.round(100*w.filter(e=>e.ok).length/w.length)+' %':'—').join(' · '),stable)
+ const stable=windows.every(w=>w.length>=10&&w.filter(e=>e.ok).length>=.8*w.length)&&dated.length&&Math.max(...dated.map(e=>e.t))-Math.min(...dated.map(e=>e.t))>=14*86400000
+ gate('Stabilität · drei Wochenfenster mit je zehn neuen Aufgaben und ≥ 80 %',windows.reverse().map(w=>w.length?w.length+' · '+Math.round(100*w.filter(e=>e.ok).length/w.length)+' %':'—').join(' · '),stable)
  return checks
 }
 function dayStamp(date=new Date()){
@@ -143,7 +146,7 @@ function coachPanel(){
  const plan=makePlan(settings.target,settings.mins||45,priority)
  const area=weak.find(row=>row.score>=.3),focus=area?.code||priority[0]
  const next=checks.find(x=>!x.pass)
- return '<section class="coachHero"><small>ENCOR · PERSÖNLICHE VORBEREITUNG</small><h1>'+(next?'Noch offen · '+met+' von '+checks.length+' Kriterien erfüllt':'Trainingsziele erreicht')+'</h1><progress value="'+met+'" max="'+checks.length+'"></progress><p>'+(area?'Schwerpunkt '+area.code+' · '+causeBook[area.k][0]:'Starte mit einer kurzen Standortbestimmung.')+'</p><nav>'+coachAction(focus,area?.k||'knowledge')+'<button onclick="fieldStart()">'+(localStorage.getItem(fieldKey)?'Blinddiagnose fortsetzen':'Blinddiagnose')+'</button><button onclick="controlMenu()">Controller & API</button><button onclick="coachDetails()">Fehlercoach</button></nav></section>'+
+ return '<section class="coachHero"><small>ENCOR · PERSÖNLICHE VORBEREITUNG</small><h1>'+(next?'Noch offen · '+met+' von '+checks.length+' Kriterien erfüllt':'Trainingsziele erreicht')+'</h1><progress value="'+met+'" max="'+checks.length+'"></progress><p>'+(area?'Schwerpunkt '+area.code+' · '+causeBook[area.k][0]:'Starte mit einer kurzen Standortbestimmung.')+'</p><nav>'+coachAction(focus,area?.k||'knowledge')+'<button onclick="fieldStart()">'+(localStorage.getItem(fieldKey)?'Blinddiagnose fortsetzen':'Blinddiagnose')+'</button><button id="wanStart" onclick="fieldStart(\'wan\')">'+(localStorage.getItem(fieldKey+'.wan')?'WAN fortsetzen':'WAN-Blinddiagnose')+'</button><button onclick="controlMenu()">Controller & API</button><button onclick="coachDetails()">Fehlercoach</button></nav></section>'+
  '<section><details><summary>Prüfungsreife · Kriterien einzeln prüfen</summary><p>Lokale Trainingsziele. Keine Bestehensprognose. Fehlende Nachweise bleiben offen. Nur der erste Versuch pro Reserve zählt. Frühere Reservefassungen sind als Vorwissen ausgeschlossen.</p>'+checks.map(c=>'<p><b>'+(c.pass?'✓ ':'○ ')+esc(c.title)+'</b><br>'+esc(c.value)+'</p>').join('')+'<p>Wähle für die Generalprobe nur bisher unbekannte Aufgaben. Die Stabilität bezieht sich auf drei aufeinanderfolgende Sieben-Tage-Fenster mit mindestens 14 Tagen Abstand zwischen den äußeren Messungen.</p></details>'+
  '<details id="agenda"><summary>'+(plan.length?'Heute · '+plan[0].minutes+' min für '+plan[0].topic+' · '+plan[0].left+' Tage bis zur Prüfung':'Lernplan bis zum Prüfungstermin')+'</summary><label>Prüfungstag <input required id="planDate" type="date" min="'+dayStamp()+'" value="'+esc(settings.target||'')+'"></label> <label>Minuten täglich <select id="planBudget">'+[15,30,45,60,90,120].map(m=>'<option '+(m===(settings.mins||45)?'selected':'')+'>'+m+'</option>').join('')+'</select></label> <button onclick="savePlan()">Plan aktualisieren</button>'+
  '<p>Die Planung wird nach jeder Sitzung neu gewichtet. Vorschau für höchstens 366 Tage. Für die Generalprobe sind 120 ununterbrochene Minuten nötig.</p>'+plan.map((p,j)=>{
