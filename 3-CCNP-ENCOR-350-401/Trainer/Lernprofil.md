@@ -18,6 +18,12 @@ Prüfungsreife umfasst acht selbst gewählte Trainingskriterien. Öffne die Einz
 
 Öffne „Blinddiagnose“. Du hast 20 Minuten für eine lokale, zufällig gestörte Zweigstelle. Über den Gerätenamen wechselst du die Konsole. Ein Fragezeichen zeigt den unterstützten Befehlsumfang. Die Simulation bildet einen begrenzten IOS-Befehlssatz ab. Alternative Reihenfolgen und verschiedene Lösungen werden anhand des Zustands bewertet. Nach der letzten Konfigurationsänderung zählen nur erneut durchgeführte Prüfungen. Eine während der Arbeit verursachte Unterbrechung bleibt protokolliert. Beim Verlassen läuft die Uhr weiter. Der Versuch wird beim nächsten Öffnen fortgesetzt oder nach Zeitablauf ausgewertet.
 
+In beiden Fällen musst du die betroffene Einstellung vor der Änderung untersuchen. Eine passende Zustandsanzeige oder die laufende Konfiguration liefert den Befund. Das Programm kann prüfen, welche Ausgaben du aufgerufen hast. Ob du sie richtig interpretiert hast, zeigt sich erst beim Eingriff. Ein unveränderter Befehl entwertet vorhandene Messungen nicht.
+
+Bei der „WAN-Blinddiagnose“ stehen zwei Verbindungen zur Verfügung. Der simulierte Betreiber kann den bevorzugten Anschluss abschalten und wieder freigeben. Die Simulation berechnet nach jedem Eingriff die Pfade nach abgeschlossener OSPF-Konvergenz. Verzögerungen während der Konvergenz bildet sie nicht ab. Für die Bewertung zählen der tatsächlich gewählte Pfad, der Erhalt der Erreichbarkeit und die Messungen in allen drei Betriebszuständen.
+
+Für den Diagnosenachweis zählt pro lokaler Topologie nur der erste abgegebene Versuch im Lernprofil. Weitere Kombinationen dienen der Übung. Die Wochenquote verwendet die erstmalige Bearbeitung jeder Aufgabenfamilie im gespeicherten Verlauf. In jedem der drei Siebentagefenster brauchst du mindestens zehn neue Aufgaben und mindestens 80 Prozent richtige Erstversuche.
+
 Die lokale Diagnose speichert maximal 160 Verlaufseinträge bis zur Abgabe. Nutze ausschließlich fiktive Daten. Für einen separaten Geräteversuch gibt es zusätzlich den CML-Blindmodus. Die lokale Simulation zählt nicht als CML-Nachweis.
 
 ### Controller und API

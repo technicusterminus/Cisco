@@ -1,13 +1,63 @@
 const fs=require('node:fs')
 const vm=require('node:vm')
 const assert=require('node:assert/strict')
-const box=vm.createContext({assert,console})
-for(const name of ['skills','field','control','coach']){
+const box=vm.createContext({assert,console,window:{},location:{pathname:'/'}})
+vm.runInContext(fs.readFileSync(__dirname+'/profile.js','utf8'),box)
+for(const name of ['practicals','skills','field','control','coach']){
  vm.runInContext(fs.readFileSync(__dirname+'/'+name+'.js','utf8'),box,{filename:name+'.js'})
 }
 vm.runInContext('('+testPractice.toString()+')()',box)
 function testPractice(){
  const variants=new Set()
+ const wanted='interface Gi0/2;switchport trunk allowed vlan add 318'
+ for(const list of ['318,10,91,20','10,20,91,318'])assert.ok(cliMatch('int gi0/2;switchport trunk allowed vlan '+list,wanted))
+ for(const list of ['318','10,20,318','10,20,91,318,319'])assert.ok(!cliMatch('int gi0/2;switchport trunk allowed vlan '+list,wanted))
+ for(let mask=1;mask<=7;mask++)for(let primary=0;primary<2;primary++)for(let alt=0;alt<2;alt++){
+  const s=wanNew((mask-1)*256+primary,0)
+  const run=(...lines)=>lines.forEach(line=>assert.ok(!fieldRun(s,line).startsWith('%'),line))
+  const probe='ping 192.0.2.80'
+  const main='int gi0/'+primary,other='int gi0/'+(1-primary)
+  const clean=JSON.stringify(s)
+  run('show ip ospf interface','conf t','router ospf 10','no passive-interface gi0/'+(1-primary),main,'no shutdown')
+  run(alt?other:main,alt?'ip ospf cost 180':primary?'no ip ospf cost':'ip ospf cost 5','end')
+  assert.ok(wanState(s).preferred)
+  assert.ok(!fieldGrade(s,100).ok)
+  run('device PC',probe,'provider down')
+  assert.ok(wanState(s).routes[1-primary]&&!wanState(s).preferred)
+  run(probe,'provider up')
+  assert.ok(!fieldGrade(s,100).ok)
+  run(probe)
+  assert.ok(fieldGrade(s,100).ok,JSON.stringify(s))
+  assert.ok(!fieldGrade(s,1200000).ok)
+  run('device EDGE','conf t',main,'ip ospf cost '+s.paths[1-primary].cost)
+  assert.ok(!wanState(s).preferred&&!s.verified.length)
+  run(other,'shutdown','provider down','provider up','no shut')
+  assert.equal(fieldGrade(s,100).cause,'impact')
+  const blind=JSON.parse(clean)
+  for(const line of ['conf t',main,'ip ospf cost 55'])fieldRun(blind,line)
+  assert.ok(blind.blind)
+ }
+ globalThis.operations={}
+ globalThis.names=[]
+ globalThis.solved=()=>false
+ const day=86400000,now=30*day,history=[]
+ const stable=()=>examReadiness([],history,now).at(-1).pass
+ for(let w=0;w<3;w++)for(let j=0;j<10;j++){
+  const event={t:now-w*7*day-200,src:'Incident',id:w+'-'+j,level:4,ok:j>=3}
+  history.push(event,...Array.from({length:6},()=>({...event,ok:true,t:event.t+1})))
+ }
+ assert.ok(!stable())
+ history.forEach(e=>e.ok=true)
+ assert.ok(stable())
+ history.forEach(e=>e.id=e.id.slice(2))
+ assert.ok(!stable())
+ const repeated=['port','member','access','trunk','route','ospf'].map((id,t)=>({src:'Blindlab',id,t,level:5,ok:t>0}))
+ assert.equal(evaluateSkill(repeated).transfer,0)
+ globalThis.localStorage={getItem:()=>JSON.stringify([...repeated,{...repeated[1],id:'wan:metric'}])}
+ const marked=window.Learn.read()
+ assert.equal(evaluateSkill(marked.slice(1,6)).transfer,0)
+ assert.equal(evaluateSkill(marked.slice(6)).transfer,1)
+ assert.equal(examReadiness([],repeated,now).find(g=>g.title.startsWith('Diagnose')).value,'0/1')
  for(let n=1;n<=1024;n++){
   const s=fieldNew(Math.imul(n,2654435761)>>>0,0)
   variants.add([...s.faults].sort().join())
@@ -21,12 +71,13 @@ function testPractice(){
   }
   run('device SW1','sh vlan brief','conf t','int '+s.clientPort,'switchport access vlan '+s.vlan)
   for(const name of ['SW1','SW2']){
-   run('device '+name,'conf t','int po1',n%2?'switchport trunk allowed vlan add '+s.vlan:'switchport trunk allowed vlan 99,'+s.vlan)
+   run('device '+name,'show running-config','conf t','int po1',n%2?'switchport trunk allowed vlan add '+s.vlan:'switchport trunk allowed vlan 99,'+s.vlan)
    if(name===(n%2?'SW1':'SW2'))run('int Gi0/'+s.branch,'channel-group 1 mode active')
   }
-  run('device R1','configure terminal','interface GigabitEthernet0/0','no shut','ip ospf 10 area 0','router ospf 10','no passive-interface gi0/0','end')
+  run('device R1','show ip ospf interface gi0/0','configure terminal','interface GigabitEthernet0/0','no shut','ip ospf 10 area 0','router ospf 10','no passive-interface gi0/0','end')
   assert.equal(fieldGrade(s,100).cause,'verification')
   run('device PC','ping 192.0.2.80','device SW1','ping 10.99.0.2','show etherchannel summary')
+  run('conf t','int po1','switchport trunk allowed vlan add 99')
   assert.ok(fieldGrade(s,100).ok,JSON.stringify(s))
   assert.ok(!fieldGrade(s,1200000).ok)
   run('conf t','int po1','switchport trunk allowed vlan remove 99')
@@ -91,5 +142,5 @@ function testPractice(){
  assert.equal(plan.length,3)
  assert.equal(plan[2].minutes,15)
  assert.equal(makePlan('',30,[]).length,0)
- console.log('OK: 1024 incidents, 41 combinations, 500 controller sessions, evidence and scheduling')
+ console.log('OK: 28 WAN repairs, 1024 campus incidents, 41 combinations, 500 controller sessions, evidence and scheduling')
 }

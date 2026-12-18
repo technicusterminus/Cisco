@@ -167,10 +167,19 @@ function cliMatch(given,expected){
   .replace(/^(show ip ospf )nei(?:gh)?$/,'$1neighbor')
   .replace(/(\d+\.\d+\.\d+\.\d+) 0\.0\.0\.0(?= |;|$)/g,'host $1')
   .replace(/(^|;)monitor session 1 source interface gi1(?=;|$)/g,'$1monitor session 1 source interface gi1 both')
-  .replace(/;switchport trunk allowed vlan add 70$/,';switchport trunk allowed vlan 10,20,70')
-  .replace(/;instance 2 vlan 30,20$/, ';instance 2 vlan 20,30')
+
+  .replace(/;(instance 2 vlan|switchport trunk allowed vlan) (\d+(?:,\d+)*)$/,(_,prefix,list)=>';'+prefix+' '+[...new Set(list.split(',').map(Number))].sort((x,y)=>x-y).join(','))
  const a=clean(given),b=clean(expected)
  if(a===b)return true
+ // Compare the resulting set only when the initial allowed list is known.
+ for(const [initial,added] of [[[10,20],70],[[10,20,91],318]]){
+  const target=';switchport trunk allowed vlan '+[...initial,added].join(',')
+  const add=';switchport trunk allowed vlan add '+added
+  if(!b.endsWith(target)&&!b.endsWith(add))continue
+  const prefix=b.split(';')[0]
+  if(added===318&&prefix!=='interface gi0/2')continue
+  if(a===prefix+target||a===prefix+add)return true
+ }
  if(b==='ip http secure-server;restconf'&&a==='restconf;ip http secure-server')return true
  if(b==='flow exporter out;destination 10.9.0.9;transport udp 2055'&&a==='flow exporter out;transport udp 2055;destination 10.9.0.9')return true
  if(b==='show ip access-lists web'&&a==='show access-lists web')return true

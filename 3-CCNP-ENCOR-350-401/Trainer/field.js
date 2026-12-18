@@ -32,17 +32,42 @@ function fieldState(s){
  return {links,lan,mgmt,ospf,app:lan&&ospf,capacity:live&&links.every(Boolean)}
 }
 function fieldGrade(s,now=Date.now()){
+ if(s.kind==='wan')return wanGrade(s,now)
  const f=fieldState(s),checks=[
   [f.app,'Anwendung vom Client erreichbar'],
   [f.lan&&f.ospf,'Zugangsnetz und Routing intakt'],
   [f.mgmt&&f.capacity&&Object.values(s.sw).every(d=>d.allowed.length===2),'Management, VLAN-Grenzen und beide Bündelmitglieder intakt'],
   [!s.impacts.length,'Keine neu verursachte Unterbrechung eines funktionierenden Dienstes'],
   [['app','mgmt','capacity'].every(t=>s.verified.includes(t)),'Anwendung, Management und Bündel nach letzter Änderung verifiziert'],
-  [now-s.start<1200000,'Innerhalb von 20 Minuten abgegeben']]
- return {checks,ok:checks.every(([pass])=>pass),cause:!checks[5][0]?'time':s.impacts.length?'impact':!f.app||!f.capacity||!f.mgmt?'evidence':'verification'}
+  [now-s.start<1200000,'Innerhalb von 20 Minuten abgegeben'],
+  [!s.blind,'Betroffene Konfiguration vor der Änderung untersucht']]
+ return {checks,ok:checks.every(([pass])=>pass),cause:!checks[5][0]?'time':s.impacts.length?'impact':s.blind||!f.app||!f.capacity||!f.mgmt?'evidence':'verification'}
 }
 function fieldRun(s,input){
  const cmd=input.toLowerCase().trim().replace(/\s+/g,' ').replace(/^sh /,'show ').replace(/^show run(?= |$)/,'show running-config').replace(/^int /,'interface ').replace(/gigabitethernet\s*/g,'gi').replace(/port-channel\s*/g,'po')
+ if(s.kind==='wan')return wanRun(s,cmd)
+ const config=()=>JSON.stringify([s.sw,s.area,s.passive,s.routerUp])
+ const before=config(),count=s.edits,proof=s.verified
+ const key=s.device+'/'+s.mode,seen=s.seen??=[]
+ const result=campusCommand(s,cmd)
+ if(result.startsWith('%'))return result
+ const test=cmd.replace(/^do /,'')
+ const observe=mode=>seen.push(s.device+'/'+mode)
+ if(test==='show running-config')observe('*')
+ if(test.startsWith('show running-config interface '))observe(test.split(' ').at(-1))
+ if(/^show (interfaces?|int) trunk$/.test(test))observe('po1')
+ if(test==='show vlan brief'||/^show (interfaces?|int) status$/.test(test))observe(s.clientPort.toLowerCase())
+ if(/^show ip (interface|int) (brief|br)$/.test(test))observe('status')
+ if(test==='show ip ospf interface gi0/0'){observe('gi0/0');observe('ospf')}
+ s.seen=[...new Set(seen)]
+ if(count!==s.edits){
+  if(before===config()){s.edits=count;s.verified=proof}
+  else if(!seen.includes(key)&&!seen.includes(s.device+'/*')&&
+   !(s.device==='R1'&&seen.includes('R1/status')&&/^(no )?shut(down)?$/.test(cmd)))s.blind=true
+ }
+ return result
+}
+function campusCommand(s,cmd){
  const f=fieldState(s),d=s.sw[s.device],idx=['gi0/1','gi0/2'].indexOf(s.mode)
  const m=cmd.match(/^device (sw1|sw2|r1|pc)$/)
  if(m){s.device=m[1].toUpperCase();s.mode='exec';return 'Session selected.'}
@@ -113,11 +138,112 @@ function fieldRun(s,input){
  for(const key of ['mgmt','app','capacity'])if(f[key]&&!after[key]&&!s.impacts.includes(key))s.impacts.push(key)
  return ''
 }
-function fieldStart(){
- const saved=localStorage.getItem(fieldKey)
- const s=fieldSession=saved?JSON.parse(saved):fieldNew(crypto.getRandomValues(new Uint32Array(1))[0])
- localStorage.setItem(fieldKey,JSON.stringify(s))
- show('<section lang="en"><small>BLIND INCIDENT · 20 MIN · LOCAL SIMULATION</small><h2>Branch service degradation</h2><p>After maintenance, staff reported lost connectivity or reduced redundancy. Restore service without interrupting healthy paths. Preserve the design. Verify application reachability from PC, management from SW1 and both aggregated members after your final change.</p><pre>PC ─ '+s.clientPort+' SW1 ══ Po1 ══ SW2 ─ R1 ─ WAN ─ App\nClient VLAN '+s.vlan+' · '+s.local+'10/24 · Gateway '+s.local+'1\nSW1 ↔ SW2 · LACP Gi0/1 + Gi0/2 · Only VLANs '+s.vlan+',99\nSW2 management 10.99.0.2 · App 192.0.2.80\nWAN peer 172.18.0.2 · area 0 · R1 Gi0/0 process 10</pre><nav>'+['PC','SW1','SW2','R1'].map(n=>'<button data-node="'+n+'">'+n+'</button>').join('')+'<b id="fieldTime"></b></nav><pre id="terminal" role="log" style="height:235px;overflow:auto"></pre><form id="shell"><label id="prompt" for="command"></label> <input id="command" style="width:min(100%,540px);padding:10px;font:16px monospace" autocomplete="off" spellcheck="false" placeholder="Type ? for supported commands"><button>Run</button></form><p>Use full commands. The simulator supports a subset of IOS. A new outage is recorded even if repaired.</p><button class="primary" id="fieldSubmit">Submit incident</button> <button onclick="home()">Leave · timer continues</button></section>')
+// Two point-to-point paths. Evaluate converged forwarding after each action.
+function wanNew(seed,start=Date.now()){
+ const primary=seed%2,base=4*(1+((seed>>>1)%60)),faults=[]
+ const paths=[0,1].map(i=>({peer:'172.20.0.'+(base+i*4+2),up:true,passive:false,cost:i===primary?10:80}))
+ const mask=1+((seed>>>8)%7)
+ if(mask&1){paths[primary].cost=120;faults.push('metric')}
+ if(mask&2){paths[1-primary].passive=true;faults.push('silent')}
+ if(mask&4){paths[primary].up=false;faults.push('offline')}
+ return {kind:'wan',device:'EDGE',mode:'exec',start,log:[],verified:[],impacts:[],faults,edits:0,primary,paths,cut:false}
+}
+function wanState(s){
+ const live=s.paths.map((p,i)=>p.up&&!p.passive&&!(s.cut&&i===s.primary))
+ const best=Math.min(...s.paths.map((p,i)=>live[i]?p.cost:Infinity))
+ const routes=live.map((up,i)=>up&&s.paths[i].cost===best)
+ return {live,routes,app:live.some(Boolean),preferred:routes[s.primary]&&!routes[1-s.primary]}
+}
+function wanGrade(s,now){
+ const f=wanState(s)
+ const checks=[
+  [!s.cut&&f.live.every(Boolean),'Beide Nachbarn im Normalbetrieb erreichbar'],
+  [f.preferred,'Nur der bestellte Pfad ist im Normalbetrieb aktiv'],
+  [!s.blind,'Betroffene Konfiguration vor der Korrektur untersucht'],
+  [!s.impacts.length,'Kein zusätzlicher Ausfall der Anwendung'],
+  [['normal','backup','recovery'].every(k=>s.verified.includes(k)),'Erreichbarkeit im Normalbetrieb, beim Ausfall und nach Rückkehr belegt'],
+  [now-s.start<1200000,'Innerhalb von 20 Minuten abgegeben']]
+ return {checks,ok:checks.every(([v])=>v),cause:!checks[5][0]?'time':s.impacts.length?'impact':checks.slice(0,3).some(([v])=>!v)?'evidence':'verification'}
+}
+function wanRun(s,cmd){
+ const f=wanState(s),test=cmd.replace(/^do /,''),mode=/^gi0\/([01])$/.exec(s.mode)
+ const path=mode&&s.paths[+mode[1]]
+ const help='% Unsupported command or context. Type ?'
+ const device=cmd.match(/^device (edge|pc)$/)
+ if(device){s.device=device[1].toUpperCase();s.mode='exec';return 'Session selected.'}
+ if(test==='?'||test==='help')return 'device EDGE | PC, ping 192.0.2.80, provider down | up, show running-config, show ip interface brief, show ip ospf neighbor, show ip ospf interface, show ip route, configure terminal, interface Gi0/x, router ospf 10, exit, end'
+ function update(){
+  if(f.app&&!wanState(s).app&&!s.impacts.includes('app'))s.impacts.push('app')
+  return ''
+ }
+ if(/^provider (up|down)$/.test(cmd)){
+  const cut=cmd.endsWith('down')
+  if(s.cut!==cut){
+   if(cut)s.verified=s.verified.filter(k=>k==='normal')
+   s.cut=cut;update()
+  }
+  return 'Primary carrier '+(cut?'down':'up')
+ }
+ if(test==='ping 192.0.2.80'){
+  if(s.device==='PC'&&f.app){
+   const k=s.cut?'backup':s.verified.includes('backup')?'recovery':'normal'
+   if((s.cut?s.verified.includes('normal'):f.preferred&&f.live.every(Boolean))&&!s.verified.includes(k))s.verified.push(k)
+  }
+  return 'Success rate is '+(f.app?'100':'0')+' percent'
+ }
+ if(s.device==='PC')return help
+ if(test.startsWith('show ')){
+  const cfg=test.match(/^show (running-config|ip ospf interface)(?: (?:interface )?gi0\/([01]))?$/)
+  if(cfg){
+   const rows=[]
+   s.paths.forEach((p,i)=>{
+    if(cfg[2]!=null&&+cfg[2]!==i)return
+    p.seen=true
+    if(cfg[1]==='running-config'){
+     rows.push('interface Gi0/'+i+'\n ip ospf 10 area 0\n ip ospf cost '+p.cost+'\n '+(p.up?'no shutdown':'shutdown'))
+    }else rows.push('Gi0/'+i+' Area 0 Cost '+p.cost+' '+(p.passive?'Passive interface':'Hello 10 Dead 40')+' '+(p.up?'enabled':'administratively down'))
+    if(cfg[2]==null||cfg[1]!=='running-config')p.policySeen=true
+   })
+   if(test==='show running-config')rows.push('router ospf 10',...s.paths.flatMap((p,i)=>p.passive?[' passive-interface Gi0/'+i]:[]))
+   return rows.join('\n')
+  }
+  if(/^show ip (interface|int) (brief|br)$/.test(test))return s.paths.map((p,i)=>{p.statusSeen=true;return 'Gi0/'+i+' '+(!p.up?'administratively down down':s.cut&&s.primary===i?'down down':'up up')}).join('\n')
+  if(/^show ip ospf nei(ghbor)?$/.test(test))return s.paths.flatMap((p,i)=>f.live[i]?[p.peer+' FULL/- Gi0/'+i]:[]).join('\n')||'No neighbors'
+  if(/^show ip route( ospf| 192\.0\.2\.(80|0))?$/.test(test))return s.paths.flatMap((p,i)=>f.routes[i]?['O 192.0.2.0/24 [110/'+(p.cost+1)+'] via '+p.peer+', Gi0/'+i]:[]).join('\n')||'No route to application'
+  return help
+ }
+ if(cmd==='end'){s.mode='exec';return ''}
+ if(cmd==='exit'){s.mode=['config','exec'].includes(s.mode)?'exec':'config';return ''}
+ if(/^(conf t|configure terminal)$/.test(cmd)){s.mode='config';return ''}
+ if(s.mode==='exec')return '% Enter configuration mode first'
+ if(cmd==='router ospf 10'){s.mode='ospf';return ''}
+ if(/^interface gi0\/[01]$/.test(cmd)){s.mode=cmd.slice(10);return ''}
+ const cost=cmd.match(/^ip ospf cost (\d+)$/),passive=cmd.match(/^(no )?passive-interface gi0\/([01])$/)
+ function set(p,key,value,seen){
+  if(p[key]===value)return ''
+  if(!seen)s.blind=true
+  p[key]=value;s.verified=[];s.edits++
+  return update()
+ }
+ // Both simulated gigabit links use the default reference bandwidth.
+ if(path&&cmd==='no ip ospf cost')return set(path,'cost',1,path.seen)
+ if(path&&cost&&+cost[1]>=1&&+cost[1]<=65535)return set(path,'cost',+cost[1],path.seen)
+ if(path&&/^(no )?shut(down)?$/.test(cmd))return set(path,'up',cmd.startsWith('no '),path.seen||path.statusSeen)
+ if(s.mode==='ospf'&&passive){
+  const p=s.paths[+passive[2]]
+  return set(p,'passive',!passive[1],p.policySeen)
+ }
+ return help
+}
+function fieldStart(kind='campus'){
+ const wan=kind==='wan',storage=fieldKey+(wan?'.wan':'')
+ const saved=localStorage.getItem(storage)
+ const s=fieldSession=saved?JSON.parse(saved):(wan?wanNew:fieldNew)(crypto.getRandomValues(new Uint32Array(1))[0])
+ localStorage.setItem(storage,JSON.stringify(s))
+ const known=Learn.read().some(e=>e.src==='Blindlab'&&String(e.id).startsWith('wan:')===wan)
+ const brief=wan?'<h2>Carrier resilience</h2><p>Users report intermittent service after maintenance. Restore both OSPF adjacencies. Use only the preferred carrier under normal conditions. Preserve service during changes. Prove application connectivity from PC before, during and after a primary carrier outage following your final edit.</p><pre>PC ─ EDGE ══ two WAN paths ══ App 192.0.2.80\nPreferred Gi0/'+s.primary+' · Standby Gi0/'+(1-s.primary)+'\nOSPF 10 area 0 · Equal downstream costs\nCarrier simulator: provider down / provider up</pre>':
+ '<h2>Branch service degradation</h2><p>After maintenance, staff reported lost connectivity or reduced redundancy. Restore service without interrupting healthy paths. Preserve the design. Verify application reachability from PC, management from SW1 and both aggregated members after your final change.</p><pre>PC ─ '+s.clientPort+' SW1 ══ Po1 ══ SW2 ─ R1 ─ WAN ─ App\nClient VLAN '+s.vlan+' · '+s.local+'10/24 · Gateway '+s.local+'1\nSW1 ↔ SW2 · LACP Gi0/1 + Gi0/2 · Only VLANs '+s.vlan+',99\nSW2 management 10.99.0.2 · App 192.0.2.80\nWAN peer 172.18.0.2 · area 0 · R1 Gi0/0 process 10</pre>'
+ show('<section lang="en"><small>BLIND INCIDENT · 20 MIN · '+(known?'PRACTICE':'FIRST ATTEMPT')+'</small>'+brief+'<p>Inspect the affected settings before changing them. A blind change fails the assessment.</p><nav>'+(wan?['PC','EDGE']:['PC','SW1','SW2','R1']).map(n=>'<button data-node="'+n+'">'+n+'</button>').join('')+'<b id="fieldTime"></b></nav><pre id="terminal" role="log" style="height:235px;overflow:auto"></pre><form id="shell"><label id="prompt" for="command"></label> <input id="command" style="width:min(100%,540px);padding:10px;font:16px monospace" autocomplete="off" spellcheck="false" placeholder="Type ? for supported commands"><button>Run</button></form><p>Use full commands. The simulator supports a subset of IOS. A new outage is recorded even if repaired.</p><button class="primary" id="fieldSubmit">Submit incident</button> <button onclick="home()">Leave · timer continues</button></section>')
  function render(){
   $('terminal').textContent=s.log.join('\n')
   $('terminal').scrollTop=$('terminal').scrollHeight
@@ -129,20 +255,20 @@ function fieldStart(){
   const prompt=$('prompt').textContent
   s.log.push(prompt+' '+line,fieldRun(s,line))
   s.log=s.log.slice(-160)
-  localStorage.setItem(fieldKey,JSON.stringify(s))
+  localStorage.setItem(storage,JSON.stringify(s))
   $('command').value='';render()
  }
  $('shell').onsubmit=e=>{e.preventDefault();execute($('command').value.trim())}
  view.querySelectorAll('[data-node]').forEach(b=>b.onclick=()=>execute('device '+b.dataset.node))
  function finish(){
-  if(fieldSession!==s||!localStorage.getItem(fieldKey))return
-  clearInterval(timer);fieldSession=null;localStorage.removeItem(fieldKey)
-  const result=fieldGrade(s),id=s.faults.slice().sort().join('+')
-  const labels={trunk:'VLAN im Trunk ergänzen',member:'Mindestens einen Partner des passiven LACP-Paars aktivieren',access:'Clientport dem vorgesehenen VLAN zuordnen',ospf:'WAN-Interface dem Backbone-Gebiet zuordnen',port:'WAN-Port aktivieren',route:'Passivmodus am WAN-Uplink aufheben'}
+  if(fieldSession!==s||!localStorage.getItem(storage))return
+  clearInterval(timer);fieldSession=null;localStorage.removeItem(storage)
+  const result=fieldGrade(s),id=(wan?'wan:':'')+s.faults.slice().sort().join('+')
+  const labels={metric:'Die Kosten am bevorzugten Port waren zu hoch. Senke sie oder erhöhe die Kosten des Ersatzpfads. Gleichstand erzeugt Lastverteilung',silent:'Der Ersatzpfad sendete keine Hellos. Hebe den Passivmodus am Ersatzport im OSPF-Prozess auf',offline:'Der primäre Port war administrativ abgeschaltet. Aktiviere ihn und prüfe den Nachbarstatus',trunk:'VLAN im Trunk ergänzen',member:'Mindestens einen Partner des passiven LACP-Paars aktivieren',access:'Clientport dem vorgesehenen VLAN zuordnen',ospf:'WAN-Interface dem Backbone-Gebiet zuordnen',port:'WAN-Port aktivieren',route:'Passivmodus am WAN-Uplink aufheben'}
   const goals={trunk:'3.1.a',access:'3.1.a',member:'3.1.b',ospf:'3.2.b',port:'3.2.b',route:'3.2.b'}
-  const code=goals[s.faults.slice().sort()[0]]
+  const code=wan?'3.2.b':goals[s.faults.slice().sort()[0]]
   Learn.log('Blindlab',code,id,result.ok,5,false,Date.now()-s.start,Date.now(),result.ok?'':result.cause)
-  show('<section><h1>'+(result.ok?'Abgenommen':'Nacharbeit erforderlich')+'</h1>'+result.checks.map(([v,t])=>'<p>'+(v?'✓ ':'✗ ')+t+'</p>').join('')+'<h3>Ausgangslage und Korrektur</h3>'+s.faults.map(k=>'<p>'+labels[k]+'.</p>').join('')+'<p>Prüfe nach der letzten Änderung vom PC aus 192.0.2.80, von SW1 aus 10.99.0.2 mit ping und das Bündel mit show etherchannel summary.</p><details><summary>Verlauf</summary><pre>'+esc(s.log.join('\n'))+'</pre></details><button onclick="fieldStart()">Neuer Fall</button> <button onclick="home()">Lernprofil</button></section>')
+  show('<section><h1>'+(result.ok?'Abgenommen':'Nacharbeit erforderlich')+'</h1>'+result.checks.map(([v,t])=>'<p>'+(v?'✓ ':'✗ ')+t+'</p>').join('')+'<h3>Ausgangslage und Korrektur</h3>'+s.faults.map(k=>'<p>'+labels[k]+'.</p>').join('')+(s.blind?'<p>Mindestens eine Änderung erfolgte ohne passenden Befund. Untersuche vor dem Eingriff die betroffene Konfiguration oder den jeweiligen Betriebszustand.</p>':'')+(wan?'<p>Kontrolliere den nächsten Hop mit show ip route. Teste vom PC mit ping 192.0.2.80, simuliere den Ausfall mit provider down und prüfe erneut. Stelle mit provider up den Normalbetrieb her und wiederhole die Messung.</p>':'<p>Prüfe nach der letzten Änderung vom PC aus 192.0.2.80, von SW1 aus 10.99.0.2 mit ping und das Bündel mit show etherchannel summary.</p>')+'<details><summary>Verlauf</summary><pre>'+esc(s.log.join('\n'))+'</pre></details><button onclick="fieldStart(\''+kind+'\')">Neuer Fall</button> <button onclick="home()">Lernprofil</button></section>')
  }
  $('fieldSubmit').onclick=finish
  function tick(){

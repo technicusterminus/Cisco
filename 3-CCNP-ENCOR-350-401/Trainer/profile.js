@@ -2,7 +2,19 @@ window.Learn=(()=>{
  const key='encor.profile.1'
  const codes='3.2.b 3.2.b 3.2.c 3.2.d 3.1.b 3.1.c 3.3.c 3.3.a 3.3.b 5.2.a 5.1.b 3.3.d 2.2.a 2.2.b 2.3.a 2.3.b 1.4 4.3 4.6 6.1 1.1.a 5.4.a 3.1.a 2.2.b 3.2.a 3.2.c 3.2.a 3.2.b 3.2.d 3.2.b 3.1.c 3.3.d 4.1 3.2.b 4.4 6.6 3.1.a 4.1 4.6 1.3.a 1.2.a 6.5 5.4.c 3.3.b 2.2.a 3.3.c 1.3.b 4.1'.split(' ')
  const lab=n=>codes[Number(n)-1]
- function read(){try{return JSON.parse(localStorage.getItem(key))||[]}catch{return []}}
+ // Mark repeats before the dashboard splits events by objective.
+ function read(){
+  try{
+   const events=JSON.parse(localStorage.getItem(key))||[]
+   const seen=new Set()
+   for(const e of events.filter(e=>e.src==='Blindlab').sort((a,b)=>a.t-b.t)){
+    const family=String(e.id).startsWith('wan:')?'wan':'campus'
+    if(seen.has(family))e.repeat=true
+    seen.add(family)
+   }
+   return events
+  }catch{return []}
+ }
  function log(src,code,id,ok,level=2,sure=false,ms=0,t=Date.now(),cause=''){
   const data=read()
   if(src.startsWith('Lab Grader')&&Number(id)===37)code='3.2.c'

@@ -2,6 +2,7 @@
 // These static slots ask for isolated definitions or straightforward recall.
 function evidenceKey(e){
  // A single template contributes at most one independent assessment.
+ if(e.src==='Blindlab')return 'Blindlab|'+(String(e.id).startsWith('wan:')?'wan':'campus')
  if(e.src==='Workflow')return e.src+'|'+String(e.id).split('-')[0]
  if(e.src==='Variante')return e.src+'|'+e.code
  return e.src+'|'+e.id
@@ -22,7 +23,7 @@ function evaluateSkill(events,now=Date.now(),goal=''){
  const later=passes.find(e=>e.t>=passes[0].t+7*day)
  const retained=!!later&&passes.some(e=>e.t>=later.t+7*day)
  const applied=Object.hasOwn(operations,code)
- const practical=new Set(tested.filter(e=>e.ok&&e.level>=4).map(e=>e.src.startsWith('Lab ')?'Lab '+e.id:key(e)))
+ const practical=new Set(tested.filter(e=>e.ok&&!first.get(key(e)).repeat&&e.level>=4).map(e=>e.src.startsWith('Lab ')?'Lab '+e.id:key(e)))
  const cases=new Set(),exhibits=new Map()
  for(const [id,e] of first){
   if(e.src==='Exhibit'){
@@ -30,7 +31,7 @@ function evaluateSkill(events,now=Date.now(),goal=''){
    if(!exhibits.has(name))exhibits.set(name,[])
    exhibits.get(name).push(e.ok&&latest.get(id).ok)
   }
-  if(!e.ok||!latest.get(id).ok)continue
+  if(e.repeat||!e.ok||!latest.get(id).ok)continue
   if(e.src==='Blindlab'||e.src==='Controller'||e.src==='Workflow'||e.src==='Kombifall'||e.src==='Incident'||e.src==='Praxis'||e.src==='CLI'||e.src==='Variante'||
     (e.src.startsWith('Exam ')&&!recallOnly.has(e.id)))cases.add(id)
  }
