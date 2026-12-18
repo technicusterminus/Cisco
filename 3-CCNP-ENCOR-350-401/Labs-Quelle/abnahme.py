@@ -169,6 +169,24 @@ OPS = {
 INVALID = re.compile(r"--More--|^\s*% ?(?:Invalid|Incomplete|Ambiguous|Unknown command|Authorization failed)", re.I | re.M)
 
 
+def h1_server_flows(output):
+    """Match both directions in one IOSv cache snapshot, keeping each record intact."""
+    counts = re.findall(r"(?mi)^[ \t]*Current entries:[ \t]*(\d+)[ \t]*$", output)
+    records = re.split(r"(?mi)^[ \t]*(?=IPV4 SOURCE ADDRESS:)", output)[1:]
+    if counts != [str(len(records))]:
+        return False
+    pairs = set()
+    for record in records:
+        fields = {}
+        for line in record.splitlines():
+            key, _, value = line.partition(":")
+            fields[key.strip().lower()] = value.strip()
+        if (fields.get("ip protocol") == "1"
+                and re.fullmatch(r"[1-9]\d*", fields.get("counter packets", ""))):
+            pairs.add((fields.get("ipv4 source address"), fields.get("ipv4 destination address")))
+    return {("10.10.10.11", "10.20.20.10"), ("10.20.20.10", "10.10.10.11")} <= pairs
+
+
 def evaluate(n, evidence):
     scores = {}
     for host, (required, forbidden) in rules(n).items():
@@ -196,7 +214,12 @@ def evaluate(n, evidence):
     for i, (host, cmd, pattern, *count) in enumerate(OPS[n], 1):
         output = evidence.get((host,cmd), "")
         matches = set(m.group().strip() for m in re.finditer(pattern,output,re.M | re.I))
-        scores[f"{i} · {host} · {cmd}"] = not INVALID.search(output) and len(matches) >= (count or [1])[0]
+        passed = not INVALID.search(output) and len(matches) >= (count or [1])[0]
+        label = f"{i} · {host} · {cmd}"
+        if n == 18 and cmd == "show flow monitor MON cache":
+            label += " · ICMP H1 ↔ SRV mit Paketen in beiden Richtungen"
+            passed = passed and h1_server_flows(output.replace("\r", ""))
+        scores[label] = passed
     return scores
 
 

@@ -35,6 +35,18 @@ TRACK = "Reachability is Up"
 BUNDLE = "1 Po1(SU) LACP Gi0/0(P) Gi0/1(P)"
 SYNC = "Clock is synchronized, stratum 4, reference is 10.0.12.1"
 FULL = neighbors("FULL/DR")
+FLOW_CACHE = """Current entries: 2
+IPV4 SOURCE ADDRESS:       10.10.10.11
+IPV4 DESTINATION ADDRESS:  10.20.20.10
+TRNS SOURCE PORT:          0
+TRNS DESTINATION PORT:     2048
+IP PROTOCOL:               1
+counter packets:           5
+
+IPV4 SOURCE ADDRESS:       10.20.20.10
+IPV4 DESTINATION ADDRESS:  10.10.10.11
+IP PROTOCOL:               1
+counter packets:           5"""
 SAMPLES = {
  1:[FULL,"Routing entry for 10.1.16.0/22"],2:[EIGRP,FULL],3:[BGP,"Paths: (2 available, best #1, table default)"],
  4:["GigabitEthernet0/0 PBR",TRACK],5:[BUNDLE],6:["Name [ENCOR]"],7:["Gi0/0.10 10 110 P Active local 10.10.10.3 10.10.10.1"],
@@ -43,7 +55,7 @@ SAMPLES = {
  9:["--- 203.0.113.10 172.16.0.10 --- ---"],10:[OK,NO],11:["Current privilege level is 15"],
  12:["10.0.12.1 Gi0/0\n10.0.23.2 Gi0/1\n10.0.24.2 Gi0/2"],13:[OK,OK],14:[TUN,"#pkts encaps: 7\n#pkts decaps: 4"],
  15:[OK],16:["nve1 10.255.0.2 Up CP",OK],17:["Service-policy output: WAN\n Class-map: VOICE (match-any)\n 5 packets, 570 bytes"],
- 18:["Current entries: 2"],19:["HTTP secure server status: Enabled","HTTP 200"],
+ 18:[FLOW_CACHE],19:["HTTP secure server status: Enabled","HTTP 200"],
  23:[BUNDLE,SYNC.replace("10.0.12.1","10.255.0.3")],24:[BGP,TUN],25:[EIGRP],26:[BGP],27:["Route tag 1"],28:[FULL],
  29:["Policy routing matches: 4 packets, 900 bytes"],30:[BGP,"B* 0.0.0.0/0 [20/0]"],
  31:["Revision 1"],32:["(192.168.1.10, 232.1.1.1)"],33:[OK,NO],34:[FULL],
@@ -157,6 +169,21 @@ class Assessment(unittest.TestCase):
             data = evidence(n)
             data[a.OPS[n][idx][:2]] = output
             self.assertFalse(all(a.evaluate(n,data).values()),n)
+
+    def test_netflow_requires_both_h1_directions_in_one_snapshot(self):
+        data = evidence(18)
+        key = ("R1", "show flow monitor MON cache")
+        for bad in (
+            "Current entries: 2",
+            FLOW_CACHE.replace("10.10.10.11", "10.10.10.12"),
+            FLOW_CACHE.replace("10.20.20.10", "10.20.20.11", 1),
+            FLOW_CACHE.replace("PROTOCOL:               1", "PROTOCOL:               6", 1),
+            FLOW_CACHE.replace("packets:           5", "packets:           0", 1),
+            FLOW_CACHE.rsplit("counter packets:", 1)[0],
+            FLOW_CACHE + "\n" + FLOW_CACHE,
+        ):
+            with self.subTest(cache=bad):
+                self.assertEqual(sum(a.evaluate(18, {**data, key: bad}).values()), 2)
 
     def test_archived_cml(self):
         archive = json.loads((a.ROOT/"Live-Pruefung/Funktionsproben.json").read_text(encoding="utf8"))

@@ -8,6 +8,21 @@
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 18` starten.
 
+### So sammelst du die 19 Punkte
+
+| Teil | Eingabe in der Reihenfolge des Prüfers | Punkte |
+|---|---|---:|
+| NetFlow | R1 mit `terminal length 0` vorbereiten. `show running-config` bis `end` und separat `show flow monitor MON cache` sichern. | 3 |
+| Verständnis | Zwei Antworten zum Grundlab auswählen. Beachte die in der Frage genannten Ports und VLANs. | 2 |
+| [RSPAN](Spiegelung/README.md) | SW1, SW2, TX, ANA2 | 7 |
+| [ERSPAN](ERSPAN/README.md) | CSR, TX, CAP | 7 |
+
+Schließe jeden Ausgabeblock mit `DONE` auf eigener Zeile ab. Die beiden Fragen beantwortest du direkt mit der jeweiligen Nummer. Halte die beiden TX-Konsolen auseinander. Bei RSPAN pingst du 192.0.2.12, bei ERSPAN 192.0.2.1.
+
+**Vor der NetFlow-Abgabe** sende auf H1 `ping 10.20.20.10`. Rufe den Cache auf R1 sofort danach ab. Suche in derselben Ausgabe je einen Eintrag für 10.10.10.11 → 10.20.20.10 und die Gegenrichtung. Beide brauchen IP-Protokoll 1 und einen positiven Paketzähler. Bei einem leeren Cache prüfe zuerst mit `show flow interface` die Bindungen an Gi0/0. Wiederhole den Ping, falls die Einträge bereits abgelaufen sind.
+
+**Gegenprobe** · Warte, bis die H1-Einträge aus dem Cache verschwunden sind. Sende denselben Ping nur auf H2. Vergleiche die Quelladressen. Auch bei zwei Einträgen fehlt jetzt der Nachweis für H1. Erzeuge vor der endgültigen Abgabe wieder Verkehr von H1.
+
 **Praktische Fortsetzung** · [18B SPAN und RSPAN auf IOL-L2](Spiegelung/README.md) und [18C ERSPAN auf CSR1000v](ERSPAN/README.md). Die folgenden Papierübungen gehören zur älteren IOSvL2-Topologie.
 
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf H1 mit `ping 10.20.20.10` den Server erreichen. Finde R1–SRV im Canvas; dort beobachtest du später den Export.

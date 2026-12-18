@@ -2,6 +2,23 @@
 
 Prüflauf vom 14. Dezember 2026 · Nachprüfung vom 18. Dezember 2026 · [Anleitung zur eigenen Abgabe](../Bewertung.md)
 
+## Lab 18 · Gesamtbewertung am 18. Dezember 2026
+
+Für den [vollständigen Durchgang](../18-NetFlow-SPAN/README.md) liefen das Grundlab im Reparaturzustand, 18B und 18C als getrennte Kopien in CML. Ein vierter Aufbau mit Ubuntu führte `python3 Labs-Quelle/abnahme.py 18` mit den frisch erfassten Konsolenausgaben aus. Der Test gab die Antworten anhand der jeweils angezeigten Auswahl ein. Die beiden Verständnisfragen sind Wissensfragen. Die übrigen 17 Punkte beruhen auf Geräteausgaben und Paketmitschnitten.
+
+| Durchgang | NetFlow | Fragen | RSPAN | ERSPAN | Gesamt | Exitcode |
+|---|---:|---:|---:|---:|---:|---:|
+| Vor Reparatur, beide Antworten falsch | 1/3 | 0/2 | 3/7 | 5/7 | 9/19 | 1 |
+| Nach Reparatur, beide Antworten richtig | 3/3 | 2/2 | 7/7 | 7/7 | **19/19** | 0 |
+| Zweite Antwort falsch, identische reparierte Messdaten | 3/3 | 1/2 | 7/7 | 7/7 | 18/19 | 1 |
+| Nur H2 im Flow-Cache, übrige Abgabe korrekt | 2/3 | 2/2 | 7/7 | 7/7 | 18/19 | 1 |
+
+- **NetFlow** · H1 erreichte SRV bereits vor der Reparatur mit 5/5 Antworten. R1 meldete `'MON' has no cache`. Nach Ergänzung der Portfelder und der beiden Monitorbindungen zeigte der Cache fünf ICMP-Pakete je Richtung für H1 und SRV. Der erste Punkt gilt für die vollständige Konfiguration als Mitschnitt.
+- **RSPAN** · Mit `both` erfasste ANA2 auch die acht Antworten. Nach der Korrektur auf `rx` blieben acht Requests übrig. Während VLAN 901 am Trunk fehlte, erhielt TX weiterhin vier Antworten und ANA2 keine Kopie der mittleren Serie.
+- **ERSPAN** · Die absichtlich falsche ID 11 war in der Session und im GRE-Mitschnitt sichtbar. Mit ID 10 empfing CAP 12 GRE-Pakete, darunter acht Echo Requests. Die vorübergehend deaktivierte Session unterbrach nur die Kopien. TX erhielt in jeder Phase vier Antworten.
+
+**Behobener Bewertungsfehler** · Zwei Einträge ausschließlich für H2 und SRV ergaben mit dem alten Prüfer ebenfalls 19/19. Der Prüfer verlangt nun in einem vollständigen Cache beide Richtungen zwischen H1 und SRV mit IP-Protokoll 1 und positiven Paketzählern. Der lokale Lauf und der Lauf auf Ubuntu in CML ergaben dieselben vier Bewertungen.
+
 ## Lab 18C · ERSPAN auf CSR1000v am 18. Dezember 2026
 
 Für [18C](../18-NetFlow-SPAN/ERSPAN/README.md) liefen CSR1000v und zwei Alpine-Hosts in CML. Die lokale Einzelprüfung verarbeitete je Lauf drei Session-Anzeigen, drei Ping-Serien und einen durchgehenden Hexdump. TX erhielt in jeder Phase 4/4 Antworten. Alle Mitschnitte meldeten null Kernel-Drops.
