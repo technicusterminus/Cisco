@@ -1,8 +1,8 @@
 """Regression checks for learner evidence, not an IOS emulator."""
 import io
 import json
+import re
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -108,8 +108,11 @@ class Assessment(unittest.TestCase):
             code = (ex7/"loesung.md").read_text(encoding="utf8").split("```python")[1].split("```")[0]
             (ex7/"pruefen.py").write_text(code,encoding="utf8")
             answers = []
-            for path in sorted(root.glob("ex01_predict/p?.py")):
-                out = subprocess.check_output([sys.executable,"-X","utf8",str(path)],encoding="utf8")
+            # Use the published answers so a changed script cannot validate itself.
+            guide = (solutions/"ex01_answers.md").read_text(encoding="utf8")
+            blocks = re.findall(r"^## (p[1-8])\s+```\n(.*?)\n```", guide, re.M | re.S)
+            self.assertEqual([name for name, _ in blocks], [f"p{i}" for i in range(1,9)])
+            for _, out in blocks:
                 answers.extend([*out.splitlines(),"DONE"])
             with patch.object(a,"ROOT",Path(temp)), patch("random.SystemRandom.shuffle"), patch("builtins.input",side_effect=answers+["1"]*4), redirect_stdout(io.StringIO()):
                 results = a.programming()

@@ -1,6 +1,23 @@
 # Automatische Bewertung der 48 ENCOR-Hauptlabs
 
-Prüflauf vom 14. Dezember 2026 · [Anleitung zur eigenen Abgabe](../Bewertung.md)
+Prüflauf vom 14. Dezember 2026 · Nachprüfung vom 18. Dezember 2026 · [Anleitung zur eigenen Abgabe](../Bewertung.md)
+
+## Nachprüfung auf Ubuntu in CML
+
+Am 18. Dezember liefen die zuvor lokal geprüften Teile auf einem isolierten Ubuntu-Knoten in CML 2.9.1. Die Tabelle unten dokumentiert weiterhin den ursprünglichen Lauf vom 14. Dezember.
+
+| Aufgabe | Fehlerhafte Abgabe | Korrekte Abgabe | Was wurde geprüft? |
+|---|---:|---:|---|
+| 18 · SPAN-Anteil | 0/2 | 2/2 | Zwei Entscheidungsfragen zu VLAN-Transport und Zielport |
+| 20 · Python und REST | 0/18 | 18/18 | Acht Ausgabevorhersagen, vier YANG-Fragen und sechs Testgruppen |
+| 21 · Design | 0/10 | 10/10 | Zehn Entscheidungen mit wechselnder Reihenfolge der Antwortoptionen |
+| 22 · Security | 0/8 | 8/8 | Acht Entscheidungen mit wechselnder Reihenfolge der Antwortoptionen |
+
+Für 20–22 lieferte `abnahme.py` bei den falschen Abgaben jeweils Exitcode 1 und bei den richtigen Exitcode 0. In Lab 20 lief zunächst der Aufgabenstand, danach die Referenzlösung in der Testkopie. Die acht Vorhersagen stammten aus der veröffentlichten Antwortdatei. Der REST-Test nutzte den lokalen Übungsserver.
+
+Zusätzlich bestanden alle drei Tests der Controller-Simulation für HTTP-Fehlerfälle, WAN-Pfade und Assurance. Die Entscheidungsübungen bleiben Fallstudien. Die beiden SPAN-Fragen prüfen die Interpretation von Befunden. Eine reale RSPAN-Übertragung wurde damit nicht gemessen.
+
+## Ursprünglicher Prüflauf vom 14. Dezember
 
 ## So liest du die Ergebnisse
 
