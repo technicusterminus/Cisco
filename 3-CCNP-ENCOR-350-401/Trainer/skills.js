@@ -1,20 +1,44 @@
-// Evidence is tied to an item and a source, never just a domain score.
+// Count first-attempt case evidence separately from later corrections.
+// These static slots ask for isolated definitions or straightforward recall.
+const recallOnly=new Set('A-23 A-26 A-27 B-1 B-3 B-12 B-26 B-35 B-41 C-24 D-19 D-24 D-32 E-25 E-26 F-7 F-16 F-23 F-41'.split(' '))
 function evaluateSkill(events,now=Date.now(),goal=''){
- const list=[...events].sort((a,b)=>a.t-b.t)
- const evidence=list.filter(e=>!['Anki','Selbstauskunft'].includes(e.src))
- const unique=new Map(evidence.map(e=>[e.src+'|'+e.id,e]))
- const tested=[...unique.values()]
- const ratio=tested.filter(e=>e.ok).length/(tested.length||1)
- const first=evidence.find(e=>e.ok)
- const retained=!!first&&evidence.some(e=>e.ok&&e.t-first.t>=7*86400000&&e.t<=now)
+ const list=events.filter(e=>e.t<=now&&!['Anki','Selbstauskunft'].includes(e.src)).sort((a,b)=>a.t-b.t)
  const code=list[0]?.code||goal
- const applied=/^(2\.2|3\.1|3\.2\.[bc]|3\.3\.[bc]|4\.[2346]|5\.[12]|6\.[26])/.test(code)
- const practice=tested.some(e=>e.ok&&e.level>=4)
- const transfer=tested.some(e=>e.ok&&(e.level===5||e.src.startsWith('Exam ')||e.src==='Transfer'||e.src==='Adaptive'||e.src==='Diagramm'||e.src==='Exhibit'))
- const timed=tested.some(e=>e.ok&&e.ms>0&&e.ms<=(e.level===5?240000:120000))
- const gates=[[tested.length>=10,'10 verschiedene Aufgaben'],[ratio>=.85,'85 % richtig'],[retained,'Wiederholung nach 7 Tagen'],[!applied||practice,'Praxisnachweis'],[transfer,'Transfer'],[timed,'Zeitvorgabe']]
+ const key=e=>e.src+'|'+e.id
+ const latest=new Map(),first=new Map()
+ for(const e of list){
+  if(!first.has(key(e)))first.set(key(e),e)
+  latest.set(key(e),e)
+ }
+ const tested=[...latest.values()]
+ const ratio=tested.filter(e=>e.ok).length/(tested.length||1)
+ const passes=list.filter(x=>x.ok),day=86400000
+ const later=passes.find(e=>e.t>=passes[0].t+7*day)
+ const retained=!!later&&passes.some(e=>e.t>=later.t+7*day)
+ const applied=Object.hasOwn(operations,code)
+ const practical=new Set(tested.filter(e=>e.ok&&e.level>=4).map(e=>e.src.startsWith('Lab ')?'Lab '+e.id:key(e)))
+ const cases=new Set(),exhibits=new Map()
+ for(const [id,e] of first){
+  if(e.src==='Exhibit'){
+   const name=e.id.split('-')[0]
+   if(!exhibits.has(name))exhibits.set(name,[])
+   exhibits.get(name).push(e.ok&&latest.get(id).ok)
+  }
+  if(!e.ok||!latest.get(id).ok)continue
+  if(e.src==='Incident'||e.src==='Praxis'||e.src==='CLI'||e.src==='Variante'||
+    (e.src.startsWith('Exam ')&&!recallOnly.has(e.id)))cases.add(id)
+ }
+ for(const [name,results] of exhibits)if(results.length===3&&results.every(Boolean))cases.add(name)
+ const times=tested.sort((a,b)=>a.t-b.t).filter(x=>x.ms>0&&x.src!=='Lückentext'&&x.level>=2)
+   .slice(-9).map(x=>x.ms/(x.level===5?240000:120000)).sort((a,b)=>a-b)
+ const n=times.length,median=n?(times[(n-1)>>1]+times[n>>1])/2:null
+ const gates=[[tested.length>=15,tested.length+'/15 Aufgaben'],[ratio>=.85,'mind. 85 % richtig'],
+  [retained,later?'zweite Wiederholung nach weiteren 7 Tagen':'Wiederholungen nach je 7 Tagen'],
+  [!applied||practical.size>=2,practical.size+'/2 Praxisaufgaben'],
+  [cases.size>=3,cases.size+'/3 Transferfälle im Erstversuch'],
+  [n>=5&&median<=1,n<5?n+'/5 Zeitmessungen':'Zeitmedian über dem Limit']]
  const open=gates.filter(g=>!g[0]).map(g=>g[1])
- return {ratio,open,ready:!open.length,n:tested.length}
+ return {ratio,open,ready:!open.length,n:tested.length,transfer:cases.size,practical:practical.size,median,retained}
 }
 function dueCard(code,list,dueIds,now=Date.now()){
  const reviews=new Map()
@@ -36,14 +60,14 @@ function downloadJSON(name,object){
  a.href=URL.createObjectURL(new Blob([JSON.stringify(object)],{type:'application/json'}))
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-function exportResults(){
+function exportResults(version=4){
  const first=new Map()
- for(const e of archive)if(e.q[0]?.version===3&&!first.has(e.form))first.set(e.form,e)
+ for(const e of archive)if(e.q[0]?.version===version&&!first.has(e.form))first.set(e.form,e)
  if(!first.size)return alert('Noch kein Erstversuch mit der neuen Prüfungsbank.')
  const id=localStorage.getItem('encor.participant')||crypto.randomUUID()
  localStorage.setItem('encor.participant',id)
- const data={version:3,id,attempts:[...first.values()].map(e=>e.q.map(observation))}
- downloadJSON('encor-pilot-v3-'+id+'.json',data)
+ const data={version,id,attempts:[...first.values()].map(e=>e.q.map(observation))}
+ downloadJSON('encor-pilot-v'+version+'-'+id+'.json',data)
 }
 function exportAnki(){
  const ids={}
@@ -56,7 +80,9 @@ function exportAnki(){
 // Only completed forms of a common revision may be pooled. No free-text input is exported.
 function observation(x){
  const selections=x.steps||x.key?[]:x.targets?x.a.filter(Number.isInteger):x.multi?x.selected:x.pick==null?[]:[x.pick]
- return [x.id,Number(solved(x)),placed(x)?Math.round(x.ms/1000):null,selections]
+ const record=[x.id,Number(solved(x)),placed(x)?Math.round(x.ms/1000):null,selections]
+ if(x.rationale)record.push(x.seed)
+ return record
 }
 function correlation(t){
  const den=(t.n*t.hits-t.hits*t.hits)*(t.n*t.yy-t.y*t.y)
@@ -67,18 +93,23 @@ function interval(hits,n){
  return [Math.max(0,c-h),Math.min(1,c+h)]
 }
 function summarize(rows){
- const ids=new Set(),stats=new Map()
+ const ids=new Set(),stats=new Map(),version=rows[0]?.version
  const lookup=new Map(Array.from({length:6},(_,i)=>build(i)).flat().map(x=>[x.id,x]))
  for(const row of rows){
-  if(row.version!==3||typeof row.id!=='string'||!row.id||!Array.isArray(row.attempts)||!row.attempts.length||row.attempts.length>6)throw Error('Erwartet wird ein Export der Version 3.')
+  if(![3,4].includes(version)||row.version!==version||typeof row.id!=='string'||!row.id||!Array.isArray(row.attempts)||!row.attempts.length||row.attempts.length>6)throw Error('Pro Import nur eine gemeinsame Ausgabe (3 oder 4) verwenden.')
   if(ids.has(row.id))continue
   ids.add(row.id)
   const items=new Set()
   for(const form of row.attempts){
    if(!Array.isArray(form)||form.length!==60)throw Error('Unvollständige Prüfung')
    const total=form.reduce((sum,r)=>sum+r[1],0)
-   for(const [id,ok,seconds,picks] of form){
-    const x=lookup.get(id)
+   for(const [id,ok,seconds,picks,seed] of form){
+    let x=lookup.get(id)
+    const dynamic=x&&version===4&&exhibitSlots['ABCDEF'.indexOf(id[0])]?.[+id.slice(2)]
+    if(dynamic){
+     if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Variantenkennung fehlt')
+     x=variant(dynamic,seed)
+    }else if(seed!==undefined)throw Error('Unerwartete Variantenkennung')
     if(!x||items.has(id)||id[0]!==form[0][0][0]||![0,1].includes(ok)||
      !(seconds===null?ok===0:Number.isInteger(seconds)&&seconds>=0&&seconds<=7200)||
      !Array.isArray(picks)||new Set(picks).size!==picks.length||
@@ -90,9 +121,10 @@ function summarize(rows){
       Number(key.every((v,i)=>x.targets?picks[i]===v:picks.includes(v)))!==ok)throw Error('Auswahl und Wertung widersprechen sich.')
     }
     items.add(id)
-    const t=stats.get(id)||{id,n:0,hits:0,y:0,yy:0,xy:0,seconds:[],omitted:0,counts:x.opts?.map(()=>0)||[]}
+    const t=stats.get(id)||{id,dynamic:dynamic||null,patterns:new Set(),n:0,hits:0,y:0,yy:0,xy:0,seconds:[],omitted:0,counts:x.opts?.map(()=>0)||[]}
     // Correlate a binary item with the same form's score excluding that item.
     const rest=total-ok
+    if(dynamic)t.patterns.add(x.pattern)
     t.n++;t.hits+=ok;t.y+=rest;t.yy+=rest*rest;t.xy+=rest*ok
     if(seconds!==null)t.seconds.push(seconds);else t.omitted++
     for(const i of picks)t.counts[i]++
@@ -100,32 +132,32 @@ function summarize(rows){
    }
   }
  }
- return {profiles:ids.size,items:[...stats.values()].map(t=>{
+ return {version,profiles:ids.size,items:[...stats.values()].map(t=>{
   const r=correlation(t),p=t.hits/t.n
   const times=t.seconds.sort((a,b)=>a-b),n=times.length
   const median=n?(times[Math.floor((n-1)/2)]+times[Math.floor(n/2)])/2:null
   const flag=t.n<30?'Pilot':r===null?'Keine Streuung':r<.2?'Trennung prüfen':p<.25?'Schwer':p>.9?'Leicht':'Mittel'
-  return {id:t.id,n:t.n,omitted:t.omitted,p,ci:interval(t.hits,t.n),r,median,counts:t.counts,flag}
+  return {id:t.id,dynamic:t.dynamic,patterns:t.patterns.size,n:t.n,omitted:t.omitted,p,ci:interval(t.hits,t.n),r,median,counts:t.counts,flag}
  }).sort((a,b)=>a.p-b.p||a.id.localeCompare(b.id))}
 }
 function importPilot(files){
  return Promise.all([...files].map(async file=>JSON.parse(await file.text()))).then(rows=>{
-  const {profiles,items}=summarize(rows)
-  $('pilot').innerHTML='<p>'+profiles+' verschiedene Profile · Erstversuche. Wilson-Intervall 95 %. Unter 30 Versuchen je Aufgabe nur Pilotdaten. Trennschärfe r mit Restpunktzahl derselben Form. Die Grenzwerte dienen der Sichtung.</p><p>Auswahlzahlen in der Reihenfolge der unten aufklappbaren Optionen. Bei Zuordnungen zählt die Verwendung je Karte, unabhängig von ihrer Position.</p><button id="saveStats">Kennzahlen herunterladen</button><table><tr><th>ID</th><th>n</th><th>Offen</th><th>Richtig</th><th>Intervall</th><th>r</th><th>Median s</th><th>Auswahl</th><th>Hinweis</th></tr>'+items.map(t=>{
+  const {version,profiles,items}=summarize(rows)
+  $('pilot').innerHTML='<p>'+profiles+' verschiedene Profile · Ausgabe '+version+' · Erstversuche. Bei dynamischen Aufgaben beziehen sich die Kennzahlen auf das Aufgabenmuster, nicht auf einen festen Wortlaut. Wilson-Intervall 95 %. Unter 30 Versuchen je Aufgabe nur Pilotdaten. Trennschärfe r mit Restpunktzahl derselben Form. Die Grenzwerte dienen der Sichtung.</p><p>Auswahlzahlen in der Reihenfolge der unten aufklappbaren Optionen. Bei Zuordnungen zählt die Verwendung je Karte, unabhängig von ihrer Position.</p><button id="saveStats">Kennzahlen herunterladen</button><table><tr><th>ID</th><th>n</th><th>Offen</th><th>Richtig</th><th>Intervall</th><th>r</th><th>Median s</th><th>Auswahl</th><th>Hinweis</th></tr>'+items.map(t=>{
    const number=Number(t.id.slice(2)),f='ABCDEF'.indexOf(t.id[0])
    const entry=examBank[f][number-1]
-   const labels=entry?[entry[2],entry[3],entry[4],...entry.slice(8).filter((_,j)=>j%2===0)]:number>=51&&number<=56?visuals[f*6+number-51].slice(3,7).map(x=>x.split('=').at(-1)):[]
-   return '<tr><td>'+t.id+'</td><td>'+t.n+'</td><td>'+t.omitted+'</td><td>'+Math.round(t.p*100)+'%</td><td>'+t.ci.map(v=>Math.round(v*100)).join('–')+'%</td><td>'+(t.r?.toFixed(2)??'—')+'</td><td>'+(t.median??'—')+'</td><td>'+(labels.length?'<details><summary>'+t.counts.join(' / ')+'</summary>'+labels.map((s,i)=>esc(s)+' · '+t.counts[i]).join('<br>')+'</details>':'—')+'</td><td>'+t.flag+'</td></tr>'
+   const labels=t.dynamic?['Lösung','Alternative 1','Alternative 2']:entry?[entry[2],entry[3],entry[4],...entry.slice(8).filter((_,j)=>j%2===0)]:number>=51&&number<=56?visuals[f*6+number-51].slice(3,7).map(x=>x.split('=').at(-1)):[]
+   return '<tr><td>'+t.id+(t.dynamic?' · '+t.dynamic+' ('+t.patterns+' Muster)':'')+'</td><td>'+t.n+'</td><td>'+t.omitted+'</td><td>'+Math.round(t.p*100)+'%</td><td>'+t.ci.map(v=>Math.round(v*100)).join('–')+'%</td><td>'+(t.r?.toFixed(2)??'—')+'</td><td>'+(t.median??'—')+'</td><td>'+(labels.length?'<details><summary>'+t.counts.join(' / ')+'</summary>'+labels.map((s,i)=>esc(s)+' · '+t.counts[i]).join('<br>')+'</details>':'—')+'</td><td>'+t.flag+'</td></tr>'
   }).join('')+'</table>'
-  $('saveStats').onclick=()=>downloadJSON('encor-statistik-v3.json',{version:3,profiles,items})
+  $('saveStats').onclick=()=>downloadJSON('encor-statistik-v'+version+'.json',{version,profiles,items})
  }).catch(e=>{$('pilot').textContent='Import nicht möglich. '+e.message})
 }
 function extras(){
  const passed=profile.filter(p=>cards[p.code]&&evaluateSkill(p.list).ready).length
- return '<section><h2>Nachweise · '+passed+' / 47 Lernziele</h2><p>Nur direkt zugeordnete Antworten zählen. Selbsteinschätzungen sind keine Praxisnachweise. Öffne die Themen im Lernstand für fehlende Kriterien. Die Quote ist keine Bestehensprognose.</p><details><summary>Alle Lernziele und offene Kriterien</summary>'+Object.keys(cards).sort().map(c=>{
+ return '<section><h2>Nachweise · '+passed+' / 47 Lernziele</h2><p>15 Aufgaben, 85 % richtige letzte Antworten, drei Transferfälle im Erstversuch, zwei Wiederholungen im Abstand von je sieben Tagen und ein Zeitmedian aus mindestens fünf Aufgaben. Bei praktischen Zielen zählen zwei unterschiedliche Praxisaufgaben. Selbsteinschätzungen sind keine Praxisnachweise. Öffne die Themen im Lernstand für fehlende Kriterien. Die Quote ist keine Bestehensprognose.</p><details><summary>Alle Lernziele und offene Kriterien</summary>'+Object.keys(cards).sort().map(c=>{
   const evidence=evaluateSkill(profile.find(p=>p.code===c)?.list||[],Date.now(),c)
   return '<p><b>'+c+'</b> · '+evidence.n+' Aufgaben · '+(evidence.open.join(', ')||'Kriterien erfüllt')+' · <a href="/CML-Labs/'+labfiles[destinations[c]]+'">Lab '+destinations[c]+'</a> <button onclick="recall(\''+c+'\')">Lückentext</button></p>'
- }).join('')+'</details><details><summary>CML · Live-Prüfung starten</summary><p>Im ENCOR-Verzeichnis den Befehl mit deiner CML-Adresse ausführen. Die Sitzung erstellt eine eigene Kopie, setzt zwei kompatible Fehler und prüft nach deiner Abgabe alle Tickets. Nach 20 Minuten zählt die Abgabe als verspätet. Das Terminal bleibt bis zur Abgabe geöffnet. Die Kopie wird anschließend entfernt.</p><pre>python Labs-Quelle/cml_exam.py 05 https://CML-HOST --user USER</pre><p>Danach diese Seite neu laden. Details und Voraussetzungen stehen in der Anleitung.</p></details><details><summary>Anki-Abgleich</summary><p>Fällige Karten aus dem letzten lokalen Abgleich werden bevorzugt. Die Exportdatei enthält nur Kartenpositionen und den letzten Wiederholungsbedarf. Die optionale Übertragung aktualisiert die Markierung für Nacharbeit in Anki.</p><button onclick="exportAnki()">Kartenstatus exportieren</button></details><details><summary>Fachliche Zweitprüfung</summary><p>Separater Prüfmodus für eine zweite Fachperson. Enthält alle 450 Aufgaben und beeinflusst den Lernstand nicht.</p><button onclick="editorial()">Fachprüfung öffnen</button></details><details><summary>Gemeinsame Auswertung</summary><p>Freiwilliger Export von Erstversuchen mit zufälliger Profil-ID, Aufgabenkennung, Treffer, Auswahlindizes und Sekunden. Keine Freitexte, Namen oder Geräteadressen. Die Auswertung kann Antwortoptionen zeigen. Erst nach deinen Prüfungen öffnen. Zum Vergleich mehrere Dateien auswählen. Die Auswertung bleibt im Browser.</p><button onclick="exportResults()">Erstversuche exportieren</button><input type="file" multiple accept=".json" onchange="importPilot(this.files)"><div id="pilot" style="overflow:auto"></div></details></section>'
+ }).join('')+'</details><details><summary>CML · Live-Prüfung starten</summary><p>Im ENCOR-Verzeichnis den Befehl mit deiner CML-Adresse ausführen. Die Sitzung erstellt eine eigene Kopie, setzt zwei kompatible Fehler und prüft nach deiner Abgabe alle Tickets. Nach 20 Minuten zählt die Abgabe als verspätet. Das Terminal bleibt bis zur Abgabe geöffnet. Die Kopie wird anschließend entfernt.</p><pre>python Labs-Quelle/cml_exam.py 05 https://CML-HOST --user USER</pre><p>Danach diese Seite neu laden. Details und Voraussetzungen stehen in der Anleitung.</p></details><details><summary>Anki-Abgleich</summary><p>Fällige Karten aus dem letzten lokalen Abgleich werden bevorzugt. Die Exportdatei enthält nur Kartenpositionen und den letzten Wiederholungsbedarf. Die optionale Übertragung aktualisiert die Markierung für Nacharbeit in Anki.</p><button onclick="exportAnki()">Kartenstatus exportieren</button></details><details><summary>Fachliche Zweitprüfung</summary><p>Separater Prüfmodus für eine zweite Fachperson. Enthält die Bank, neue Praxisfälle und Stichproben der Generatoren und beeinflusst den Lernstand nicht.</p><button onclick="editorial()">Fachprüfung öffnen</button></details><details><summary>Gemeinsame Auswertung</summary><p>Freiwilliger Export von Erstversuchen mit zufälliger Profil-ID, Aufgabenkennung, Treffer, Auswahlindizes, Variantenkennung und Sekunden. Keine Freitexte, Namen oder Geräteadressen. Die Auswertung kann Antwortoptionen zeigen. Erst nach deinen Prüfungen öffnen. Zum Vergleich mehrere Dateien auswählen. Die Auswertung bleibt im Browser.</p><button onclick="exportResults()">Dynamische Erstversuche</button> <button onclick="exportResults(3)">Klassische Erstversuche</button><input type="file" multiple accept=".json" onchange="importPilot(this.files)"><div id="pilot" style="overflow:auto"></div></details></section>'
 }
 
 // Cued retrieval from the English deck. No answer key from a final exam.

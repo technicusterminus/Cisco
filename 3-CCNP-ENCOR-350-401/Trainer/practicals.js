@@ -242,5 +242,5 @@ function inputPart(x){
 function detail(x,j){
  const actual=x.steps?x.attempts.join('\n')+(x.miss?'\nFehlversuch registriert':''):x.key?x.draft:x.targets?x.a.map((v,i)=>x.targets[i]+' → '+(x.opts[v]??'—')).join('\n'):x.multi?x.selected.map(i=>x.opts[i]).join('\n'):x.opts[x.pick]
  const answer=x.steps?x.steps.join('\n').replaceAll(';','\n'):x.key?x.key.replaceAll(x.title==='EEM'?';':'\u0000','\n'):x.targets?x.targets.map((t,k)=>t+' → '+x.opts[k]).join('\n'):answers(x)
- return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.code+' · '+esc(x.title)+' · '+(solved(x)?'Richtig':placed(x)?'Falsch':'Offen')+'</summary><article>'+esc(x.prompt)+'</article>Deine Antwort<pre>'+esc(actual||'—')+'</pre>Lösung<pre>'+esc(answer)+'</pre>'+(x.version===3?debrief(x):esc(x.why))+studyLinks(x.code)+'</details>'
+ return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.code+' · '+esc(x.title)+' · '+(solved(x)?'Richtig':placed(x)?'Falsch':'Offen')+'</summary><article>'+esc(x.prompt)+'</article>Deine Antwort<pre>'+esc(actual||'—')+'</pre>Lösung<pre>'+esc(answer)+'</pre>'+(x.version>=3?debrief(x):esc(x.why))+studyLinks(x.code)+'</details>'
 }

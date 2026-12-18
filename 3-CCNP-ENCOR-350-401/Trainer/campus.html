@@ -18,7 +18,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px so
 section a{overflow-wrap:anywhere}section pre{white-space:pre-wrap;overflow-wrap:anywhere}section button[aria-pressed=true]{outline:2px solid #087569}#pilot table{white-space:nowrap}#pilot td,#pilot th{padding:6px 9px;text-align:right;border-bottom:1px solid #aacbc6}#pilot th{background:#12354c;color:white}#pilot{max-height:65vh}#pilot th{position:sticky;top:0}</style>
 <header><a href="/">ENCOR / LERNPROFIL</a><span id="clock">350-401</span></header>
 <main id="view">Bitte über den lokalen Starter öffnen · python Labs-Quelle/encor_hub.py</main>
-<script src="/Trainer/exam-bank.js"></script><script src="/Trainer/practicals.js"></script><script src="/Trainer/exhibits.js"></script><script src="/Trainer/review.js"></script><script src="/Trainer/skills.js"></script><script>
+<script src="/Trainer/exam-bank.js"></script><script src="/Trainer/practicals.js"></script><script src="/Trainer/exhibits.js"></script><script src="/Trainer/review.js"></script><script src="/Trainer/variants.js"></script><script src="/Trainer/operations.js"></script><script src="/Trainer/skills.js"></script><script>
 let externalDue={}
 const $=s=>document.getElementById(s),view=$('view')
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -44,8 +44,8 @@ async function home(){
  const focus=profile.filter(x=>x.risk>0)
  const next=focus[0]
  const metrics=[['Bewertete Versuche',all.length],['Fällige Themen',due.length],['Tests abgegeben',archive.length]]
- show('<section><small>TRAININGSPLAN · LOKAL</small><h1>'+ (next?'Nächste Wiederholung · '+next.code:'Dein ENCOR-Training')+'</h1><div class="grid">'+metrics.map(([k,v])=>'<div class="metric">'+k+'<strong class="big">'+v+'</strong></div>').join('')+'</div><nav><button class="primary" onclick="caseLibrary()">90 Exhibit-Aufgaben</button><button onclick="workshop()">Diagnose & Topologien</button><a href="/Trainer/adaptive-exam.html">Adaptive Prüfung</a><button onclick="study()">Anki-Karten lernen</button></nav></section>'+
- '<section><h2>Abschlussprüfungen</h2><p>Je 60 Aufgaben · 120 Minuten · Auswertung nach Abgabe. Eigene Aufgaben pro Form · 41 Einfach- und 4 Mehrfachauswahlen, 6 Zuordnungen, 5 Diagnoseketten und 4 Eingaben. Beim Wiederholen zählt der erste Versuch separat.</p><div class="grid">'+['A · Grundlagen','B · Konfiguration','C · Diagnose','D · Design','E · Security & Automation','F · Generalprobe'].map((t,i)=>'<button onclick="launch('+i+')">'+t+'<br><small>'+(archive.some(x=>x.form===i&&x.q[0].version===3)?'Wiederholen':'Unbearbeitet')+'</small></button>').join('')+'</div>'+archive.map((e,i)=>'<p><button onclick="report('+i+')">'+letter(e.form)+(e.q[0].version===3?'':' (Archiv)')+' · '+new Date(e.date).toLocaleString('de-DE')+' · '+points(e)+' / 60 · '+(archive.findIndex(x=>x.form===e.form&&x.q[0].version===e.q[0].version)===i?'Erstversuch':'Wiederholung')+'</button></p>').reverse().join('')+'</section>'+
+ show('<section><small>TRAININGSPLAN · LOKAL</small><h1>'+ (next?'Nächste Wiederholung · '+next.code:'Dein ENCOR-Training')+'</h1><div class="grid">'+metrics.map(([k,v])=>'<div class="metric">'+k+'<strong class="big">'+v+'</strong></div>').join('')+'</div><nav><button class="primary" onclick="caseLibrary()">90 Exhibit-Aufgaben</button><button onclick="incidentMenu()">20 neue Diagnosefälle</button><button onclick="practiceMenu()">38 Praxisaufgaben</button><button onclick="workshop()">Diagnose & Topologien</button><a href="/Trainer/adaptive-exam.html">Adaptive Prüfung</a><button onclick="study()">Anki-Karten lernen</button></nav></section>'+
+ '<section><h2>Abschlussprüfungen</h2><p>Je 60 Aufgaben · 120 Minuten · Auswertung nach Abgabe. Eigene Aufgaben pro Form · 41 Einfach- und 4 Mehrfachauswahlen, 6 Zuordnungen, 5 Diagnoseketten und 4 Eingaben. In der dynamischen Prüfung enthalten zwölf der Einfachauswahlen neue Befunde. Die übrigen Aufgaben entsprechen der klassischen Form. Beide Modi teilen sich Lernnachweise.</p><div class="grid">'+['A · Grundlagen','B · Konfiguration','C · Diagnose','D · Design','E · Security & Automation','F · Generalprobe'].map((t,i)=>'<div class="metric"><b>'+t+'</b><p><button class="primary" onclick="launch('+i+')">Dynamisch '+(archive.some(x=>x.form===i&&x.q[0].version===4)?'↻':'')+'</button> <button onclick="launch('+i+',false)">Klassisch '+(archive.some(x=>x.form===i&&x.q[0].version===3)?'↻':'')+'</button></p></div>').join('')+'</div>'+archive.map((e,i)=>'<p><button onclick="report('+i+')">'+letter(e.form)+(e.q[0].version===4?' · Dynamisch':e.q[0].version===3?' · Klassisch':' (Archiv)')+' · '+new Date(e.date).toLocaleString('de-DE')+' · '+points(e)+' / 60 · '+(archive.findIndex(x=>x.form===e.form&&x.q[0].version===e.q[0].version)===i?'Erstversuch':'Wiederholung')+'</button></p>').reverse().join('')+'</section>'+
  '<section><h2>Mein Lernstand</h2><p>Zuletzt mehr Gewicht für sichere Fehlentscheidungen. Wiederholung nach 1, 3, 7, 14 oder 30 Tagen. Stufen mit zwei verschiedenen gelösten Aufgaben werden als geübt angezeigt.</p><small>1 Erkennen · 2 Erklären · 3 Interpretieren · 4 Konfigurieren · 5 Diagnose unter Zeitdruck</small>'+domains()+profile.map(topic).join('')+'<details><summary>Lab-Ergebnis nachtragen</summary><p>Für Geräteaufgaben ohne lokalen Grader. Die Angabe ist eine Selbsteinschätzung.</p><select id="lab">'+Array.from({length:48},(_,i)=>'<option value="'+(i+1)+'">Lab '+(i+1)+'</option>').join('')+'</select> <button onclick="manual(true)">Gelöst</button> <button onclick="manual(false)">Offen</button></details></section>'+
  '<section><h2>Trainingsbibliothek</h2><div class="grid">'+tools.map((p,i)=>'<a href="/Trainer/'+p+'">'+['Adaptive Exam · EN','Campus & WAN · EN','Ticket-Trainer · DE','Transfercheck · DE','Rechentrainer · DE','Klassische Prüfung · DE'][i]+'</a>').join('')+'</div></section>'+extras()+analytics())
 }
@@ -302,10 +302,10 @@ const letter=i=>'ABCDEF'[i]
 const points=e=>e.q.filter(x=>solved(x)).length
 const examKey='encor.activeFinal'
 let exam=JSON.parse(localStorage.getItem(examKey)||'null'),opened=0
-function launch(form){
+function launch(form,dynamic=true){
  opened=0
  if(!confirm('Prüfung '+letter(form)+' starten? Die Uhr läuft 120 Minuten, auch wenn du die Seite verlässt.'))return
- exam={form,q:build(form),i:0,end:Date.now()+7200000}
+ exam={form,q:dynamic?timedForm(form):build(form),i:0,end:Date.now()+7200000}
  examScreen()
 }
 function persist(){localStorage.setItem(examKey,JSON.stringify(exam))}
@@ -334,7 +334,7 @@ function submitFinal(timeout=false){
  if(!timeout&&!confirm('Submit with '+exam.q.filter(x=>!placed(x)).length+' unanswered?'))return
  account()
  exam.date=Date.now();exam.timeout=timeout
- for(const x of exam.q)if(placed(x)||x.miss||x.selected?.length)Learn.log('Exam '+letter(exam.form),x.code,x.id,solved(x),x.steps?5:x.key?4:x.targets?3:2,x.sure,x.ms)
+ for(const x of exam.q)Learn.log(x.rationale?'Variante':'Exam '+letter(exam.form),x.code,x.rationale?x.code+'-'+x.pattern:x.id,solved(x),x.steps?5:x.key?4:x.targets||x.rationale?3:2,x.sure,x.ms)
  archive.push(exam)
  localStorage.setItem('encor.finals',JSON.stringify(archive))
  exam=null;localStorage.removeItem(examKey)
