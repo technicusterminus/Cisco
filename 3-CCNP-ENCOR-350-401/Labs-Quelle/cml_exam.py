@@ -1,5 +1,6 @@
 """Timed CML assessment on a private, disposable import."""
 import argparse
+import re
 from copy import copy
 from blind_pool import CASES, incident, next_lab, topic_results
 from itertools import combinations
@@ -86,6 +87,36 @@ def verify_services(lab, dev):
     return bool(checks) and all(ok for _, ok, _ in checks)
 
 
+def console_ready(lab, dev):
+    """Confirm privileged EXEC before sending any configuration to a login console."""
+    if not lab.get("konsole_login"):
+        return
+    for node in sorted({f["node"] for f in lab["faults"]}):
+        for attempt in range(3):
+            output = dev.run(node, "show clock")
+            if (re.search(r"\d+:\d\d:\d\d", output)
+                    and re.search(r"(?m)^[\w.-]+#\s*\Z", output.rstrip())):
+                break
+            stale = dev.socks.pop(node, None)
+            if stale:
+                stale.close()
+            if attempt < 2:
+                time.sleep(4)
+        else:
+            raise RuntimeError("Konsole noch nicht im privilegierten Modus. Keine Wertung.")
+
+
+def baseline_valid(lab, chosen, before):
+    if set(before) != set(range(1, len(lab["faults"])+1)):
+        return False
+    if not all(before[k] in ("offen", "wartet") for k in chosen):
+        return False
+    # Independent tickets in this lab must have been cleared before the draw.
+    if lab.get("num") == "11" and any(v != "gelöst" for k, v in before.items() if k not in chosen):
+        return False
+    return all(v in ("offen", "wartet", "gelöst") for v in before.values())
+
+
 def run(args, password):
     blind = getattr(args, "blind", False)
     if args.lab == "auto":
@@ -130,17 +161,21 @@ def run(args, password):
         dev = grader.CmlKonsole(urlparse(args.url).hostname, args.user, password, ident,
                                node_ids={n["label"]:n["id"] for n in client.knoten(ident)})
         dev.LOGIN = lab.get("konsole_login")
+        console_ready(lab, dev)
         grader.cml_elternports_pruefen(lab, dev, log=lambda *_: None)
-        chosen = grader.zufall_ziehen(lab, dev, count, secrets.randbits(32), {}, log=lambda *_:None)
+        seed = secrets.randbits(32)
+        chosen = grader.zufall_ziehen(lab, dev, count, seed, {}, log=lambda *_:None)
         for attempt in range(3):
             before = grade(lab, dev)
             if args.self_test:
                 print("Baseline", chosen, before, flush=True)
-            if all(before.get(i) in ("offen", "wartet") for i in chosen) and all(
-                    status in ("offen", "wartet", "gelöst") for status in before.values()):
+            if baseline_valid(lab, chosen, before):
                 break
             if attempt < 2:
                 time.sleep(30)
+                if lab.get("num") == "11":
+                    console_ready(lab, dev)
+                    chosen = grader.zufall_ziehen(lab, dev, count, seed, {}, log=lambda *_:None)
         else:
             if blind and not args.self_test:
                 raise RuntimeError("Ausgangszustand nicht bestätigt. Keine Wertung.")

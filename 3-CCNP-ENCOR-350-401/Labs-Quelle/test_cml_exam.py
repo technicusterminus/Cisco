@@ -128,6 +128,27 @@ class TestExam(TestCase):
                     print(json.dumps([1, int(n), False, "Grader CML Blind"]), file=out)
             self.assertEqual({str(json.loads(s)[1]).zfill(2) for s in journal.read_text().splitlines()}, set(CASES))
 
+    def test_login_console(self):
+        lab = {"konsole_login": True, "faults": [{"node":"R1"}]}
+        dev = MagicMock()
+        dev.run.side_effect = ["Username: ", "R1> ", "R1#show clock\r\n*11:04:59.1 UTC\r\nR1#"]
+        with patch.object(exam.time, "sleep"):
+            exam.console_ready(lab, dev)
+            self.assertEqual(dev.run.call_count, 3)
+            self.assertEqual(dev.socks.pop.call_count, 2)
+            dev.run.side_effect = ["12:30:01\nR1>", "Password:", ""]
+            with self.assertRaisesRegex(RuntimeError, "Keine Wertung"):
+                exam.console_ready(lab, dev)
+        dev.config.assert_not_called()
+
+    def test_login_baseline(self):
+        lab = {"num":"11", "faults":[{}]*5}
+        clean = {1:"gelöst",2:"offen",3:"gelöst",4:"offen",5:"gelöst"}
+        self.assertTrue(exam.baseline_valid(lab, [2,4], clean))
+        self.assertFalse(exam.baseline_valid(lab, [2,4], {**clean,1:"offen",3:"offen",5:"offen"}))
+        self.assertFalse(exam.baseline_valid(lab, [2,4], {**clean,1:"keine Antwort"}))
+        self.assertFalse(exam.baseline_valid(lab, [2,4], {2:"offen",4:"offen"}))
+
     def test_suite(self):
         args = SimpleNamespace(blind=True, self_test=True, lab="all")
         with patch.object(exam, "run", return_value=0) as launch, redirect_stdout(StringIO()):
