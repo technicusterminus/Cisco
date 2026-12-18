@@ -1,0 +1,132 @@
+"""Offline browser integration checks. No CML, no production profile."""
+import sys
+import os
+import tempfile
+import threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"Labs-Quelle"))
+import encor_hub as hub
+
+with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
+    hub.JOURNAL=Path(temp)/"test.jsonl"
+    os.environ["ENCOR_PROFILE"]="1"
+    hub.record(34, False, "Grader")
+    hub.Handler.log_message=lambda *args:None
+    server=hub.ThreadingHTTPServer(("127.0.0.1",0),hub.Handler)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    base="http://127.0.0.1:"+str(server.server_port)
+    browser=pw.chromium.launch(channel="msedge",headless=True)
+    page=browser.new_page(viewport={"width":390,"height":844})
+    page.set_default_timeout(4500)
+    errors=[]
+    page.on("pageerror", lambda e:(print(e),errors.append(e)))
+    page.on("dialog",lambda d:d.accept())
+    page.goto(base)
+    page.wait_for_function('!!document.querySelector("#lab")')
+    print(page.evaluate("[profile.length,Object.keys(cards).length,Object.values(cards).flat().length]"))
+    assert page.evaluate("""()=>{
+        if(profile[0].code!=='3.2.b'||Object.keys(cards).length!==47)return false
+        if(!Object.keys(cards).every(c=>destinations[c]))return false
+        let prompts=new Set()
+        for(let f=0;f<6;f++){
+          const q=build(f)
+          if(![9,6,18,6,12,9].every((n,i)=>q.filter(x=>x.code[0]==i+1).length===n))return false
+          for(let x of q){
+            if(!x.opts[x.answer]||new Set(x.opts).size!==3||!cards[x.code])throw Error(x.code)
+            prompts.add(x.title+x.prompt+x.text)
+          }
+        }
+        console.log(prompts.size)
+        return prompts.size===360
+    }""")
+    print('unique',page.evaluate("new Set(Array.from({length:6},(_,i)=>build(i)).flat().map(x=>x.title+x.text+x.prompt)).size"))
+    page.evaluate("study('3.2.b')")
+    page.click("#flip")
+    page.get_by_text('Gewusst').click()
+    assert page.evaluate("Learn.read().length===2")
+    for tool,script,src in [
+        (0,"start(false);db.exam.q.forEach(x=>{if(bank[x.id].task)x.a=[4]});finish(true)","Adaptive"),
+        (1,"start(cases.filter(x=>!x.drag));selected=[0];submit()","Campus"),
+        (2,"start(false);choose(0)","Tickets"),
+        (3,"begin();document.querySelectorAll('.options').forEach(x=>x.firstChild.click());document.getElementById('check').click()","Transfer"),
+        (4,"next();check()","Rechnen"),
+        (5,"start('exam');jump(S.qs.findIndex(q=>typ(q)==='choice'));S.ans[S.i]=S.qs[S.i].c;finish()","Simulation")]:
+        url=page.evaluate("i=>tools[i]",tool)
+        page.goto(base+"/Trainer/"+url)
+        page.evaluate(script)
+        assert page.evaluate("Learn.read().at(-1).src")==src,src
+        page.goto(base)
+        page.wait_for_selector("#lab",state="attached")
+    assert page.evaluate("profile.length>=4")
+    for f in range(6):
+        page.evaluate("f=>launch(f)",f)
+        assert page.evaluate("exam.q.filter(x=>x.targets).length===6")
+        for index in page.evaluate("exam.q.map((x,i)=>x.targets?i:-1).filter(i=>i>=0)"):
+            page.evaluate("i=>examScreen(i)",index)
+            for j in range(3):
+                tile=page.locator('#valuePool').get_by_text(page.evaluate("i=>exam.q[exam.i].opts[i]",j),exact=True)
+                dest=page.locator(f'[data-slot="{j}"]')
+                tile.click()
+                dest.click()
+                assert page.locator(".zone .chip").count()==j
+                tile.drag_to(dest)
+            assert page.evaluate('solved(exam.q[exam.i])')
+        page.evaluate("exam.q.forEach(x=>x.targets?x.a=[0,1,2]:x.pick=x.answer);persist()")
+        if f==0:
+            page.reload()
+            assert page.evaluate("points(exam)===60")
+        page.evaluate("submitFinal()")
+        assert page.locator('h1').inner_text()=='60 / 60'
+    page.evaluate("launch(0);exam.end=1;clock()")
+    assert page.evaluate('archive.at(-1).timeout')
+    for i in range(6):
+        page.evaluate("i=>diagram(i)",i)
+        assert page.evaluate("document.documentElement.scrollWidth<=390")
+        for k,name in enumerate(page.evaluate('i=>maps[i].slice(3,6)',i)):
+            tile=page.get_by_text(name,exact=True)
+            dest=page.locator(".zone").nth(k)
+            tile.click()
+            dest.click()
+            assert page.locator('.zone .chip').count()==k
+            tile.drag_to(dest)
+        page.click("#grade")
+        assert page.evaluate('Learn.read().at(-1).ok')
+        page.evaluate("i=>cli(i)",i)
+        for cmd in page.evaluate("i=>[4,6,7,9].map(k=>scenarios[i][k])",i):
+            page.fill("#cmd",cmd)
+            page.click("#run")
+        assert page.evaluate('Learn.read().at(-1).ok && Learn.read().at(-1).src==="CLI"')
+    for path in page.evaluate("tools"):
+        page.goto(base+"/Trainer/"+path)
+        assert page.evaluate("typeof Learn")=="object",path
+    page.evaluate("start('dd')")
+    assert page.evaluate("S.qs.length")==24
+    page.set_viewport_size({"width":1280,"height":1350})
+    for i in range(24):
+        page.evaluate("i=>jump(i)",i)
+        if page.evaluate("typ(S.qs[S.i])==='match'"):
+            tile=page.locator("#pool .chip").first
+            dest=page.locator(".zone").first
+            slot=int(dest.get_attribute("data-l"))
+            value=int(tile.get_attribute("data-p"))
+            tile.click()
+            dest.click()
+            assert page.evaluate("i=>S.ans[S.i][i]",slot) is None
+            tile.drag_to(dest)
+            assert page.evaluate("i=>S.ans[S.i][i]",slot)==value
+        else:
+            assert page.locator("#ord button").count()==0
+            page.locator("#ord li").first.drag_to(page.locator("#ord li").nth(1))
+            assert page.evaluate("S.touched[S.i]")
+    page.goto(base+"/Trainer/encor-rechentrainer.html")
+    calc=Path(__file__).with_name("test_rechentrainer.js").read_text(encoding="utf8")
+    body=calc.split("const r = await p.evaluate(() => {")[1].split("\n  });")[0]
+    result=page.evaluate("()=>{"+body+"}")
+    assert result["hexOk"] and not result["nbad"] and min(result["seen"].values())==3000
+    print(result["seen"])
+    assert not errors
+    print("OK · 6 forms, 6 diagrams, 6 CLI cases, profile, Anki, timer, recovery and tools")
+    browser.close()
+    server.shutdown()

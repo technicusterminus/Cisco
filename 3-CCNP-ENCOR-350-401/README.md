@@ -1,5 +1,7 @@
 # CCNP ENCOR 350-401 v1.2 Vorbereitung
 
+**[ENCOR-Lernprofil starten](ENCOR-Start.cmd)** · [Anleitung](Trainer/Lernprofil.md) · Sechs Abschlussprüfungen mit englischen Aufgaben und deutscher Auswertung, Diagnoseketten, Diagramme, Anki- und Lab-Empfehlungen.
+
 [**Automatische Bewertung für alle 48 Hauptlabs**](CML-Labs/Bewertung.md)
 
 [**Labs 37–48 · Unbekannte Tickets mit automatischer Bewertung**](CML-Labs/Pruefstrecke.md) · 12–15 Minuten pro Auftrag

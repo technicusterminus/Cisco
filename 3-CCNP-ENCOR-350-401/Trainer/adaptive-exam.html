@@ -166,7 +166,103 @@ Posture assessment|Check endpoint compliance|Die Prüfung bewertet den Gerätezu
 401|Authentication required|Prüfe die Anmeldung.
 403|Access forbidden|Prüfe die Berechtigung.
 404|Resource not found|Prüfe Pfad und Ressourcenschlüssel.
-202|Accepted for processing|Die Verarbeitung kann noch ausstehen.`
+202|Accepted for processing|Die Verarbeitung kann noch ausstehen.
+
+5.1.a|Remote administration|11|Without AAA, enforce SSH only, local authentication, five minutes of inactivity and privilege level 1 for analyst.
+VTY input|ssh|all|Restrict VTY transports|All lässt weitere Protokolle zu.
+Authentication|login local|login|Use the username database|Login allein prüft das Leitungskennwort.
+exec-timeout|5 0|0 5|Correct the inactivity timer|Der erste Wert zählt Minuten.
+Analyst privilege|1|15|Reduce analyst privileges|Stufe 15 erlaubt privilegierte Befehle.
+
+5.3|Inventory integration|42|A read-only job must use a trusted server, a short-lived token of at most 15 minutes and no secrets in logs.
+TLS verify|enabled|disabled|Enable certificate checks|Ohne Prüfung ist die Identität der Gegenstelle unbestätigt.
+Scope|inventory.read|admin|Reduce token permissions|Der Prozess benötigt keine Schreibrechte.
+Lifetime seconds|900|3600|Shorten the token lifetime|Eine Stunde überschreitet das Zeitbudget.
+Authorization header in logs|redacted|plain|Redact authentication data|Anmeldedaten gehören nicht ins Protokoll.
+
+5.4.a|Threat containment|43|Inspect both directions inline. Block confirmed threats, retain events and isolate affected clients while keeping remediation reachable.
+Sensor path|inline|mirror only|Move enforcement into the path|Eine Kopie allein hält kein Originalpaket zurück.
+Confirmed threat action|drop|alert only|Activate prevention|Ein Alarm verhindert die Zustellung nicht.
+Event storage|central log|discard|Retain security events|Ohne Protokoll fehlt der Nachweis.
+Quarantine update server|allowed|blocked|Permit remediation access|Der Client benötigt Updates für die Rückkehr.
+
+5.4.b|Endpoint onboarding|43|Use certificates for managed laptops. Evaluate patch status before production access. Unknown devices must be isolated. Check again daily.
+Managed authentication|EAP-TLS|MAC only|Require a client certificate|Eine MAC-Adresse belegt keinen Zertifikatsbesitz.
+Patch gate|enforced|informational|Enforce the posture result|Eine bloße Meldung blockiert kein ungepatchtes Gerät.
+Unknown device|quarantine|production|Change the default assignment|Unbekannte Geräte erhalten zunächst eingeschränkten Zugriff.
+Reassessment hours|24|168|Shorten the review interval|168 Stunden entsprechen einer Woche.
+
+5.4.c|Firewall migration|43|Block only social media uploads for guests. Inspect by application, evaluate this rule before broad permits and record matches.
+Source|guest|any|Narrow the source group|Die Richtlinie darf Mitarbeiter nicht treffen.
+Selector|social upload|TCP 443|Classify the application|HTTPS umfasst weitere Dienste.
+Placement|above general permit|below general permit|Resolve rule shadowing|Bei erster passender Regel verdeckt eine frühere Freigabe das Verbot.
+Logging|session end|disabled|Enable logging|Die Kontrollausgabe benötigt Trefferinformationen.
+
+5.4.d|Campus link security|43|Protect the switch link with mandatory encryption, validate peer keys via MKA and apply group policy to tag 21. Deny tag 21 access to Finance.
+Link policy|must secure|should secure|Require secured operation|Optionaler Schutz kann unverschlüsselten Verkehr erlauben.
+MKA|enabled|off|Enable key agreement|MKA koordiniert die Schlüsselverwaltung.
+Endpoint SGT|21|12|Correct the source classification|Eine andere Gruppe trifft die vorgesehene Regel nicht.
+21 to Finance|deny|permit|Correct the SGACL|Die Gruppenbeziehung muss den Zugriff sperren.
+
+5.1.b|Branch administration|11|Send shell accounting to TACACS+ at both boundaries, authorize EXEC remotely and use RADIUS authentication on UDP 1812 for VPN only.
+Shell accounting|start-stop|stop-only|Record session start|Stop-only protokolliert nur das Ende.
+Accounting group|tacacs+|radius|Send shell records to TACACS+|Die Vorgabe trennt Betriebsdaten und VPN.
+Shell authorization|group tacacs+|none|Check shell rights centrally|Eine erfolgreiche Anmeldung weist keine Rechte zu.
+VPN RADIUS auth port|1812|1813|Correct the authentication port|1813 dient gewöhnlich dem Accounting.
+
+5.2.a|ACL exception|10|Allow only DNS over UDP from host 10.1.1.8 to 10.0.0.53 before denying the rest. Preserve the final deny at sequence 30.
+Permit sequence|10|40|Move permit before the deny|Der erste passende Eintrag entscheidet.
+Transport|udp|tcp|Correct the transport|Die Vorgabe betrifft nur UDP.
+Source wildcard|0.0.0.0|0.0.0.255|Match one host|Eine gesetzte Wildcard ignoriert Adressbits.
+Destination port|53|5353|Use unicast DNS port|5353 gehört zu Multicast DNS.
+
+6.2|JSON payload|20|The API requires a JSON object with an integer id, a Boolean enabled and a list of string tags. Inspect the field fragments independently.
+Property spelling|"id":|id:|Quote property names|JSON verlangt doppelte Anführungszeichen für Schlüssel.
+ID value|42|"42"|Transmit a number|Anführungszeichen machen aus der Zahl Text.
+Enabled|true|True|Fix Boolean syntax|True ist Python-Syntax.
+Tags|["wan"]|"wan"|Wrap tags in an array|Die API erwartet eine Liste.
+
+6.3|YANG contract|39|Model repeated interfaces keyed by name. MTU must be an unsigned 16-bit scalar. Counters are operational state.
+Interface node|list|container|Use repeatable entries|Ein einzelner Container beschreibt keine wiederholten Datensätze.
+Key|name|description|Choose the interface identifier|Eine Beschreibung ist nicht zwingend eindeutig.
+MTU type|uint16|string|Constrain the numeric type|uint16 beschränkt Werte auf 0 bis 65535.
+Counters|config false|config true|Make counters read-only|Operative Zähler sind keine Konfigurationsvorgabe.
+
+6.4|Controller rollout|42|Deploy only to pilot devices. Controller returns 202 with a task ID. Verify the completed task and actual state before expanding. Retry only transient failures.
+Target|pilot group|all sites|Limit the blast radius|Die Pilotgruppe begrenzt Auswirkungen.
+After 202|poll task|declare success|Follow the task ID|Annahme bestätigt noch keinen Abschluss.
+Validation|read device state|skip|Perform readback|Ein beendeter Auftrag garantiert keine korrekte Weiterleitung.
+Retry on 403|no|forever|Stop retrying forbidden requests|Vor Wiederholung müssen die Rechte geklärt sein.
+
+6.7|Configuration drift|20|Use agentless SSH push with host identity checks. A second run must make no changes. Preview the proposed changes first.
+Transport|SSH|resident agent only|Use controller-initiated SSH|Agentenlos bedeutet hier direkte Verbindung.
+Host key validation|enabled|disabled|Verify host keys|Die Schlüsselprüfung bestätigt den Zielhost.
+Second run changes|0|12|Make tasks idempotent|Identische Zielwerte sollen keine weiteren Änderungen erzeugen.
+Preview|diff|none|Review the proposed delta|Ein Vergleich zeigt die geplante Änderung.
+
+6.1|Python counters|20|Given counters = {"rx": 9, "tx": 3}, verify each independent prediction for Python 3.
+counters.get("drop", 0)|0|KeyError|Correct missing-key behavior|Get nutzt den angegebenen Ersatzwert.
+sum(counters.values())|12|2|Distinguish sum from count|Die Summe der Werte beträgt zwölf.
+"rx" in counters|True|False|Correct membership prediction|In prüft hier die Schlüssel.
+counters["rx"] // 2|4|4.5|Apply floor division|Ganzzahlige Division rundet hier ab.
+
+6.5|HTTP recovery|42|Check the actions in a client runbook. Respect Retry-After and avoid duplicate writes.
+401 expired token|renew token|repeat unchanged|Refresh authentication|Der abgelaufene Nachweis bleibt ungültig.
+404 missing resource|check URI|reboot controller|Inspect the requested path|Die Ressource konnte nicht gefunden werden.
+429 with Retry-After|wait|retry immediately|Honor the rate limit|Die Antwort nennt die Wartezeit.
+POST timed out|query state first|repeat blindly|Check whether the object exists|Die Anlage kann trotz Timeout erfolgt sein.
+
+6.6|EEM sequence|36|Run a periodic check every 300 seconds. Enter enable mode before show logging. Write the CLI result to syslog as the final action.
+Watchdog seconds|300|5|Correct the timer unit|Der Watchdog verwendet Sekunden.
+Enable label|1.0|4.0|Run enable before collection|Die Aktionsnamen bestimmen die Reihenfolge.
+Action 2.0|show logging|show clock|Collect the log|Die Uhrzeit allein ist kein Logauszug.
+Action 3.0 syslog message|$_cli_result|literal OK|Use the CLI output variable|Die Variable trägt das letzte Kommandoergebnis.
+
+6.4|SD-WAN inventory|41|Fetch operational state from the Manager for site 307 only. Consume every page. Alert if the response is older than five minutes.
+API endpoint role|Manager|Validator|Query the management API|Der Validator vermittelt den Erstkontakt.
+Site selector|307|370|Correct the site filter|Die ID muss zum gewünschten Standort gehören.
+Pagination|follow next link|first page only|Read remaining pages|Ein Teilbestand kann fehlende Geräte vortäuschen.
+Freshness threshold seconds|300|1800|Reduce stale-data threshold|Fünf Minuten entsprechen 300 Sekunden.`
 const bank=source.split('\n\n').map((block,id)=>{
  const [header,...lines]=block.split('\n'),[code,title,lab,task]=header.split('|')
  return {id,code,title,lab,task,d:+code[0]-1,rows:lines.map(x=>x.split('|'))}
@@ -186,8 +282,9 @@ function shuffle(items){
  return a
 }
 const indices=[0,1,2,3],pairs=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]]
-function complete(q){return bank[q.id].task?q.a.length===2:q.a.every(x=>x!==null)}
-function correct(q){return complete(q)&&(bank[q.id].task?q.a.every(i=>q.f.includes(i)):q.a.every((v,i)=>v===i))}
+const patterns=Array.from({length:15},(_,mask)=>indices.filter(i=>mask&(1<<i)))
+function complete(q){return bank[q.id].task?q.a.length>0:q.a.every(x=>x!==null)}
+function correct(q){return complete(q)&&(bank[q.id].task?(q.f.length===0?q.a.length===1&&q.a[0]===4:q.a.length===q.f.length&&q.a.every(i=>q.f.includes(i))):q.a.every((v,i)=>v===i))}
 function mistakes(q){
  if(!complete(q))return []
  return indices.filter(i=>bank[q.id].task?q.f.includes(i)!==q.a.includes(i):q.a[i]!==i)
@@ -205,11 +302,18 @@ function stats(history){
 function make(focus,rounds,history){
  const profile=stats(history),q=[]
  const weights=[3,2,6,2,4,3]
+ if(focus&&window.Learn){
+  const gaps=Learn.assess(Learn.read())
+  for(const p of profile){
+   const gap=gaps.find(g=>g.code===p.b.code||g.code.startsWith(p.b.code+'.'))
+   if(gap?.risk){p.risk+=Math.min(4,gap.risk);p.miss++}
+  }
+ }
  function add(pool){
   const weight=p=>Math.random()+p.risk*1.5+(p.recent.length?0:.6)-(p.b.task?9:100)*q.filter(x=>x.id===p.b.id).length
   const p=pool.map(p=>[weight(p),p]).sort((a,b)=>b[0]-a[0])[0][1]
   const b=p.b,previous=[...p.recent,...q.filter(x=>x.id===b.id)]
-  const ranked=pairs.map(f=>{
+  const ranked=patterns.map(f=>{
    if(q.some(x=>x.id===b.id&&String(x.f)===String(f)))return [-100,f]
    const age=previous.slice().reverse().findIndex(x=>String(x.f)===String(f))
    return [Math.random()+f.reduce((s,i)=>s+p.errors[i],0)-(age<0?0:30-age),f]
@@ -248,7 +352,7 @@ function start(focus){
 }
 function exhibit(q){
  const b=bank[q.id]
- return '<small>'+domains[b.d]+' / '+b.code+'</small><h2>'+b.title+'</h2>'+(b.task?'<p>'+b.task+'</p><pre>'+b.rows.map(([field,good,bad],i)=>field+'   →   '+(q.f.includes(i)?bad:good)).join('\n')+'</pre><b>Which TWO changes meet the requirements?</b>':'<b>Drag each item to its matching function.</b>')
+ return '<small>'+domains[b.d]+' / '+b.code+'</small><h2>'+b.title+'</h2>'+(b.task?'<p>'+b.task+'</p><pre>'+b.rows.map(([field,good,bad],i)=>field+'   →   '+(q.f.includes(i)?bad:good)).join('\n')+'</pre><b>Select all necessary changes. Leave a compliant configuration unchanged.</b>':'<b>Drag each item to its matching function.</b>')
 }
 function render(){
  const {q,i}=db.exam,x=q[i],b=bank[x.id]
@@ -261,7 +365,7 @@ function toggleFlag(){current().flag=!current().flag;save();render()}
 function choose(i){
  const a=current().a
  if(a.includes(i))a.splice(a.indexOf(i),1)
- else if(a.length<2)a.push(i)
+ else if(i===4)a.splice(0,a.length,4);else{if(a.includes(4))a.length=0;a.push(i)}
  draw()
 }
 function draw(){
@@ -270,7 +374,7 @@ function draw(){
  $('count').textContent=e.q.filter(complete).length+' answered'
  $('map').innerHTML=e.q.map((v,i)=>'<button class="'+(complete(v)?'done ':'')+(v.flag?'mark ':'')+(i===e.i?'current':'')+'" onclick="go('+i+')">'+(i+1)+(v.flag?' ⚑':'')+'</button>').join('')
  if(b.task){
-  o.innerHTML='<div class="grid options">'+x.order.map(i=>'<button aria-pressed="'+x.a.includes(i)+'" onclick="choose('+i+')">'+(x.a.includes(i)?'✓ ':'')+b.rows[i][3]+'</button>').join('')+'</div>'
+  o.innerHTML='<div class="grid options">'+[...x.order,4].map(i=>'<button aria-pressed="'+x.a.includes(i)+'" onclick="choose('+i+')">'+(x.a.includes(i)?'✓ ':'')+(i===4?'No change required':b.rows[i][3])+'</button>').join('')+'</div>'
   return
  }
  o.innerHTML='<div class="grid"></div><div class="grid"></div>'
@@ -312,12 +416,13 @@ function tick(){
 function finish(expired){
  const e=db.exam
  if(!expired&&!confirm('Submit now? Unanswered: '+e.q.filter(x=>!complete(x)).length))return
+ e.q.filter(complete).forEach(x=>window.Learn?.log('Adaptive',bank[x.id].code,x.id+'-'+x.f.join(''),correct(x),3,x.sure))
  db.history.push({date:Date.now(),q:e.q,expired});db.history=db.history.slice(-20)
  db.exam=null;save();report(db.history.length-1)
 }
 function review(q,i){
  const b=bank[q.id]
- return '<details><summary class="'+(correct(q)?'':'bad')+'">'+(i+1)+' · '+b.title+' · '+(!complete(q)?'Offen':correct(q)?'Richtig':q.sure?'Sicher, aber falsch':'Falsch')+'</summary>'+exhibit(q)+b.rows.map((r,j)=>{
+ return '<details><summary class="'+(correct(q)?'':'bad')+'">'+(i+1)+' · '+b.title+' · '+(!complete(q)?'Offen':correct(q)?'Richtig':q.sure?'Sicher, aber falsch':'Falsch')+'</summary>'+exhibit(q)+(b.task&&!q.f.length?'<p>Alle Vorgaben sind erfüllt. Keine Änderung nötig.</p>':'')+b.rows.map((r,j)=>{
   const picked=q.a.includes(j),needed=q.f.includes(j)
   const label=b.task?(picked?(needed?'Richtig erkannt':'Unnötig geändert'):(needed?'Übersehen':'Korrekt belassen'))+' · '+r[3]+' → '+r[1]:r[1]+' → '+r[0]+' · Deine Wahl: '+(b.rows[q.a[j]]?.[0]||'—')
   return '<p><strong class="'+((b.task?picked!==needed:q.a[j]!==j)?'bad':'')+'">'+label+'</strong><br>'+r.at(-1)+'</p>'
