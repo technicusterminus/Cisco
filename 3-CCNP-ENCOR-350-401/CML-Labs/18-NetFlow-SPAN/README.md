@@ -2,7 +2,9 @@
 
 **Direkt RSPAN üben** · Importiere [18B](Spiegelung/topology.yaml) und folge der [praktischen Abnahme](Spiegelung/README.md). Einzelprüfung mit `python Labs-Quelle/abnahme.py 18 --rspan`.
 
-**Gesamtes Lab** · Sichere zuerst die NetFlow-Ausgaben im Grundlab (bei Reparatur `topology-repair.yaml`). Wechsle danach zu 18B. Die Gesamtbewertung umfasst drei NetFlow-Punkte, zwei Verständnisfragen aus dem Grundlab und sieben RSPAN-Punkte aus 18B. Für den [Ticket-Grader](README-grader.md) gibt es weiterhin die separate [Grader-Topologie](topology-repair-grader.yaml).
+**Direkt ERSPAN üben** · Importiere [18C](ERSPAN/topology.yaml) und folge der [praktischen Abnahme](ERSPAN/README.md). Einzelprüfung mit `python Labs-Quelle/abnahme.py 18 --erspan`.
+
+**Gesamtes Lab** · Sichere zuerst die NetFlow-Ausgaben im Grundlab (bei Reparatur `topology-repair.yaml`). Wechsle danach zu 18B und 18C. Die 19 Punkte umfassen drei NetFlow-Punkte, zwei Verständnisfragen und je sieben Punkte für RSPAN und ERSPAN. Für den [Ticket-Grader](README-grader.md) gibt es weiterhin die separate [Grader-Topologie](topology-repair-grader.yaml).
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 18` starten.
 

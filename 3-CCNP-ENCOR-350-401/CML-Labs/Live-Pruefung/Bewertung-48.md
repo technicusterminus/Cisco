@@ -2,6 +2,20 @@
 
 Prüflauf vom 14. Dezember 2026 · Nachprüfung vom 18. Dezember 2026 · [Anleitung zur eigenen Abgabe](../Bewertung.md)
 
+## Lab 18C · ERSPAN auf CSR1000v am 18. Dezember 2026
+
+Für [18C](../18-NetFlow-SPAN/ERSPAN/README.md) liefen CSR1000v und zwei Alpine-Hosts in CML. Die lokale Einzelprüfung verarbeitete je Lauf drei Session-Anzeigen, drei Ping-Serien und einen durchgehenden Hexdump. TX erhielt in jeder Phase 4/4 Antworten. Alle Mitschnitte meldeten null Kernel-Drops.
+
+| Einstellung | Innere Echo Requests A / B / C | GRE-Pakete gesamt | Bewertung |
+|---|---|---:|---:|
+| ID 11 statt 10, Session in B aus | 4 / 0 / 4 | 13 | 5/7 |
+| ID 10, Session in B aus und in C wieder an | 4 / 0 / 4 | 14 | 7/7 |
+| ID 10, Session durchgehend aktiv | 4 / 4 / 4 | 20 | 5/7 |
+
+Die falsche ID war auf CSR und im Paket erkennbar. Beim letzten Lauf erreichten auch die vier Requests mit ICMP-Länge 60 den Analysator. Die Messung endet am Empfang der GRE-Pakete auf CAP. Eine Entkapselung an einem zweiten Router gehört nicht zu diesem Aufbau.
+
+Die aktuelle Gesamtwertung von Lab 18 umfasst 19 Punkte. Die folgenden Abschnitte dokumentieren frühere Teilprüfungen.
+
 ## Lab 18B · RSPAN auf IOL-L2 am 18. Dezember 2026
 
 Die [praktische Abnahme](../18-NetFlow-SPAN/Spiegelung/README.md) ergänzt die fünf bisherigen Punkte von Lab 18 um sieben Punkte. Für diese Nachprüfung liefen zwei IOL-L2-Switches und vier Alpine-Hosts in CML. Die lokale Bewertung nutzte Konsolenausgaben aus der laufenden Topologie.

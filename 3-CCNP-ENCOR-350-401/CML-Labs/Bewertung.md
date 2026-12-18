@@ -38,7 +38,8 @@ Die Prüfung liest ausschließlich deine Eingaben und lokale Labdateien. Sie mel
 - **12** · Auf R2 müssen alle drei PIM-Nachbarn sichtbar sein. Vergleiche die Adressen mit den drei Verbindungen im Netzplan.
 - **09–16** · ARP vor dem gemessenen Ping aufwärmen. Für 14 Nutzverkehr durch den Tunnel erzeugen. Für 15 und 16 beide Endpunkte starten. Die einzelne VXLAN-Diagnose ohne zweiten Leaf genügt für den praktischen Nachweis nicht.
 - **17–19** · In 17 auf H1 und H3 jeweils `ping 10.0.20.10 repeat 5 timeout 1 tos 184` ausführen. Im WAN-Ausgang muss VOICE Pakete zählen. Die Gegenprobe für die Gastmarkierung bleibt eine separate Paketmessung. In 18 kurz vor der Cache-Abfrage H1 zu SRV pingen. Die Einträge altern schnell aus. Die zwei Spiegelungsfragen beziehen sich auf die Papieraufgabe des Basislabs. In 19 den HTTP-Status des vorinstallierten Clients einfügen.
-- **18B** · Für die Gesamtwertung von 12 Punkten brauchst du zusätzlich die vier Konsolenblöcke aus der [RSPAN-Praxis](18-NetFlow-SPAN/Spiegelung/README.md). Mit `python Labs-Quelle/abnahme.py 18 --rspan` prüfst du die sieben Praxispunkte separat.
+- **18B** · Sichere vier Konsolenblöcke aus der [RSPAN-Praxis](18-NetFlow-SPAN/Spiegelung/README.md). Mit `python Labs-Quelle/abnahme.py 18 --rspan` prüfst du diese sieben Punkte separat.
+- **18C** · Sichere drei Konsolenblöcke aus der [ERSPAN-Praxis](18-NetFlow-SPAN/ERSPAN/README.md). Mit `python Labs-Quelle/abnahme.py 18 --erspan` prüfst du diese sieben Punkte separat. Für 19/19 in Lab 18 brauchst du das Grundlab und beide Praxisteile.
 - **20** · Übungen 02–04, 06 und 07 in ihren Arbeitsdateien bearbeiten. Der Prüfer führt den lokalen Python-Code samt Tests aus. Die REST-Tests starten einen lokalen Mock-Server. Für das Playbook VLAN 10 mit Namen USERS und den Trunk auf GigabitEthernet0/1 beibehalten. Bei Vorhersagen zählen auch Leerzeichen.
 - **32–36** · In 32 die SSM-Quelle senden lassen und den Empfänger anmelden. In 33 muss die unbenutzte Vergleichsadresse frei bleiben. In 35 den ersten vollständigen Messlauf abwarten. In 36 die Applets vor der Prüfung registrieren.
 
@@ -51,7 +52,7 @@ Die Bewertung erfasst die **48 nummerierten Hauptlabs**. Zusätzliche Topologiev
 Aus `Labs-Quelle` mit den oben genannten Paketen ausführen.
 
 ```text
-python -m unittest test_abnahme test_rspan test_mixed_cases test_monitor_cases test_fallkonsole
+python -m unittest test_abnahme test_rspan test_erspan test_mixed_cases test_monitor_cases test_fallkonsole
 ```
 
 Die Tests kombinieren Referenzkonfigurationen mit Beispielausgaben, setzen pro Gerät die defekte Variante wieder ein und prüfen fehlende, abgebrochene und fachlich falsche Ausgaben. Zehn Betriebsproben nutzen vorhandene [CML-Mitschnitte](Live-Pruefung/Funktionsproben.json). Lab 20 wird in einer temporären Kopie getestet. Die [früheren Live-Ergebnisse für 37–48](Pruefstrecke-Test.md) sind separat dokumentiert.

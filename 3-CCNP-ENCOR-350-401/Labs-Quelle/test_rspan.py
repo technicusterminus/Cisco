@@ -62,8 +62,8 @@ class Rspan(unittest.TestCase):
         with patch("sys.argv",["abnahme.py","18","--rspan"]), patch.dict(os.environ,ENCOR_PROFILE="1"), \
                 patch.object(abnahme,"read_block",side_effect=BLOCKS), redirect_stdout(io.StringIO()):
             self.assertEqual(abnahme.main(),0)
-        with patch.object(abnahme,"read_block",side_effect=[""]*2+list(BLOCKS)), \
+        with patch.object(abnahme,"read_block",side_effect=[""]*2+list(BLOCKS)+[""]*3), \
                 patch.object(abnahme,"decide",return_value={"a":True,"b":True}), redirect_stdout(io.StringIO()):
             result=abnahme.assess_ios(18)
-        self.assertEqual(len(result),12)
+        self.assertEqual(len(result),19)
         self.assertEqual(sum(result.values()),9)

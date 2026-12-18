@@ -10,9 +10,9 @@ def trunks(text, heading):
     return re.findall(rf"^Port\s+{heading}\s+Et0/3[ \t]+(\S+)$", text, re.M)
 
 
-def ping_series(text, size):
-    replies = re.findall(r"^(\d+) bytes from 192\.0\.2\.12: seq=(\d+) ", text, re.M)
-    return (text.startswith(f"192.0.2.12 (192.0.2.12): {size} data bytes\n")
+def ping_series(text, size, target="192.0.2.12"):
+    replies = re.findall(rf"^(\d+) bytes from {re.escape(target)}: seq=(\d+) ", text, re.M)
+    return (text.startswith(f"{target} ({target}): {size} data bytes\n")
             and replies == [(str(size + 8), str(i)) for i in range(4)]
             and text.count("packets transmitted") == 1
             and "4 packets transmitted, 4 packets received, 0% packet loss" in text)

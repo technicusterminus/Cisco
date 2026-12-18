@@ -220,9 +220,11 @@ def assess_ios(n):
         evidence[h,c] = read_block()
     scores = evaluate(n, evidence)
     if n == 18:
+        import erspan
         import rspan
         scores.update(decide(n))
         scores.update(rspan.assess(read_block))
+        scores.update(erspan.assess(read_block))
     return scores
 
 
@@ -309,11 +311,14 @@ def programming():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lab", type=int, choices=range(1,49))
-    parser.add_argument("--rspan", action="store_true", help="Nur den Praxisteil 18B prüfen")
+    parts = parser.add_mutually_exclusive_group()
+    parts.add_argument("--rspan", action="store_true", help="Nur den Praxisteil 18B prüfen")
+    parts.add_argument("--erspan", action="store_true", help="Nur den Praxisteil 18C prüfen")
     args = parser.parse_args()
     n = args.lab
-    if args.rspan and n != 18:
-        parser.error("--rspan gehört zu Lab 18")
+    partial = args.rspan or args.erspan
+    if partial and n != 18:
+        parser.error("--rspan und --erspan gehören zu Lab 18")
     if n >= 37:
         if n in (38,39):
             print(f"Lab {n} · auf OPS in CML ausführen: python3 /opt/lab.py")
@@ -325,7 +330,10 @@ def main():
         cmd = ["fallkonsole.py",str(n)] if 40 <= n <= 43 else ["../Labs-Quelle/mixed_cases.py",str(n),"grade"]
         return subprocess.call([sys.executable,*cmd],cwd=ROOT)
     try:
-        if args.rspan:
+        if args.erspan:
+            import erspan
+            scores = erspan.assess(read_block)
+        elif args.rspan:
             import rspan
             scores = rspan.assess(read_block)
         else:
@@ -339,7 +347,7 @@ def main():
     for label, ok in scores.items():
         print("OK  " if ok else "OFFEN", label)
     print(sum(scores.values()), "/", len(scores))
-    if not args.rspan and os.environ.get("ENCOR_PROFILE") == "1":
+    if not partial and os.environ.get("ENCOR_PROFILE") == "1":
         from encor_hub import record
         record(n, bool(scores) and all(scores.values()), "Abnahme")
     return 0 if scores and all(scores.values()) else 1

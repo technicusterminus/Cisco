@@ -5,6 +5,10 @@ lab:
   notes: |-
     Quelle ist Gi2 am CSR. Prüfe zuerst den Pfad von TX nach 192.0.2.1. CAP ist die Gegenstelle 198.51.100.2.
     Erzeuge die Spiegelung nur für eingehende Frames am Quellport. Untersuche außen GRE, innen den ursprünglichen Echo Request und kontrolliere den regulären Rückweg. Siehe README.
+    Session 1 auf CSR, ERSPAN-ID 10, Ursprung 198.51.100.1. Prüfe show monitor session 1 vor jeder Serie.
+    CAP durchgehend mit sudo tcpdump -t -nn -l -xx -i eth0 'ip proto 47' mitschneiden.
+    TX sendet je vier Pings mit 51, 52 und 53 Datenbytes. Nur für die mittlere Serie die Session abschalten.
+    Die drei Konsolenblöcke lokal mit python Labs-Quelle/abnahme.py 18 --erspan prüfen.
 nodes:
 - id: n0
   label: CSR
