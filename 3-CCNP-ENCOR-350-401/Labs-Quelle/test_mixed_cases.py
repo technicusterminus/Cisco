@@ -24,6 +24,8 @@ def sample(n):
                 d[f"show interfaces gi0/{i} switchport"] = "Negotiation of Trunking: Off"
             continue
         d[m.ROUTE] = "C   10.12.0.0/24 is directly connected, Ethernet0/0\n"
+        if n == 46 and h == "R2":
+            d[m.ROUTE] += "C   10.23.0.0/24 is directly connected, Ethernet0/1\n"
         if m.DENY in d:
             d[m.DENY] = "Success rate is 0 percent (0/5)"
         if n==47:
@@ -101,6 +103,15 @@ class Cases(unittest.TestCase):
                     captures[h][cmd] = ""
                     self.assertFalse(all(m.grade(n,captures).values()), (n,h,cmd))
                     captures[h][cmd] = d[cmd]
+
+    def test_unexpected_routes(self):
+        for n, cmd, line in [
+            (45, m.RUN, "ip prefix-list EXPORT seq 20 permit 192.0.2.0/24"),
+            (46, m.ROUTE, "C   10.99.99.99/32 is directly connected, Loopback99"),
+        ]:
+            data = sample(n)
+            data["R2"][cmd] = line + "\n" + data["R2"][cmd]
+            self.assertFalse(all(m.grade(n, data).values()))
 
     def test_false_positives(self):
         for n,h,cmd,text in [

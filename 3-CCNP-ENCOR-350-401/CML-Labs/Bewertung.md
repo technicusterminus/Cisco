@@ -1,6 +1,13 @@
 # Automatische Bewertung für ENCOR 01–48
 
-[Prüfprotokoll für alle 48 Labs mit Vorher- und Nachher-Werten](Live-Pruefung/Bewertung-48.md)
+[Prüfprotokoll für alle 48 Labs mit Vorher- und Nachher-Werten](Live-Pruefung/Bewertung-48.md) · [Gezielte Gegenproben für die 47 Labs neben Lab 18](Live-Pruefung/Gegenproben-47.md)
+
+**Vor der Abgabe** prüfe auch, ob die bisher funktionierenden Teile erhalten geblieben sind. Die Bewertung zählt ausgewählte Abhängigkeiten zum Sollzustand des jeweiligen Geräts. Die Punktzahl pro Lab bleibt gleich.
+
+- In Lab 01 zählt für die nächste Wahl die Reihenfolge der OSPF-Prioritäten. Prüfe die tatsächlich gewählten DR- und BDR-Rollen separat auf R2.
+- In Lab 03 muss R1 für `198.51.100.0/24` zwei gültige Pfade sehen. Suche in `show ip bgp 198.51.100.0` den Pfad über `10.12.0.2`. Nach dem Soft-In müssen `localpref 200` und `best` bei diesem Pfad stehen. Die Pfadnummer kann wechseln.
+- In Lab 14 muss auf beiden CEs das IPsec-Profil existieren, bevor du es an Tunnel0 bindest. Prüfe die Bindung in der laufenden Konfiguration und kontrolliere die Zähler mit frischem Testverkehr.
+- In Lab 17 prüfe die Eingangs-Policy auch dann, wenn die VOICE-Zähler bereits gestiegen sind. Vergleiche die Pakete von H1 und H3 wie in der Aufgabe beschrieben.
 
 Öffne ein Terminal im Ordner **3-CCNP-ENCOR-350-401** des vollständigen Repositorys. Python 3.10 oder neuer genügt. Installiere die Pakete einmal. Requests und Jinja2 brauchst du nur in Lab 20.
 

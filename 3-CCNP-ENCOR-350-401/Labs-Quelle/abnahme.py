@@ -85,6 +85,42 @@ def facts(text):
     return result
 
 
+# The fault diff alone cannot protect working parts of the lab. Each tuple
+# names a host followed by the complete command context in the repair target.
+PRESERVE = {
+    2: ("R1", "router eigrp LAB", "address-family ipv4 autonomous-system 100", "network 1.1.1.1 0.0.0.0"),
+    3: ("R1", "route-map FROM-ISPA permit 10", "set local-preference 200"),
+    4: ("R1", "route-map PBR permit 10", "set ip next-hop verify-availability 10.0.13.2 10 track 1"),
+    5: ("SW2", "interface Port-channel1", "switchport trunk native vlan 99"),
+    6: ("SW4", "spanning-tree mst configuration", "revision 1"),
+    7: ("R2", "interface GigabitEthernet0/0.20", "vrrp 20 priority 110"),
+    8: ("R2", "logging source-interface Loopback0"),
+    9: ("R1", "ip nat inside source list 1 interface GigabitEthernet0/1 overload"),
+    10: ("R1", "control-plane", "service-policy input COPP"),
+    11: ("R1", "line vty 0 4", "authorization exec VTY_LIST"),
+    12: ("R3", "ip pim rp-address 10.255.0.2"),
+    13: ("R2", "router ospf 1 vrf RED", "network 10.2.2.0 0.0.0.3 area 0"),
+    14: ("CE1", "interface Tunnel0", "ip mtu 1400"),
+    15: ("xTR1", "router lisp", "eid-table default instance-id 0", "database-mapping 192.168.1.0/24 locator-set RLOC"),
+    16: ("LEAF1", "interface Ethernet1/1", "mtu 9216"),
+    17: ("R1", "interface GigabitEthernet0/0", "service-policy input MARK"),
+    19: ("CSR1", "event manager applet TRACK-DOWN", "event track 1 state down"),
+    23: ("EDGE", "ip nat inside source list 1 interface GigabitEthernet0/2 overload"),
+    24: ("ISP", "ip prefix-list FROM-R2 seq 5 permit 203.0.113.0/30"),
+    25: ("R1", "interface GigabitEthernet0/0", "ip summary-address eigrp 100 172.16.0.0 255.255.252.0"),
+    26: ("R1", "router bgp 65001", "neighbor 10.255.0.3 route-reflector-client"),
+    27: ("R2", "route-map E2O permit 20", "set tag 2"),
+    28: ("R4", "ip route 172.31.0.0 255.255.255.0 Null0"),
+    30: ("ISP", "ip route 172.20.0.0 255.255.0.0 198.51.100.1"),
+    31: ("AS2", "spanning-tree mst configuration", "name CAMPUS"),
+    32: ("R2", "ip msdp originator-id Loopback0"),
+    33: ("R3", "interface GigabitEthernet0/0", "ip access-group TRANSIT in"),
+    34: ("R1", "ip prefix-list A2-IN seq 5 deny 10.1.18.0/24"),
+    35: ("R1", "ip route 0.0.0.0 0.0.0.0 10.0.12.2 track 1"),
+    36: ("R1", "event manager applet REPORT", 'action 2.0 cli command "show ip ospf neighbor"'),
+}
+
+
 @lru_cache(None)
 def rules(n):
     good, bad = configs(n), configs(n, True)
@@ -113,6 +149,12 @@ def rules(n):
             required.discard(("ip sla 2", "threshold 500"))  # IOS can suppress defaults.
         if n == 10 and h == "R1":
             required |= {x for x in target if x[0].endswith(" OUTSIDE-IN")}
+        if n == 14 and h in ("CE1", "CE2"):
+            required.add(("interface Tunnel0", "tunnel protection ipsec profile PROF"))
+        guard = PRESERVE.get(n)
+        if guard and (guard[0] == h or ((required or forbidden) and guard[1:] in target)):
+            # Also protect identical settings on peers that are already assessed.
+            required.add(guard[1:])
         if required or forbidden:
             result[h] = (required, forbidden)
     return result
@@ -187,8 +229,38 @@ def h1_server_flows(output):
     return {("10.10.10.11", "10.20.20.10"), ("10.20.20.10", "10.10.10.11")} <= pairs
 
 
+def ospf_priority(data, interface):
+    for fact in data:
+        if len(fact) == 2 and fact[0] == "interface " + interface:
+            match = re.fullmatch(r"ip ospf priority (\d+)", fact[1])
+            if match:
+                return int(match[1])
+    return 1  # IOS default
+
+
+def isp_a_preferred(output):
+    # Match the attributes of the same next hop. A "best" on ISP-B cannot
+    # validate ISP-A, even when both paths exist or their order changes.
+    paths = re.findall(
+        r"^[ \t]+(10\.1[23]\.0\.2) from \1 [^\n]*\n"
+        r"[ \t]+Origin [^\n]*?\blocalpref (\d+),([^\n]*)", output, re.M)
+    if len(paths) != 2 or {p[0] for p in paths} != {"10.12.0.2", "10.13.0.2"}:
+        return False
+    best = re.search(r"Paths: \(2 available, best #([12])\b", output)
+    if not best or not re.search(r"^BGP routing table entry for 198\.51\.100\.0/24\b", output, re.M):
+        return False
+    (_, high, first), (_, low, second) = sorted(paths)
+    return (paths[int(best[1])-1][0] == "10.12.0.2" and int(high) == 200 > int(low)
+            and all(re.search(r"\bvalid\b", s) for s in (first, second))
+            and re.search(r"\bbest\b", first) is not None and "best" not in second)
+
+
 def evaluate(n, evidence):
     scores = {}
+    if n == 1:
+        p2, p4, p3 = (ospf_priority(facts(evidence.get((h, "show running-config"), "")), port)
+                      for h, port in (("R2", "GigabitEthernet0/1"), ("R4", "GigabitEthernet0/0"),
+                                      ("R3", "GigabitEthernet0/0")))
     for host, (required, forbidden) in rules(n).items():
         cfg = evidence.get((host, "show running-config"), "").replace("\r", "")
         data = facts(cfg)
@@ -200,6 +272,11 @@ def evaluate(n, evidence):
         if n == 23 and host == "SW2":
             missing = {x for x in missing if not (x[-1] == "channel-group 1 mode passive"
                        and (*x[:-1], "channel-group 1 mode active") in data)}
+        if n == 1 and host == "R4" and not (p2 == 0 < p4 < p3 <= 255):
+            missing.add(("OSPF-Prioritäten R2/R4/R3",))
+        if n == 29 and host == "R1":
+            extra |= {x for x in data if x[0] == "ip access-list extended H2-ONLY"
+                      and x[-1].startswith("permit ") and not x[-1].startswith("permit ip host 10.1.0.12 ")}
         scores[f"{host} · Sollzustand"] = complete and not missing and not extra
         if complete and (missing or extra):
             # Never display values from credentials or answer files.
@@ -216,6 +293,8 @@ def evaluate(n, evidence):
         matches = set(m.group().strip() for m in re.finditer(pattern,output,re.M | re.I))
         passed = not INVALID.search(output) and len(matches) >= (count or [1])[0]
         label = f"{i} · {host} · {cmd}"
+        if n == 3 and cmd == "show ip bgp 198.51.100.0":
+            passed = passed and isp_a_preferred(output.replace("\r", ""))
         if n == 18 and cmd == "show flow monitor MON cache":
             label += " · ICMP H1 ↔ SRV mit Paketen in beiden Richtungen"
             passed = passed and h1_server_flows(output.replace("\r", ""))
