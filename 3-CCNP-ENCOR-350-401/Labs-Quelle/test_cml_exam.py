@@ -1,5 +1,5 @@
 from contextlib import redirect_stdout
-from io import StringIO
+from io import StringIO, BytesIO
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch, MagicMock
@@ -7,13 +7,14 @@ import cml_exam as exam
 
 
 class TestExam(TestCase):
-    def attempt(self, results, self_test=True):
+    def attempt(self, results, self_test=True, blind=False):
         args = SimpleNamespace(lab="05", url="https://example.invalid", user="test",
-                               count=2, insecure=False, self_test=self_test)
+                               count=2, blind=blind, insecure=False, self_test=self_test)
         client = MagicMock()
         client.importieren.return_value = "new"
         client.knoten.return_value = [{"id":"a","state":"BOOTED","label":"R1"}]
         client.zustand.return_value = "STOPPED"
+        self.output = StringIO()
         with (patch.object(exam.api, "Cml", return_value=client),
               patch.object(exam.grader, "CmlKonsole"),
               patch.object(exam.grader, "cml_elternports_pruefen"),
@@ -23,7 +24,7 @@ class TestExam(TestCase):
               patch.object(exam, "grade", side_effect=results),
               patch.object(exam.encor_hub, "record") as record,
               patch("builtins.input", return_value=""),
-              redirect_stdout(StringIO())):
+              redirect_stdout(self.output)):
             try:
                 return exam.run(args, "test"), record
             finally:
@@ -46,3 +47,38 @@ class TestExam(TestCase):
         code, log = self.attempt([{**ok,1:"offen",2:"offen"}, {**ok,4:"offen"}, {**ok,4:"offen"}],False)
         self.assertEqual(code,1)
         log.assert_called_once_with("05",False,"Grader CML Exam")
+
+    def test_blind_session(self):
+        ok = dict.fromkeys(range(1, 7), "gelöst")
+        code, log = self.attempt([{**ok, 1: "offen", 2: "offen"}, ok], False, True)
+        self.assertEqual(code, 0)
+        log.assert_called_once_with("05", True, "Grader CML Exam")
+        brief = self.output.getvalue().split("Ergebnis nach")[0]
+        self.assertIn("change window", brief)
+        self.assertNotIn("Baseline verified", brief)
+        self.assertNotIn("SW1", brief)
+        self.assertNotIn("SW2", brief)
+
+    def test_blind_incompatible_counts(self):
+        lab = {"faults": [{"nicht_mit": [2,3]}, {"nicht_mit": [3]}, {}]}
+        self.assertEqual(exam.blind_count(lab), 1)
+        with self.assertRaises(ValueError):
+            exam.blind_count({"faults": []})
+
+    def test_rejected_start_removes_never_started_import(self):
+        client = MagicMock()
+        client.importieren.return_value = "new"
+        client.zustand.return_value = "DEFINED_ON_CORE"
+        failure = exam.HTTPError("local", 400, "Bad Request", {}, BytesIO(b'{"description":"No free nodes"}'))
+        client.rufen.side_effect = [failure, None]
+        args = SimpleNamespace(lab="05", url="local", user="test", blind=True, insecure=False)
+        with (patch.object(exam.api, "Cml", return_value=client),
+              patch.object(exam, "wait") as waiting,
+              patch.object(exam.encor_hub, "record") as record,
+              redirect_stdout(StringIO()),
+              self.assertRaisesRegex(SystemExit, "No free nodes")):
+            exam.run(args, "test")
+        record.assert_not_called()
+        waiting.assert_not_called()
+        self.assertEqual([c.args[:2] for c in client.rufen.call_args_list],
+                         [("PUT","/api/v0/labs/new/start"),("DELETE","/api/v0/labs/new")])

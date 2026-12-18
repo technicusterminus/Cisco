@@ -16,10 +16,12 @@ progress{accent-color:#00776c;max-width:30%}input{padding:10px;font:inherit;widt
 table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid #dde8ef;text-align:left;overflow-wrap:anywhere}article{white-space:pre-wrap;margin:12px 0;overflow-wrap:anywhere}code{overflow-wrap:anywhere}
 @media(max-width:540px){body{padding:6px}.tiles,table{font-size:13px}.chip,.zone{padding:7px}}
 section a{overflow-wrap:anywhere}section pre{white-space:pre-wrap;overflow-wrap:anywhere}section button[aria-pressed=true]{outline:2px solid #087569}#pilot table{white-space:nowrap}#pilot td,#pilot th{padding:6px 9px;text-align:right;border-bottom:1px solid #aacbc6}#pilot th{background:#12354c;color:white}#pilot{max-height:65vh}#pilot th{position:sticky;top:0}.plan{background:linear-gradient(115deg,#103449,#09595e);color:white}.plan small,.plan a{color:#9af3dc}.plan nav{justify-content:flex-start}.plan button{font-weight:700}.goalRow{padding:14px 0;border-bottom:1px solid #d7e3ec}.goalRow span,.goalRow small{display:block;margin:5px 0}progress{accent-color:#078579;width:100%;max-width:170px}fieldset{min-width:0;border:1px solid #aac2ca;border-radius:10px;margin:16px 0}select,button{max-width:100%;overflow-wrap:anywhere}.grid{margin-bottom:12px}
+.coachHero{background:linear-gradient(115deg,#0c3046,#135964);color:#fff}.coachHero small{color:#8feadc}.coachHero progress{accent-color:#60e2ce;max-width:400px}.coachHero nav{justify-content:flex-start}.controlDesk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px;margin:24px auto}.controlDesk>*{min-width:0}.controlDesk textarea{display:block;width:100%;background:#f0f5f6;border:1px solid #b7cdd6;border-radius:10px;padding:14px;font:16px monospace}.controlDesk select{margin-bottom:12px}#trace{max-height:320px;overflow:auto}.localHint{background:#eef6f5;padding:14px;margin:12px 0}#terminal{font-size:14px}#planDate{padding:10px;max-width:100%}
+.coachHero button,.plan button{color:#113448;font-weight:650}.coachHero nav button:first-child{background:#98efda;border-color:#98efda}.coachHero nav button:first-child:hover{background:#c1fff0}.coachHero progress{display:block;margin-bottom:12px}.plan{background:#dfefef;color:#113448;border:1px solid #c0dedb}.plan small,.plan a{color:#075f59}.plan h1{font-size:23px}button:focus-visible,summary:focus-visible{outline:3px solid #d7982b;outline-offset:2px}.controlDesk textarea{margin-bottom:10px}
 </style>
 <header><a href="/">ENCOR / LERNPROFIL</a><span id="clock">350-401</span></header>
 <main id="view">Bitte über den lokalen Starter öffnen · python Labs-Quelle/encor_hub.py</main>
-<script src="/Trainer/exam-bank.js"></script><script src="/Trainer/practicals.js"></script><script src="/Trainer/exhibits.js"></script><script src="/Trainer/review.js"></script><script src="/Trainer/variants.js"></script><script src="/Trainer/operations.js"></script><script src="/Trainer/skills.js"></script><script src="/Trainer/reserve.js"></script><script src="/Trainer/pilot.js"></script><script src="/Trainer/transfer.js"></script><script src="/Trainer/dashboard.js"></script><script>
+<script src="/Trainer/exam-bank.js"></script><script src="/Trainer/practicals.js"></script><script src="/Trainer/exhibits.js"></script><script src="/Trainer/review.js"></script><script src="/Trainer/variants.js"></script><script src="/Trainer/operations.js"></script><script src="/Trainer/skills.js"></script><script src="/Trainer/reserve.js"></script><script src="/Trainer/pilot.js"></script><script src="/Trainer/transfer.js"></script><script src="/Trainer/coach.js"></script><script src="/Trainer/field.js"></script><script src="/Trainer/control.js"></script><script src="/Trainer/dashboard.js"></script><script>
 let externalDue={}
 const $=s=>document.getElementById(s),view=$('view')
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -44,7 +46,7 @@ async function home(){
  const due=profile.filter(x=>x.due<=Date.now())
  const focus=profile.filter(x=>x.risk>0)
  const next=focus[0]
- show(dashboard(next,due.length)+'<section><nav><button class="primary" onclick="caseLibrary()">90 Exhibit-Aufgaben</button><button onclick="incidentMenu()">20 neue Diagnosefälle</button><button onclick="practiceMenu()">38 Praxisaufgaben</button><button onclick="workshop()">Diagnose & Topologien</button><a href="/Trainer/adaptive-exam.html">Adaptive Prüfung</a><button onclick="study()">Anki-Karten lernen</button></nav></section>'+
+ show(coachPanel()+dashboard(next,due.length)+'<section><nav><button class="primary" onclick="caseLibrary()">90 Exhibit-Aufgaben</button><button onclick="incidentMenu()">20 neue Diagnosefälle</button><button onclick="practiceMenu()">38 Praxisaufgaben</button><button onclick="workshop()">Diagnose & Topologien</button><a href="/Trainer/adaptive-exam.html">Adaptive Prüfung</a><button onclick="study()">Anki-Karten lernen</button></nav></section>'+
  transferPanel()+reservePanel()+pilotPanel()+'<section id="finals"><h2>Abschlussprüfungen</h2><p>Je 60 Aufgaben · 120 Minuten · Auswertung nach Abgabe. Eigene Aufgaben pro Form · 41 Einfach- und 4 Mehrfachauswahlen, 6 Zuordnungen, 5 Diagnoseketten und 4 Eingaben. In der dynamischen Prüfung enthalten 32 der 60 Aufgaben neue Befunde. Die übrigen Aufgaben entsprechen der klassischen Form. Beide Modi teilen sich Lernnachweise.</p><div class="grid">'+['A · Grundlagen','B · Konfiguration','C · Diagnose','D · Design','E · Security & Automation','F · Generalprobe'].map((t,i)=>'<div class="metric"><b>'+t+'</b><p><button class="primary" onclick="launch('+i+')">Dynamisch '+(archive.some(x=>x.form===i&&x.q[0].version===8)?'↻':'')+'</button> <button onclick="launch('+i+',false)">Klassisch '+(archive.some(x=>x.form===i&&x.q[0].version===3)?'↻':'')+'</button></p></div>').join('')+'</div>'+archive.map((e,i)=>'<p><button onclick="report('+i+')">'+letter(e.form)+(e.form>=6?' · Reserve':e.q[0].version>=4?' · Dynamisch':e.q[0].version===3?' · Klassisch':' (Archiv)')+' · '+new Date(e.date).toLocaleString('de-DE')+' · '+points(e)+' / 60 · '+(archive.findIndex(x=>x.form===e.form&&x.q[0].version===e.q[0].version)===i?'Erstversuch':'Wiederholung')+'</button></p>').reverse().join('')+'</section>'+
  '<section><h2>Mein Lernstand</h2><p>Zuletzt mehr Gewicht für sichere Fehlentscheidungen. Wiederholung nach 1, 3, 7, 14 oder 30 Tagen. Stufen mit zwei verschiedenen gelösten Aufgaben werden als geübt angezeigt.</p><small>1 Erkennen · 2 Erklären · 3 Interpretieren · 4 Konfigurieren · 5 Diagnose unter Zeitdruck</small>'+domains()+profile.map(topic).join('')+'<details><summary>Lab-Ergebnis nachtragen</summary><p>Für Geräteaufgaben ohne lokalen Grader. Die Angabe ist eine Selbsteinschätzung.</p><select id="lab">'+Array.from({length:48},(_,i)=>'<option value="'+(i+1)+'">Lab '+(i+1)+'</option>').join('')+'</select> <button onclick="manual(true)">Gelöst</button> <button onclick="manual(false)">Offen</button></details></section>'+
  '<section><h2>Trainingsbibliothek</h2><div class="grid">'+tools.map((p,i)=>'<a href="/Trainer/'+p+'">'+['Adaptive Exam · EN','Campus & WAN · EN','Ticket-Trainer · DE','Transfercheck · DE','Rechentrainer · DE','Klassische Prüfung · DE'][i]+'</a>').join('')+'</div></section>'+extras()+analytics())
@@ -59,7 +61,7 @@ function domains(){
 function goal(code){return Object.keys(cards).filter(k=>k===code||k.startsWith(code+'.'))}
 function topic({code,list,due,levels,risk}){
  const g=goal(code),n=destinations[g[0]]
- return '<details><summary>'+esc(code)+' · '+list.filter(x=>x.ok).length+'/'+list.length+' richtig · '+(due<=Date.now()?'fällig':new Date(due).toLocaleDateString('de-DE'))+'</summary><p>Geübte Stufen '+(levels.join(', ')||'—')+' · Quellen '+esc([...new Set(list.map(x=>x.src))].join(', '))+'</p>'+
+ return '<details><summary>'+esc(code)+' · '+list.filter(x=>x.ok).length+'/'+list.length+' richtig · '+(due<=Date.now()?'fällig':new Date(due).toLocaleDateString('de-DE'))+'</summary><p>Geübte Stufen '+(levels.join(', ')||'—')+' · Übungen '+esc([...new Set(list.map(x=>x.src))].join(', '))+'</p>'+
  (n?'<a href="/CML-Labs/'+labfiles[n]+'">Lab '+n+' öffnen</a> · <button onclick="study(\''+g[0]+'\')">Karten zu '+g[0]+'</button><p>Anki-Suche · <code>'+g.map(k=>'tag:ziel_'+k.replaceAll('.','_')).join(' OR ')+'</code></p>':'')+'</details>'
 }
 function study(code){
@@ -211,7 +213,7 @@ const finals=[["1.1.a","Campus layout",["Two tiers","Access switches uplink to a
 ["3.3.c","VRRP IPv4",["255","Identify the address owner priority","255 ist dem Eigentümer vorbehalten.","Which priority is reserved for a router owning the virtual address?"],
 ["100","Identify the default nonowner priority","Der Standardwert ist 100.","Which value applies when no backup priority is explicitly set?"],
 ["0","Signal relinquishment of the master role","Null signalisiert die Aufgabe der Rolle.","Which priority can accelerate takeover on orderly shutdown?"]],
-["3.3.d","Multicast trees",["IGMPv3","Signal source-specific interest from a receiver","Version 3 enthält Quellenfilter.","A host joins an IPv4 group with an INCLUDE source list"],
+["3.3.d","Multicast trees",["IGMPv3","Signal source-specific interest from a receiver","Version 3 kann nach Sendern filtern.","A host joins an IPv4 group with an INCLUDE source list"],
 ["PIM Register","Carry initial source packets to the RP","Der erste Router registriert die Quelle.","The first-hop DR encapsulates an initial multicast packet toward the RP"],
 ["RPF","Reject packets arriving on the wrong upstream interface","Die Rückwegprüfung schützt vor Schleifen.","A multicast drop follows an unexpected incoming interface"]],
 ["3.1.a","802.1Q frames",["Native VLAN","Place untagged ingress on a default trunk","Ohne Tag gilt die native Zuordnung.","An untagged frame arrives on a trunk without native tagging"],
@@ -336,7 +338,7 @@ function submitFinal(timeout=false){
  if(!timeout&&!confirm('Submit with '+exam.q.filter(x=>!placed(x)).length+' unanswered?'))return
  account()
  exam.date=Date.now();exam.timeout=timeout
- for(const x of exam.q)Learn.log(x.generated||x.rationale?'Variante':'Exam '+letter(exam.form),x.code,x.generated||x.rationale?x.code+'-'+x.pattern:x.id,solved(x),x.steps?5:x.key?4:x.targets||x.generated||x.rationale?3:2,x.sure,x.ms)
+ for(const x of exam.q)Learn.log(x.generated||x.rationale?'Variante':'Exam '+letter(exam.form),x.code,x.generated||x.rationale?x.code+'-'+x.pattern:x.id,solved(x),x.steps?5:x.key?4:x.targets||x.generated||x.rationale?3:2,x.sure,x.ms,exam.date,solved(x)?'':inferCause(x,timeout))
  archive.push(exam)
  localStorage.setItem('encor.finals',JSON.stringify(archive))
  exam=null;localStorage.removeItem(examKey)
@@ -348,7 +350,7 @@ function report(i){
  show('<section><small>'+(e.timeout?'ZEIT ABGELAUFEN':'AUSWERTUNG')+'</small><h1>'+points(e)+' / 60</h1><p>'+e.q.filter(x=>!placed(x)).length+' offen · '+e.q.filter(x=>x.sure&&placed(x)&&!solved(x)).length+' sicher, aber falsch. Kein offizieller Bestehensmaßstab.</p>'+names.map((n,d)=>{
   const g=e.q.filter(x=>x.code[0]==d+1)
   return '<p>'+n+' · '+points({q:g})+' / '+g.length+'</p>'
- }).join('')+'</section><section>'+e.q.map((x,j)=>{
+ }).join('')+'</section>'+coachReport(i)+'<section>'+e.q.map((x,j)=>{
   if(x.version>=2)return detail(x,j)
   if(x.targets)return '<details><summary class="'+(solved(x)?'':'bad')+'">'+(j+1)+' · '+x.title+' · '+(solved(x)?'Richtig':placed(x)?'Falsch':'Offen')+'</summary><pre>'+esc(x.prompt)+'</pre>'+x.targets.map((t,k)=>'<p>'+t+' → '+x.opts[k]+' · Deine Wahl '+(x.opts[x.a[k]]??'—')+'</p>').join('')+x.why+'</details>'
   const why=finals[x.id].slice(2)

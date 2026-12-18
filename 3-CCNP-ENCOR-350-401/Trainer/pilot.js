@@ -5,7 +5,7 @@ function editorChecks(pool){
   const notes=[],fatal=[]
   const clean=t=>String(t||'').toLowerCase().trim().replace(/\s+/g,' ')
   const stem=clean([x.exhibit,x.prompt].join(' '))
-  if(!stem||!x.id||ids.has(x.id)||!materials[x.code]?.length)fatal.push('Kennung, Text oder Quelle fehlt')
+  if(!stem||!x.id||ids.has(x.id)||!hints[x.code])fatal.push('Kennung, Text oder Lernhinweis fehlt')
   ids.add(x.id)
   if(seen.has(stem))notes.push('Gleicher Wortlaut wie '+seen.get(stem))
   seen.set(stem,x.id)

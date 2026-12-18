@@ -1,0 +1,156 @@
+// Offline campus model. Grade service and design invariants, not a command transcript.
+const fieldKey='encor.field.1'
+let fieldSession=null
+function fieldNew(seed,start=Date.now()){
+ const vlan=20+seed%60,local='10.'+vlan+'.0.',ticket=['trunk','access','member','ospf','port','route']
+ let state=seed>>>0
+ const roll=n=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return Math.floor(state*n/4294967296)}
+ const s={vlan,local,device:'SW1',mode:'exec',start,log:[],verified:[],impacts:[],faults:[],edits:0,
+  sw:{},area:0,passive:false,routerUp:true,clientPort:'Gi0/'+(3+roll(3)),branch:1+roll(2)}
+ for(const name of ['SW1','SW2'])s.sw[name]={up:true,allowed:[vlan,99],modes:['active','active'],links:[true,true],access:vlan}
+ const count=1+roll(3)
+ for(let i=0;i<count;i++){
+  const fault=ticket.splice(roll(ticket.length),1)[0]
+  s.faults.push(fault)
+  const dev=s.sw[roll(2)?'SW1':'SW2']
+  if(fault==='trunk')dev.allowed=[99]
+  if(fault==='access')s.sw.SW1.access=88
+  if(fault==='member'){for(const sw of Object.values(s.sw))sw.modes[s.branch-1]='passive'}
+  if(fault==='ospf')s.area=1
+  if(fault==='port')s.routerUp=false
+  if(fault==='route')s.passive=true
+ }
+ return s
+}
+function fieldState(s){
+ const a=s.sw.SW1,b=s.sw.SW2
+ const links=[0,1].map(i=>a.links[i]&&b.links[i]&&[a.modes[i],b.modes[i]].includes('active'))
+ const live=a.up&&b.up&&links.some(Boolean)
+ const mgmt=live&&a.allowed.includes(99)&&b.allowed.includes(99)
+ const lan=live&&a.access===s.vlan&&a.allowed.includes(s.vlan)&&b.allowed.includes(s.vlan)
+ const ospf=s.routerUp&&!s.passive&&s.area===0
+ return {links,lan,mgmt,ospf,app:lan&&ospf,capacity:live&&links.every(Boolean)}
+}
+function fieldGrade(s,now=Date.now()){
+ const f=fieldState(s),checks=[
+  [f.app,'Anwendung vom Client erreichbar'],
+  [f.lan&&f.ospf,'Zugangsnetz und Routing intakt'],
+  [f.mgmt&&f.capacity&&Object.values(s.sw).every(d=>d.allowed.length===2),'Management, VLAN-Grenzen und beide Bündelmitglieder intakt'],
+  [!s.impacts.length,'Keine neu verursachte Unterbrechung eines funktionierenden Dienstes'],
+  [['app','mgmt','capacity'].every(t=>s.verified.includes(t)),'Anwendung, Management und Bündel nach letzter Änderung verifiziert'],
+  [now-s.start<1200000,'Innerhalb von 20 Minuten abgegeben']]
+ return {checks,ok:checks.every(([pass])=>pass),cause:!checks[5][0]?'time':s.impacts.length?'impact':!f.app||!f.capacity||!f.mgmt?'evidence':'verification'}
+}
+function fieldRun(s,input){
+ const cmd=input.toLowerCase().trim().replace(/\s+/g,' ').replace(/^sh /,'show ').replace(/^show run(?= |$)/,'show running-config').replace(/^int /,'interface ').replace(/gigabitethernet\s*/g,'gi').replace(/port-channel\s*/g,'po')
+ const f=fieldState(s),d=s.sw[s.device],idx=['gi0/1','gi0/2'].indexOf(s.mode)
+ const m=cmd.match(/^device (sw1|sw2|r1|pc)$/)
+ if(m){s.device=m[1].toUpperCase();s.mode='exec';return 'Session selected.'}
+ const test=cmd.replace(/^do /,'')
+ function verify(k,ok){if(ok&&!s.verified.includes(k))s.verified.push(k);return ok?'Success rate is 100 percent':'Success rate is 0 percent'}
+ if(test==='?'||test==='help')return 'Local subset: device <name>, show running-config, show interfaces status, show interfaces trunk, show vlan brief, show etherchannel summary, show ip interface brief, show ip ospf neighbor, show ip route, ping <address>, configure terminal, interface <port>, router ospf 10, exit, end. Use PC for end-to-end probes.'
+ if(test.startsWith('ping ')){
+  const dst=test.slice(5)
+  if(dst==='192.0.2.80'&&s.device==='PC')return verify('app',f.app)
+  if(dst===s.local+'1'&&s.device==='PC')return verify('lan',f.lan)
+  if(dst==='10.99.0.2'&&s.device==='SW1')return verify('mgmt',f.mgmt)
+  if(dst==='192.0.2.80'&&s.device==='R1')return verify('ospf',f.ospf)
+  return '% Destination outside this simulated endpoint'
+ }
+ if(s.device==='PC')return test==='ipconfig'?'Address '+s.local+'10/24  Gateway '+s.local+'1':'% Use ipconfig, ping or device'
+ if(test.startsWith('show ')){
+  if(d){
+   const cfg=[0,1].map(i=>'interface Gi0/'+(i+1)+'\n channel-group 1 mode '+d.modes[i]+'\n '+(d.links[i]?'no shutdown':'shutdown'))
+   cfg.push('interface Port-channel1\n switchport mode trunk\n switchport trunk allowed vlan '+d.allowed.join(',')+'\n '+(d.up?'no shutdown':'shutdown'))
+   if(s.device==='SW1')cfg.push('interface '+s.clientPort+'\n switchport mode access\n switchport access vlan '+d.access)
+   if(test==='show running-config')return cfg.join('\n')
+   if(test.startsWith('show running-config interface '))return cfg.find(l=>l.toLowerCase().replace('port-channel','po').split('\n')[0]===test.slice(20))||'% Unknown interface'
+   if(/^show (etherchannel summary|etherchannel 1 summary)$/.test(test)){
+    verify('capacity',f.capacity)
+    return 'Group  Port-channel  Protocol  Ports\n1      Po1('+(f.links.some(Boolean)&&d.up?'SU':'SD')+') LACP      '+f.links.map((on,i)=>'Gi0/'+(i+1)+(on?'(P)':d.links[i]?'(I)':'(D)')).join(' ')
+   }
+   if(/^show (interfaces?|int) trunk$/.test(test))return 'Port   State   Allowed VLANs\nPo1    '+(d.up&&f.links.some(Boolean)?'trunking':'down')+'    '+d.allowed.join(',')
+   if(test==='show vlan brief')return [s.vlan,88,99].map(v=>v+' active '+(s.device==='SW1'&&d.access===v?s.clientPort:'')).join('\n')
+   if(/^show (interfaces?|int) status$/.test(test))return d.links.map((on,i)=>'Gi0/'+(i+1)+(on?' connected':' disabled')).join('\n')+(s.device==='SW1'?'\n'+s.clientPort+' connected '+d.access:'')
+  }else{
+   if(test==='show running-config'||test==='show running-config interface gi0/0')return 'interface Gi0/0\n ip address 172.18.0.1 255.255.255.252\n ip ospf 10 area '+s.area+'\n '+(s.routerUp?'no shutdown':'shutdown')+(test==='show running-config'?'\nrouter ospf 10\n '+(s.passive?'passive-interface Gi0/0':''):'')
+   if(/^show ip (interface|int) (brief|br)$/.test(test))return 'Gi0/0 172.18.0.1 '+(s.routerUp?'up up':'administratively down down')+'\nGi0/1.'+s.vlan+' '+s.local+'1 up up'
+   if(test==='show ip ospf interface gi0/0')return 'Area '+s.area+' process 10 '+(s.passive?'Passive interface':'Hello 10 Dead 40')
+   if(/^show ip ospf nei(ghbor)?$/.test(test))return f.ospf?'2.2.2.2 FULL/- 172.18.0.2 Gi0/0':'No neighbors'
+   if(test==='show ip route')return 'C '+s.local+'0/24'+(s.routerUp?'\nC 172.18.0.0/30':'')+(f.ospf?'\nO 192.0.2.0/24 via 172.18.0.2':'')
+  }
+  return '% Unsupported show command. Type ?'
+ }
+ if(cmd==='end'){s.mode='exec';return ''}
+ if(cmd==='exit'){s.mode=['config','exec'].includes(s.mode)?'exec':'config';return ''}
+ if(/^(conf t|configure terminal)$/.test(cmd)){s.mode='config';return ''}
+ if(s.mode==='exec')return '% Enter configuration mode first'
+ if(cmd==='router ospf 10'&&!d){s.mode='ospf';return ''}
+ if(cmd.startsWith('interface ')){
+  const name=cmd.slice(10)
+  if(d?['gi0/1','gi0/2','po1',...(s.device==='SW1'?[s.clientPort.toLowerCase()]:[])].includes(name):name==='gi0/0'){s.mode=name;return ''}
+  return '% Unknown interface'
+ }
+ const group=cmd.match(/^channel-group 1 mode (active|passive)$/),vlans=cmd.match(/^switchport trunk allowed vlan (?:(add|remove) )?([0-9,]+)$/),area=cmd.match(/^ip ospf 10 area (\d+)$/)
+ const help='% Unsupported command or context. Type ?'
+ if(d&&idx>=0&&group)d.modes[idx]=group[1]
+ else if(d&&s.mode==='po1'&&vlans){
+  const list=vlans[2].split(',').map(Number)
+  if(list.some(v=>v<1||v>4094))return '% Invalid VLAN'
+  d.allowed=[...new Set(vlans[1]==='add'?d.allowed.concat(list):vlans[1]==='remove'?d.allowed.filter(x=>!list.includes(x)):list)].sort((a,b)=>a-b)
+ }else if(d&&s.mode===s.clientPort.toLowerCase()&&/^switchport access vlan \d+$/.test(cmd)&&[88,99,s.vlan].includes(+cmd.split(' ').at(-1)))d.access=+cmd.split(' ').at(-1)
+ else if(!d&&s.mode==='gi0/0'&&area)s.area=Number(area[1])
+ else if(!d&&s.mode==='ospf'&&/^(no )?passive-interface gi0\/0$/.test(cmd))s.passive=!cmd.startsWith('no ')
+ else if(/^(no )?(shut|shutdown)$/.test(cmd)){
+  const up=cmd.startsWith('no ')
+  if(d&&idx>=0)d.links[idx]=up
+  else if(d&&s.mode==='po1')d.up=up
+  else if(!d&&s.mode==='gi0/0')s.routerUp=up
+  else return help
+ }else return help
+ s.edits++;s.verified=[]
+ const after=fieldState(s)
+ for(const key of ['mgmt','app','capacity'])if(f[key]&&!after[key]&&!s.impacts.includes(key))s.impacts.push(key)
+ return ''
+}
+function fieldStart(){
+ const saved=localStorage.getItem(fieldKey)
+ const s=fieldSession=saved?JSON.parse(saved):fieldNew(crypto.getRandomValues(new Uint32Array(1))[0])
+ localStorage.setItem(fieldKey,JSON.stringify(s))
+ show('<section lang="en"><small>BLIND INCIDENT · 20 MIN · LOCAL SIMULATION</small><h2>Branch service degradation</h2><p>After maintenance, staff reported lost connectivity or reduced redundancy. Restore service without interrupting healthy paths. Preserve the design. Verify application reachability from PC, management from SW1 and both aggregated members after your final change.</p><pre>PC ─ '+s.clientPort+' SW1 ══ Po1 ══ SW2 ─ R1 ─ WAN ─ App\nClient VLAN '+s.vlan+' · '+s.local+'10/24 · Gateway '+s.local+'1\nSW1 ↔ SW2 · LACP Gi0/1 + Gi0/2 · Only VLANs '+s.vlan+',99\nSW2 management 10.99.0.2 · App 192.0.2.80\nWAN peer 172.18.0.2 · area 0 · R1 Gi0/0 process 10</pre><nav>'+['PC','SW1','SW2','R1'].map(n=>'<button data-node="'+n+'">'+n+'</button>').join('')+'<b id="fieldTime"></b></nav><pre id="terminal" role="log" style="height:235px;overflow:auto"></pre><form id="shell"><label id="prompt" for="command"></label> <input id="command" style="width:min(100%,540px);padding:10px;font:16px monospace" autocomplete="off" spellcheck="false" placeholder="Type ? for supported commands"><button>Run</button></form><p>Use full commands. The simulator supports a subset of IOS. A new outage is recorded even if repaired.</p><button class="primary" id="fieldSubmit">Submit incident</button> <button onclick="home()">Leave · timer continues</button></section>')
+ function render(){
+  $('terminal').textContent=s.log.join('\n')
+  $('terminal').scrollTop=$('terminal').scrollHeight
+  $('prompt').textContent=s.device+(s.mode==='exec'?'':'('+s.mode+')')+'#'
+  $('command').focus()
+ }
+ function execute(line){
+  if(Date.now()-s.start>=1200000)return finish()
+  const prompt=$('prompt').textContent
+  s.log.push(prompt+' '+line,fieldRun(s,line))
+  s.log=s.log.slice(-160)
+  localStorage.setItem(fieldKey,JSON.stringify(s))
+  $('command').value='';render()
+ }
+ $('shell').onsubmit=e=>{e.preventDefault();execute($('command').value.trim())}
+ view.querySelectorAll('[data-node]').forEach(b=>b.onclick=()=>execute('device '+b.dataset.node))
+ function finish(){
+  if(fieldSession!==s||!localStorage.getItem(fieldKey))return
+  clearInterval(timer);fieldSession=null;localStorage.removeItem(fieldKey)
+  const result=fieldGrade(s),id=s.faults.slice().sort().join('+')
+  const labels={trunk:'VLAN im Trunk ergänzen',member:'Mindestens einen Partner des passiven LACP-Paars aktivieren',access:'Clientport dem vorgesehenen VLAN zuordnen',ospf:'WAN-Interface dem Backbone-Gebiet zuordnen',port:'WAN-Port aktivieren',route:'Passivmodus am WAN-Uplink aufheben'}
+  const goals={trunk:'3.1.a',access:'3.1.a',member:'3.1.b',ospf:'3.2.b',port:'3.2.b',route:'3.2.b'}
+  const code=goals[s.faults.slice().sort()[0]]
+  Learn.log('Blindlab',code,id,result.ok,5,false,Date.now()-s.start,Date.now(),result.ok?'':result.cause)
+  show('<section><h1>'+(result.ok?'Abgenommen':'Nacharbeit erforderlich')+'</h1>'+result.checks.map(([v,t])=>'<p>'+(v?'✓ ':'✗ ')+t+'</p>').join('')+'<h3>Ausgangslage und Korrektur</h3>'+s.faults.map(k=>'<p>'+labels[k]+'.</p>').join('')+'<p>Prüfe nach der letzten Änderung vom PC aus 192.0.2.80, von SW1 aus 10.99.0.2 mit ping und das Bündel mit show etherchannel summary.</p><details><summary>Verlauf</summary><pre>'+esc(s.log.join('\n'))+'</pre></details><button onclick="fieldStart()">Neuer Fall</button> <button onclick="home()">Lernprofil</button></section>')
+ }
+ $('fieldSubmit').onclick=finish
+ function tick(){
+  if(!$('fieldTime')||s!==fieldSession)return clearInterval(timer)
+  const seconds=Math.ceil((s.start+1200000-Date.now())/1000)
+  if(seconds<=0)return finish()
+  $('fieldTime').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+ }
+ const timer=setInterval(tick,500)
+ render();tick()
+}

@@ -2,7 +2,7 @@
 import ipaddress
 import json
 from pathlib import Path
-from urllib.parse import urlparse
+import re
 import unittest
 
 BASE = Path(__file__).parent
@@ -18,7 +18,7 @@ exhibits = read_bank("exhibits.js", "dossiers")
 charts = read_bank("practicals.js", "visuals")
 chains = read_bank("practicals.js", "chains")
 written = read_bank("practicals.js", "written")
-sources = read_bank("review.js", "materials")
+hints = dict(re.findall(r"^'([0-9.a-z]+)'\s*:\s*'(.+)'", (BASE / 'skills.js').read_text(encoding='utf8'), re.M))
 
 
 class BankAudit(unittest.TestCase):
@@ -31,9 +31,8 @@ class BankAudit(unittest.TestCase):
             codes.add(code)
             self.assertNotIn(prompt, prompts)
             prompts.add(prompt)
-            links = [urlparse(link) for link in sources[code]]
-            self.assertTrue(any(link.hostname.endswith(".cisco.com") for link in links))
-            self.assertTrue(all(link.scheme=="https" for link in links))
+            self.assertGreater(len(hints[code]), 20)
+            self.assertNotIn('://', hints[code])
         for form in mc:
             self.assertEqual(sum(len(row)>8 for row in form),4)
             for row in form:
