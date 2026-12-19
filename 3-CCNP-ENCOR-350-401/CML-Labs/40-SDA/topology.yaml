@@ -85,41 +85,44 @@ nodes:
       \           return body + \" · KeyError \" + str(exc)\n          names = [r[\"name\"] for r in doc[\"data\"\
       ] if (r[\"up\"] == \"true\" if fault == 2 else r[\"up\"] is True)]\n          return body + \" · stdout \"\
       \ + repr(names)\n\n\n      def score(fault, answers, seen):\n          evidence, action, test, control = answers\n\
-      \          return (evidence == fault and (fault in seen if fault != 3 else seen >= {0, 1, 2}),\n         \
-      \         action == fault, test == fault, control == 3 and 3 in seen)\n\n\n      def run(n, lang, rng, fault):\n\
-      \          def tr(s):\n              return s.split(\"|\")[int(lang == \"en\")] if \"|\" in s else s\n\n \
-      \         def choose(title, labels, allowed=None):\n              ids = list(range(len(labels))) if allowed\
-      \ is None else list(allowed)\n              if allowed is None:\n                  rng.shuffle(ids)\n    \
-      \          print(\"\\n\" + tr(title))\n              for i, idx in enumerate(ids, 1):\n                  print(i,\
-      \ tr(labels[idx]))\n              while True:\n                  s = input(\"> \").strip()\n             \
-      \     if s in map(str, range(1, len(ids) + 1)):\n                      return ids[int(s) - 1]\n          \
-      \        print(tr(\"Nummer aus der Liste wählen|Enter a listed number\"))\n\n          title, target, model,\
-      \ rows, guard = cases(n)\n          start = time.monotonic()\n          print(n, title, \"· 12 min\\n\", target,\
-      \ \"\\n\", model)\n          print(tr(\"Prüfe die Meldung. Auch ein intakter Zustand ist möglich. Öffne alle\
-      \ vier Messpunkte. Danach erscheint Abgeben.|Validate the alert. A healthy state is possible. Inspect all\
-      \ four panels to unlock Submit.\"))\n          labels = [r[0] for r in rows] + [\"Baseline\"]\n          seen\
-      \ = set()\n          while True:\n              i = choose(\"Messpunkt öffnen|Inspect evidence\", labels +\
-      \ [\"Abgeben|Submit\"], range(5 if len(seen) == 4 else 4))\n              if i == 4:\n                  break\n\
-      \              seen.add(i)\n              print(labels[i], \"→\", guard if i == 3 else rows[i][1 + int(i ==\
-      \ fault)])\n              if n == 41 and i == 3:\n                  print(\"HQ TLOC 10.0.0.8 / biz-internet\
-      \ · Branch VPN 10 HQ /16:\",\n                        \"OMP installed · ping 5/5\" if fault == 3 else \"absent\
-      \ · ping 0/5\")\n              if n == 42 and i == 0:\n                  print(replay(fault))\n          \
-      \    print(tr(\"Gelesen|Read\"), \", \".join(labels[x] for x in sorted(seen)))\n          answers = [\n  \
-      \            choose(\"Wo weicht der Befund ab?|Which observation deviates?\", labels[:3] + [\"Keine Abweichung|No\
-      \ deviation\"]),\n              choose(\"Kleinster Eingriff?|Smallest change?\", [r[3] for r in rows] + [\"\
-      Unverändert lassen|Leave unchanged\"]),\n              choose(\"Direkter Nachweis für genau diesen Eingriff?|Direct\
-      \ verification of that change?\",\n                     [r[4] for r in rows] + [\"Alle drei Sollwerte erneut\
-      \ bestätigen|Recheck all three targets\"]),\n              choose(\"Welche unabhängige Gegenprobe muss erhalten\
-      \ bleiben?|Which independent control must be preserved?\",\n                     [r[4] for r in rows] + [guard]),\n\
-      \          ]\n          result = score(fault, answers, seen)\n          elapsed = int(time.monotonic() - start)\n\
-      \          print(sum(result), \"/ 4 ·\", elapsed, \"s\", \"· >12 min\" if elapsed > 720 else \"\")\n     \
-      \     for name, ok in zip([\"Befund|Evidence\", \"Maßnahme|Action\", \"Nachweis|Retest\", \"Gegenprobe|Control\"\
-      ], result):\n              print(tr(name), \"OK\" if ok else \"—\")\n          if fault == 3:\n          \
-      \    print(tr(\"Alle drei Sollwerte stimmen überein.|All three targets match.\"))\n          else:\n     \
-      \         row = rows[fault]\n              print(row[0], row[2], \"→\", tr(row[3]), \"→\", row[4])\n     \
-      \     print(\"Baseline:\", guard)\n\n\n      if __name__ == \"__main__\":\n          number = int(sys.argv[1])\n\
-      \          language = sys.argv[2] if len(sys.argv) > 2 else \"de\"\n          generator = random.SystemRandom()\n\
-      \          pool = list(range(4))\n          while pool:\n              run(number, language, generator, pool.pop(generator.randrange(len(pool))))\n\
+      \          inspected = seen >= {0, 1, 2}\n          return (inspected and evidence == fault, inspected and\
+      \ action == fault,\n                  inspected and test == fault, control == 3 and 3 in seen)\n\n\n     \
+      \ def run(n, lang, rng, fault):\n          def tr(s):\n              return s.split(\"|\")[int(lang == \"\
+      en\")] if \"|\" in s else s\n\n          def choose(title, labels, allowed=None):\n              ids = list(range(len(labels)))\
+      \ if allowed is None else list(allowed)\n              if allowed is None:\n                  rng.shuffle(ids)\n\
+      \              print(\"\\n\" + tr(title))\n              for i, idx in enumerate(ids, 1):\n              \
+      \    print(i, tr(labels[idx]))\n              while True:\n                  s = input(\"> \").strip()\n \
+      \                 if s in map(str, range(1, len(ids) + 1)):\n                      return ids[int(s) - 1]\n\
+      \                  print(tr(\"Nummer aus der Liste wählen|Enter a listed number\"))\n\n          title, target,\
+      \ model, rows, guard = cases(n)\n          start = time.monotonic()\n          print(n, title, \"· 12 min\\\
+      n\", target, \"\\n\", model)\n          print(tr(\"Prüfe die Meldung. Auch ein intakter Zustand ist möglich.\
+      \ Öffne alle vier Messpunkte. Danach erscheint Abgeben.|Validate the alert. A healthy state is possible. Inspect\
+      \ all four panels to unlock Submit.\"))\n          labels = [r[0] for r in rows] + [\"Baseline\"]\n      \
+      \    seen = set()\n          while True:\n              i = choose(\"Messpunkt öffnen|Inspect evidence\",\
+      \ labels + [\"Abgeben|Submit\"], range(5 if len(seen) == 4 else 4))\n              if i == 4:\n          \
+      \        break\n              seen.add(i)\n              print(labels[i], \"→\", guard if i == 3 else rows[i][1\
+      \ + int(i == fault)])\n              if n == 41 and i == 3:\n                  print(\"HQ TLOC 10.0.0.8 /\
+      \ biz-internet · Branch VPN 10 HQ /16:\",\n                        \"OMP installed · ping 5/5\" if fault ==\
+      \ 3 else \"absent · ping 0/5\")\n              if n == 42 and i == 0:\n                  print(replay(fault))\n\
+      \              print(tr(\"Gelesen|Read\"), \", \".join(labels[x] for x in sorted(seen)))\n          answers\
+      \ = [\n              choose(\"Wo weicht der Befund ab?|Which observation deviates?\", labels[:3] + [\"Keine\
+      \ Abweichung|No deviation\"]),\n              choose(\"Kleinster Eingriff?|Smallest change?\", [r[3] for r\
+      \ in rows] + [\"Unverändert lassen|Leave unchanged\"]),\n              choose(\"Direkter Nachweis für genau\
+      \ diesen Eingriff?|Direct verification of that change?\",\n                     [r[4] for r in rows] + [\"\
+      Alle drei Sollwerte erneut bestätigen|Recheck all three targets\"]),\n              choose(\"Welche unabhängige\
+      \ Gegenprobe muss erhalten bleiben?|Which independent control must be preserved?\",\n                    \
+      \ [r[4] for r in rows] + [guard]),\n          ]\n          result = score(fault, answers, seen)\n        \
+      \  elapsed = int(time.monotonic() - start)\n          print(sum(result), \"/ 4 ·\", elapsed, \"s\", \"· >12\
+      \ min\" if elapsed > 720 else \"\")\n          for name, ok in zip([\"Befund|Evidence\", \"Maßnahme|Action\"\
+      , \"Nachweis|Retest\", \"Gegenprobe|Control\"], result):\n              print(tr(name), \"OK\" if ok else\
+      \ \"—\")\n          if fault == 3:\n              print(tr(\"Alle drei Sollwerte stimmen überein.|All three\
+      \ targets match.\"))\n          else:\n              row = rows[fault]\n              print(row[0], row[2],\
+      \ \"→\", tr(row[3]), \"→\", row[4])\n          if not result[2] or not result[3]:\n              print(tr(\"\
+      Nachweis und Gegenprobe trennen. Der Nachweis prüft die Änderung. Die Gegenprobe muss unverändert bleiben.|Separate\
+      \ the retest of the change from the control that must remain unchanged.\"))\n          print(\"Baseline:\"\
+      , guard)\n\n\n      if __name__ == \"__main__\":\n          number = int(sys.argv[1])\n          language\
+      \ = sys.argv[2] if len(sys.argv) > 2 else \"de\"\n          generator = random.SystemRandom()\n          pool\
+      \ = list(range(4))\n          while pool:\n              run(number, language, generator, pool.pop(generator.randrange(len(pool))))\n\
       \              if not pool or input(\"Noch ein Fall? / Next case? [j/y] > \").lower() not in (\"j\", \"y\"\
       ):\n                  break\n"
   - name: network-config

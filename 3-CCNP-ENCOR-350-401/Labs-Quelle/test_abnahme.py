@@ -59,10 +59,13 @@ Paths: (2 available, best #1, table default)
     "Clock is synchronized, stratum 5, reference is 10.0.23.1"],
  9:["--- 203.0.113.10 172.16.0.10 --- ---"],10:[OK,NO],11:["Current privilege level is 15"],
  12:["10.0.12.1 Gi0/0\n10.0.23.2 Gi0/1\n10.0.24.2 Gi0/2"],13:[OK,OK],14:[TUN,"#pkts encaps: 7\n#pkts decaps: 4"],
- 15:[OK],16:["nve1 10.255.0.2 Up CP",OK],17:["Service-policy output: WAN\n Class-map: VOICE (match-any)\n 5 packets, 570 bytes"],
+ 15:[OK],16:["nve1 10.255.0.2 Up CP",OK],
+ 17:["Service-policy output: WAN\n Class-map: VOICE (match-any)\n 5 packets, 570 bytes\n Priority: 20% (400 kbps)"],
  18:[FLOW_CACHE],19:["HTTP secure server status: Enabled","HTTP 200"],
  23:[BUNDLE,SYNC.replace("10.0.12.1","10.255.0.3")],24:[BGP,TUN],25:[EIGRP],26:[BGP],27:["Route tag 1"],28:[FULL],
- 29:["Policy routing matches: 4 packets, 900 bytes"],30:[BGP,"B* 0.0.0.0/0 [20/0]"],
+ 29:["route-map PBR, permit, sequence 10\n  Match clauses:\n    ip address (access-lists): H2-ONLY\n"
+     "  Set clauses:\n    ip next-hop 10.0.13.2\n  Policy routing matches: 4 packets, 900 bytes"],
+ 30:[BGP,"B* 0.0.0.0/0 [20/0]"],
  31:["Revision 1"],32:["(192.168.1.10, 232.1.1.1)"],33:[OK,NO],34:[FULL],
  35:[TRACK,"Latest operation return code: OK","Threshold (milliseconds): 500"],36:["REPORT\nOSPF-DOWN\nFLAPGUARD\nNO-DEBUG-ALL"],
 }
@@ -72,6 +75,21 @@ def evidence(n):
     results = {(h,"show running-config"):a.configs(n)[h]+"\nend\n" for h in a.rules(n)}
     keys = dict.fromkeys(row[:2] for row in a.OPS[n])
     results.update(zip(keys,SAMPLES[n],strict=True))
+    if n == 3:
+        for peer in ("10.12.0.2", "10.13.0.2"):
+            results["R1", f"show ip bgp neighbors {peer} advertised-routes"] = (
+                " *>   203.0.113.0/24 0.0.0.0 0 32768 i\nTotal number of prefixes 1")
+    if n == 17:
+        results["R1", "show policy-map interface Gi0/0"] = (
+            "Service-policy input: MARK\n Class-map: GUEST-CM (match-all)\n"
+            " 5 packets, 500 bytes\n QoS Set\n dscp default\n Packets marked 5")
+    if n == 29:
+        results["R1", "show access-lists H2-ONLY"] = (
+            "Extended IP access list H2-ONLY\n    10 permit ip host 10.1.0.12 any (4 matches)")
+    if n == 34:
+        results["R4", "show ip route 10.1.18.0"] = "% Network not in table"
+        results["R4", "show ip route 10.1.16.0"] = (
+            'Routing entry for 10.1.16.0/23\n Known via "ospf 1", distance 110, metric 4, type inter area')
     return results
 
 
@@ -181,6 +199,15 @@ class Assessment(unittest.TestCase):
             self.assertEqual(len(results),19)
             self.assertIn("test_ex07", results)
             self.assertTrue(all(results.values()),results)
+            for index, yang in ((0, 0), (1, 2)):
+                inputs = answers[:] + ["1"] * 4
+                inputs[0 if not index else inputs.index("DONE")+1] += "wrong"
+                inputs[len(answers)+yang] = "2"
+                with patch.object(a, "ROOT", Path(temp)), patch("random.SystemRandom.shuffle"), \
+                        patch("builtins.input", side_effect=inputs), redirect_stdout(io.StringIO()):
+                    results = a.programming()
+                self.assertEqual({k for k,v in results.items() if not v},
+                                 {f"p{index+1}.py", f"YANG {yang+1}"})
 
     def test_every_main_lab(self):
         self.assertEqual(set(a.OPS),set(a.IOS))
@@ -233,6 +260,20 @@ class Assessment(unittest.TestCase):
         ):
             with self.subTest(cache=bad):
                 self.assertEqual(sum(a.evaluate(18, {**data, key: bad}).values()), 2)
+
+    def test_netflow_wide_terminal(self):
+        cache = """Current entries: 2
+IPV4 SRC ADDR    IPV4 DST ADDR    TRNS SRC PORT  TRNS DST PORT  IP PROT       bytes        pkts
+===============  ===============  =============  =============  =======  ==========  ==========
+10.10.10.11      10.20.20.10                  0           2048        1        1000          10
+10.20.20.10      10.10.10.11                  0              0        1        1000          10
+R1#"""
+        self.assertTrue(a.h1_server_flows(cache))
+        for bad in (cache.replace("entries: 2", "entries: 3"), cache + "\n" + cache,
+                    cache.replace("10.10.10.11", "10.10.10.12", 1),
+                    cache.replace("1        1000", "6        1000", 1),
+                    cache.replace(" 10\n", " 0\n", 1), cache.replace("pkts", "bytes")):
+            self.assertFalse(a.h1_server_flows(bad))
 
     def test_archived_cml(self):
         archive = json.loads((a.ROOT/"Live-Pruefung/Funktionsproben.json").read_text(encoding="utf8"))

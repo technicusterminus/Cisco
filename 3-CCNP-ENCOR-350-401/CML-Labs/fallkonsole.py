@@ -95,8 +95,9 @@ def replay(fault):
 
 def score(fault, answers, seen):
     evidence, action, test, control = answers
-    return (evidence == fault and (fault in seen if fault != 3 else seen >= {0, 1, 2}),
-            action == fault, test == fault, control == 3 and 3 in seen)
+    inspected = seen >= {0, 1, 2}
+    return (inspected and evidence == fault, inspected and action == fault,
+            inspected and test == fault, control == 3 and 3 in seen)
 
 
 def run(n, lang, rng, fault):
@@ -152,6 +153,8 @@ def run(n, lang, rng, fault):
     else:
         row = rows[fault]
         print(row[0], row[2], "→", tr(row[3]), "→", row[4])
+    if not result[2] or not result[3]:
+        print(tr("Nachweis und Gegenprobe trennen. Der Nachweis prüft die Änderung. Die Gegenprobe muss unverändert bleiben.|Separate the retest of the change from the control that must remain unchanged."))
     print("Baseline:", guard)
 
 

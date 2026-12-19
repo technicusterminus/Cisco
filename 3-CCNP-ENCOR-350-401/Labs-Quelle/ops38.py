@@ -111,6 +111,7 @@ def measure(agent, profile, instance, subtree):
     oid = SYSTEM + (5,) + ((0,) if instance == "0" else ())
     key, name = agent.query(oid, profile)
     print("GET", key, name if name is not None else "noSuchInstance/object")
+    correct_name = key == oid and key_name_ok(key, name)
     if key == DIGEST:
         return False, False
     root = current = IFDESCR if subtree == "ifDescr" else SYSTEM
@@ -122,7 +123,7 @@ def measure(agent, profile, instance, subtree):
         print("WALK", key, value)
         rows.append(value)
         current = key
-    return (key_name_ok(oid, name), root == IFDESCR and
+    return (correct_name, root == IFDESCR and
             {b"GigabitEthernet1", b"Loopback38", b"Loopback39"}.issubset(rows))
 
 
@@ -157,8 +158,8 @@ def exercise():
         rejected = key == DIGEST
         print("B", key, result)
     except socket.timeout:
-        rejected = True
-        print("B timeout • no data, no proof of cause / kein Ursachenbeweis")
+        rejected = False
+        print("B timeout • INCOMPLETE / Gegenprobe wiederholen, kein Ursachenbeweis")
     healthy = key_name_ok(*agent.query(NAME, "A"))
     results = {"diagnosis": diagnosis == fault, "GET": name, "WALK": table,
                "B no data": rejected, "A recheck": healthy}

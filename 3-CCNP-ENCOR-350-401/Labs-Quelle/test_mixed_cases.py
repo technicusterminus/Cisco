@@ -19,7 +19,7 @@ def sample(n):
         d[m.RUN] = cfg[h]
         if n==37:
             d[m.SUMMARY] = "1   Po1(SU)   -    Gi0/0(P)   Gi0/1(P)"
-            d[m.TRUNK] = "Po1      10,20"
+            d[m.TRUNK] = "Po1 on 802.1q trunking 1\nPo1      10,20"
             for i in range(2):
                 d[f"show interfaces gi0/{i} switchport"] = "Negotiation of Trunking: Off"
             continue
@@ -115,6 +115,7 @@ class Cases(unittest.TestCase):
 
     def test_false_positives(self):
         for n,h,cmd,text in [
+            (37,"SW1",m.TRUNK,"Po1 on 802.1q trunking 20\nPo1 10,20"),
             (37,"SW1",m.SUMMARY,"1   Po1(SU)   -    Gi0/0(P)   Gi0/1(D)"),
             (37,"SW2","show interfaces gi0/0 switchport","Negotiation of Trunking: On"),
             (44,"R1",m.DENY,"Success rate is 100 percent (5/5)"),

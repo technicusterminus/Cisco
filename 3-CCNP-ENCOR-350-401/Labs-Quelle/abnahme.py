@@ -1,5 +1,6 @@
 """Local ENCOR learner assessment. Never connects to devices or stores transcripts."""
 import argparse
+import policy_checks as policy
 import os
 from functools import lru_cache
 import random
@@ -47,6 +48,9 @@ def norm(s):
     s = re.sub(r"^shape average (\d+) 0 0$", r"shape average \1", s)
     s = re.sub(r"^set dscp default$", "set dscp 0", s)
     s = re.sub(r"^monitor session (.*) both$", r"monitor session \1", s)
+    s = re.sub(r"^match (?:ip )?dscp ", "match dscp ", s)
+    if s.startswith(("permit ", "deny ")):
+        s = policy.acl_line(s)
     return s
 
 
@@ -61,6 +65,9 @@ def facts(text):
             continue
         depth = len(line) - len(line.lstrip())
         while scope and scope[-1][0] >= depth:
+            scope.pop()
+        # IOSv indents a child service-policy one extra column after "shape".
+        if cmd.startswith("service-policy ") and scope and scope[-1][1].startswith("shape average "):
             scope.pop()
         context = tuple(x[1] for x in scope)
         # IOS suppresses natural masks. EIGRP uses wildcard notation, BGP uses a netmask.
@@ -121,6 +128,47 @@ PRESERVE = {
 }
 
 
+# Other dependencies of a working solution, limited to hosts already queried.
+# Include the full scope so a command on a different interface cannot satisfy it.
+DEPENDENCIES = {
+    1: ("area 1 range ", "ip ospf hello-interval ", "ip ospf dead-interval "),
+    2: ("network ",),
+    3: ("match as-path ", "set as-path prepend ", "network ", "neighbor "),
+    4: ("ip sla schedule ", "ip route ", "match ip address ", "set ip next-hop "),
+    5: ("switchport trunk allowed vlan ",),
+    6: ("name ENCOR", "revision "),
+    7: ("standby 10 preempt", "standby 10 priority 110", "standby 10 track ", "vrrp 20 ip "),
+    8: ("logging source-interface ",),
+    9: ("ip nat inside", "ip nat outside"),
+    10: ("ip access-group ", "match access-group "),
+    11: ("exec-timeout 5", "login block-for ", "login authentication VTY_LIST"),
+    12: ("ip pim sparse-mode", "ip pim rp-address "),
+    13: ("network ",),
+    14: ("ip tcp adjust-mss ", "tunnel destination "),
+    15: ("ipv4 itr map-resolver ", "database-mapping ", "ip route "),
+    16: ("vn-segment ", "peer-ip ", "ip router ospf "),
+    17: ("match dscp ", "match access-group ", "set dscp ", "priority percent ",
+         "bandwidth percent ", "shape average ", "service-policy "),
+    18: ("destination ", "source GigabitEthernet", "transport udp ", "record REC",
+         "exporter EXP", "ip flow monitor ", "match ipv4 ", "collect counter "),
+    19: ("ip sla schedule ", "action 2.0 ", "track 1 ip sla "),
+    23: ("ip nat inside", "ip nat outside", "ip access-group "),
+    24: ("neighbor ", "ip mtu ", "tunnel destination "),
+    25: ("network ", "ip summary-address eigrp "),
+    26: ("neighbor ",),
+    27: ("set tag ", "set metric ", "match tag "),
+    28: ("area 1 range ", "area 2 nssa"),
+    29: ("match ip address ", "set ip next-hop ", "ip policy route-map "),
+    30: ("ip route ", "neighbor "),
+    31: ("name CAMPUS", "revision "),
+    32: ("ip pim ssm default", "ip msdp originator-id "),
+    33: ("ip mtu ", "ip access-group "),
+    34: ("area 1 filter-list ", "area 2 filter-list ", "distribute-list prefix ", "area 1 range "),
+    35: ("ip sla schedule ", "ip route "),
+    36: ("action 2.0 ", "action 3.0 "),
+}
+
+
 @lru_cache(None)
 def rules(n):
     good, bad = configs(n), configs(n, True)
@@ -132,7 +180,7 @@ def rules(n):
             # CML provisions the NX-OS admin account independently of VXLAN.
             required = {x for x in required if not x[0].startswith("username admin ")}
         if n == 18 and h.startswith("SW"):
-            continue  # RSPAN is a paper exercise on IOSvL2.
+            continue  # Dedicated RSPAN and ERSPAN assessments follow below.
         # Removing an entire interface or routing process is not a repair.
         for item in forbidden:
             if len(item) > 1 and item[:1] in target:
@@ -156,6 +204,11 @@ def rules(n):
             # Also protect identical settings on peers that are already assessed.
             required.add(guard[1:])
         if required or forbidden:
+            required.update(x for x in target if x[-1].startswith(DEPENDENCIES[n]))
+            if n in (24, 27, 34):
+                # Compare effective filters instead of literal sequence numbers.
+                required = {x for x in required if not x[0].startswith("ip prefix-list ")}
+                forbidden = {x for x in forbidden if not x[0].startswith("ip prefix-list ")}
             result[h] = (required, forbidden)
     return result
 
@@ -187,7 +240,9 @@ OPS = {
  15: [("H1","ping 192.168.2.10",PING)],
  16: [("LEAF1","show nve peers",r"\b10\.255\.0\.2\s+Up\b"), ("H1","ping 10.10.10.12",PING)],
  17: [("R1","show policy-map interface Gi0/1",r"Service-policy output: WAN\b"),
-      ("R1","show policy-map interface Gi0/1",r"Class-map:\s*VOICE\b[^\n]*\n\s*[1-9]\d* packets,")],
+      ("R1","show policy-map interface Gi0/1",
+       r"Class-map:\s*VOICE\b[^\n]*\n\s*[1-9]\d* packets,"
+       r"(?:(?!Class-map:)[\s\S])*?Priority:\s*20\s*%")],
  18: [("R1","show flow monitor MON cache",r"Current entries:\s*[1-9]\d*")],
  19: [("CSR1","show ip http server status",r"HTTP secure server status:\s*Enabled"), ("API-CLIENT","RESTCONF",r"^HTTP(?:/(?:1\.[01]|2))? 200\b")],
  23: [("SW1","show etherchannel summary",PO), ("R2","show ntp status",NTP_EDGE)],
@@ -196,7 +251,11 @@ OPS = {
  26: [("R1","show ip bgp summary",BGP,2)],
  27: [("R4","show ip route 10.1.0.0",r"\btag 1\b")],
  28: [("R2","show ip ospf neighbor",FULL,3)],
- 29: [("R1","show route-map PBR",r"Policy routing matches: [1-9]\d* packets")],
+ 29: [("R1","show route-map PBR",
+       r"^route-map PBR, permit, sequence 10 *\r?\n"
+       r"(?:[ \t]+[^\n]*\n)*?[ \t]+ip address \(access-lists\): H2-ONLY *\r?\n"
+       r"(?:[ \t]+[^\n]*\n)*?[ \t]+ip next-hop 10\.0\.13\.2 *\r?\n"
+       r"[ \t]+Policy routing matches: [1-9]\d* packets")],
  30: [("R1","show ip bgp summary",BGP), ("R1","show ip route",r"^B\*\s+0\.0\.0\.0/0\s")],
  31: [("AS2","show spanning-tree mst configuration",r"Revision\s+1\b")],
  32: [("R4","show ip mroute",r"\(192\.168\.1\.10, 232\.1\.1\.1\)")],
@@ -215,9 +274,22 @@ def h1_server_flows(output):
     """Match both directions in one IOSv cache snapshot, keeping each record intact."""
     counts = re.findall(r"(?mi)^[ \t]*Current entries:[ \t]*(\d+)[ \t]*$", output)
     records = re.split(r"(?mi)^[ \t]*(?=IPV4 SOURCE ADDRESS:)", output)[1:]
-    if counts != [str(len(records))]:
-        return False
+    # IOSv switches from detailed records to a table on wider terminals.
+    table = re.findall(
+        r"(?mi)^[ \t]*IPV4 SRC ADDR[ \t]+IPV4 DST ADDR[ \t]+TRNS SRC PORT[ \t]+"
+        r"TRNS DST PORT[ \t]+IP PROT[ \t]+bytes[ \t]+pkts[ \t]*$", output)
     pairs = set()
+    if table:
+        if len(table) != 1 or records:
+            return False
+        rows = re.findall(
+            r"(?m)^[ \t]*([\d.]+)[ \t]+([\d.]+)[ \t]+\d+[ \t]+\d+[ \t]+"
+            r"(\d+)[ \t]+\d+[ \t]+(\d+)[ \t]*$", output.split(table[0], 1)[1])
+        if counts != [str(len(rows))]:
+            return False
+        pairs.update((src, dst) for src, dst, proto, pkts in rows if proto == "1" and int(pkts) > 0)
+    elif counts != [str(len(records))]:
+        return False
     for record in records:
         fields = {}
         for line in record.splitlines():
@@ -255,6 +327,54 @@ def isp_a_preferred(output):
             and re.search(r"\bbest\b", first) is not None and "best" not in second)
 
 
+# Additional observations belong to the same learning goal as the original
+# observation. They do not award points just for submitting more text.
+CONTROLS = {
+    (3, "show ip bgp 198.51.100.0"): [
+        ("R1", f"show ip bgp neighbors 10.1{i}.0.2 advertised-routes", "export") for i in (2, 3)],
+    (17, "show policy-map interface Gi0/1"): [
+        ("R1", "show policy-map interface Gi0/0", "guest")],
+    (29, "show route-map PBR"): [
+        ("R1", "show access-lists H2-ONLY", "h2")],
+    (34, "show ip ospf neighbor"): [
+        ("R4", "show ip route 10.1.18.0", "absent"),
+        ("R4", "show ip route 10.1.16.0", "summary")],
+}
+
+
+def control_ok(kind, output):
+    text = output.replace("\r", "")
+    if INVALID.search(text):
+        return False
+    if kind == "export":
+        rows = re.findall(r"^[ \t]*\*[^\n]*", text, re.M)
+        return (len(rows) == 1 and
+                re.match(r"^\s*\*>\s+203\.0\.113\.0(?:/24)?\s+0\.0\.0\.0\s", rows[0]) is not None and
+                re.findall(r"Total number of prefixes\s+(\d+)", text, re.I) == ["1"])
+    if kind == "guest":
+        block = re.search(r"Class-map:\s*GUEST-CM\b(.*?)(?=Class-map:|\Z)", text, re.S | re.I)
+        return bool(block and re.search(r"Service-policy input:\s*MARK\b", text) and
+                    re.match(r"[^\n]*\n\s*[1-9]\d* packets,", block[1], re.I) and
+                    re.search(r"^\s*dscp (?:default|0)\s*$", block[1], re.I | re.M) and
+                    re.search(r"Packets marked\s*:?\s*[1-9]\d*", block[1], re.I))
+    if kind == "h2":
+        # A previous permit counter survives a new deny inserted above it.
+        if not re.search(r"^Extended IP access list H2-ONLY *$", text, re.M | re.I):
+            return False
+        entries = [policy.acl_line(" ".join(line.split())) for line in text.splitlines()]
+        rules = [line for line in entries if line.startswith(("deny ", "permit "))]
+        return (len(rules) == 1 and re.fullmatch(
+            r"permit ip host 10\.1\.0\.12 any \([1-9]\d* match(?:es)?\)", rules[0]) is not None)
+    if kind == "absent":
+        return bool(re.search(r"^ *% *(?:Network|Subnet) not in table\s*$", text, re.M | re.I)
+                    and "Routing entry for" not in text)
+    if kind == "summary":
+        return (re.findall(r"Routing entry for (\S+)", text) == ["10.1.16.0/23"]
+                and re.search(r'Known via "ospf \d+"[^\n]*\btype inter area\b', text) is not None
+                and "not in table" not in text.lower())
+    raise ValueError(kind)
+
+
 def evaluate(n, evidence):
     scores = {}
     if n == 1:
@@ -264,7 +384,8 @@ def evaluate(n, evidence):
     for host, (required, forbidden) in rules(n).items():
         cfg = evidence.get((host, "show running-config"), "").replace("\r", "")
         data = facts(cfg)
-        complete = (("hostname " + host,) in data and not INVALID.search(cfg)
+        complete = (re.findall(r"^hostname[ \t]+(\S+)[ \t]*$", cfg, re.M) == [host]
+                    and not INVALID.search(cfg)
                     and (n == 16 or re.search(r"^end\s*$", cfg, re.M) is not None)
                     and any(x[0].startswith("interface ") for x in data))
         scores[f"{host} · vollständiger Mitschnitt"] = bool(complete)
@@ -274,9 +395,12 @@ def evaluate(n, evidence):
                        and (*x[:-1], "channel-group 1 mode active") in data)}
         if n == 1 and host == "R4" and not (p2 == 0 < p4 < p3 <= 255):
             missing.add(("OSPF-Prioritäten R2/R4/R3",))
-        if n == 29 and host == "R1":
-            extra |= {x for x in data if x[0] == "ip access-list extended H2-ONLY"
-                      and x[-1].startswith("permit ") and not x[-1].startswith("permit ip host 10.1.0.12 ")}
+        extra |= policy.policy_errors(n, host, configs(n)[host], cfg)
+        if n == 5:
+            extra |= {x for x in data if x == ("interface Port-channel1", "shutdown")}
+        if n == 16:
+            extra |= {x for x in data if x[0] == "interface Ethernet1/1"
+                      and x[-1].startswith("mtu ") and x[-1] != "mtu 9216"}
         scores[f"{host} · Sollzustand"] = complete and not missing and not extra
         if complete and (missing or extra):
             # Never display values from credentials or answer files.
@@ -288,16 +412,24 @@ def evaluate(n, evidence):
             acl = [norm(line) for line in block[1].splitlines()] if block else []
             allow, deny = "permit icmp any any echo-reply", "deny ip any any log"
             scores["R1 · ACL-Reihenfolge"] = (allow in acl and deny in acl and acl.index(allow) < acl.index(deny))
+    # Some commands provide several observations. Score their controls once.
+    controls = {cmd: items for (lab, cmd), items in CONTROLS.items() if n == lab}
     for i, (host, cmd, pattern, *count) in enumerate(OPS[n], 1):
         output = evidence.get((host,cmd), "")
         matches = set(m.group().strip() for m in re.finditer(pattern,output,re.M | re.I))
         passed = not INVALID.search(output) and len(matches) >= (count or [1])[0]
+        if cmd.startswith("ping "):
+            passed = passed and len(re.findall(r"Success rate is", output, re.I)) == 1
         label = f"{i} · {host} · {cmd}"
         if n == 3 and cmd == "show ip bgp 198.51.100.0":
             passed = passed and isp_a_preferred(output.replace("\r", ""))
         if n == 18 and cmd == "show flow monitor MON cache":
             label += " · ICMP H1 ↔ SRV mit Paketen in beiden Richtungen"
             passed = passed and h1_server_flows(output.replace("\r", ""))
+        for device, command, kind in controls.pop(cmd, []):
+            if not control_ok(kind, evidence.get((device, command), "")):
+                label += f" · prüfe {device} {command}"
+                passed = False
         scores[label] = passed
     return scores
 
@@ -312,7 +444,9 @@ def assess_ios(n):
     print("Vorher terminal length 0, Konvergenz abwarten und Testverkehr aus der Aufgabe erzeugen.")
     print("Vor Ping-Tests ARP aufwärmen. Für jeden Test eine frische Ausgabe verwenden.")
     evidence = {}
-    for h, c in [(h, "show running-config") for h in rules(n)] + [op[:2] for op in OPS[n]]:
+    requests = [(h, "show running-config") for h in rules(n)] + [op[:2] for op in OPS[n]]
+    requests.extend((h, c) for (lab, _), checks in CONTROLS.items() if n == lab for h, c, _ in checks)
+    for h, c in requests:
         if (h,c) in evidence:
             continue
         if c == "RESTCONF":
@@ -367,27 +501,56 @@ DECISIONS = {
 }
 
 
+# A decision earns its point only if its independent check is also correct.
+FOLLOW_UP = {
+    (21, 2): ("Welche Rechnung gilt bei unabhängigen Komponenten in Reihe?",
+              "Beide müssen verfügbar sein, also 0,999 × 0,999.",
+              "Eine genügt, also 1 − 0,001².", "Der Mittelwert beider Werte genügt."),
+    (21, 10): ("Was kann trotz zweier Carrier beide Verbindungen gleichzeitig unterbrechen?",
+               "Eine gemeinsame Gebäudeeinführung", "Verschiedene BGP-AS-Nummern", "Zwei getrennte Router-IDs"),
+    (22, 5): ("Wie belegst du nach der ACL-Korrektur, dass der Filter genau das Ziel trifft?",
+              "Gesperrten und erlaubten Verkehr testen und beide Zähler vergleichen.",
+              "Nur den unerreichbaren Zielhost prüfen.", "Nur die Anzahl der Regeln vergleichen."),
+    (22, 6): ("Wie prüfst du, ob die Gruppenrichtlinie am Ziel durchgesetzt wird?",
+              "Ermittelte Gruppen, passende Regel und Testergebnisse zweier Gruppen vergleichen.",
+              "Nur den Namen des VLANs prüfen.", "Nur eine erfolgreiche Anmeldung nachweisen."),
+}
+
+
+def ask(row):
+    print(row[0])
+    options = list(row[1:])
+    random.SystemRandom().shuffle(options)
+    for j, value in enumerate(options, 1):
+        print(j, value)
+    choice = input("> ").strip()
+    while choice not in ("1","2","3"):
+        choice = input("1, 2 oder 3 > ").strip()
+    return options[int(choice)-1] == row[1]
+
+
 def decide(n):
     print("Lies den zugehörigen Fall im Lab. Wähle jeweils die Nummer der besten Antwort.")
     scores = {}
     for i, row in enumerate(DECISIONS[n], 1):
         label = f"Fall {i}" if n != 20 else f"YANG {i}"
-        print(label, row[0])
-        options = list(row[1:])
-        random.SystemRandom().shuffle(options)
-        for j, value in enumerate(options, 1):
-            print(j, value)
-        choice = input("> ").strip()
-        while choice not in ("1","2","3"):
-            choice = input("1, 2 oder 3 > ").strip()
-        scores[label] = options[int(choice)-1] == row[1]
+        print(label)
+        scores[label] = ask(row)
+        if (n, i) in FOLLOW_UP:
+            print("Gegenprobe")
+            scores[label] &= ask(FOLLOW_UP[n, i])
     return scores
 
 
 def programming():
     root = folder(20)
     result = {}
-    for path in sorted(root.glob("ex01*/*[1-8].py")):
+    for i in range(1, 9):
+        files = list(root.glob(f"ex01*/p{i}.py"))
+        if len(files) != 1:
+            result[f"p{i}.py"] = False
+            continue
+        path = files[0]
         print(path.name, path.read_text(encoding="utf8"), "Ausgabe vorhersagen. Ende mit DONE.")
         answer = read_block()
         expected = subprocess.check_output([sys.executable,"-X","utf8",path.name],cwd=path.parent,encoding="utf8",timeout=10)
@@ -404,8 +567,12 @@ def programming():
     ]:
         path = root / directory
         try:
-            result[args[-1]] = subprocess.run([sys.executable,"-X","utf8",*args],cwd=path,timeout=60).returncode == 0
-        except subprocess.TimeoutExpired:
+            proc = subprocess.run([sys.executable, "-X", "utf8", *args], cwd=path, timeout=60,
+                                  capture_output=True, encoding="utf8", errors="replace")
+            print(proc.stdout, proc.stderr, end="")
+            executed = args[0] != "-m" or re.search(r"^Ran [1-9]\d* tests? in ", proc.stderr, re.M)
+            result[args[-1]] = bool(proc.returncode == 0 and executed and "skipped=" not in proc.stderr)
+        except (OSError, subprocess.TimeoutExpired):
             result[args[-1]] = False
     return result
 
