@@ -1,5 +1,7 @@
 # Automatische Bewertung für ENCOR 01–48
 
+[Prüfbericht mit allen 48 Labs, den Fehlerkombinationen und der VXLAN-Auswertung](Live-Pruefung/Fehlerkombinationen-48.md)
+
 [Prüfprotokoll für alle 48 Labs mit Vorher- und Nachher-Werten](Live-Pruefung/Bewertung-48.md) · [Gezielte Gegenproben für die 47 Labs neben Lab 18](Live-Pruefung/Gegenproben-47.md)
 
 **Vor der Abgabe** prüfe auch, ob die bisher funktionierenden Teile erhalten geblieben sind. Die Bewertung zählt ausgewählte Abhängigkeiten zum Sollzustand des jeweiligen Geräts. Die Punktzahl pro Lab bleibt gleich.

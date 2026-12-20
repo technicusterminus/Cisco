@@ -131,6 +131,24 @@ class Combined(unittest.TestCase):
                 data[key] = data[key].replace(old, new, 1)
                 self.assertFalse(all(a.evaluate(n, data).values()))
 
+    def test_vxlan_cml_default_mtu_and_peer_still_up(self):
+        # NX-OS suppressed the default MTU and the inactive NVE's no shutdown.
+        # LEAF1 still reported Up in both faulty snapshots.
+        for phase, expected in (("ok", 6), ("A", 4), ("B", 3)):
+            with self.subTest(phase=phase):
+                data = evidence(16)
+                data["LEAF1", "show nve peers"] = "nve1  10.255.0.2  Up  DP  00:00:39 n/a"
+                for host in {"ok": (), "A": ("LEAF1", "LEAF2"), "B": ("LEAF1",)}[phase]:
+                    key = host, "show running-config"
+                    data[key] = data[key].replace("  mtu 9216\n", "")
+                if phase == "B":
+                    key = "LEAF2", "show running-config"
+                    data[key] = data[key].replace("interface nve1\n  no shutdown\n", "interface nve1\n")
+                    data["H1", "ping 10.10.10.12"] = "Success rate is 0 percent (0/5)"
+                scores = a.evaluate(16, data)
+                self.assertEqual(len(scores), 6)
+                self.assertEqual(sum(scores.values()), expected)
+
     def test_valid_variants(self):
         for n, good, other in [
             (34, "A2-IN seq 5 deny", "A2-IN seq 4 deny"),
