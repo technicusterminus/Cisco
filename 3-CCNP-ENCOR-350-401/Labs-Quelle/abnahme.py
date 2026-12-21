@@ -1,6 +1,7 @@
 """Local ENCOR learner assessment. Never connects to devices or stores transcripts."""
 import argparse
 import policy_checks as policy
+import traffic_checks as traffic
 import os
 from functools import lru_cache
 import random
@@ -271,34 +272,10 @@ INVALID = re.compile(r"--More--|^\s*% ?(?:Invalid|Incomplete|Ambiguous|Unknown c
 
 
 def h1_server_flows(output):
-    """Match both directions in one IOSv cache snapshot, keeping each record intact."""
-    counts = re.findall(r"(?mi)^[ \t]*Current entries:[ \t]*(\d+)[ \t]*$", output)
-    records = re.split(r"(?mi)^[ \t]*(?=IPV4 SOURCE ADDRESS:)", output)[1:]
-    # IOSv switches from detailed records to a table on wider terminals.
-    table = re.findall(
-        r"(?mi)^[ \t]*IPV4 SRC ADDR[ \t]+IPV4 DST ADDR[ \t]+TRNS SRC PORT[ \t]+"
-        r"TRNS DST PORT[ \t]+IP PROT[ \t]+bytes[ \t]+pkts[ \t]*$", output)
-    pairs = set()
-    if table:
-        if len(table) != 1 or records:
-            return False
-        rows = re.findall(
-            r"(?m)^[ \t]*([\d.]+)[ \t]+([\d.]+)[ \t]+\d+[ \t]+\d+[ \t]+"
-            r"(\d+)[ \t]+\d+[ \t]+(\d+)[ \t]*$", output.split(table[0], 1)[1])
-        if counts != [str(len(rows))]:
-            return False
-        pairs.update((src, dst) for src, dst, proto, pkts in rows if proto == "1" and int(pkts) > 0)
-    elif counts != [str(len(records))]:
+    try:
+        return all(traffic.flow_counts(output))
+    except ValueError:
         return False
-    for record in records:
-        fields = {}
-        for line in record.splitlines():
-            key, _, value = line.partition(":")
-            fields[key.strip().lower()] = value.strip()
-        if (fields.get("ip protocol") == "1"
-                and re.fullmatch(r"[1-9]\d*", fields.get("counter packets", ""))):
-            pairs.add((fields.get("ipv4 source address"), fields.get("ipv4 destination address")))
-    return {("10.10.10.11", "10.20.20.10"), ("10.20.20.10", "10.10.10.11")} <= pairs
 
 
 def ospf_priority(data, interface):
@@ -455,6 +432,11 @@ def assess_ios(n):
             print(f"\n{h}# {c}")
         evidence[h,c] = read_block()
     scores = evaluate(n, evidence)
+    if n in traffic.PLANS:
+        if all(scores.values()):
+            traffic.require(n, scores, next(k for k in scores if k.startswith("1 · ")), read_block)
+        else:
+            print("Funktionsprobe nachholen, sobald die Grundprüfung vollständig ist.")
     if n == 18:
         import erspan
         import rspan

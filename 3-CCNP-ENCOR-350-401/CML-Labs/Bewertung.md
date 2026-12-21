@@ -54,6 +54,32 @@ Die lokale Auswertung der Geräteausgaben liest ausschließlich deine Eingaben u
 - **20** · Übungen 02–04, 06 und 07 in ihren Arbeitsdateien bearbeiten. Der Prüfer führt den lokalen Python-Code samt Tests aus. Die REST-Tests starten einen lokalen Mock-Server. Für das Playbook VLAN 10 mit Namen USERS und den Trunk auf GigabitEthernet0/1 beibehalten. Bei Vorhersagen zählen auch Leerzeichen.
 - **32–36** · In 32 die SSM-Quelle senden lassen und den Empfänger anmelden. In 33 muss die unbenutzte Vergleichsadresse frei bleiben. In 35 den ersten vollständigen Messlauf abwarten. In 36 die Applets vor der Prüfung registrieren.
 
+## Frischer Testverkehr in 10, 14, 17, 18, 29, 44 und 48
+
+Wenn die Grundprüfung bestanden ist, führt dich das Programm durch eine zusätzliche Messung. Die maximale Punktzahl bleibt gleich. Ohne erfolgreiche Messung bleibt ein Punkt offen. Die früheren Prüfberichte dokumentieren die damaligen Regeln.
+
+1. Warte auf stabile Nachbarschaften. Wärme ARP mit einem erlaubten Ping auf. Stoppe weitere Tests, setze die Zähler aber nicht zurück. Verwende auf den Konsolen `terminal length 0` und `terminal width 240`.
+2. Lies den angezeigten Zähler vor dem Test ab. Füge die Ausgabe ein und schließe sie mit `DONE` ab.
+3. Sende den vorgegebenen Ping auf dem genannten Gerät. Paketanzahl und Größe wechseln. Kopiere **beim Ping auch die Zeile mit Gerätename, # und Befehl**. Schließe wieder mit `DONE` ab.
+4. Lies den Zähler erneut ab. Bei zwei Tests dient die Zwischenmessung als Startwert für die Gegenprobe. Prüfe bei unerwarteten Werten, ob noch anderer Verkehr lief oder ein Zähler zurückgesetzt wurde. Wiederhole die Messung mit frischen Ausgaben.
+
+| Lab | Erwartete Änderung |
+|---|---|
+| 10 | PC1 erreicht SRV. Auf R1 zählt DMZ-IN die Echo-Replies. Beim Gegenversuch von SRV zu PC1 steigen nur die Deny-Treffer der beiden geprüften Regeln. |
+| 14 | CE1 erreicht das entfernte LAN von Loopback100. Die IPsec-Zähler für Kapselung und Entkapselung steigen. |
+| 17 | EF von H1 erhöht VOICE. EF von H3 erhöht die Markierungen unter GUEST-CM, während VOICE unverändert bleibt. |
+| 18 | Warte vor der ersten Messung, bis die alten H1-Flows aus dem Cache verschwunden sind. Sichere direkt nach dem Ping den Cache, bevor die Einträge ablaufen. Die Paketzahl muss in beiden Richtungen steigen. |
+| 29 | H2 erhöht den Trefferzähler der PBR-Sequenz 10. Der Ping von H1 erreicht dasselbe Ziel, ohne diesen Zähler zu erhöhen. |
+| 44 und 48 | Die erlaubte Adresse .3 antwortet ohne neue Deny-Treffer. Beim gesperrten Ziel .33 muss die passende Regel der ACL 101 auf R2 die Anfragen zählen. |
+
+Beispiel für Lab 29 mit fünf Testpaketen von H2 und vier von H1. Ein Verlauf von 45 auf 50 und dann wieder 50 passt. Dreimal 45 belegt keine neue Klassifizierung. Ein Anstieg auf 54 beim zweiten Test deutet auf eine zu breite Regel oder anderen Verkehr hin.
+
+Für einen erwarteten Anstieg müssen mindestens so viele neue Pakete wie gesendete Anfragen sichtbar sein. Zählerdifferenzen sind ein Indiz in einem ruhigen Lab. Kopierte Konsolenausgaben lassen sich weder zeitlich authentifizieren noch einem einzelnen Datenstrom zweifelsfrei zuordnen. Nutze bei Zweifeln den Paketmitschnitt.
+
+## Gleichwertige Lösungen
+
+In den Tickets 44, 46 und 48 darf OSPF-Prozess 1 die Schnittstelle auch über eine passende `network`-Anweisung in Area 0 aktivieren. IP-Adressen und Routingtabellen bleiben Teil der Aufgabe. Widersprüchliche Area-Zuordnungen werden nicht als gleichwertig gewertet. In den ACLs akzeptiert die Prüfung unter anderem Hostadressen mit Wildcard 0.0.0.0 und die Portnamen www, domain, ssh, telnet und https für die entsprechenden Nummern. Die Reihenfolge über Permit- und Deny-Grenzen hinweg bleibt relevant.
+
 ## Aussagekraft
 
 Die Bewertung erfasst die **48 nummerierten Hauptlabs**. Zusätzliche Topologievarianten, eigene Alternativlösungen, freie Begründungen und sämtliche Transferfragen haben keine pauschale automatische Freigabe. Die Prüfung für 01–19 und 23–36 leitet die Reparaturziele aus Basisdatei, Lösungskonfiguration und fehlerhafter Topologie ab. Sie prüft ausgewählte Betriebswerte separat. Ein auf einem anderen Image anders dargestellter Befehl, ein verschlüsselter Schlüssel oder eine gleichwertige Konfiguration kann als offen erscheinen. Auch eine volle Punktzahl ist kein vollständiger End-to-End-Test des Netzes.

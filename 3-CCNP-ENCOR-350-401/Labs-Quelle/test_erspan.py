@@ -75,11 +75,15 @@ class Erspan(unittest.TestCase):
         inputs = []
         for block in test_abnahme.evidence(18).values():
             inputs.extend([*block.splitlines(), "DONE"])
+        from test_traffic_checks import blocks
+        for block in blocks(18):
+            inputs.extend([*block.splitlines(), "DONE"])
         inputs.extend(["1","1"])
         for block in test_rspan.BLOCKS + BLOCKS:
             inputs.extend([*block.splitlines(), "DONE"])
         with patch("sys.argv",["abnahme.py","18"]), patch.dict(os.environ,ENCOR_PROFILE="0"), \
-                patch("random.SystemRandom.shuffle"), patch("builtins.input",side_effect=inputs), \
+                patch("random.SystemRandom.shuffle"), patch("random.randint", side_effect=[5,100]), \
+                patch("builtins.input",side_effect=inputs), \
                 redirect_stdout(io.StringIO()) as output:
             self.assertEqual(abnahme.main(),0)
             self.assertIn("19 / 19", output.getvalue())

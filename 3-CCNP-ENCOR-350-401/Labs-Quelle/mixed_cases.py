@@ -1,6 +1,9 @@
 """Unknown CML cases with console grading."""
 import argparse
+from ipaddress import IPv4Address
+from itertools import combinations
 import policy_checks as policy
+import traffic_checks as traffic
 import os
 import random
 import re
@@ -36,6 +39,33 @@ def switches():
 
 
 def changes(n):
+    """Four independent edits, with stable IDs for the original three tickets."""
+    if n == 48:
+        first, second, third = router_changes(n)
+        groups = [[x] for x in first + second]
+        legacy = [first, second, third]
+    else:
+        legacy = initial_changes(n)
+        extra = {
+            37: [("SW2", "interface "+port, " switchport trunk allowed vlan 10,20",
+                  " switchport trunk allowed vlan 10") for port in PORTS],
+            44: [("R1", "interface Loopback1", " ip ospf 1 area 0", "")],
+            45: [("R2", "router bgp 65002", " neighbor 10.23.0.3 remote-as 65003",
+                  " neighbor 10.23.0.3 remote-as 65023")],
+            46: [("R1", "", "ip route 10.23.0.3 255.255.255.255 10.12.0.2", "")],
+            47: [("R3", "interface Loopback3", " ipv6 ospf 1 area 0", "")],
+        }
+        groups = legacy + [extra[n]]
+    variants = list(legacy)
+    for count in range(1, len(groups)+1):
+        for subset in combinations(groups, count):
+            edits = [edit for group in subset for edit in group]
+            if not any(set(edits) == set(v) for v in variants):
+                variants.append(edits)
+    return variants
+
+
+def initial_changes(n):
     if n == 37:
         def ports(s, old, new):
             return [(s, "interface "+i, old, new) for i in PORTS]
@@ -133,6 +163,9 @@ Warte nach dem Start aller Router mindestens 90 Sekunden. Prüfe vor der Messung
         en += """
 
 Allow at least 90 seconds after all routers boot. Check the return path and warm up ARP or ND before grading. A timeout alone cannot prove filtering."""
+    if n in (44, 48):
+        de += "\n\nNach erfolgreicher Grundprüfung fordert das Programm frische Pings von R1 und die ACL-Zähler von R2 an. Nur beim gesperrten Ziel darf der Deny-Zähler steigen."
+        en += "\n\nAfter the initial checks, follow the prompts for fresh R1 pings and R2 ACL counters. Only the blocked destination should increment the deny counter."
     return f"""# ENCOR {SLUG[n]} · 15 min
 
 Importiere 'topology.yaml' als neues Lab, starte alle Knoten und warte auf die Konvergenz. Öffne die Konsole und wechsle mit 'enable' zu '#'. Starte jetzt die Uhr. Ein Ticket kann unbegründet sein. Notiere vor jeder Änderung Hypothese, Befund und Gegenprobe. Behalte Verkabelung, Adressen und Gerätenamen bei. Ändere nur, was du belegen kannst.
@@ -157,7 +190,9 @@ Kopiere je Gerät den angezeigten Befehlsblock in die CML-Konsole. Füge den vol
 
 For each node, run the displayed commands in CML. Paste the complete console transcript including commands and prompts into the grader and enter 'DONE' on a new line. Repeat incomplete captures. All checks must pass.
 
-Neue Runde mit PyYAML ('python -m pip install pyyaml'). Importiere die erzeugte Datei in ein frisches Lab. Vier Ausgangslagen, darunter ein störungsfreier Kontrollfall. New round with four possible starting states including a healthy control. Import the generated file separately.
+Neue Runde mit PyYAML ('python -m pip install pyyaml'). Importiere die erzeugte Datei in ein frisches Lab. Aus vier Störungen entstehen 16 Ausgangslagen einschließlich eines intakten Kontrollfalls. Prüfe nach jedem Eingriff erneut den Hinweg, den Rückweg und die Gegenprobe. Ein Fehler kann den nächsten verdecken.
+
+New round with 16 possible starting states including a healthy control. Import the generated file separately. Recheck both directions after each change. One fault can hide another.
 
 '''text
 python ../../Labs-Quelle/mixed_cases.py {n} new
@@ -292,6 +327,30 @@ def block(text, header):
     return m.group(1) if m else ""
 
 
+def ospf_enabled(cfg, body):
+    """Allow an equivalent network statement for this interface on process 1."""
+    direct = re.findall(r"^ +ip ospf \d+ area (\S+) *$", body, re.M)
+    if direct:
+        return bool(re.search(r"^ +ip ospf 1 area (?:0|0\.0\.0\.0) *$", body, re.M))
+    address = re.search(r"^ +ip address ([\d.]+) ", body, re.M)
+    if not address:
+        return False
+    process = block(cfg, "router ospf 1")
+    if has(process, r"^ +shutdown *$"):
+        return False
+    areas = set()
+    for network, wildcard, area in re.findall(
+            r"^ +network ([\d.]+) ([\d.]+) area (\S+) *$", process, re.M):
+        try:
+            ip, net, mask = (int(IPv4Address(x)) for x in
+                             (address[1], network, wildcard))
+        except ValueError:
+            return False
+        if not (ip ^ net) & ~mask:
+            areas.add(area)
+    return bool(areas) and areas <= {"0", "0.0.0.0"}
+
+
 def routing_config(n, out):
     """A stale route is insufficient when its required source has gone."""
     for host, target in routers(n).items():
@@ -304,7 +363,12 @@ def routing_config(n, out):
             cmd = line.strip()
             if cmd.startswith(("ip ospf ", "ipv6 ospf ", "tunnel source ", "neighbor ", "network ")):
                 body = block(actual, section)
-                if has(body, r"^ +shutdown *$") or not has(body, "^ +"+re.escape(cmd)+" *$"):
+                if has(body, r"^ +shutdown *$"):
+                    return False
+                if cmd == "ip ospf 1 area 0":
+                    if not ospf_enabled(actual, body):
+                        return False
+                elif not has(body, "^ +"+re.escape(cmd)+" *$"):
                     return False
         if n == 46:
             def routes(cfg):
@@ -377,7 +441,7 @@ def grade(n, captures):
         rules = [re.sub(r"^\d+ +","",s.strip()) for s in acl] if acl else re.findall(
             r"^access-list 101 (.*)$",b[RUN],re.M)
         score["R2 · ACL 101"] = (has(block(b[RUN],"interface Ethernet0/0"),r"^ +ip access-group 101 in *$")
-            and [s for s in rules if not s.startswith("remark ")] ==
+            and [policy.acl_line(" ".join(s.split())) for s in rules if not s.startswith("remark ")] ==
             ["deny icmp host 10.1.1.1 host 10.3.3.33 echo","permit ip any any"])
     if n == 45:
         score["eBGP · Lo1 <-> Lo3"] = routing and route(a,"B","10.3.3.3") and route(c,"B","10.1.1.1")
@@ -443,7 +507,7 @@ def main():
                        key=lambda p:p.stat().st_mtime_ns, default=ROOT/SLUG[n]/"topology.yaml")
         import yaml
         last = yaml.safe_load(previous.read_text(encoding="utf-8"))
-        choices = [topology(n,v) for v in range(4)]
+        choices = [topology(n,v) for v in range(1 + len(changes(n)))]
         save(random.choice([d for d in choices if d["nodes"] != last["nodes"]]), f)
         print(f.resolve())
         return
@@ -457,6 +521,8 @@ def main():
         if missing:
             print("Fehlt / missing:",*sorted(missing),sep="\n")
     score = grade(n,captures)
+    if n in traffic.PLANS and all(score.values()):
+        traffic.require(n, score, "Lo1 -X- Lo33", lambda: "\n".join(iter(input, "DONE")))
     for k,v in score.items():
         print("OK  " if v else "FAIL",k)
     print(sum(score.values()),"/",len(score))

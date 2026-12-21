@@ -53,6 +53,8 @@ def acl_line(cmd):
     cmd = re.sub(r"^(\d+) (permit |deny )", r"\2", cmd)
     cmd = re.sub(r"\beq www\b", "eq 80", cmd)
     cmd = re.sub(r"\beq domain\b", "eq 53", cmd)
+    for service, port in (("telnet", 23), ("ssh", 22), ("https", 443)):
+        cmd = re.sub(r"\beq "+service+r"\b", "eq "+str(port), cmd)
     cmd = re.sub(r"\b0\.0\.0\.0 255\.255\.255\.255\b", "any", cmd)
     return re.sub(r"\b(\d+\.\d+\.\d+\.\d+) 0\.0\.0\.0\b", r"host \1", cmd)
 
