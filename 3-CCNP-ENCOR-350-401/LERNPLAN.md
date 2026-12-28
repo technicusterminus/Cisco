@@ -22,6 +22,8 @@ Jede Woche hat ein Thema und läuft in drei Schritten:
 | Sa | 1,5 Std. | Teil C üben, die Tickets des Labs im [Ticket-Trainer](Trainer/ticket-trainer.html), Lücken nacharbeiten |
 | zwischendurch | 10 Min. | [Rechentrainer](Trainer/encor-rechentrainer.html) zum Wochenthema: STP in Woche 1, OSPF und EIGRP in Woche 3, BGP in Woche 4, DSCP in Woche 6 |
 
+**Knackübungen am Samstag:** Nimm nach Teil C den passenden Fall aus den [Knackübungen](CML-Labs/Knackuebungen.md): K6 in Woche 1, K4 und K5 in Woche 2, K7 in Woche 3, K1 bis K3 in Woche 4, K8 in Woche 6.
+
 **So gehst du bei Teil B vor:** Symptom nachstellen, eingrenzen (welche Schicht, welches Gerät?), beheben, verifizieren. Erst wenn ein Ticket nach 20 Minuten nicht gelöst ist, schaust du in `FAULTS.md`. Danach wiederholst du die passende Karte im Deck, damit der Fehler beim nächsten Mal sitzt.
 
 ## Wochenplan

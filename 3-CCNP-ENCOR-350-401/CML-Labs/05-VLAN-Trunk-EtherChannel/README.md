@@ -4,6 +4,8 @@ Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topol
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 05` starten.
 
+[Knackübung K6](../Knackuebungen.md) · Warum ein ausgehandelter Port trotzdem nicht im Bündel ist.
+
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf SW1 mit `show interfaces status` Gi0/0 zum SW2 suchen. Der Port muss nach dem Boot connected melden. Trunk und Bündel richtest du anschließend ein.
 
 **Dauer:** 90 min · **Niveau:** leicht bis mittel · **Nodes:** 3× iosvl2, 4× iosv

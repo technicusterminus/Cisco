@@ -16,6 +16,8 @@
 
 [Sieben Vertiefungen mit Live-Befunden](Praxischeck.md) · Wähle den Einstieg nach Prüfungsziel und verfügbaren Images.
 
+[**Knackübungen K1–K8**](Knackuebungen.md) · Erst die Technik, dann vorhersagen und nachmessen: BGP-Wegwahl, HSRP und VRRP, LACP, OSPF-Netztypen, Multicast.
+
 [Vertiefungen A–I mit Messdaten und Gegenproben](Transfer.md) · [120-Minuten-Simulation](../Pruefungssimulation/README.md)
 
 [Erste Messung und Gegenprobe für jedes der 33 Reparaturlabs](DIAGNOSE.md) · [VXLAN-Befundfall ohne NX-OS-Start](16-VXLAN/README.md#befundfall-ohne-cml)
