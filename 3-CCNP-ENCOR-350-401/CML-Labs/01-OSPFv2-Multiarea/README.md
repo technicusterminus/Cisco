@@ -134,6 +134,12 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+## Teil D – Ausbau
+
+[**Aufgaben zu Teil D**](AUSBAU.md) · 60 min · Startdatei [`topology-ausbau.yaml`](topology-ausbau.yaml), Teil A ist darin fertig konfiguriert.
+
+Drei Stufen ohne Befehlsliste: Referenzbandbreite, zwei parallele Wege, Haupt- und Reservelink in beiden Richtungen, Wartung ohne Paketverlust. Beginne erst, wenn du Teil A und B ohne Lösung schaffst.
+
 ## Prüfungsbezug
 - Hello- und Dead-Timer, Area-ID, Authentisierung und Area-Typ (Stub-Flag) müssen auf beiden Seiten gleich sein, sonst gibt es keine Nachbarschaft.
 - Die DR-Wahl ist nicht präemptiv. Priorität 0 heißt „nie DR“.
@@ -144,3 +150,4 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 - `solutions/<Gerät>.cfg`: Konfiguration zu Teil A (ohne Basis-IP-Adressen)
 - `solutions/FAULTS.md`: Fehlerliste zu Teil B (Spoiler!)
+- `solutions/AUSBAU.md`: Lösung zu Teil D (Spoiler!)

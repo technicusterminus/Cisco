@@ -4,8 +4,6 @@ Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topol
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 05` starten.
 
-[Knackübung K6](../Knackuebungen.md) · Warum ein ausgehandelter Port trotzdem nicht im Bündel ist.
-
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf SW1 mit `show interfaces status` Gi0/0 zum SW2 suchen. Der Port muss nach dem Boot connected melden. Trunk und Bündel richtest du anschließend ein.
 
 **Dauer:** 90 min · **Niveau:** leicht bis mittel · **Nodes:** 3× iosvl2, 4× iosv
@@ -133,6 +131,12 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+## Teil D – Ausbau
+
+[**Aufgaben zu Teil D**](AUSBAU.md) · 70 min · Startdatei [`topology-ausbau.yaml`](topology-ausbau.yaml), Teil A ist darin fertig konfiguriert.
+
+Drei Stufen ohne Befehlsliste: LACP-Reserveport, Mindestzahl aktiver Links, Layer-3-EtherChannel, drei Diagnosefälle. Beginne erst, wenn du Teil A und B ohne Lösung schaffst.
+
 ## Prüfungsbezug
 - LACP: active/active und active/passive bilden einen Channel, passive/passive nicht.
 - PAgP: desirable/desirable und desirable/auto bilden einen Channel.
@@ -144,3 +148,4 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 - `solutions/<Gerät>.cfg`: Konfiguration zu Teil A (ohne Basis-IP-Adressen)
 - `solutions/FAULTS.md`: Fehlerliste zu Teil B (Spoiler!)
+- `solutions/AUSBAU.md`: Lösung zu Teil D (Spoiler!)

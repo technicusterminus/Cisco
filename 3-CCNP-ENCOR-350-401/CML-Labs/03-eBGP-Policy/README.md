@@ -2,8 +2,6 @@
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 03` starten.
 
-[Knackübungen K1 bis K3](../Knackuebungen.md) · Fünf Änderungen vorhersagen und nachmessen, BGP-Tabelle lesen, Hin- und Rückweg trennen.
-
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Prüfe vor dem BGP-Peering die vier Direktverbindungen: auf R1 mit `ping 10.12.0.2` und `ping 10.13.0.2`, auf R4 mit `ping 10.24.0.1` und `ping 10.34.0.1`. Wiederhole den Ping nach der ersten ARP-Auflösung. Bleibt ein Nachbar unerreichbar, vergleiche auf beiden Enden `show ip interface brief`, `show ip arp` und die CML-Verkabelung mit der Linktabelle. Für den Best-Path-Vergleich müssen beide Providerpfade funktionieren.
 
 **Dauer:** 90 min · **Niveau:** mittel bis schwer · **Nodes:** 4× iosv
@@ -151,6 +149,12 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+## Teil D – Ausbau
+
+[**Aufgaben zu Teil D**](AUSBAU.md) · 80 min · Startdatei [`topology-ausbau-iol.yaml`](topology-ausbau-iol.yaml) oder [`topology-ausbau.yaml`](topology-ausbau.yaml), Teil A ist darin fertig konfiguriert.
+
+Drei Stufen ohne Befehlsliste: Eingang über die Präfixlänge steuern, bedingte Default-Route, TTL-Prüfung und Passwort ohne Sitzungsverlust. Beginne erst, wenn du Teil A und B ohne Lösung schaffst.
+
 ## Prüfungsbezug
 - Best Path: Weight → Local Preference → lokal erzeugt → AS-Pfad-Länge → Origin → MED → eBGP vor iBGP → IGP-Metrik zum Next-Hop → ältester eBGP-Pfad → niedrigste Router-ID.
 - Den eigenen Ausgang steuern Local Preference und Weight, den Eingang Prepending und MED.
@@ -160,3 +164,4 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 - `solutions/<Gerät>.cfg`: Konfiguration zu Teil A (ohne Basis-IP-Adressen)
 - `solutions/FAULTS.md`: Fehlerliste zu Teil B (Spoiler!)
+- `solutions/AUSBAU.md`: Lösung zu Teil D (Spoiler!)

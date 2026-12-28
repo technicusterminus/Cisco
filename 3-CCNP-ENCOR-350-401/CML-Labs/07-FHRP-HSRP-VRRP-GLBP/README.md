@@ -2,8 +2,6 @@
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 07` starten.
 
-[Knackübungen K4 und K5](../Knackuebungen.md) · Hold, Track und Preempt auseinanderhalten, HSRP mit VRRP vergleichen.
-
 **Erster Durchgang:** Importiere `topology.yaml` als neues CML-Lab. Starte die Knoten und warte auf die Konsolen. Auf R1 mit `show ip interface brief` die physische Verbindung zum LAN und den Link zu R2 identifizieren. Der Peer 10.0.12.2 soll antworten. Die virtuelle Gateway-Adresse ist Teil der Aufgabe.
 
 **Dauer:** 90 min · **Niveau:** mittel · **Nodes:** 1× iosvl2, 7× iosv
@@ -41,7 +39,7 @@ Zwei Distribution-Router, ein Access-Switch, drei VLANs mit je einem anderen FHR
 | 20 | **VRRP** | 10.10.20.1 | .2 | .3 | R2 Master (Prio 110) |
 | 30 | **GLBP** | 10.10.30.1 | .2 | .3 | R1 AVG (Prio 110), Round-Robin |
 
-Hosts: H1 10.10.10.11, H2 10.10.20.12, H3 10.10.30.13, H4 10.10.30.14 (Gateway = VIP). Uplinks: R1 Gi0/2 ↔ R3 Gi0/0 (10.0.13.0/30), R2 Gi0/2 ↔ R3 Gi0/1 (10.0.23.0/30), R3 Lo0 8.8.8.8/32. OSPF 1 (Area 0) läuft bereits auf den Uplinks und zwischen R1/R2.
+Hosts: H1 10.10.10.11, H2 10.10.20.12, H3 10.10.30.13, H4 10.10.30.14 (Gateway = VIP). Uplinks: R1 Gi0/2 ↔ R3 Gi0/0 (10.0.13.0/30), R2 Gi0/2 ↔ R3 Gi0/1 (10.0.23.0/30), R3 Lo0 8.8.8.8/32. OSPF 1 (Area 0) ist im Reparaturlab auf den Uplinks und zwischen R1/R2 aktiv. Im Aufbaulab fehlt es noch: Übernimm vor dem ersten Test zu 8.8.8.8 den Abschnitt `router ospf 1` aus `solutions/` auf R1, R2 und R3.
 
 ## Teil A – Bauen
 Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, woran du den Erfolg erkennst (**Prüfen**) und worüber du nachdenken sollst (**Denkfrage**). Die Antworten auf die Denkfragen stehen am Ende von Teil A. Bei **Erst vorhersagen** schreibst du deine Erwartung auf, *bevor* du den Befehl eingibst. Die Auflösung steht im **Prüfen** darunter. Lag die Vorhersage daneben, hast du die Stelle gefunden, an der dein Bild vom Protokoll noch nicht stimmt.
@@ -142,6 +140,12 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+## Teil D – Ausbau
+
+[**Aufgaben zu Teil D**](AUSBAU.md) · 80 min · Startdatei [`topology-ausbau.yaml`](topology-ausbau.yaml), Teil A ist darin fertig konfiguriert.
+
+Drei Stufen ohne Befehlsliste: HSRP-Authentisierung und verzögertes Preempt, verknüpfte Track-Objekte mit IP SLA, Umstellung auf VRRPv3. Beginne erst, wenn du Teil A und B ohne Lösung schaffst.
+
 ## Prüfungsbezug
 - HSRP: v1 224.0.0.2, v2 224.0.0.102, Priorität 100, Preempt aus.
 - VRRP: Master/Backup, Preempt an, 224.0.0.18.
@@ -153,3 +157,4 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 - `solutions/<Gerät>.cfg`: Konfiguration zu Teil A (ohne Basis-IP-Adressen)
 - `solutions/FAULTS.md`: Fehlerliste zu Teil B (Spoiler!)
+- `solutions/AUSBAU.md`: Lösung zu Teil D (Spoiler!)

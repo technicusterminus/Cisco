@@ -110,15 +110,15 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 2.3.a | LISP beschreiben | S/T · 15, EID→RLOC am Mapping oder am Ersatz-Exhibit. | Autortest 09.12.2026 bestanden (Lab 15) | Offen |
 | 2.3.b | VXLAN beschreiben | S · 16, VLAN/VNI/NVE und Paketpfad erklären. | Offen | Offen |
 | 3.1.a | Trunks diagnostizieren | S · 05/23 statische Trunks; Ticket 5 in 05 für DTP (`dynamic auto` gegen einen Router). | Offen | Offen |
-| 3.1.b | EtherChannel diagnostizieren | S · 05/23 LACP/PAgP und Member/Textbefund; Ticket 1 in 05 (statisch gegen LACP), Ticket 6 in 05 (Mitglied in falscher Gruppe). | Offen | Offen |
-| 3.1.c | RSTP/MST und Guards konfigurieren/verifizieren | S · 06/31/23, Root, Region und Guards mit Gegenprobe. | Offen | Offen |
+| 3.1.b | EtherChannel diagnostizieren | S · 05/23 LACP/PAgP und Member/Textbefund; Ticket 1 in 05 (statisch gegen LACP), Ticket 6 in 05 (Mitglied in falscher Gruppe). [Teil D](05-VLAN-Trunk-EtherChannel/AUSBAU.md): Reserveport, Mindestbandbreite, Layer 3. | Offen | Offen |
+| 3.1.c | RSTP/MST und Guards konfigurieren/verifizieren | S · 06/31/23, Root, Region und Guards mit Gegenprobe. [Teil D](06-STP-MST-Schutz/AUSBAU.md): Pfade je Instanz lenken, BPDU Filter. | Offen | Offen |
 | 3.2.a | EIGRP und OSPF vergleichen | S · 02/25/01, Metriken, Pfade und Areas auf konkreten Routen vergleichen; 37 Distribute-Lists in EIGRP (Default nach innen, Netz lokal ausblenden). | Offen | Offen |
-| 3.2.b | OSPFv2/v3 konfigurieren | S für IPv4 · 01/34/23/24/30; 02 für IPv6 mit eigenständigem ABR-Auftrag, LSDB-, RIB- und Datenpfad-Gegenproben. | Offen | Offen |
-| 3.2.c | Direktes eBGP konfigurieren/verifizieren | S · 03/24/30, Session, Präfix und Best Path. 26 ist iBGP-Vertiefung; 37 Prefix-Lists, AS-Path-Filter mit Regex, Route-Maps und Transit-Schutz. | Offen | Offen |
+| 3.2.b | OSPFv2/v3 konfigurieren | S für IPv4 · 01/34/23/24/30; 02 für IPv6 mit eigenständigem ABR-Auftrag, LSDB-, RIB- und Datenpfad-Gegenproben. [Teil D](01-OSPFv2-Multiarea/AUSBAU.md): Pfadkosten und gleich teure Wege. | Offen | Offen |
+| 3.2.c | Direktes eBGP konfigurieren/verifizieren | S · 03/24/30, Session, Präfix und Best Path. 26 ist iBGP-Vertiefung; 37 Prefix-Lists, AS-Path-Filter mit Regex, Route-Maps und Transit-Schutz. [Teil D](03-eBGP-Policy/AUSBAU.md): Präfixlänge, Default-Route, geschützte Sitzung. | Offen | Offen |
 | 3.2.d | PBR beschreiben | S · 29/04, RIB und Policy-Pfad getrennt erklären. | Offen | Offen |
 | 3.3.a | NTP und PTP interpretieren | S · 08/23 NTP live; 08 Schritt 10 interpretiert NTP- und PTP-Auszüge (Vertrauensschlüssel, Stratum, Boundary Clock, Portzustände, Domäne, BMCA). | Offen; PTP als Auszug, weil IOSv kein PTP kann | Offen |
 | 3.3.b | NAT/PAT konfigurieren | S · 09/23, Adressübersetzung und kontrollierter Fluss. | Offen | Offen |
-| 3.3.c | HSRP/VRRP konfigurieren | S · 07, Failover je Instanz; 23 wiederholt HSRP. | Offen | Offen |
+| 3.3.c | HSRP/VRRP konfigurieren | S · 07, Failover je Instanz; 23 wiederholt HSRP. [Teil D](07-FHRP-HSRP-VRRP-GLBP/AUSBAU.md): Authentisierung, Track-Listen, VRRPv3. | Offen | Offen |
 | 3.3.d | Multicast-Verfahren beschreiben | S · 12/32, Zustände für ASM/SSM/Bidir/MSDP, IGMP und RPF erklären. | Offen | Offen |
 | 4.1 | Mit Diagnosewerkzeugen eingrenzen | S · 08/33, Hypothese mit Gegenprobe; Schichtdiagnose in 23/30. | Offen | Offen |
 | 4.2 | Flexible NetFlow konfigurieren/verifizieren | S · 18, getrennte Nachweise für Cache und Export. | Autortest 09.12.2026 bestanden (Lab 18) | Offen |
@@ -128,8 +128,8 @@ Benutze diese Strecke, wenn du Paketweiterleitung, Routing, Security und Assuran
 | 4.6 | NETCONF und RESTCONF konfigurieren/verifizieren | S · 19, HTTPS und RPC sowie für RESTCONF einen Write nachweisen. | Offen | Offen |
 | 5.1.a | Lines/lokale Anmeldung konfigurieren/verifizieren | S · 11/23, Benutzer, Zugangsweg und effektive Berechtigung getrennt testen. | Autortest 09.12.2026 bestanden (Lab 11) | Offen |
 | 5.1.b | AAA-Authentisierung/-Autorisierung konfigurieren/verifizieren | S · 11 lokal und Fallback; `topology-tacacs.yaml` mit echtem TACACS+-Server: Zulassen mit `priv-lvl`, serverseitiger Reject ohne Fallback, Serverausfall mit Fallback, Accounting. | Autortest 09.12.2026 bestanden (Lab 11) | Offen |
-| 5.2.a | ACLs konfigurieren/verifizieren | S · 10/23, zulässigen und abgelehnten Fluss verifizieren. | Autortest 09.12.2026 bestanden (Lab 10) | Offen |
-| 5.2.b | CoPP konfigurieren/verifizieren | S · 10, Zähler für Geräteverkehr und Kontrollfluss; Bindung an `control-plane` als eigenes Ticket. | Autortest 09.12.2026 bestanden (Lab 10) | Offen |
+| 5.2.a | ACLs konfigurieren/verifizieren | S · 10/23, zulässigen und abgelehnten Fluss verifizieren. [Teil D](10-ACL-CoPP/AUSBAU.md): IPv6-ACL, Zeitfenster, CoPP-Ausnahmen. | Autortest 09.12.2026 bestanden (Lab 10) | Offen |
+| 5.2.b | CoPP konfigurieren/verifizieren | S · 10, Zähler für Geräteverkehr und Kontrollfluss; Bindung an `control-plane` als eigenes Ticket. [Teil D](10-ACL-CoPP/AUSBAU.md): IPv6-ACL, Zeitfenster, CoPP-Ausnahmen. | Autortest 09.12.2026 bestanden (Lab 10) | Offen |
 | 5.3 | REST-API-Sicherheit beschreiben | T · 22; 20 lokaler Token-/Statuscode-Drill als Ergänzung. | Fall/Offline | Offen |
 | 5.4.a | Threat Defense beschreiben | T · 22, Erkennung und Durchsetzung im Fall zuordnen. | Fall/Offline | Offen |
 | 5.4.b | Endpoint Security beschreiben | T · 22, Posture- und Zugangsentscheidung begründen. | Fall/Offline | Offen |

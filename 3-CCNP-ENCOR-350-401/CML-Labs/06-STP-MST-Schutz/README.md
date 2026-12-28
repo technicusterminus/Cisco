@@ -146,6 +146,12 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+## Teil D – Ausbau
+
+[**Aufgaben zu Teil D**](AUSBAU.md) · 70 min · Startdatei [`topology-ausbau.yaml`](topology-ausbau.yaml), Teil A ist darin fertig konfiguriert.
+
+Drei Stufen ohne Befehlsliste: Kosten je MST-Instanz, Portpriorität bei parallelen Kabeln, BPDU Filter gegen BPDU Guard. Beginne erst, wenn du Teil A und B ohne Lösung schaffst.
+
 ## Prüfungsbezug
 - Rapid-PVST hat eine Instanz pro VLAN, MST fasst VLANs zu Instanzen zusammen.
 - Port-Rollen: Root, Designated, Alternate, Backup. Zustände: Discarding, Learning, Forwarding.
@@ -156,3 +162,4 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 - `solutions/<Gerät>.cfg`: Konfiguration zu Teil A (ohne Basis-IP-Adressen)
 - `solutions/FAULTS.md`: Fehlerliste zu Teil B (Spoiler!)
+- `solutions/AUSBAU.md`: Lösung zu Teil D (Spoiler!)

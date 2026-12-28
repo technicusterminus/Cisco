@@ -1,0 +1,414 @@
+lab:
+  title: 'Lab 10 – Ausbau: IPv6, Zeitfenster, Ausnahmen in CoPP'
+  description: 'Teil D: Startstand mit fertigem Teil A. Aufgaben im Guide und in AUSBAU.md.'
+  notes: |
+    # Lab 10 · Teil D – Ausbau: IPv6, Zeitfenster, Ausnahmen in CoPP
+
+    **Ziele 5.2.a, 5.2.b** · 80 min · schwer · Startdatei `topology-ausbau.yaml` (Teil A ist fertig konfiguriert)
+
+    Teil A filtert IPv4. Hier überträgst du dieselbe Absicht auf IPv6, begrenzt eine Regel zeitlich und prüfst, was `deny` in einer CoPP-Klasse bedeutet.
+
+    **Neu in dieser Topologie:** IPv6-Adressen und Routen auf allen Geräten, dazu Telnet auf SRV nur für dieses Lab (Passwort `cisco`).
+
+    | Netz | R1 | Gegenüber |
+    |---|---|---|
+    | LAN 2001:DB8:10::/64 | ::1 (Gi0/0) | PC1 ::11, PC2 ::12 |
+    | WAN 2001:DB8:203::/64 | ::1 (Gi0/1) | ISP ::2 |
+    | DMZ 2001:DB8:172::/64 | ::1 (Gi0/2) | SRV ::10 |
+    | Internet | – | ISP Lo0 2001:DB8:8::8/128 |
+
+    ## Stufe 1 · Dieselbe Absicht in IPv6
+
+    **Ausgangslage:** Die Regeln aus Teil A gelten nur für IPv4. Belege zuerst, dass der ISP PC1 über IPv6 ungehindert erreicht.
+
+    **Auftrag:** Baue für den Eingang an R1 Gi0/1 eine IPv6-Regel mit derselben Wirkung wie `OUTSIDE-IN`. Schließe sie mit einer eigenen Zeile ab, die alles Übrige verwirft **und protokolliert**.
+
+    **Vorhersagen**
+
+    - Funktioniert der Ping von PC1 zu 2001:DB8:8::8 direkt nach dem Binden? Und nachdem du auf R1 **und** ISP `clear ipv6 neighbors` ausgeführt hast?
+    - In IPv4 brauchtest du keine Regel für ARP. Was übernimmt diese Aufgabe in IPv6, und auf welcher Schicht?
+    - Welche ICMPv6-Nachricht darfst du zusätzlich nicht verwerfen, weil Router IPv6-Pakete unterwegs nicht zerlegen?
+
+    **Abnahme:** Drei Flüsse je zweimal testen, vor und nach dem Löschen der Nachbartabellen: PC1 → 2001:DB8:8::8 (Ping, erlaubt), ISP → SRV TCP 80 (erlaubt), ISP → PC1 (Ping, verboten).
+
+    ## Stufe 2 · Wartungsfenster
+
+    **Auftrag:** PC2 darf täglich von 22:00 bis 23:00 Uhr per Telnet auf SRV. PC1 darf es nie, PC2 außerhalb des Fensters auch nicht. Alle übrigen Regeln aus Teil A bleiben bestehen. Stelle die Uhr von R1 für den Test mit `clock set`.
+
+    **Vorhersagen**
+
+    - Die Regel in `LAN-IN` stimmt, die Uhr auch, trotzdem kommt keine Verbindung zustande. Wo gehen die Pakete verloren?
+    - PC2 ist um 22:59 verbunden. Was passiert um 23:00 mit der **bestehenden** Sitzung?
+    - Die Uhr von R1 geht falsch. Welche Folge hat das für diese Regel?
+
+    **Abnahme:** `show time-range` und `show access-lists` zeigen vor, während und nach dem Fenster den erwarteten Zustand. Belege auch das Verbot für PC1 während des Fensters.
+
+    ## Stufe 3 · Eine Ausnahme im CoPP
+
+    **Ausgangslage:** ICMP zum Router ist auf 64 kbit/s begrenzt. PC1 wird zur Monitoring-Station und soll davon ausgenommen sein.
+
+    **Auftrag**
+
+    1. Ergänze **eine** Zeile in `ICMP-ACL`, sodass ICMP von PC1 nicht mehr in die Klasse `CM-ICMP` fällt. Für alle anderen gilt die Grenze weiter.
+    2. Begrenze danach auch den übrigen Verkehr zum Router, ohne ihn zu benennen, auf 100 kbit/s.
+
+    **Vorhersagen**
+
+    - Die neue Zeile beginnt mit `deny`. Werden die Pings von PC1 verworfen?
+    - In welcher Klasse zählen sie nach Schritt 1, in welcher nach Schritt 2?
+    - Hebt Schritt 2 die Ausnahme für PC1 ganz oder teilweise wieder auf?
+
+    **Abnahme:** Sende je 20 Pings von PC1 und PC2 an 192.168.10.1. Zeige mit den Differenzen aus `show policy-map control-plane`, welche Klasse gezählt hat.
+
+    Gestufte Hinweise stehen in `AUSBAU.md`, die Lösung in `solutions/AUSBAU.md`.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: SW
+  node_definition: unmanaged_switch
+  x: 150
+  y: 200
+  configuration: |2+
+
+  tags: []
+  interfaces:
+  - id: i0
+    label: port0
+    slot: 0
+    type: physical
+  - id: i1
+    label: port1
+    slot: 1
+    type: physical
+  - id: i2
+    label: port2
+    slot: 2
+    type: physical
+  - id: i3
+    label: port3
+    slot: 3
+    type: physical
+  - id: i4
+    label: port4
+    slot: 4
+    type: physical
+  - id: i5
+    label: port5
+    slot: 5
+    type: physical
+  - id: i6
+    label: port6
+    slot: 6
+    type: physical
+  - id: i7
+    label: port7
+    slot: 7
+    type: physical
+- id: n1
+  label: PC1
+  node_definition: iosv
+  x: 50
+  y: 100
+  configuration: |
+    hostname PC1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.10.11 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.10.1
+    ipv6 unicast-routing
+    interface GigabitEthernet0/0
+     ipv6 address 2001:DB8:10::11/64
+    ipv6 route ::/0 2001:DB8:10::1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: PC2
+  node_definition: iosv
+  x: 50
+  y: 300
+  configuration: |
+    hostname PC2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 192.168.10.12 255.255.255.0
+     no shutdown
+    ip default-gateway 192.168.10.1
+    ipv6 unicast-routing
+    interface GigabitEthernet0/0
+     ipv6 address 2001:DB8:10::12/64
+    ipv6 route ::/0 2001:DB8:10::1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n3
+  label: R1
+  node_definition: iosv
+  x: 350
+  y: 200
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 192.168.10.1 255.255.255.0
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 203.0.113.1 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/2
+     ip address 172.16.0.1 255.255.255.0
+     no shutdown
+    ip route 0.0.0.0 0.0.0.0 203.0.113.2
+    line vty 0 4
+     login
+     password cisco
+     transport input telnet
+    ip access-list standard MGMT
+     permit 192.168.10.0 0.0.0.255
+    line vty 0 4
+     access-class MGMT in
+    ip access-list extended OUTSIDE-IN
+     10 permit icmp any any echo-reply
+     20 permit tcp any any established
+     30 permit tcp any host 172.16.0.10 eq www
+     40 permit udp any eq domain any
+     50 deny ip any any log
+    ip access-list extended DMZ-IN
+     5 permit tcp 172.16.0.0 0.0.0.255 eq www 192.168.10.0 0.0.0.255 established
+     6 permit icmp 172.16.0.0 0.0.0.255 192.168.10.0 0.0.0.255 echo-reply
+     10 deny ip 172.16.0.0 0.0.0.255 192.168.10.0 0.0.0.255
+     20 permit ip any any
+    ip access-list extended LAN-IN
+     10 permit icmp 192.168.10.0 0.0.0.255 172.16.0.0 0.0.0.255
+     20 permit tcp 192.168.10.0 0.0.0.255 172.16.0.0 0.0.0.255 eq www
+     30 deny ip 192.168.10.0 0.0.0.255 172.16.0.0 0.0.0.255
+     40 permit ip any any
+    ip access-list extended ICMP-ACL
+     permit icmp any any
+    ip access-list extended MGMT-ACL
+     permit tcp 192.168.10.0 0.0.0.255 any eq telnet
+     permit tcp 192.168.10.0 0.0.0.255 any eq 22
+    class-map match-all CM-ICMP
+     match access-group name ICMP-ACL
+    class-map match-all CM-MGMT
+     match access-group name MGMT-ACL
+    policy-map COPP
+     class CM-MGMT
+      police rate 256000 bps conform-action transmit exceed-action transmit
+     class CM-ICMP
+      police rate 64000 bps conform-action transmit exceed-action drop
+    control-plane
+     service-policy input COPP
+    interface GigabitEthernet0/1
+     ip access-group OUTSIDE-IN in
+    interface GigabitEthernet0/2
+     ip access-group DMZ-IN in
+    interface GigabitEthernet0/0
+     ip access-group LAN-IN in
+    ipv6 unicast-routing
+    interface GigabitEthernet0/0
+     ipv6 address 2001:DB8:10::1/64
+    interface GigabitEthernet0/1
+     ipv6 address 2001:DB8:203::1/64
+    interface GigabitEthernet0/2
+     ipv6 address 2001:DB8:172::1/64
+    ipv6 route ::/0 2001:DB8:203::2
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n4
+  label: ISP
+  node_definition: iosv
+  x: 600
+  y: 200
+  configuration: |
+    hostname ISP
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 8.8.8.8 255.255.255.255
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 203.0.113.2 255.255.255.252
+     no shutdown
+    ip route 192.168.10.0 255.255.255.0 203.0.113.1
+    ip route 172.16.0.0 255.255.255.0 203.0.113.1
+    ipv6 unicast-routing
+    interface Loopback0
+     ipv6 address 2001:DB8:8::8/128
+    interface GigabitEthernet0/0
+     ipv6 address 2001:DB8:203::2/64
+    ipv6 route 2001:DB8:10::/64 2001:DB8:203::1
+    ipv6 route 2001:DB8:172::/64 2001:DB8:203::1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n5
+  label: SRV
+  node_definition: iosv
+  x: 350
+  y: 400
+  configuration: |
+    hostname SRV
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 172.16.0.10 255.255.255.0
+     no shutdown
+    ip default-gateway 172.16.0.1
+    ip http server
+    ipv6 unicast-routing
+    interface GigabitEthernet0/0
+     ipv6 address 2001:DB8:172::10/64
+    ipv6 route ::/0 2001:DB8:172::1
+    line vty 0 4
+     login
+     password cisco
+     transport input telnet
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n3
+  n2: n0
+  i1: i1
+  i2: i0
+  label: R1-GigabitEthernet0/0<->SW-port0
+- id: l1
+  n1: n1
+  n2: n0
+  i1: i1
+  i2: i1
+  label: PC1-GigabitEthernet0/0<->SW-port1
+- id: l2
+  n1: n2
+  n2: n0
+  i1: i1
+  i2: i2
+  label: PC2-GigabitEthernet0/0<->SW-port2
+- id: l3
+  n1: n3
+  n2: n4
+  i1: i2
+  i2: i1
+  label: R1-GigabitEthernet0/1<->ISP-GigabitEthernet0/0
+- id: l4
+  n1: n3
+  n2: n5
+  i1: i3
+  i2: i1
+  label: R1-GigabitEthernet0/2<->SRV-GigabitEthernet0/0
+annotations: []

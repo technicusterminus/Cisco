@@ -6,8 +6,6 @@
 
 [**Labs 37–48 · Unbekannte Tickets mit automatischer Bewertung**](CML-Labs/Pruefstrecke.md) · 12–15 Minuten pro Auftrag
 
-[**Knackübungen**](CML-Labs/Knackuebungen.md) · Acht Fälle, bei denen mehrere Antworten richtig aussehen, mit getrennter Auflösung
-
 Material für die Prüfung **350-401 ENCOR v1.2** (Implementing and Operating Cisco Enterprise Network Core Technologies). ENCOR ist die Kernprüfung für den CCNP Enterprise und zugleich die Qualifikationsprüfung für die CCIE-Enterprise-Infrastructure-Labprüfung.
 
 | Inhalt | Umfang |
@@ -39,7 +37,7 @@ Simulation und Trainer sind einzelne HTML-Dateien und laufen offline im Browser.
 
 Das [CML-Trainingscurriculum](CML-Labs/CURRICULUM.md) führt von geführten Aufgaben zum zeitbegrenzten Transfer. Die CML-Dateien enthalten die Aufgaben oder Tickets im Workbench-Guide.
 
-Jedes Lab hat drei Teile: **Bauen** (Schritt für Schritt, mit Prüfbefehl nach jedem Schritt), **Reparieren** (Tickets mit eingebauten Fehlern, wie im Betrieb) und **Üben** (Transferfragen mit aufklappbaren Antworten). Musterlösungen und Fehlerlisten liegen in `solutions/`.
+Jedes Lab hat drei Teile: **Bauen** (Schritt für Schritt, mit Prüfbefehl nach jedem Schritt), **Reparieren** (Tickets mit eingebauten Fehlern, wie im Betrieb) und **Üben** (Transferfragen mit aufklappbaren Antworten). Sechs Labs haben zusätzlich einen [**Ausbau**](CML-Labs/README.md#teil-d-ausbau) (Teil D, nur CML) mit höherer Konfigurationstiefe. Musterlösungen und Fehlerlisten liegen in `solutions/`.
 
 | Plattform | Umfang | Hinweis |
 |---|---|---|

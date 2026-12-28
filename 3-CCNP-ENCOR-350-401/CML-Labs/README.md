@@ -16,8 +16,6 @@
 
 [Sieben Vertiefungen mit Live-Befunden](Praxischeck.md) · Wähle den Einstieg nach Prüfungsziel und verfügbaren Images.
 
-[**Knackübungen K1–K8**](Knackuebungen.md) · Erst die Technik, dann vorhersagen und nachmessen: BGP-Wegwahl, HSRP und VRRP, LACP, OSPF-Netztypen, Multicast.
-
 [Vertiefungen A–I mit Messdaten und Gegenproben](Transfer.md) · [120-Minuten-Simulation](../Pruefungssimulation/README.md)
 
 [Erste Messung und Gegenprobe für jedes der 33 Reparaturlabs](DIAGNOSE.md) · [VXLAN-Befundfall ohne NX-OS-Start](16-VXLAN/README.md#befundfall-ohne-cml)
@@ -60,8 +58,24 @@ Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing
 1. **Teil A: Bauen.** Lies zuerst das Ziel des Labs und die Skizze. Baue dann Schritt für Schritt und prüfe jeden Schritt mit den Befehlen aus „Verifikation“. Erst am Ende vergleichst du mit `solutions/`.
 2. **Teil B: Reparieren.** Am besten an einem anderen Tag. Lade die Reparatur-Topologie, lies das Ticket und gehe vor wie im Betrieb: Symptom nachstellen, eingrenzen, beheben, verifizieren. Erst nach 20 Minuten ohne Fortschritt in `solutions/FAULTS.md` schauen. Dort steht pro Ticket zuerst, mit welchem Befehl du den Fehler gefunden hättest, dann Ursache und Lösung.
 3. **Teil C: Üben.** Beantworte die Transferfragen erst selbst, dann klappst du die Antwort auf.
+   **Teil D: Ausbau** (Labs 01, 03, 05, 06, 07 und 10, siehe [unten](#teil-d-ausbau)). Drei anspruchsvollere Stufen mit eigener Startdatei.
 4. **Prüfen lassen (Grader-Labs 01 bis 19 und 23 bis 37).** Bei laufendem Lab prüft `python Labs-Quelle/pruefe_lab.py cml <Nr> <CML-URL>` jede Endkontrolle von Teil A oder jedes Ticket von Teil B. Bei einem offenen Ticket gibt `python Labs-Quelle/pruefe_lab.py tipp <Nr> <Ticket>` einen gestuften Tipp: zuerst den Weg, dann die Ursache, zuletzt den Fix. Jede Stufe kostet Punkte. Mehr dazu unter [Prüfe dein Lab](../Labs-Quelle/README.md#prüfe-dein-lab).
 5. **Nacharbeiten.** Wiederhole im Anki-Deck die Karten zum Ziel des Labs (`tag:Ziel::…`), besonders zu den Fehlern, die du nicht gefunden hast.
+
+## Teil D: Ausbau
+
+Teil D vertieft die Labs, bei denen die Prüfung *configure* oder *troubleshoot* verlangt und wichtige Funktionen bisher fehlten. Jede Datei hat drei Stufen: eine Funktion gezielt einsetzen, das Zusammenspiel vorhersagen, im laufenden Betrieb ändern. Die Startdatei `topology-ausbau.yaml` enthält den fertigen Teil A.
+
+| Lab | Ziel | Neu gegenüber Teil A | Dauer |
+|---|---|---|---|
+| [01](01-OSPFv2-Multiarea/AUSBAU.md) | 3.2.b | Pfadkosten und gleich teure Wege | 60 min |
+| [03](03-eBGP-Policy/AUSBAU.md) | 3.2.c | Präfixlänge, Default-Route, geschützte Sitzung | 80 min |
+| [05](05-VLAN-Trunk-EtherChannel/AUSBAU.md) | 3.1.b | Reserveport, Mindestbandbreite, Layer 3 | 70 min |
+| [06](06-STP-MST-Schutz/AUSBAU.md) | 3.1.c | Pfade je Instanz lenken, BPDU Filter | 70 min |
+| [07](07-FHRP-HSRP-VRRP-GLBP/AUSBAU.md) | 3.3.c | Authentisierung, Track-Listen, VRRPv3 | 80 min |
+| [10](10-ACL-CoPP/AUSBAU.md) | 5.2.a, 5.2.b | IPv6-ACL, Zeitfenster, CoPP-Ausnahmen | 80 min |
+
+Die Startdateien erzeugt `python Labs-Quelle/build_ausbau.py`. Teil D ist noch nicht in CML durchgespielt, und der Live-Grader bewertet ihn nicht.
 
 ## Übersicht
 

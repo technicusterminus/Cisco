@@ -1,0 +1,364 @@
+lab:
+  title: 'Lab 01 – Ausbau: Kosten, parallele Wege, Wartung'
+  description: 'Teil D: Startstand mit fertigem Teil A. Aufgaben im Guide und in AUSBAU.md.'
+  notes: |
+    # Lab 01 · Teil D – Ausbau: Kosten, parallele Wege, Wartung
+
+    **Ziel 3.2.b** · 60 min · schwer · Startdatei `topology-ausbau.yaml` (Teil A ist fertig konfiguriert)
+
+    Teil A baut Nachbarschaften, Areas und Summaries. Hier geht es darum, **welchen** Weg OSPF nimmt und wie du ihn im laufenden Betrieb änderst.
+
+    **Neu in dieser Topologie:** ein zweiter Link zwischen R1 und R2. Er hat Adressen, aber noch kein OSPF.
+
+    ```
+              Link 1: Gi0/0 – Gi0/0   10.0.12.0/30 (.1/.2)
+     R1 ════                                              ════ R2 (ABR) ── LAN 10.1.234.0/24 ── R3, R4
+              Link 2: Gi0/1 – Gi0/2   10.0.12.4/30 (.5/.6)
+    ```
+
+    **Regeln für alle Stufen:** Die Areas, die Summary und die Authentisierung bleiben erhalten. Kein Link in Area 0 läuft ohne Authentisierung. Miss an 10.1.234.0/24 und 198.51.100.0/24, nicht an den Loopbacks.
+
+    ## Stufe 1 · Kosten, die etwas aussagen
+
+    **Ausgangslage:** Ein Gigabit-Link und ein 100-Gigabit-Link hätten in diesem Netz dieselben OSPF-Kosten.
+
+    **Auftrag**
+
+    1. Nimm Link 2 in Area 0 auf. Er soll ohne DR-Wahl auskommen und dieselbe Authentisierung nutzen wie Link 1.
+    2. Passe die Kostenberechnung so an, dass ein 100-Gigabit-Link die Kosten 1 hätte. Verwende dafür keinen festen Kostenwert am Interface.
+
+    **Vorhersagen**, bevor du konfigurierst:
+
+    - Welche Metrik zeigt R1 für 10.1.234.0/24 heute, welche nach der Umstellung auf allen Routern?
+    - Welche Metrik zeigt R1, solange du **nur R1** umgestellt hast?
+    - Wie viele Next Hops stehen danach in der Routing-Tabelle von R1?
+
+    **Abnahme:** Vier Router rechnen mit derselben Grundlage. R1 und R2 sehen einander zweimal als `FULL/  -`. R1 hat zwei gleich teure Wege zum LAN.
+
+    ## Stufe 2 · Hauptweg und Reserve
+
+    **Auftrag:** Link 1 trägt den gesamten Verkehr, Link 2 übernimmt nur beim Ausfall. Das gilt für **beide** Richtungen. Kein Link wird abgeschaltet, keine Nachbarschaft geht verloren.
+
+    **Vorhersagen**
+
+    - Du änderst zuerst nur R1. Welchen Weg nimmt der Verkehr von R2 zu R1 danach?
+    - Welche Metrik hat 198.51.100.0/24 (E1) auf R1 im Normalbetrieb und welche beim Ausfall von Link 1?
+    - Wie wäre die Antwort, wenn R4 die Route als E2 verteilen würde?
+
+    **Abnahme:** Zeige für beide Richtungen den gewählten Next Hop, zuerst im Normalbetrieb, dann mit abgeschaltetem Link 1. Belege die beiden Metriken von 198.51.100.0/24.
+
+    ## Stufe 3 · Wartung ohne Paketverlust
+
+    **Auftrag:** Link 1 soll für eine Wartung abgeschaltet werden, während von R1 aus ein Dauerping zu 10.1.234.4 mit Quelle Loopback0 läuft. Es darf **kein** Paket verloren gehen.
+
+    **Vorhersagen**
+
+    - Warum kann ein einfaches Abschalten Pakete kosten, obwohl die Reserve bereitsteht?
+    - In welcher Reihenfolge gehst du vor, und woran erkennst du vor dem Abschalten, dass der Link leer ist?
+
+    **Abnahme:** Der Dauerping läuft über Ableiten, Abschalten, Einschalten und Zurückholen ohne Verlust. Notiere zu jedem Schritt den Next Hop auf R1 **und** auf R2.
+
+    Gestufte Hinweise stehen in `AUSBAU.md`, die Lösung in `solutions/AUSBAU.md`.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: R1
+  node_definition: iosv
+  x: 100
+  y: 200
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 1.1.1.1 255.255.255.255
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 10.0.12.1 255.255.255.252
+     no shutdown
+    router ospf 1
+     router-id 1.1.1.1
+    interface Loopback0
+     ip ospf 1 area 0
+    interface GigabitEthernet0/0
+     ip ospf 1 area 0
+     ip ospf authentication key-chain OSPFKEY
+     ip ospf hello-interval 3
+     ip ospf dead-interval 12
+    key chain OSPFKEY
+     key 1
+      key-string LabKey123
+      cryptographic-algorithm hmac-sha-256
+    interface GigabitEthernet0/1
+     ip address 10.0.12.5 255.255.255.252
+     no shutdown
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n1
+  label: R2
+  node_definition: iosv
+  x: 300
+  y: 200
+  configuration: |
+    hostname R2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 2.2.2.2 255.255.255.255
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 10.0.12.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.1.234.2 255.255.255.0
+     no shutdown
+    router ospf 1
+     router-id 2.2.2.2
+     area 1 range 10.1.16.0 255.255.252.0
+    interface Loopback0
+     ip ospf 1 area 0
+    interface GigabitEthernet0/0
+     ip ospf 1 area 0
+     ip ospf authentication key-chain OSPFKEY
+     ip ospf hello-interval 3
+     ip ospf dead-interval 12
+    interface GigabitEthernet0/1
+     ip ospf 1 area 1
+     ip ospf priority 0
+    key chain OSPFKEY
+     key 1
+      key-string LabKey123
+      cryptographic-algorithm hmac-sha-256
+    interface GigabitEthernet0/2
+     ip address 10.0.12.6 255.255.255.252
+     no shutdown
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: SW
+  node_definition: unmanaged_switch
+  x: 500
+  y: 200
+  configuration: |2+
+
+  tags: []
+  interfaces:
+  - id: i0
+    label: port0
+    slot: 0
+    type: physical
+  - id: i1
+    label: port1
+    slot: 1
+    type: physical
+  - id: i2
+    label: port2
+    slot: 2
+    type: physical
+  - id: i3
+    label: port3
+    slot: 3
+    type: physical
+  - id: i4
+    label: port4
+    slot: 4
+    type: physical
+  - id: i5
+    label: port5
+    slot: 5
+    type: physical
+  - id: i6
+    label: port6
+    slot: 6
+    type: physical
+  - id: i7
+    label: port7
+    slot: 7
+    type: physical
+- id: n3
+  label: R3
+  node_definition: iosv
+  x: 700
+  y: 100
+  configuration: |
+    hostname R3
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 3.3.3.3 255.255.255.255
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 10.1.234.3 255.255.255.0
+     no shutdown
+    interface Loopback10
+     ip address 10.1.16.1 255.255.255.0
+     no shutdown
+    interface Loopback11
+     ip address 10.1.17.1 255.255.255.0
+     no shutdown
+    interface Loopback12
+     ip address 10.1.18.1 255.255.255.0
+     no shutdown
+    interface Loopback13
+     ip address 10.1.19.1 255.255.255.0
+     no shutdown
+    router ospf 1
+     router-id 3.3.3.3
+     passive-interface default
+     no passive-interface GigabitEthernet0/0
+    interface Loopback0
+     ip ospf 1 area 1
+    interface GigabitEthernet0/0
+     ip ospf 1 area 1
+     ip ospf priority 200
+    interface range Loopback10 - 13
+     ip ospf network point-to-point
+     ip ospf 1 area 1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n4
+  label: R4
+  node_definition: iosv
+  x: 700
+  y: 300
+  configuration: |
+    hostname R4
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 4.4.4.4 255.255.255.255
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 10.1.234.4 255.255.255.0
+     no shutdown
+    ip route 198.51.100.0 255.255.255.0 Null0
+    router ospf 1
+     router-id 4.4.4.4
+     redistribute static metric-type 1 subnets
+    interface Loopback0
+     ip ospf 1 area 1
+    interface GigabitEthernet0/0
+     ip ospf 1 area 1
+     ip ospf priority 100
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n0
+  n2: n1
+  i1: i1
+  i2: i1
+  label: R1-GigabitEthernet0/0<->R2-GigabitEthernet0/0
+- id: l1
+  n1: n1
+  n2: n2
+  i1: i2
+  i2: i0
+  label: R2-GigabitEthernet0/1<->SW-port0
+- id: l2
+  n1: n3
+  n2: n2
+  i1: i1
+  i2: i1
+  label: R3-GigabitEthernet0/0<->SW-port1
+- id: l3
+  n1: n4
+  n2: n2
+  i1: i1
+  i2: i2
+  label: R4-GigabitEthernet0/0<->SW-port2
+- id: l4
+  n1: n0
+  n2: n1
+  i1: i2
+  i2: i3
+  label: R1-GigabitEthernet0/1<->R2-GigabitEthernet0/2
+annotations: []

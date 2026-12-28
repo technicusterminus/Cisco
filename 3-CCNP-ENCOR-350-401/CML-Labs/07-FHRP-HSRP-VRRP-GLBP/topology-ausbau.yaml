@@ -1,0 +1,556 @@
+lab:
+  title: 'Lab 07 – Ausbau: Absichern, Ausfälle erkennen, migrieren'
+  description: 'Teil D: Startstand mit fertigem Teil A. Aufgaben im Guide und in AUSBAU.md.'
+  notes: |
+    # Lab 07 · Teil D – Ausbau: Absichern, Ausfälle erkennen, migrieren
+
+    **Ziel 3.3.c** · 80 min · schwer · Startdatei `topology-ausbau.yaml` (Teil A und OSPF sind fertig konfiguriert)
+
+    Teil A lässt Rollen wechseln. Hier prüfst du, ob sie **aus dem richtigen Grund** wechseln, und änderst Gateways im laufenden Betrieb.
+
+    **Regeln für alle Stufen:** Virtuelle Adressen und Rollen aus der Tabelle in Lab 07 gelten weiter. Lass auf dem betroffenen Host einen Dauerping zu 8.8.8.8 laufen und notiere die Verluste.
+
+    ## Stufe 1 · HSRP absichern und beruhigen
+
+    **Auftrag**
+
+    1. Schütze Gruppe 10 mit einer MD5-Authentisierung.
+    2. R1 soll nach einer Rückkehr nicht sofort wieder übernehmen, sondern erst nach 60 Sekunden, damit sein Routing vorher fertig ist.
+
+    **Vorhersagen**
+
+    - Du hast die Authentisierung erst auf R1 gesetzt. Welche Rollen zeigen R1 und R2, und wer beantwortet ARP für 10.10.10.1?
+    - Schalte R1 Gi0/0 ab und wieder ein. Wie lange dauert es bis zum Rückwechsel?
+    - Verzögert die Einstellung auch die **erste** Übernahme durch R2?
+
+    **Abnahme:** Beide Router zeigen dieselbe Rollenverteilung und MD5. Die gemessene Zeit bis zum Rückwechsel steht in deinem Protokoll.
+
+    ## Stufe 2 · Der Uplink ist oben, aber tot
+
+    **Störung nachstellen:** R3 hört R1 nicht mehr, die Leitung bleibt elektrisch in Ordnung.
+
+    ```
+    R3(config)# ip access-list extended STILLE
+    R3(config-ext-nacl)# deny ip any any
+    R3(config-ext-nacl)# interface GigabitEthernet0/0
+    R3(config-if)# ip access-group STILLE in
+    ```
+
+    **Vorhersagen für den Stand aus Teil A**
+
+    - Wechselt HSRP? Was meldet `show track`?
+    - Über welchen Weg erreicht H1 danach 8.8.8.8, wenn R1 Active bleibt?
+    - Ein Kollege überwacht stattdessen die **Route** zu 8.8.8.8/32. Erkennt das die Störung?
+
+    **Auftrag:** R1 soll die Active-Rolle abgeben, sobald **entweder** das Interface ausfällt **oder** R3 über genau diesen Uplink nicht mehr antwortet. HSRP darf dabei nur **ein** Objekt überwachen.
+
+    **Abnahme:** Drei Zustände mit Priorität und Active-Router: Normalbetrieb, `STILLE` aktiv, Interface abgeschaltet. Entferne `STILLE` danach wieder.
+
+    ## Stufe 3 · VLAN 20 auf VRRPv3 umstellen
+
+    **Auftrag:** Stelle VLAN 20 auf beiden Routern auf VRRPv3 um. Virtuelle Adresse, Gruppennummer und Rollen bleiben gleich. H2 merkt möglichst wenig.
+
+    **Vorhersagen**
+
+    - R2 spricht schon Version 3, R1 noch Version 2. Welche Rollen siehst du?
+    - Bleibt die alte VRRP-Konfiguration beim Umschalten erhalten?
+    - Teil A von VRRP ließe sich mit einem Passwort versehen. Geht das bei Version 3 noch?
+
+    **Auftrag, zweiter Teil:** Schreibe vor der Umstellung eine Reihenfolge mit höchstens sechs Schritten auf, die einen Zustand mit zwei Mastern so kurz wie möglich hält.
+
+    **Abnahme:** `show vrrp` nennt Version 3, R2 ist Master, R1 Backup. Notiere die verlorenen Pings von H2.
+
+    Gestufte Hinweise stehen in `AUSBAU.md`, die Lösung in `solutions/AUSBAU.md`.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: R1
+  node_definition: iosv
+  x: 150
+  y: 100
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.12.1 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/2
+     ip address 10.0.13.1 255.255.255.252
+     no shutdown
+    track 1 interface GigabitEthernet0/2 line-protocol
+    interface GigabitEthernet0/0.10
+     encapsulation dot1Q 10
+     ip address 10.10.10.2 255.255.255.0
+     standby version 2
+     standby 10 ip 10.10.10.1
+     standby 10 priority 110
+     standby 10 preempt
+     standby 10 track 1 decrement 20
+    interface GigabitEthernet0/0.20
+     encapsulation dot1Q 20
+     ip address 10.10.20.2 255.255.255.0
+     vrrp 20 ip 10.10.20.1
+     vrrp 20 priority 100
+    interface GigabitEthernet0/0.30
+     encapsulation dot1Q 30
+     ip address 10.10.30.2 255.255.255.0
+     glbp 30 ip 10.10.30.1
+     glbp 30 priority 110
+     glbp 30 preempt
+     glbp 30 load-balancing round-robin
+    router ospf 1
+     passive-interface default
+     no passive-interface GigabitEthernet0/1
+     no passive-interface GigabitEthernet0/2
+     network 10.0.0.0 0.255.255.255 area 0
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n1
+  label: R2
+  node_definition: iosv
+  x: 450
+  y: 100
+  configuration: |
+    hostname R2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.12.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/2
+     ip address 10.0.23.1 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/0.10
+     encapsulation dot1Q 10
+     ip address 10.10.10.3 255.255.255.0
+     standby version 2
+     standby 10 ip 10.10.10.1
+     standby 10 priority 100
+     standby 10 preempt
+    interface GigabitEthernet0/0.20
+     encapsulation dot1Q 20
+     ip address 10.10.20.3 255.255.255.0
+     vrrp 20 ip 10.10.20.1
+     vrrp 20 priority 110
+    interface GigabitEthernet0/0.30
+     encapsulation dot1Q 30
+     ip address 10.10.30.3 255.255.255.0
+     glbp 30 ip 10.10.30.1
+     glbp 30 priority 100
+     glbp 30 preempt
+     glbp 30 load-balancing round-robin
+    router ospf 1
+     passive-interface default
+     no passive-interface GigabitEthernet0/1
+     no passive-interface GigabitEthernet0/2
+     network 10.0.0.0 0.255.255.255 area 0
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: R3
+  node_definition: iosv
+  x: 300
+  y: -50
+  configuration: |
+    hostname R3
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface Loopback0
+     ip address 8.8.8.8 255.255.255.255
+     no shutdown
+    interface GigabitEthernet0/0
+     ip address 10.0.13.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.0.23.2 255.255.255.252
+     no shutdown
+    router ospf 1
+     network 10.0.0.0 0.255.255.255 area 0
+     network 8.8.8.8 0.0.0.0 area 0
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n3
+  label: SW
+  node_definition: iosvl2
+  x: 300
+  y: 250
+  configuration: |
+    hostname SW
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    spanning-tree mode rapid-pvst
+    vlan 10
+     name V10
+    vlan 20
+     name V20
+    vlan 30
+     name V30
+    interface range GigabitEthernet0/0 - 1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk allowed vlan 10,20,30
+    interface GigabitEthernet1/0
+     switchport mode access
+     switchport access vlan 10
+     spanning-tree portfast
+    interface GigabitEthernet1/1
+     switchport mode access
+     switchport access vlan 20
+     spanning-tree portfast
+    interface GigabitEthernet1/2
+     switchport mode access
+     switchport access vlan 30
+     spanning-tree portfast
+    interface GigabitEthernet1/3
+     switchport mode access
+     switchport access vlan 30
+     spanning-tree portfast
+  tags: []
+  interfaces:
+  - id: i0
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+  - id: i4
+    label: GigabitEthernet1/0
+    slot: 4
+    type: physical
+  - id: i5
+    label: GigabitEthernet1/1
+    slot: 5
+    type: physical
+  - id: i6
+    label: GigabitEthernet1/2
+    slot: 6
+    type: physical
+  - id: i7
+    label: GigabitEthernet1/3
+    slot: 7
+    type: physical
+  - id: i8
+    label: GigabitEthernet2/0
+    slot: 8
+    type: physical
+  - id: i9
+    label: GigabitEthernet2/1
+    slot: 9
+    type: physical
+  - id: i10
+    label: GigabitEthernet2/2
+    slot: 10
+    type: physical
+  - id: i11
+    label: GigabitEthernet2/3
+    slot: 11
+    type: physical
+  - id: i12
+    label: GigabitEthernet3/0
+    slot: 12
+    type: physical
+  - id: i13
+    label: GigabitEthernet3/1
+    slot: 13
+    type: physical
+  - id: i14
+    label: GigabitEthernet3/2
+    slot: 14
+    type: physical
+  - id: i15
+    label: GigabitEthernet3/3
+    slot: 15
+    type: physical
+- id: n4
+  label: H1
+  node_definition: iosv
+  x: 50
+  y: 400
+  configuration: |
+    hostname H1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 10.10.10.11 255.255.255.0
+     no shutdown
+    ip default-gateway 10.10.10.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n5
+  label: H2
+  node_definition: iosv
+  x: 200
+  y: 400
+  configuration: |
+    hostname H2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 10.10.20.12 255.255.255.0
+     no shutdown
+    ip default-gateway 10.10.20.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n6
+  label: H3
+  node_definition: iosv
+  x: 350
+  y: 400
+  configuration: |
+    hostname H3
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 10.10.30.13 255.255.255.0
+     no shutdown
+    ip default-gateway 10.10.30.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n7
+  label: H4
+  node_definition: iosv
+  x: 500
+  y: 400
+  configuration: |
+    hostname H4
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 10.10.30.14 255.255.255.0
+     no shutdown
+    ip default-gateway 10.10.30.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n0
+  n2: n3
+  i1: i1
+  i2: i0
+  label: R1-GigabitEthernet0/0<->SW-GigabitEthernet0/0
+- id: l1
+  n1: n1
+  n2: n3
+  i1: i1
+  i2: i1
+  label: R2-GigabitEthernet0/0<->SW-GigabitEthernet0/1
+- id: l2
+  n1: n0
+  n2: n1
+  i1: i2
+  i2: i2
+  label: R1-GigabitEthernet0/1<->R2-GigabitEthernet0/1
+- id: l3
+  n1: n0
+  n2: n2
+  i1: i3
+  i2: i1
+  label: R1-GigabitEthernet0/2<->R3-GigabitEthernet0/0
+- id: l4
+  n1: n1
+  n2: n2
+  i1: i3
+  i2: i2
+  label: R2-GigabitEthernet0/2<->R3-GigabitEthernet0/1
+- id: l5
+  n1: n3
+  n2: n4
+  i1: i4
+  i2: i1
+  label: SW-GigabitEthernet1/0<->H1-GigabitEthernet0/0
+- id: l6
+  n1: n3
+  n2: n5
+  i1: i5
+  i2: i1
+  label: SW-GigabitEthernet1/1<->H2-GigabitEthernet0/0
+- id: l7
+  n1: n3
+  n2: n6
+  i1: i6
+  i2: i1
+  label: SW-GigabitEthernet1/2<->H3-GigabitEthernet0/0
+- id: l8
+  n1: n3
+  n2: n7
+  i1: i7
+  i2: i1
+  label: SW-GigabitEthernet1/3<->H4-GigabitEthernet0/0
+annotations: []

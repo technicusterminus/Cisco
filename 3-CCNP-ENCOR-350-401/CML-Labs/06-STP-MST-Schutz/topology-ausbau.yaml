@@ -1,0 +1,855 @@
+lab:
+  title: 'Lab 06 – Ausbau: Pfade lenken und BPDU Filter beurteilen'
+  description: 'Teil D: Startstand mit fertigem Teil A. Aufgaben im Guide und in AUSBAU.md.'
+  notes: |
+    # Lab 06 · Teil D – Ausbau: Pfade lenken und BPDU Filter beurteilen
+
+    **Ziel 3.1.c** · 70 min · schwer · Startdatei `topology-ausbau.yaml` (Teil A ist fertig konfiguriert, SW5 ist abgeschaltet)
+
+    Teil A legt die Root fest. Hier lenkst du einzelne Switches, ohne die Root zu ändern, und untersuchst eine Schutzfunktion, die auch schaden kann.
+
+    **Neu in dieser Topologie:** ein zweites Kabel SW1 Gi0/3 – SW4 Gi0/3, bereits als Trunk eingerichtet.
+
+    **Regeln für alle Stufen:** Region, Instanzen und Root-Prioritäten bleiben unverändert. Root Guard, Loop Guard und BPDU Guard bleiben aktiv, sofern der Auftrag nichts anderes sagt.
+
+    ## Stufe 1 · Ein Switch, eine Instanz, ein anderer Weg
+
+    **Auftrag:** SW3 soll die Root von **Instanz 1** über SW2 erreichen statt über den direkten Link zu SW1. Instanz 2 und alle anderen Switches behalten ihren Weg.
+
+    **Vorhersagen**
+
+    - Zeichne alle drei Wege von SW3 zu SW1 mit ihren Kosten (Gigabit, Standardwerte bei MST).
+    - Welcher ist der **kleinste** Wert, der den Wechsel auslöst? Was passiert bei genau einem Punkt weniger?
+    - Zwei Alternativen sind gleich teuer. Warum gewinnt SW2 und nicht SW4?
+    - Löst die Änderung irgendwo Root Guard aus?
+
+    **Abnahme:** `show spanning-tree mst 1` und `show spanning-tree mst 2` auf SW3 vor und nach der Änderung. H1 erreicht H2 durchgehend.
+
+    ## Stufe 2 · Zwei Kabel zum selben Nachbarn
+
+    **Ausgangslage:** SW4 hat zwei gleich teure Kabel zu SW1.
+
+    **Auftrag:** Instanz 1 soll Gi0/2 (SW1) nutzen, Instanz 2 bleibt unberührt. Danach soll Instanz 1 auf das neue Kabel **Gi0/3** wechseln, **ohne** Kosten zu ändern.
+
+    **Vorhersagen**
+
+    - Welches Kabel gewinnt zu Beginn, und an welchem Kriterium entscheidet sich das?
+    - Auf welchem Switch muss die Änderung stehen? Was passiert, wenn du sie auf dem anderen vornimmst?
+    - Würde ein EtherChannel dasselbe Ziel besser erreichen?
+
+    **Abnahme:** Belege zuerst, dass die Änderung auf dem falschen Switch wirkungslos bleibt. Nimm sie zurück und belege dann den Wechsel.
+
+    ## Stufe 3 · BPDU Filter ist nicht BPDU Guard
+
+    SW5 möchte mit Priorität 0 Root werden. Er hängt mit **einem** Kabel an SW3 Gi1/1. Prüfe jede Zeile einzeln, schalte SW5 Gi0/0 dafür ein und danach wieder ab. Hole SW3 Gi1/1 nach jedem Versuch in den Ausgangszustand zurück.
+
+    | Versuch | SW3 Gi1/1 | Portzustand? | Root in Instanz 0 auf SW1 und auf SW3? |
+    |---|---|---|---|
+    | a | BPDU Guard am Port (wie Teil A) | ? | ? |
+    | b | BPDU Guard am Port **und** BPDU Filter **am Port** | ? | ? |
+    | c | BPDU Guard am Port, BPDU Filter **global** für PortFast-Ports | ? | ? |
+    | d | kein Guard, BPDU Filter **global** für PortFast-Ports | ? | ? |
+
+    **Vorhersagen** für alle vier Zeilen, bevor du beginnst. Beantworte danach:
+
+    - In welcher Zeile bliebe eine echte Schleife unentdeckt, wenn SW5 ein zweites Kabel ins Netz hätte?
+    - Welche Variante würdest du für Büroanschlüsse wählen?
+
+    - Was bewirkt Root Guard aus Teil A in Versuch d, und welche Verbindungen gehen dabei verloren?
+
+    **Abbruch:** Sobald du Versuch d dokumentiert hast, schalte SW5 sofort ab und stelle BPDU Guard wieder her. Baue **keine** zweite Verbindung zu SW5.
+
+    Gestufte Hinweise stehen in `AUSBAU.md`, die Lösung in `solutions/AUSBAU.md`.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: SW1
+  node_definition: iosvl2
+  x: 150
+  y: 100
+  configuration: |
+    hostname SW1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    vtp mode transparent
+    vlan 10
+     name USERS
+    vlan 20
+     name SERVERS
+    vlan 99
+     name NATIVE
+    spanning-tree mode rapid-pvst
+    vlan 99
+    interface GigabitEthernet0/0
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/2
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/0
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/2
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    spanning-tree mode mst
+    spanning-tree mst configuration
+     name ENCOR
+     revision 1
+     instance 1 vlan 10
+     instance 2 vlan 20
+    spanning-tree mst 0-1 priority 4096
+    spanning-tree mst 2 priority 8192
+    interface range GigabitEthernet0/1 - 2
+     spanning-tree guard root
+    interface GigabitEthernet0/3
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+     no shutdown
+     spanning-tree guard root
+  tags: []
+  interfaces:
+  - id: i0
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+  - id: i4
+    label: GigabitEthernet1/0
+    slot: 4
+    type: physical
+  - id: i5
+    label: GigabitEthernet1/1
+    slot: 5
+    type: physical
+  - id: i6
+    label: GigabitEthernet1/2
+    slot: 6
+    type: physical
+  - id: i7
+    label: GigabitEthernet1/3
+    slot: 7
+    type: physical
+  - id: i8
+    label: GigabitEthernet2/0
+    slot: 8
+    type: physical
+  - id: i9
+    label: GigabitEthernet2/1
+    slot: 9
+    type: physical
+  - id: i10
+    label: GigabitEthernet2/2
+    slot: 10
+    type: physical
+  - id: i11
+    label: GigabitEthernet2/3
+    slot: 11
+    type: physical
+  - id: i12
+    label: GigabitEthernet3/0
+    slot: 12
+    type: physical
+  - id: i13
+    label: GigabitEthernet3/1
+    slot: 13
+    type: physical
+  - id: i14
+    label: GigabitEthernet3/2
+    slot: 14
+    type: physical
+  - id: i15
+    label: GigabitEthernet3/3
+    slot: 15
+    type: physical
+- id: n1
+  label: SW2
+  node_definition: iosvl2
+  x: 450
+  y: 100
+  configuration: |
+    hostname SW2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    vtp mode transparent
+    vlan 10
+     name USERS
+    vlan 20
+     name SERVERS
+    vlan 99
+     name NATIVE
+    spanning-tree mode rapid-pvst
+    vlan 99
+    interface GigabitEthernet0/0
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/2
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/0
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/2
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    spanning-tree mode mst
+    spanning-tree mst configuration
+     name ENCOR
+     revision 1
+     instance 1 vlan 10
+     instance 2 vlan 20
+    spanning-tree mst 2 priority 4096
+    spanning-tree mst 0-1 priority 8192
+    interface range GigabitEthernet0/1 - 2
+     spanning-tree guard root
+  tags: []
+  interfaces:
+  - id: i0
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+  - id: i4
+    label: GigabitEthernet1/0
+    slot: 4
+    type: physical
+  - id: i5
+    label: GigabitEthernet1/1
+    slot: 5
+    type: physical
+  - id: i6
+    label: GigabitEthernet1/2
+    slot: 6
+    type: physical
+  - id: i7
+    label: GigabitEthernet1/3
+    slot: 7
+    type: physical
+  - id: i8
+    label: GigabitEthernet2/0
+    slot: 8
+    type: physical
+  - id: i9
+    label: GigabitEthernet2/1
+    slot: 9
+    type: physical
+  - id: i10
+    label: GigabitEthernet2/2
+    slot: 10
+    type: physical
+  - id: i11
+    label: GigabitEthernet2/3
+    slot: 11
+    type: physical
+  - id: i12
+    label: GigabitEthernet3/0
+    slot: 12
+    type: physical
+  - id: i13
+    label: GigabitEthernet3/1
+    slot: 13
+    type: physical
+  - id: i14
+    label: GigabitEthernet3/2
+    slot: 14
+    type: physical
+  - id: i15
+    label: GigabitEthernet3/3
+    slot: 15
+    type: physical
+- id: n2
+  label: SW3
+  node_definition: iosvl2
+  x: 150
+  y: 300
+  configuration: |
+    hostname SW3
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    vtp mode transparent
+    vlan 10
+     name USERS
+    vlan 20
+     name SERVERS
+    vlan 99
+     name NATIVE
+    spanning-tree mode rapid-pvst
+    vlan 99
+    interface GigabitEthernet0/0
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/2
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet1/0
+     switchport mode access
+     switchport access vlan 10
+    interface GigabitEthernet0/0
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/2
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    spanning-tree mode mst
+    spanning-tree mst configuration
+     name ENCOR
+     revision 1
+     instance 1 vlan 10
+     instance 2 vlan 20
+    spanning-tree loopguard default
+    errdisable recovery cause bpduguard
+    errdisable recovery interval 60
+    interface GigabitEthernet1/0
+     switchport mode access
+     switchport access vlan 10
+     spanning-tree portfast
+     spanning-tree bpduguard enable
+    interface GigabitEthernet1/1
+     switchport mode access
+     switchport access vlan 10
+     spanning-tree portfast
+     spanning-tree bpduguard enable
+  tags: []
+  interfaces:
+  - id: i0
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+  - id: i4
+    label: GigabitEthernet1/0
+    slot: 4
+    type: physical
+  - id: i5
+    label: GigabitEthernet1/1
+    slot: 5
+    type: physical
+  - id: i6
+    label: GigabitEthernet1/2
+    slot: 6
+    type: physical
+  - id: i7
+    label: GigabitEthernet1/3
+    slot: 7
+    type: physical
+  - id: i8
+    label: GigabitEthernet2/0
+    slot: 8
+    type: physical
+  - id: i9
+    label: GigabitEthernet2/1
+    slot: 9
+    type: physical
+  - id: i10
+    label: GigabitEthernet2/2
+    slot: 10
+    type: physical
+  - id: i11
+    label: GigabitEthernet2/3
+    slot: 11
+    type: physical
+  - id: i12
+    label: GigabitEthernet3/0
+    slot: 12
+    type: physical
+  - id: i13
+    label: GigabitEthernet3/1
+    slot: 13
+    type: physical
+  - id: i14
+    label: GigabitEthernet3/2
+    slot: 14
+    type: physical
+  - id: i15
+    label: GigabitEthernet3/3
+    slot: 15
+    type: physical
+- id: n3
+  label: SW4
+  node_definition: iosvl2
+  x: 450
+  y: 300
+  configuration: |
+    hostname SW4
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    vtp mode transparent
+    vlan 10
+     name USERS
+    vlan 20
+     name SERVERS
+    vlan 99
+     name NATIVE
+    spanning-tree mode rapid-pvst
+    vlan 99
+    interface GigabitEthernet0/0
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/2
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet1/0
+     switchport mode access
+     switchport access vlan 10
+    interface GigabitEthernet0/0
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/1
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    interface GigabitEthernet0/2
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+    spanning-tree mode mst
+    spanning-tree mst configuration
+     name ENCOR
+     revision 1
+     instance 1 vlan 10
+     instance 2 vlan 20
+    spanning-tree loopguard default
+    interface GigabitEthernet1/0
+     switchport mode access
+     switchport access vlan 10
+     spanning-tree portfast
+     spanning-tree bpduguard enable
+    interface GigabitEthernet0/3
+     switchport trunk encapsulation dot1q
+     switchport mode trunk
+     switchport nonegotiate
+     switchport trunk native vlan 99
+     switchport trunk allowed vlan 10,20
+     no shutdown
+  tags: []
+  interfaces:
+  - id: i0
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+  - id: i4
+    label: GigabitEthernet1/0
+    slot: 4
+    type: physical
+  - id: i5
+    label: GigabitEthernet1/1
+    slot: 5
+    type: physical
+  - id: i6
+    label: GigabitEthernet1/2
+    slot: 6
+    type: physical
+  - id: i7
+    label: GigabitEthernet1/3
+    slot: 7
+    type: physical
+  - id: i8
+    label: GigabitEthernet2/0
+    slot: 8
+    type: physical
+  - id: i9
+    label: GigabitEthernet2/1
+    slot: 9
+    type: physical
+  - id: i10
+    label: GigabitEthernet2/2
+    slot: 10
+    type: physical
+  - id: i11
+    label: GigabitEthernet2/3
+    slot: 11
+    type: physical
+  - id: i12
+    label: GigabitEthernet3/0
+    slot: 12
+    type: physical
+  - id: i13
+    label: GigabitEthernet3/1
+    slot: 13
+    type: physical
+  - id: i14
+    label: GigabitEthernet3/2
+    slot: 14
+    type: physical
+  - id: i15
+    label: GigabitEthernet3/3
+    slot: 15
+    type: physical
+- id: n4
+  label: SW5
+  node_definition: iosvl2
+  x: 0
+  y: 400
+  configuration: |
+    hostname SW5
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    vtp mode transparent
+    vlan 10
+     name USERS
+    spanning-tree mode mst
+    spanning-tree mst configuration
+     name ROGUE
+    spanning-tree mst 0 priority 0
+    interface GigabitEthernet0/0
+     switchport mode access
+     switchport access vlan 10
+     shutdown
+  tags: []
+  interfaces:
+  - id: i0
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+  - id: i4
+    label: GigabitEthernet1/0
+    slot: 4
+    type: physical
+  - id: i5
+    label: GigabitEthernet1/1
+    slot: 5
+    type: physical
+  - id: i6
+    label: GigabitEthernet1/2
+    slot: 6
+    type: physical
+  - id: i7
+    label: GigabitEthernet1/3
+    slot: 7
+    type: physical
+  - id: i8
+    label: GigabitEthernet2/0
+    slot: 8
+    type: physical
+  - id: i9
+    label: GigabitEthernet2/1
+    slot: 9
+    type: physical
+  - id: i10
+    label: GigabitEthernet2/2
+    slot: 10
+    type: physical
+  - id: i11
+    label: GigabitEthernet2/3
+    slot: 11
+    type: physical
+  - id: i12
+    label: GigabitEthernet3/0
+    slot: 12
+    type: physical
+  - id: i13
+    label: GigabitEthernet3/1
+    slot: 13
+    type: physical
+  - id: i14
+    label: GigabitEthernet3/2
+    slot: 14
+    type: physical
+  - id: i15
+    label: GigabitEthernet3/3
+    slot: 15
+    type: physical
+- id: n5
+  label: H1
+  node_definition: iosv
+  x: 0
+  y: 200
+  configuration: |
+    hostname H1
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 10.10.10.11 255.255.255.0
+     no shutdown
+    ip default-gateway 10.10.10.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n6
+  label: H2
+  node_definition: iosv
+  x: 600
+  y: 300
+  configuration: |
+    hostname H2
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    no ip routing
+    interface GigabitEthernet0/0
+     ip address 10.10.10.12 255.255.255.0
+     no shutdown
+    ip default-gateway 10.10.10.1
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n0
+  n2: n1
+  i1: i0
+  i2: i0
+  label: SW1-GigabitEthernet0/0<->SW2-GigabitEthernet0/0
+- id: l1
+  n1: n0
+  n2: n2
+  i1: i1
+  i2: i0
+  label: SW1-GigabitEthernet0/1<->SW3-GigabitEthernet0/0
+- id: l2
+  n1: n0
+  n2: n3
+  i1: i2
+  i2: i0
+  label: SW1-GigabitEthernet0/2<->SW4-GigabitEthernet0/0
+- id: l3
+  n1: n1
+  n2: n2
+  i1: i1
+  i2: i1
+  label: SW2-GigabitEthernet0/1<->SW3-GigabitEthernet0/1
+- id: l4
+  n1: n1
+  n2: n3
+  i1: i2
+  i2: i1
+  label: SW2-GigabitEthernet0/2<->SW4-GigabitEthernet0/1
+- id: l5
+  n1: n2
+  n2: n3
+  i1: i2
+  i2: i2
+  label: SW3-GigabitEthernet0/2<->SW4-GigabitEthernet0/2
+- id: l6
+  n1: n2
+  n2: n5
+  i1: i4
+  i2: i1
+  label: SW3-GigabitEthernet1/0<->H1-GigabitEthernet0/0
+- id: l7
+  n1: n3
+  n2: n6
+  i1: i4
+  i2: i1
+  label: SW4-GigabitEthernet1/0<->H2-GigabitEthernet0/0
+- id: l8
+  n1: n2
+  n2: n4
+  i1: i5
+  i2: i0
+  label: SW3-GigabitEthernet1/1<->SW5-GigabitEthernet0/0
+- id: l9
+  n1: n0
+  n2: n3
+  i1: i3
+  i2: i3
+  label: SW1-GigabitEthernet0/3<->SW4-GigabitEthernet0/3
+annotations: []
