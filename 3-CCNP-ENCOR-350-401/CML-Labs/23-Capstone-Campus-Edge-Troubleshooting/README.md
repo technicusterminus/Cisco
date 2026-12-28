@@ -96,25 +96,89 @@ Arbeitsfolge für den gemeinsamen Startstand: 7 → 1 → 2 → 6 → 10 → 4 �
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **10 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Nach Wiederherstellung von Po1 erreicht H20 die physische VLAN-20-Adresse von R1 (10.10.20.2) nicht. Das virtuelle Gateway kann über R2 erreichbar bleiben.
+**Ticket 1:** H20 erreicht die Adresse 10.10.20.2 von R1 nicht, das virtuelle Gateway kann trotzdem antworten. **Soll:** R1 ist in VLAN 20 erreichbar.
 
-**Ticket 2:** Nach dem Reparieren des Trunks melden in VLAN 10 beide Router `Active`. `show standby brief` auf R1 und R2 zeigt jeweils `Active` und keinen Standby-Partner; Hosts erhalten ARP-Antworten verschiedener Router.
+**Ticket 2:** In VLAN 10 sind beide Router HSRP `Active`. **Soll:** R1 ist Active, R2 ist Standby.
 
-**Ticket 3:** Vor dem Ausfalltest sieht EDGE in `show ip ospf neighbor` nur R1. Simuliere den Ausfall im CML-Lab, indem du auf R1 die drei physischen Router-Interfaces vorübergehend herunterfährst. R2 wird HSRP Active, aber H10 und H20 verlieren den Zugang zu 8.8.8.8. Prüfe die neue Nachbarschaft und beide Pings, solange R1 noch isoliert ist. Aktiviere danach alle drei Interfaces wieder und warte vor Ticket 5 auf die Rückkehr von R1 als Active.
+**Ticket 3:** Fällt R1 aus, übernimmt R2 das Gateway, H10 und H20 verlieren aber 8.8.8.8. Schalte zum Test die drei physischen Interfaces von R1 ab und danach wieder ein. **Soll:** Beide Pings gehen auch ohne R1.
 
-**Ticket 4:** H10 erreicht 8.8.8.8, H20 nicht, obwohl das Routing stimmt. `show ip nat translations` enthält nur Einträge aus 10.10.10.x.
+**Ticket 4:** H10 erreicht 8.8.8.8, H20 nicht. **Soll:** Beide Hosts kommen ins Internet.
 
-**Ticket 5:** H20 kann H10 anpingen, obwohl die Segmente getrennt sein sollen. `show access-lists` zeigt keine Treffer auf der deny-Zeile.
+**Ticket 5:** H20 kann H10 anpingen, obwohl die Segmente getrennt sein sollen. **Soll:** Der Ping scheitert, das Internet bleibt für H20 erreichbar.
 
-**Ticket 6:** `show spanning-tree root` zeigt für VLAN 10 und 20 SW2 als Root, Design verlangt SW1. Der Verkehr der Hosts nimmt einen Umweg, SW1 hat `Root port Po1`.
+**Ticket 6:** Der Verkehr der Hosts nimmt einen Umweg über SW2. **Soll:** SW1 ist Root für VLAN 10 und 20.
 
-**Ticket 7:** Prüfe auf beiden Switches mit `show etherchannel summary`, ob Gi0/2 und Gi0/3 als Mitglieder (P) in Po1 arbeiten. Vergleiche das Verfahren und die Aushandlung mit `show etherchannel 1 detail` und `show lacp neighbor`. Halte die tatsächlichen Flags jeder Seite fest. Nach der Reparatur sollen auf beiden Switches Po1(SU), beide Ports (P) und die Partnerports sichtbar sein. Wenn IOSvL2 den Gruppenwechsel als unvollständig zurückweist, lies den bisherigen Modus am Mitgliedsport und verwende ihn auch beim Entfernen der Gruppenzugehörigkeit. Unmittelbar nach dem Moduswechsel können die Mitglieder zunächst `(w)` oder `(s)` zeigen. Warte bei langsamer LACP-Aushandlung rund eine Minute und prüfe die Partner erneut, bevor du weitere Einstellungen änderst. Vergleiche danach auf beiden Switches `show vlan brief` und unter `show interfaces trunk` die beiden Listen „allowed“ und „allowed and active“. VLAN 10 und 20 müssen im lokalen VLAN-Bestand aktiv sein, damit Po1 sie weiterleitet.
+**Ticket 7:** Die Verbindung zwischen SW1 und SW2 ist unzuverlässig, Po1 steht nicht. **Soll:** Po1 zeigt auf beiden Switches `SU` und beide Ports mit `P`.
 
-**Ticket 8:** R2 meldet `Clock is unsynchronized` und Reach 0. Vergleiche auf beiden Clients die konfigurierte Serveradresse mit EDGE. Prüfe den Status von EDGE selbst. Direkt nach dem Start kann auch R1 noch unsynchronisiert sein. Dokumentiere nach der Reparatur Peer-Adresse, Paketempfang, Reach und Synchronisation getrennt. Vergleiche in `show ntp associations detail` die Zunahme von Paketen und Fehlern. Prüfe auf EDGE und R2 jeweils `show ntp status`. Bei FREQ läuft die Driftmessung noch. Rechne bei einem Kaltstart mit Wartezeit auf beiden Geräten, auch bei Reach 377. Anders als in Lab 08 fragen R1 und R2 denselben Server direkt ab. Prüfe den Rückweg für die jeweilige Quelladresse und dokumentiere beide lokalen Statusanzeigen. Ein Anstieg von Empfang und Fehlern um denselben Betrag belegt noch keine akzeptierte Zeitquelle.
+**Ticket 8:** R2 bekommt keine Zeit. **Soll:** R1 und R2 sind beide mit EDGE synchron. Rechne nach einem Kaltstart mit Wartezeit.
 
-**Ticket 9:** Von R1 aus wird SSH zu R2 abgewiesen, Telnet öffnet die Anmeldung. Prüfe auf R2 die erlaubten VTY-Protokolle und getrennt davon mit `show ip ssh`, ob der SSH-Server betriebsbereit ist. Beachte Teil A, Schritt 6. Belege nach der Korrektur die SSH-Anmeldeaufforderung und die Ablehnung von Telnet.
+**Ticket 9:** SSH von R1 zu R2 wird abgewiesen, Telnet geht. **Soll:** Es ist umgekehrt.
 
-**Ticket 10:** H10/H20 erreichen 8.8.8.8 nicht. EDGE erreicht den ISP, R1 und R2 haben aber keine Default-Route (`show ip route 0.0.0.0` → `Network not in table`).
+**Ticket 10:** EDGE erreicht den ISP, H10 und H20 erreichen 8.8.8.8 nicht. **Soll:** R1 und R2 haben eine Default-Route per OSPF.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Nach Wiederherstellung von Po1 erreicht H20 die physische VLAN-20-Adresse von R1 (10.10.20.2) nicht. Das virtuelle Gateway kann über R2 erreichbar bleiben.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Nach dem Reparieren des Trunks melden in VLAN 10 beide Router `Active`. `show standby brief` auf R1 und R2 zeigt jeweils `Active` und keinen Standby-Partner; Hosts erhalten ARP-Antworten verschiedener Router.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Vor dem Ausfalltest sieht EDGE in `show ip ospf neighbor` nur R1. Simuliere den Ausfall im CML-Lab, indem du auf R1 die drei physischen Router-Interfaces vorübergehend herunterfährst. R2 wird HSRP Active, aber H10 und H20 verlieren den Zugang zu 8.8.8.8. Prüfe die neue Nachbarschaft und beide Pings, solange R1 noch isoliert ist. Aktiviere danach alle drei Interfaces wieder und warte vor Ticket 5 auf die Rückkehr von R1 als Active.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+H10 erreicht 8.8.8.8, H20 nicht, obwohl das Routing stimmt. `show ip nat translations` enthält nur Einträge aus 10.10.10.x.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+H20 kann H10 anpingen, obwohl die Segmente getrennt sein sollen. `show access-lists` zeigt keine Treffer auf der deny-Zeile.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 6</summary>
+
+`show spanning-tree root` zeigt für VLAN 10 und 20 SW2 als Root, Design verlangt SW1. Der Verkehr der Hosts nimmt einen Umweg, SW1 hat `Root port Po1`.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 7</summary>
+
+Prüfe auf beiden Switches mit `show etherchannel summary`, ob Gi0/2 und Gi0/3 als Mitglieder (P) in Po1 arbeiten. Vergleiche das Verfahren und die Aushandlung mit `show etherchannel 1 detail` und `show lacp neighbor`. Halte die tatsächlichen Flags jeder Seite fest. Nach der Reparatur sollen auf beiden Switches Po1(SU), beide Ports (P) und die Partnerports sichtbar sein. Wenn IOSvL2 den Gruppenwechsel als unvollständig zurückweist, lies den bisherigen Modus am Mitgliedsport und verwende ihn auch beim Entfernen der Gruppenzugehörigkeit. Unmittelbar nach dem Moduswechsel können die Mitglieder zunächst `(w)` oder `(s)` zeigen. Warte bei langsamer LACP-Aushandlung rund eine Minute und prüfe die Partner erneut, bevor du weitere Einstellungen änderst. Vergleiche danach auf beiden Switches `show vlan brief` und unter `show interfaces trunk` die beiden Listen „allowed“ und „allowed and active“. VLAN 10 und 20 müssen im lokalen VLAN-Bestand aktiv sein, damit Po1 sie weiterleitet.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 8</summary>
+
+R2 meldet `Clock is unsynchronized` und Reach 0. Vergleiche auf beiden Clients die konfigurierte Serveradresse mit EDGE. Prüfe den Status von EDGE selbst. Direkt nach dem Start kann auch R1 noch unsynchronisiert sein. Dokumentiere nach der Reparatur Peer-Adresse, Paketempfang, Reach und Synchronisation getrennt. Vergleiche in `show ntp associations detail` die Zunahme von Paketen und Fehlern. Prüfe auf EDGE und R2 jeweils `show ntp status`. Bei FREQ läuft die Driftmessung noch. Rechne bei einem Kaltstart mit Wartezeit auf beiden Geräten, auch bei Reach 377. Anders als in Lab 08 fragen R1 und R2 denselben Server direkt ab. Prüfe den Rückweg für die jeweilige Quelladresse und dokumentiere beide lokalen Statusanzeigen. Ein Anstieg von Empfang und Fehlern um denselben Betrag belegt noch keine akzeptierte Zeitquelle.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 9</summary>
+
+Von R1 aus wird SSH zu R2 abgewiesen, Telnet öffnet die Anmeldung. Prüfe auf R2 die erlaubten VTY-Protokolle und getrennt davon mit `show ip ssh`, ob der SSH-Server betriebsbereit ist. Beachte Teil A, Schritt 6. Belege nach der Korrektur die SSH-Anmeldeaufforderung und die Ablehnung von Telnet.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 10</summary>
+
+H10/H20 erreichen 8.8.8.8 nicht. EDGE erreicht den ISP, R1 und R2 haben aber keine Default-Route (`show ip route 0.0.0.0` → `Network not in table`).
+
+</details>
 
 ## Verifikation
 ```

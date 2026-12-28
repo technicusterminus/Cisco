@@ -76,13 +76,43 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Arbeite in der Reihenfolge 2 → 3 → 1 → 4. Trotz passendem Präfix in Ticket 3 bleibt SITE2 auf dem MSMR ohne Registrierung. Vergleiche die Anmeldeparameter des richtigen Standorts auf beiden Seiten lokal. Protokolliere keine Schlüssel. Belege die Registrierung mit RLOC und EID. Prüfe die Auflösung von H1 aus erst in Ticket 4.
+Arbeitsfolge für den gemeinsamen Startstand: 2 → 3 → 1 → 4. Behalte die Reparaturen bei.
 
-**Ticket 2:** Prüfe SITE1 mit `show lisp site` auf dem MSMR. Warte an xTR1, CORE und MSMR auf den IOS-Prompt. Prüfe anschließend die RLOC-Verbindung xTR1 → MSMR und zurück per Ping mit expliziter Quelle. Lies dazu auf xTR1 `show ip cef 10.0.99.1` und auf dem MSMR `show ip cef 10.0.1.1`. Auf IOSv kann die Abfrage einer einzelnen Zieladresse mit `show ip route` trotz funktionierender Standardroute `% Subnet not in table` melden. Prüfe dann auch `show ip route 0.0.0.0`. Vergleiche auf xTR1 in `show ip lisp` die getrennten Rollen ITR und ETR und lies die SITE1-Zeile nach der Korrektur erneut. Notiere EID-Präfix und registrierenden RLOC. SITE2 bleibt eine getrennte Kontrolle.
+**Ticket 1:** xTR2 meldet das richtige Präfix, SITE2 bleibt auf dem MSMR trotzdem ohne Registrierung. **Soll:** SITE2 ist mit ihrem RLOC registriert.
 
-**Ticket 3:** SITE2 ist auf dem MSMR nicht registriert. Vergleiche das erwartete EID-Präfix auf dem MSMR mit `show ip lisp database` und der angeschlossenen LAN-Route auf xTR2. Prüfe nach der Änderung, ob der richtige Eintrag aktiv ist. Für die Registrierung ist zusätzlich Ticket 1 offen.
+**Ticket 2:** SITE1 ist auf dem MSMR nicht registriert, obwohl xTR1 ihn erreicht. **Soll:** `show lisp site` zeigt SITE1 mit EID-Präfix und RLOC.
 
-**Ticket 4:** Prüfe von H1 zuerst das lokale Gateway 192.168.1.1 und von xTR1 den MSMR 10.0.99.1 über das Transportnetz. Falls der MSMR-Ping ausfällt, prüfe auf xTR1 den Weg zu 10.0.99.1 und auf dem MSMR den Rückweg zu 10.0.1.1. Beide Wege müssen über CORE führen. Dokumentiere zuerst diesen Transportbefund, dann den LISP-Zustand. Notiere `show ip lisp map-cache` auf xTR1, löse von H1 einen Ping auf 192.168.2.10 aus und lies denselben Cache erneut. Unterscheide das vollständige Mapping für 192.168.2.0/24 mit Locator, einen vorläufigen Hosteintrag für 192.168.2.10/32 mit `incomplete` und eine negative Antwort. Beim Hosteintrag ist die Auflösung noch offen. Ein statischer Standardeintrag für 0.0.0.0/0 zählt nicht als Mapping für SITE2. Vergleiche mit der SITE2-Registrierung auf dem MSMR und dem tatsächlich verwendeten Resolver in `show ip lisp`. Warte nach einer Änderung den Ablauf des vorläufigen Eintrags ab oder entferne ihn gezielt mit `clear ip lisp map-cache 192.168.2.10/32`. Wiederhole den Ping und prüfe den Locator.
+**Ticket 3:** SITE2 ist auf dem MSMR nicht registriert. **Soll:** `show ip lisp database` auf xTR2 passt zum LAN des Standorts. Die Registrierung gelingt erst nach Ticket 1.
+
+**Ticket 4:** Beide Standorte sind registriert, H1 erreicht H2 trotzdem nicht. **Soll:** Nach einem Ping steht 192.168.2.0/24 mit Locator im Map-Cache von xTR1.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Arbeite in der Reihenfolge 2 → 3 → 1 → 4. Trotz passendem Präfix in Ticket 3 bleibt SITE2 auf dem MSMR ohne Registrierung. Vergleiche die Anmeldeparameter des richtigen Standorts auf beiden Seiten lokal. Protokolliere keine Schlüssel. Belege die Registrierung mit RLOC und EID. Prüfe die Auflösung von H1 aus erst in Ticket 4.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Prüfe SITE1 mit `show lisp site` auf dem MSMR. Warte an xTR1, CORE und MSMR auf den IOS-Prompt. Prüfe anschließend die RLOC-Verbindung xTR1 → MSMR und zurück per Ping mit expliziter Quelle. Lies dazu auf xTR1 `show ip cef 10.0.99.1` und auf dem MSMR `show ip cef 10.0.1.1`. Auf IOSv kann die Abfrage einer einzelnen Zieladresse mit `show ip route` trotz funktionierender Standardroute `% Subnet not in table` melden. Prüfe dann auch `show ip route 0.0.0.0`. Vergleiche auf xTR1 in `show ip lisp` die getrennten Rollen ITR und ETR und lies die SITE1-Zeile nach der Korrektur erneut. Notiere EID-Präfix und registrierenden RLOC. SITE2 bleibt eine getrennte Kontrolle.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+SITE2 ist auf dem MSMR nicht registriert. Vergleiche das erwartete EID-Präfix auf dem MSMR mit `show ip lisp database` und der angeschlossenen LAN-Route auf xTR2. Prüfe nach der Änderung, ob der richtige Eintrag aktiv ist. Für die Registrierung ist zusätzlich Ticket 1 offen.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Prüfe von H1 zuerst das lokale Gateway 192.168.1.1 und von xTR1 den MSMR 10.0.99.1 über das Transportnetz. Falls der MSMR-Ping ausfällt, prüfe auf xTR1 den Weg zu 10.0.99.1 und auf dem MSMR den Rückweg zu 10.0.1.1. Beide Wege müssen über CORE führen. Dokumentiere zuerst diesen Transportbefund, dann den LISP-Zustand. Notiere `show ip lisp map-cache` auf xTR1, löse von H1 einen Ping auf 192.168.2.10 aus und lies denselben Cache erneut. Unterscheide das vollständige Mapping für 192.168.2.0/24 mit Locator, einen vorläufigen Hosteintrag für 192.168.2.10/32 mit `incomplete` und eine negative Antwort. Beim Hosteintrag ist die Auflösung noch offen. Ein statischer Standardeintrag für 0.0.0.0/0 zählt nicht als Mapping für SITE2. Vergleiche mit der SITE2-Registrierung auf dem MSMR und dem tatsächlich verwendeten Resolver in `show ip lisp`. Warte nach einer Änderung den Ablauf des vorläufigen Eintrags ab oder entferne ihn gezielt mit `clear ip lisp map-cache 192.168.2.10/32`. Wiederhole den Ping und prüfe den Locator.
+
+</details>
 
 ## Verifikation
 ```

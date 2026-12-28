@@ -141,13 +141,43 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte zurück (`erase startup-config`, `reload` bzw. neues Gerät) und füge dann die Dateien aus `repair/` ein. Es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann Layer für Layer eingrenzen, beheben und beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R2 hat keinen EIGRP-Nachbarn zu R1 oder R3, `show ip eigrp neighbors` ist leer, IPv6/OSPFv3 läuft normal.
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei.
 
-**Ticket 2:** R1–R2 funktioniert, aber der Direktlink R1–R3 bildet keine Nachbarschaft (Log: Authentifizierungsfehler).
+**Ticket 1:** R2 hat keinen einzigen EIGRP-Nachbarn. **Soll:** Die Nachbarschaft R1–R2 steht.
 
-**Ticket 3:** R2–R3 bildet keine EIGRP-Nachbarschaft, R3 ist nur über den Direktlink R1–R3 erreichbar (Pfadwahl bei R1 ungewöhnlich).
+**Ticket 2:** R1 und R3 sind direkt verbunden, werden aber keine EIGRP-Nachbarn. **Soll:** Die Nachbarschaft R1–R3 steht.
 
-**Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. **Nachweis:** Ausgangsinterface und Metrik der Route zur R3-Loopback 2001:db8:ff::3 vor und nach der Reparatur. Weitere Tickets sind gleichzeitig aktiv.
+**Ticket 3:** R2 erreicht die Netze von R3 nur auf dem Umweg über R1. **Soll:** R2 und R3 sind direkte EIGRP-Nachbarn.
+
+**Ticket 4:** Im IPv6-Netz fehlt die OSPFv3-Nachbarschaft R2–R3. **Soll:** R2 erreicht 2001:db8:ff::3 auf dem direkten Weg.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+R2 hat keinen EIGRP-Nachbarn zu R1 oder R3, `show ip eigrp neighbors` ist leer, IPv6/OSPFv3 läuft normal.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+R1–R2 funktioniert, aber der Direktlink R1–R3 bildet keine Nachbarschaft (Log: Authentifizierungsfehler).
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+R2–R3 bildet keine EIGRP-Nachbarschaft, R3 ist nur über den Direktlink R1–R3 erreichbar (Pfadwahl bei R1 ungewöhnlich).
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. **Nachweis:** Ausgangsinterface und Metrik der Route zur R3-Loopback 2001:db8:ff::3 vor und nach der Reparatur. Weitere Tickets sind gleichzeitig aktiv.
+
+</details>
 
 ## Verifikation
 ```

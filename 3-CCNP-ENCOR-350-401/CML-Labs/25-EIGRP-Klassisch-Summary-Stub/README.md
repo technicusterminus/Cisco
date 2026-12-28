@@ -87,17 +87,57 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 6 → 5 → 4. Behalte die Reparaturen bei.
 
-**Ticket 1:** R1 und R2 bilden keine Nachbarschaft (`show ip eigrp neighbors` leer am Link); `debug eigrp packets` meldet einen Authentifizierungsfehler.
+**Ticket 1:** R1 und R2 werden keine EIGRP-Nachbarn. **Soll:** Die Nachbarschaft R1–R2 steht.
 
-**Ticket 2:** R3 hat keine Nachbarn: `show ip eigrp neighbors` ist leer, auf R1 steht `K-value mismatch`. Prüfe die Meldungen auf R2 getrennt.
+**Ticket 2:** R3 hat keinen einzigen EIGRP-Nachbarn. **Soll:** Die Nachbarschaft R1–R3 steht.
 
-**Ticket 3:** R4 hat keinen Nachbarn zu R2, 192.168.4.0/24 fehlt überall.
+**Ticket 3:** R4 und R2 werden keine Nachbarn. **Soll:** Die Nachbarschaft steht. Das Netz 192.168.4.0/24 folgt mit Ticket 5.
 
-**Ticket 4:** Nach den Tickets 1, 2 und 6 zeigt R3 sowohl `172.16.0.0/22` über R2 als auch `172.16.0.0/23` und zwei einzelne /24 über R1. Welches Präfix gewinnt für 172.16.2.1? Stelle sicher, dass beide Nachbarn nur die vorgesehene Summary liefern.
+**Ticket 4:** R3 trägt neben 172.16.0.0/22 noch genauere Routen aus diesem Bereich. **Soll:** Von beiden Nachbarn kommt nur 172.16.0.0/22.
 
-**Ticket 5:** Nach Behebung der Nachbarschaft: R1 erreicht 192.168.4.1 nicht, obwohl R4 Nachbar von R2 ist.
+**Ticket 5:** R4 ist Nachbar von R2, R1 erreicht 192.168.4.1 trotzdem nicht. **Soll:** Der Ping geht.
 
-**Ticket 6:** R2 und R3 sind direkt verbunden, aber `show ip eigrp neighbors` auf R2 zeigt R3 nicht (nach Ticket 2 sind beide Nachbarn von R1).
+**Ticket 6:** R2 und R3 sind direkt verbunden, werden aber keine Nachbarn. **Soll:** Die Nachbarschaft R2–R3 steht.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+R1 und R2 bilden keine Nachbarschaft (`show ip eigrp neighbors` leer am Link); `debug eigrp packets` meldet einen Authentifizierungsfehler.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+R3 hat keine Nachbarn: `show ip eigrp neighbors` ist leer, auf R1 steht `K-value mismatch`. Prüfe die Meldungen auf R2 getrennt.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+R4 hat keinen Nachbarn zu R2, 192.168.4.0/24 fehlt überall.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Nach den Tickets 1, 2 und 6 zeigt R3 sowohl `172.16.0.0/22` über R2 als auch `172.16.0.0/23` und zwei einzelne /24 über R1. Welches Präfix gewinnt für 172.16.2.1? Stelle sicher, dass beide Nachbarn nur die vorgesehene Summary liefern.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+Nach Behebung der Nachbarschaft: R1 erreicht 192.168.4.1 nicht, obwohl R4 Nachbar von R2 ist.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 6</summary>
+
+R2 und R3 sind direkt verbunden, aber `show ip eigrp neighbors` auf R2 zeigt R3 nicht (nach Ticket 2 sind beide Nachbarn von R1).
+
+</details>
 
 ## Verifikation
 ```

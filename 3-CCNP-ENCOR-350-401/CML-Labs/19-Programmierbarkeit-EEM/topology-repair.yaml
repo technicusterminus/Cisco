@@ -6,21 +6,21 @@ lab:
 
     Bei Lab 19 zuerst den dokumentierten Client- und SSH-Bootstrap ausführen.
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 3 → 1 → 2 → 4 → 5. Behalte die Reparaturen bei. Aktiviert dein Image HTTPS beim Booten selbst, stelle den Ausfall aus Ticket 3 mit `no ip http secure-server` nach.
 
     **Erste Messung** auf CSR1 `show ip interface brief`. Vergleiche Management- und Testpfad mit dem Adressplan.
 
     **Gegenprobe** – Bei einem SLA-Timeout vergleiche normalen Ping und Ping mit der konfigurierten SLA-Quelle. Prüfe auf R2 den Rückweg und warte auf das nächste Messintervall.
 
-    **Ticket 1:** Nach Ticket 3 nutzt ein altes Client-Profil den Benutzernamen `admin-old`. Teste auf API-CLIENT `curl -k -i --max-time 10 -u admin-old -H 'Accept: application/yang-data+json' https://192.0.2.1/restconf/data/ietf-interfaces:interfaces` und gib auf Nachfrage das CSR1-Laborkennwort ein. Wiederhole den Test mit dem dokumentierten Benutzernamen. Vergleiche HTTP-Status und Antwortinhalt. Welche Einstellung im Client muss sich ändern? Prüfe separat die HTTP-Anmeldemethode auf CSR1 und richte sie wie in Teil A ein. `-k` überspringt die Zertifikatsprüfung nur für diesen isolierten Labortest.
+    **Ticket 1:** Nach Ticket 3 scheitert ein älterer Client. Er sendet `curl -k -i --max-time 10 -u admin-old -H 'Accept: application/yang-data+json' https://192.0.2.1/restconf/data/ietf-interfaces:interfaces`. **Soll:** Der Aufruf liefert Status 200.
 
-    **Ticket 2:** Die NETCONF-Verbindung auf Port 830 wird abgelehnt (`Connection refused`).
+    **Ticket 2:** Ein NETCONF-Client erhält auf Port 830 `Connection refused`. **Soll:** CSR1 antwortet dort mit seinen Capabilities.
 
-    **Ticket 3:** Teste nach der SSH-Grundeinrichtung vom API-CLIENT den HTTPS-GET mit `python3 /opt/encor/restconf.py`. Vergleiche `show ip http server secure status`, RESTCONF und den Fehler des Clients. Unterscheide eine verweigerte TCP-Verbindung von einem TLS-Fehler und einer HTTP-Antwort. Falls dein Image HTTPS beim Booten selbst aktiviert, stelle den Ausfall mit `no ip http secure-server` im Lab nach. Stelle die Verbindung wieder her und prüfe dann Ticket 1.
+    **Ticket 3:** RESTCONF ist von API-CLIENT aus nicht erreichbar, SSH funktioniert. **Soll:** Der Client bekommt eine HTTP-Antwort statt eines Verbindungsfehlers.
 
-    **Ticket 4:** Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
+    **Ticket 4:** Beim Link-Flap auf Gi2 bleibt die Meldung des EEM-Applets aus, obwohl es registriert ist. **Soll:** Jeder Flap erzeugt die Zeile.
 
-    **Ticket 5:** `show track 1` auf CSR1 ist Down (IP-SLA-Messung zu 2.2.2.2 schlägt fehl). Warte zunächst, bis R2 an seiner Konsole `show ip interface brief` beantwortet. Ein früher SLA-Timeout kann bereits während des R2-Starts entstehen. Prüfe auf CSR1 getrennt den direkten Nachbarn 10.0.12.2 und das Messziel 2.2.2.2. Lies auf CSR1 `show ip sla configuration 1`: Welches Interface liefert die Quelle? Wiederhole den Ping auf 2.2.2.2 mit genau dieser Quelle. Prüfe auf R2 sowohl Loopback0 als auch die Rückroute zur Quelladresse des SLA. Vergleiche mit dem Ergebnis des gewöhnlichen Pings. Wiederhole nach der Reparatur die zwei Pings. Prüfe nach dem nächsten SLA-Intervall den Rückgabecode und den Zustand von Track 1.
+    **Ticket 5:** `show track 1` auf CSR1 ist Down, ein gewöhnlicher Ping auf 2.2.2.2 geht aber. **Soll:** Track 1 ist Up.
 
     ### Lernziele und Blueprint
 
@@ -436,7 +436,7 @@ annotations:
   x1: 826
   y1: -40
   x2: 640
-  y2: 316
+  y2: 333
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -460,7 +460,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: RESTCONF-Aufrufe liefern 401 Unauthorized, obwohl Benutzer und Passwort\n    stimmen.\nTicket 2: Die NETCONF-Verbindung auf Port 830 wird abgelehnt (Connection refused).\nTicket 3: Der RESTCONF-Aufruf hängt oder bricht mit Connection refused ab, SSH\n    funktioniert.\nTicket 4: Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, show event\n    manager policy registered zeigt das Applet.\nTicket 5: show track 1 auf CSR1 ist Down, die IP-SLA-Messung zu 2.2.2.2 schlägt\n    fehl. Ein gewöhnlicher Ping von CSR1 auf 2.2.2.2 kann trotzdem klappen. Warte\n    vor der Diagnose, bis R2 an seiner Konsole antwortet. Nachweis: Nach dem\n    nächsten SLA-Intervall meldet die Messung OK und Track 1 Up.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Nach Ticket 3 scheitert ein älterer Client. Er sendet curl -k -i\n    --max-time 10 -u admin-old -H 'Accept: application/yang-data+json'\n    https://192.0.2.1/restconf/data/ietf-interfaces:interfaces. Soll: Der Aufruf\n    liefert Status 200.\nTicket 2: Ein NETCONF-Client erhält auf Port 830 Connection refused. Soll: CSR1\n    antwortet dort mit seinen Capabilities.\nTicket 3: RESTCONF ist von API-CLIENT aus nicht erreichbar, SSH funktioniert. Soll:\n    Der Client bekommt eine HTTP-Antwort statt eines Verbindungsfehlers.\nTicket 4: Beim Link-Flap auf Gi2 bleibt die Meldung des EEM-Applets aus, obwohl es\n    registriert ist. Soll: Jeder Flap erzeugt die Zeile.\nTicket 5: show track 1 auf CSR1 ist Down, ein gewöhnlicher Ping auf 2.2.2.2 geht\n    aber. Soll: Track 1 ist Up.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 842
   y1: -6
   color: '#203653FF'

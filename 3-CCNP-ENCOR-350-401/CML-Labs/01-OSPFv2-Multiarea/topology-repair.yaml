@@ -4,19 +4,19 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 4 → 3. Behalte die Reparaturen bei.
 
     **Erste Messung** auf R1 `show ip ospf neighbor`. Welche Router-ID fehlt am Backbone-Link?
 
     **Gegenprobe** – Vergleiche die Area beider Enden mit `show ip ospf interface brief`. Stimmt die Area überein, vergleiche Timer und Authentisierung beider Enden. Gleiche Schlüsselnamen allein belegen keine übereinstimmenden Werte. Halte Schlüssel aus dem Protokoll heraus. Prüfe anschließend FULL und die Route zu 2.2.2.2.
 
-    **Ticket 1:** R1 und R2 werden nicht Nachbarn, `show ip ospf neighbor` ist auf R1 leer, Area 0 ist isoliert.
+    **Ticket 1:** R1 und R2 werden keine OSPF-Nachbarn, Area 0 ist getrennt. **Soll:** Die Nachbarschaft steht auf `FULL`.
 
-    **Ticket 2:** Arbeite in der Reihenfolge 1 → 2 → 4 → 3. Auf dem gemeinsamen LAN fehlt R3 als Nachbar. Prüfe auf R3, ob das Interface am OSPF-Austausch teilnimmt. Belege zuerst die Nachbarschaft zu R2. R4 hat einen eigenen Fehler.
+    **Ticket 2:** Auf dem gemeinsamen LAN fehlt R3 als Nachbar. **Soll:** R2 und R3 sind Nachbarn. R4 hat einen eigenen Fehler.
 
-    **Ticket 3:** Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von 10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22.
+    **Ticket 3:** R1 sieht vier einzelne /24 von 10.1.16.0 bis 10.1.19.0. **Soll:** R1 sieht dafür nur 10.1.16.0/22.
 
-    **Ticket 4:** Nach Ticket 2 sehen sich R2 und R3, R4 fehlt weiterhin. Vergleiche die Hello- und Dead-Intervalle. Beurteile nach der Reparatur den Zustand passend zu den DR/BDR-Rollen. Ein später beigetretener Router verdrängt keinen amtierenden DR.
+    **Ticket 4:** R2 und R3 sehen sich, R4 fehlt auf dem gemeinsamen LAN. **Soll:** R4 ist mit DR und BDR `FULL`.
 
     ### Lernziele und Blueprint
 
@@ -497,7 +497,7 @@ annotations:
   x1: 876
   y1: -90
   x2: 640
-  y2: 248
+  y2: 265
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -521,7 +521,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R1 und R2 werden nicht Nachbarn, show ip ospf neighbor ist auf R1 leer,\n    Area 0 ist isoliert.\nTicket 2: R3 erscheint nirgends als Nachbar, R2 und R4 sehen nur sich gegenseitig.\nTicket 3: Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von\n    10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22.\nTicket 4: R4 bleibt in INIT/taucht nicht als Nachbar auf, während R3 und R2 sich\n    sehen.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R1 und R2 werden keine OSPF-Nachbarn, Area 0 ist getrennt. Soll: Die\n    Nachbarschaft steht auf FULL.\nTicket 2: Auf dem gemeinsamen LAN fehlt R3 als Nachbar. Soll: R2 und R3 sind\n    Nachbarn. R4 hat einen eigenen Fehler.\nTicket 3: R1 sieht vier einzelne /24 von 10.1.16.0 bis 10.1.19.0. Soll: R1 sieht\n    dafür nur 10.1.16.0/22.\nTicket 4: R2 und R3 sehen sich, R4 fehlt auf dem gemeinsamen LAN. Soll: R4 ist mit\n    DR und BDR FULL.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 892
   y1: -56
   color: '#203653FF'

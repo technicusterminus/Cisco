@@ -8,13 +8,13 @@ lab:
 
     Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
-    **Ticket 1:** Po1 kommt nicht hoch: Auf SW1 sind die Ports `s` (suspended), H1 hat keine Verbindung.
+    **Ticket 1:** Das Bündel Po1 zwischen SW1 und SW2 kommt nicht zustande. **Soll:** Po1 steht auf beiden Switches, beide Mitglieder tragen ein `P`, und der Ausfall eines Links trennt H1 nicht.
 
-    **Ticket 2:** H2 (VLAN 20) hat weder Gateway noch Verbindung, H3 (VLAN 10) funktioniert.
+    **Ticket 2:** Der Verkehr von H2 (VLAN 20) kommt nicht bis SW1. **Soll:** SW1 lernt die MAC-Adresse von H2 in VLAN 20.
 
-    **Ticket 3:** Alle Hosts in VLAN 20 erreichen ihr Gateway 10.10.20.1 nicht, VLAN 10 ist in Ordnung.
+    **Ticket 3:** Die Frames von H2 erreichen den Trunk zu R1, trotzdem antwortet 10.10.20.1 nicht. **Soll:** Beide Gateways antworten.
 
-    **Ticket 4:** H3 (10.10.10.13) erreicht weder H1 noch das Gateway.
+    **Ticket 4:** H3 (10.10.10.13) erreicht weder H1 noch sein Gateway. **Soll:** Beide Pings gehen.
 
     **Ticket 5:** Die Hosts verlieren ihr Gateway, `show interfaces trunk` auf SW1 führt den Port zu R1 nicht mehr auf. Der Port ist laut Konfiguration weder abgeschaltet noch ein Access-Port.
 
@@ -754,7 +754,7 @@ annotations:
   x1: 776
   y1: -140
   x2: 640
-  y2: 316
+  y2: 367
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -778,7 +778,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Po1 kommt nicht hoch: Auf SW1 sind die Ports s (suspended), H1 hat keine\n    Verbindung.\nTicket 2: H2 (VLAN 20) hat weder Gateway noch Verbindung, H3 (VLAN 10) funktioniert.\nTicket 3: Alle Hosts in VLAN 20 erreichen ihr Gateway 10.10.20.1 nicht, VLAN 10 ist\n    in Ordnung.\nTicket 4: H3 (10.10.10.13) erreicht weder H1 noch das Gateway.\nTicket 5: Die Hosts verlieren ihr Gateway, show interfaces trunk auf SW1 führt den\n    Port zu R1 nicht mehr auf. Der Port ist laut Konfiguration weder abgeschaltet\n    noch ein Access-Port.\nTicket 6: show etherchannel summary auf SW1 zeigt Po2 nur noch mit einem Mitglied.\n    Dafür taucht ein Port-Channel auf, der im Plan nicht vorkommt.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Das Bündel Po1 zwischen SW1 und SW2 kommt nicht zustande. Soll: Po1 steht\n    auf beiden Switches, beide Mitglieder tragen ein P, und der Ausfall eines Links\n    trennt H1 nicht.\nTicket 2: Der Verkehr von H2 (VLAN 20) kommt nicht bis SW1. Soll: SW1 lernt die\n    MAC-Adresse von H2 in VLAN 20.\nTicket 3: Die Frames von H2 erreichen den Trunk zu R1, trotzdem antwortet 10.10.20.1\n    nicht. Soll: Beide Gateways antworten.\nTicket 4: H3 (10.10.10.13) erreicht weder H1 noch sein Gateway. Soll: Beide Pings\n    gehen.\nTicket 5: Die Hosts verlieren ihr Gateway, show interfaces trunk auf SW1 führt den\n    Port zu R1 nicht mehr auf. Der Port ist laut Konfiguration weder abgeschaltet\n    noch ein Access-Port.\nTicket 6: show etherchannel summary auf SW1 zeigt Po2 nur noch mit einem Mitglied.\n    Dafür taucht ein Port-Channel auf, der im Plan nicht vorkommt.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 792
   y1: -106
   color: '#203653FF'

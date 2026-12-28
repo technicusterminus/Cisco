@@ -142,15 +142,51 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte zurück (`erase startup-config`, `reload` bzw. neues Gerät) und füge dann die Dateien aus `repair/` ein. Es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann Layer für Layer eingrenzen, beheben und beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** H2 und Web-Verkehr gehen über Provider A; `show ip policy` ist leer.
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 4 → 3 → 5. Behalte die Reparaturen bei.
 
-**Ticket 2:** H2 nimmt den normalen Weg, die Zähler der Sequenz 10 bleiben 0.
+**Ticket 1:** Policy Routing bleibt ohne Wirkung, H2 und der Web-Verkehr gehen über Provider A. **Soll:** R1 wendet die Route-Map auf den Verkehr aus dem LAN an.
 
-**Ticket 3:** H2 geht über Provider A, obwohl Sequenz 10 auf `permit` steht und in `show route-map PBR` Treffer zählt.
+**Ticket 2:** R1 wendet die Route-Map an, H2 trifft Sequenz 10 aber nie. **Soll:** Ein Ping von H2 erhöht den Zähler von Sequenz 10.
 
-**Ticket 4:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
+**Ticket 3:** Ticket 4 ist gelöst, H2 geht trotzdem weiter über Provider A. **Soll:** H2 läuft über Provider B.
 
-**Ticket 5:** H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei R3.
+**Ticket 4:** H2 trifft Sequenz 10, R1 routet die Pakete aber normal. **Soll:** Sequenz 10 leitet H2 per Policy um. Auf Provider B landet er erst nach Ticket 3.
+
+**Ticket 5:** H2 läuft über Provider B und erreicht den Server nicht. **Soll:** 192.0.2.44 antwortet.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+H2 und Web-Verkehr gehen über Provider A; `show ip policy` ist leer.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+H2 nimmt den normalen Weg, die Zähler der Sequenz 10 bleiben 0.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+H2 geht über Provider A, obwohl Sequenz 10 auf `permit` steht und in `show route-map PBR` Treffer zählt.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei R3.
+
+</details>
 
 ## Verifikation
 ```

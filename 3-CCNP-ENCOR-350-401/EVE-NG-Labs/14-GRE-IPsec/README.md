@@ -97,15 +97,51 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Tunnel0 ist up/up, aber OSPF-Nachbar bleibt aus. `show crypto isakmp sa` zeigt MM_NO_STATE bzw. nichts.
+Arbeitsfolge für den gemeinsamen Startstand: 3 → 1 → 2 → 4 → 5. Behalte die Reparaturen bei.
 
-**Ticket 2:** `show crypto isakmp sa` zeigt `QM_IDLE`, aber über den Tunnel geht nichts: Der OSPF-Nachbar bleibt aus, `encaps` und `decaps` stehen auf 0.
+**Ticket 1:** Die äußeren Adressen antworten, IKE kommt aber nicht zum Abschluss. **Soll:** `show crypto isakmp sa` zeigt `QM_IDLE`.
 
-**Ticket 3:** Zwischen den Standorten kommt kein Verkehr durch Tunnel0. **Nachweis:** Ein Ping durch den Tunnel klappt, und in `show crypto ipsec sa` steigen encaps und decaps. Ein Ping allein beweist keine Verschlüsselung.
+**Ticket 2:** IKE steht, es wird aber nichts verschlüsselt. **Soll:** Ein Ping an 172.16.0.2 erhöht auf CE1 `encaps` und `decaps`.
 
-**Ticket 4:** Tunnel und IPsec stehen, aber OSPF-Nachbarschaft fehlt, LANs sind nicht erreichbar.
+**Ticket 3:** CE1 und CE2 kommen über Tunnel0 nicht zusammen. **Soll:** Jede Seite erreicht das Ziel ihres Tunnels über den ISP. Verschlüsselte Daten fließen erst nach den Folgetickets.
 
-**Ticket 5:** Tunnel flappt zyklisch, das Log zeigt `%TUN-5-RECURDOWN` (Tunnel Interface is Down, recursive routing).
+**Ticket 4:** Der Tunnel trägt Pings, die LANs erreichen sich aber nicht. **Soll:** Über Tunnel0 erscheint ein OSPF-Nachbar. Bricht er wieder ab, gehört das zu Ticket 5.
+
+**Ticket 5:** Der OSPF-Nachbar wird kurz `FULL`, dann bricht der Tunnel ab, und alles beginnt von vorn. **Soll:** Tunnel und Nachbar bleiben stabil, die LANs erreichen sich.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Tunnel0 ist up/up, aber OSPF-Nachbar bleibt aus. `show crypto isakmp sa` zeigt MM_NO_STATE bzw. nichts.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+`show crypto isakmp sa` zeigt `QM_IDLE`, aber über den Tunnel geht nichts: Der OSPF-Nachbar bleibt aus, `encaps` und `decaps` stehen auf 0.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Zwischen den Standorten kommt kein Verkehr durch Tunnel0. **Nachweis:** Ein Ping durch den Tunnel klappt, und in `show crypto ipsec sa` steigen encaps und decaps. Ein Ping allein beweist keine Verschlüsselung.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Tunnel und IPsec stehen, aber OSPF-Nachbarschaft fehlt, LANs sind nicht erreichbar.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+Tunnel flappt zyklisch, das Log zeigt `%TUN-5-RECURDOWN` (Tunnel Interface is Down, recursive routing).
+
+</details>
 
 ## Verifikation
 ```

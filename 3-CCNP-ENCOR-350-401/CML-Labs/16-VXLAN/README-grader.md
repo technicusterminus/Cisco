@@ -75,13 +75,13 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair-grader.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** H1 und H2 im selben Subnetz erreichen sich nicht, `show nve vni` zeigt auf LEAF2 eine andere VNI.
+**Ticket 1:** H1 und H2 liegen im selben Subnetz und erreichen sich nicht. **Soll:** `show nve vni` führt VNI 10010 auf beiden Leafs als `L2 [10]`.
 
-**Ticket 2:** `show nve peers` ist auf LEAF1 leer oder zeigt einen Peer ohne Verkehr.
+**Ticket 2:** Die Segmente passen, H1 erreicht H2 trotzdem nicht. **Soll:** Der Ping geht, und LEAF1 lernt die MAC von H2 über den Tunnel.
 
-**Ticket 3:** Die Verbindung steht nie, `show nve interface` zeigt `Admin down`.
+**Ticket 3:** LEAF2 nimmt am Overlay nicht teil. **Soll:** `show nve interface` meldet den Zustand Up.
 
-**Ticket 4:** LEAF2 erreicht 10.255.0.1 nicht (Ping auf die VTEP-Adresse scheitert), NVE-Peer bleibt down.
+**Ticket 4:** LEAF2 erreicht die VTEP-Adresse 10.255.0.1 nicht. **Soll:** Die VTEP-Adressen erreichen sich gegenseitig.
 
 **Ticket 5:** `show nve peers` und `show nve vni` sehen auf beiden Leafs gut aus, trotzdem erreicht H1 den H2 nicht.
 

@@ -4,19 +4,19 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei.
 
     **Erste Messung** auf R1 `show ip policy`. Auf welchem Port kommt Verkehr von H1 tatsächlich an?
 
     **Gegenprobe** – Vergleiche die Treffer aus `show route-map` vor und nach einem Test von H1. Wiederhole von H2 zum selben Ziel und vergleiche den Weg.
 
-    **Ticket 1:** Bearbeite 1 → 2 → 3 → 4. H1 läuft über ISP1. Vergleiche LAN-Eingang und `show ip policy` auf R1. Prüfe die korrigierte Bindung separat. Wegen Ticket 2 kann `show route-map PBR` noch null Treffer melden.
+    **Ticket 1:** H1 soll per Route-Map über ISP2 laufen, nimmt aber ISP1. **Soll:** R1 wendet die Route-Map auf den Verkehr der Hosts an. Den Weg über ISP2 siehst du erst nach den Folgetickets.
 
-    **Ticket 2:** PBR ist am LAN aktiv. Welche Quelladresse sendet H1, welche wählt die Route-Map aus? Prüfe nach deiner Änderung den Trefferzähler. Solange Track 1 Down meldet, ist ISP1 trotz passender Quelle möglich.
+    **Ticket 2:** R1 wendet die Route-Map an, sie zählt für H1 aber keine Treffer. **Soll:** Ein Ping von H1 erhöht den Zähler.
 
-    **Ticket 3:** Auf R1 ist `show track 1` Down. Bearbeite diesen Befund unabhängig von der ACL und der Policy-Bindung. Vergleiche den Ping zum SLA-Ziel mit derselben Quelle, `show ip sla configuration 1` und `show ip sla statistics 1`. Unterscheide einen ausgebliebenen Messlauf von einem fehlgeschlagenen. Prüfe nach der Korrektur den nächsten Messlauf, Track und den Status des Next Hops in der Route-Map.
+    **Ticket 3:** Die Route-Map zählt Treffer, trotzdem bleibt H1 auf ISP1. **Soll:** H1 wird zu ISP2 geschickt.
 
-    **Ticket 4:** Erst bei aktivem Track und passenden PBR-Treffern scheitert H1 zu 8.8.8.8 hinter dem zweiten Hop 10.0.13.2. Vergleiche auf R3 Hinweg und Rückroute. Belege zum Schluss per Ping und Traceroute, dass H1 über ISP2 und H2 über ISP1 ans Ziel gelangen.
+    **Ticket 4:** H1 läuft jetzt über ISP2 und erreicht 8.8.8.8 nicht, H2 funktioniert. **Soll:** H1 kommt über ISP2 ans Ziel, H2 über ISP1.
 
     ### Lernziele und Blueprint
 
@@ -585,7 +585,7 @@ annotations:
   x1: 790
   y1: -90
   x2: 640
-  y2: 248
+  y2: 282
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -609,7 +609,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Die Route-Map ist konfiguriert, aber H1 läuft weiter über ISP1 (show\n    route-map zeigt 0 Treffer).\nTicket 2: PBR-Route-Map ist am LAN aktiv, aber H1 nimmt nicht den Weg über ISP2.\nTicket 3: H1 läuft nicht über ISP2, obwohl ACL und Policy stimmen; show track 1 ist\n    Down.\nTicket 4: H1 hat Internet-Ausfall (Pings zu 8.8.8.8 scheitern), H2 funktioniert; der\n    Pfad bis R3 steht.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: H1 soll per Route-Map über ISP2 laufen, nimmt aber ISP1. Soll: R1 wendet\n    die Route-Map auf den Verkehr der Hosts an. Den Weg über ISP2 siehst du erst\n    nach den Folgetickets.\nTicket 2: R1 wendet die Route-Map an, sie zählt für H1 aber keine Treffer. Soll: Ein\n    Ping von H1 erhöht den Zähler.\nTicket 3: Die Route-Map zählt Treffer, trotzdem bleibt H1 auf ISP1. Soll: H1 wird zu\n    ISP2 geschickt.\nTicket 4: H1 läuft jetzt über ISP2 und erreicht 8.8.8.8 nicht, H2 funktioniert.\n    Soll: H1 kommt über ISP2 ans Ziel, H2 über ISP1.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 806
   y1: -56
   color: '#203653FF'

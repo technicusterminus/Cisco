@@ -120,11 +120,35 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **3 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Alle Hosts erreichen sich, aber `show spanning-tree mst` auf SW4 meldet Boundary-Ports zur eigenen MST-Region; die Lastverteilung nach Instanz funktioniert nicht.
+Arbeitsfolge für den gemeinsamen Startstand: 3 → 1 → 2. Behalte die Reparaturen bei.
 
-**Ticket 2:** Instanz 2 hat dieselbe Root wie Instanz 1 (SW1), die VLAN-Lastverteilung fehlt.
+**Ticket 1:** SW4 folgt der Lastverteilung je MST-Instanz nicht. **Soll:** SW4 hat keine Boundary-Ports zu den anderen Switches des Campus.
 
-**Ticket 3:** Nachdem jemand an Gi1/1 einen kleinen Switch angeschlossen hat, wechselt die Root und das Netz flattert. SW3 zeigt eine neue Root über Gi1/1.
+**Ticket 2:** Die Lastverteilung fehlt, Instanz 1 und Instanz 2 nutzen denselben Weg. **Soll:** SW2 ist Root für Instanz 2, SW1 bleibt Root für Instanz 1.
+
+**Ticket 3:** Seit der fremde Switch SW5 an SW3 hängt, hat sich die Root verschoben. **Soll:** Die Root entspricht wieder dem Plan, und ein fremder Switch an diesem Port kann sie nicht mehr beeinflussen.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Alle Hosts erreichen sich, aber `show spanning-tree mst` auf SW4 meldet Boundary-Ports zur eigenen MST-Region; die Lastverteilung nach Instanz funktioniert nicht.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Instanz 2 hat dieselbe Root wie Instanz 1 (SW1), die VLAN-Lastverteilung fehlt.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Nachdem jemand an Gi1/1 einen kleinen Switch angeschlossen hat, wechselt die Root und das Netz flattert. SW3 zeigt eine neue Root über Gi1/1.
+
+</details>
 
 ## Verifikation
 ```

@@ -6,17 +6,17 @@ lab:
 
     Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
-    **Ticket 1:** R4 lernt über R2 keine OSPF-Routen; `show ip route` auf R4 zeigt 10.1.0.0/24 nur (falls überhaupt) über R3.
+    **Ticket 1:** R4 lernt über R2 keine OSPF-Netze. **Soll:** 10.1.0.0/24 kommt auch von R2.
 
-    **Ticket 2:** Über R3 erscheinen keine EIGRP-Netze in OSPF; R1 sieht 10.4.0.0/24 nur über R2 mit Metrik 20.
+    **Ticket 2:** R1 nimmt für 10.4.0.0/24 den Weg über R3. **Soll:** R2 ist der Hauptweg, R3 die Reserve.
 
-    **Ticket 3:** Auf R4 und R3 pendelt 10.1.0.0/24 zwischen den Domänen, R1 sieht die eigene Route als `O E2` mit Tag 2 zurück (Rückkopplung).
+    **Ticket 3:** R3 gibt 10.1.0.0/24 als externe Route nach OSPF, obwohl das Netz aus OSPF stammt. **Soll:** Diese LSA von R3 verschwindet, 10.4.0.0/24 exportiert R3 weiterhin.
 
-    **Ticket 4:** R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben sollte.
+    **Ticket 4:** R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben soll. **Soll:** Die Route fehlt auf R1, 10.4.0.0/24 bleibt.
 
-    **Ticket 5:** R3 und R4 haben keine EIGRP-Nachbarschaft; R4 erreicht OSPF-Netze nur über R2.
+    **Ticket 5:** R3 und R4 werden keine EIGRP-Nachbarn. **Soll:** Die Nachbarschaft steht.
 
-    **Ticket 6:** R1 und R3 bilden keine OSPF-Nachbarschaft, die Transitadresse ist per Ping erreichbar. **Nachweis:** Auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback und die weiterhin bestehende Nachbarschaft zu R2.
+    **Ticket 6:** R1 und R3 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht, R1 kennt die Loopback von R3, und R1–R2 bleibt unverändert.
 
     ### Lernziele und Blueprint
 
@@ -493,7 +493,7 @@ annotations:
   x1: 896
   y1: -140
   x2: 640
-  y2: 333
+  y2: 316
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -517,7 +517,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R4 lernt über R2 keine OSPF-Routen; show ip route auf R4 zeigt 10.1.0.0/24\n    nur (falls überhaupt) über R3.\nTicket 2: Über R3 erscheinen keine EIGRP-Netze in OSPF; R1 sieht 10.4.0.0/24 nur\n    über R2 mit Metrik 20.\nTicket 3: Auf R4 und R3 pendelt 10.1.0.0/24 zwischen den Domänen, R1 sieht die\n    eigene Route als O E2 mit Tag 2 zurück (Rückkopplung).\nTicket 4: R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben sollte.\nTicket 5: R3 und R4 haben keine EIGRP-Nachbarschaft; R4 erreicht OSPF-Netze nur über\n    R2.\nTicket 6: R1 und R3 bilden keine OSPF-Nachbarschaft, die Transitadresse ist per Ping\n    erreichbar. Nachweis: Auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback\n    und die weiterhin bestehende Nachbarschaft zu R2.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R4 lernt über R2 keine OSPF-Netze. Soll: 10.1.0.0/24 kommt auch von R2.\nTicket 2: R1 nimmt für 10.4.0.0/24 den Weg über R3. Soll: R2 ist der Hauptweg, R3\n    die Reserve.\nTicket 3: R3 gibt 10.1.0.0/24 als externe Route nach OSPF, obwohl das Netz aus OSPF\n    stammt. Soll: Diese LSA von R3 verschwindet, 10.4.0.0/24 exportiert R3\n    weiterhin.\nTicket 4: R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben soll. Soll: Die Route\n    fehlt auf R1, 10.4.0.0/24 bleibt.\nTicket 5: R3 und R4 werden keine EIGRP-Nachbarn. Soll: Die Nachbarschaft steht.\nTicket 6: R1 und R3 werden keine OSPF-Nachbarn. Soll: Die Nachbarschaft steht, R1\n    kennt die Loopback von R3, und R1–R2 bleibt unverändert.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 912
   y1: -106
   color: '#203653FF'

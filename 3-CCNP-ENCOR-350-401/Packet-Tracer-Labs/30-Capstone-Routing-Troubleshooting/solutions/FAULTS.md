@@ -4,7 +4,7 @@
 
 ## Ticket 1 (R1)
 
-- **Symptom:** Kein BGP: R1 hat keine Default-Route, R2/R3/R4 erreichen 203.0.113.1 nicht.
+- **Symptom:** R1 hat keine Default-Route, niemand erreicht 203.0.113.1. **Soll:** R1 lernt die Default-Route per BGP und erreicht 203.0.113.1 mit Quelle 198.51.100.1.
 - **So findest du es:** Das Log auf R1 meldet „peer in wrong AS“. `show ip bgp summary` nennt beim Provider eine falsche AS.
 - **Ursache:** Falsche AS-Nummer des Providers auf R1.
 - **Fix:** `remote-as 65000`.
@@ -17,7 +17,7 @@
 
 ## Ticket 2 (R1)
 
-- **Symptom:** BGP steht, R1 hat eine Default-Route, aber R2 und R3 haben keine.
+- **Symptom:** R1 hat eine Default-Route, R2 nicht. **Soll:** R2 lernt sie als externe OSPF-Route.
 - **So findest du es:** `show ip route 0.0.0.0` auf R2 meldet „Network not in table“. `show running-config | section router ospf` auf R1 zeigt kein `default-information originate`.
 - **Ursache:** R1 gibt die Default nicht in OSPF weiter.
 - **Fix:** `default-information originate` unter `router ospf 1` auf R1.
@@ -29,7 +29,7 @@
 
 ## Ticket 3 (R2)
 
-- **Symptom:** R2 und R3 bilden keine Nachbarschaft; Mismatched Stub/Transit-Option im Debug.
+- **Symptom:** R2 und R3 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht.
 - **So findest du es:** `debug ip ospf adj` meldet „mismatched Stub/Transit area option bit“. `show ip ospf` auf R2 führt Area 1 nicht als Stub.
 - **Ursache:** Area 1 ist nur auf R3 als Stub definiert.
 - **Fix:** `area 1 stub` auf R2.
@@ -54,7 +54,7 @@
 
 ## Ticket 5 (R2)
 
-- **Symptom:** Auf R4 fehlen die OSPF-Routen (R3-Loopback, 10.0.12.0/30); nur die statische Default erreicht R2.
+- **Symptom:** R4 kennt keine Netze aus dem OSPF-Teil. **Soll:** 10.0.12.0/30 und die Loopback von R3 stehen in der Tabelle.
 - **So findest du es:** `show ip route` auf R4 enthält keine OSPF-Netze. `show ip eigrp topology` auf R2 zeigt sie ohne gültige Metrik, weil die Seed-Metrik fehlt.
 - **Ursache:** Ohne Seed-Metrik übernimmt EIGRP die OSPF-Routen nicht.
 - **Fix:** Metrik angeben (`metric 10000 100 255 1 1500`).
@@ -67,7 +67,7 @@
 
 ## Ticket 6 (R4)
 
-- **Symptom:** R4 erreicht 203.0.113.1 nicht, schon der erste Hop im Traceroute bleibt stumm. Die Default-Route steht aber in `show ip route`.
+- **Symptom:** R4 erreicht 203.0.113.1 trotz Default-Route nicht. **Soll:** Mit Quelle Loopback10 ist R2 der erste Hop.
 - **So findest du es:** `show ip route 0.0.0.0` auf R4 zeigt `directly connected, via Loopback10`. Die Pakete verlassen R4 also nie Richtung R2.
 - **Ursache:** Die statische Default zeigt auf das falsche Ausgangs-Interface. Eine Loopback leitet nichts weiter, R4 verwirft die Pakete. Weil die statische Route Distanz 1 hat, verdrängt sie auch eine Default, die per EIGRP kommt.
 - **Fix:** `no ip route 0.0.0.0 0.0.0.0 Loopback10`, dann `ip route 0.0.0.0 0.0.0.0 10.0.24.1` (R2).
@@ -80,7 +80,7 @@
 
 ## Ticket 7 (R3)
 
-- **Symptom:** Das Netz 192.168.3.0/24 fehlt auf R1/R2, Pings von R3-Lo10 ins Internet scheitern am Rückweg.
+- **Symptom:** R1 und R2 kennen das Netz 192.168.3.0/24 nicht. **Soll:** Beide lernen es per OSPF.
 - **So findest du es:** `show ip route 192.168.3.0` auf R2 findet nichts. `show ip ospf interface brief` auf R3 listet Lo10 nicht.
 - **Ursache:** R3 nimmt Lo10 nicht in OSPF auf.
 - **Fix:** `network 192.168.3.0 0.0.0.255 area 1` auf R3.
@@ -92,7 +92,7 @@
 
 ## Ticket 8 (ISP)
 
-- **Symptom:** Pings aus den 10er-Netzen an 203.0.113.1 scheitern auf dem Rückweg, obwohl das Routing intern stimmt. Der Traceroute zeigt den Hinweg bis zum ISP.
+- **Symptom:** Das interne Routing stimmt, Pings aus den 10er-Netzen an 203.0.113.1 scheitern trotzdem. **Soll:** R2 erreicht 203.0.113.1 mit Quelle Loopback0.
 - **So findest du es:** `show ip route 10.0.0.0` auf dem ISP findet nichts, obwohl `show run | include ip route` die Route enthält. Ihr Next-Hop 198.51.100.5 liegt in keinem angeschlossenen Netz.
 - **Ursache:** Tippfehler im Next-Hop der Rückroute (198.51.100.5 statt .1). Ein Next-Hop, den der Router nicht auflösen kann, macht die statische Route ungültig, sie landet nicht in der Routing-Tabelle.
 - **Fix:** Next-Hop 198.51.100.1 (R1).

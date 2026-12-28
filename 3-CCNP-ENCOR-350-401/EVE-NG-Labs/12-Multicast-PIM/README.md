@@ -112,13 +112,43 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R3 hat keinen PIM-Nachbarn zu R2; REC1 bekommt keine Pakete, REC2 funktioniert.
+Arbeitsfolge für den gemeinsamen Startstand: 4 → 3 → 2 → 1. Behalte die Reparaturen bei.
 
-**Ticket 2:** REC2 empfängt keine Pakete, `show ip pim rp mapping` auf R4 zeigt einen anderen RP als auf den übrigen Routern.
+**Ticket 1:** REC1 bekommt keine Pakete, REC2 schon. **Soll:** Ein Ping von SRC an 239.1.1.1 wird von 192.168.3.10 und 192.168.4.10 beantwortet.
 
-**Ticket 3:** Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine `(S,G)`-Einträge.
+**Ticket 2:** REC2 ist der Gruppe beigetreten und bekommt trotzdem nichts. **Soll:** REC2 antwortet auf den Ping von SRC an 239.1.1.1.
 
-**Ticket 4:** Auf R2 fehlt in `show ip mroute` der Eintrag für 239.1.1.1, obwohl die PIM-Nachbarn sichtbar sind. **Nachweis:** Ein Testbeitritt der Loopback0 von R2 (`ip igmp join-group 239.1.1.1`, danach wieder entfernen) erzeugt einen Eintrag. Die Zustellung an REC1 und REC2 prüfst du nach den übrigen Tickets.
+**Ticket 3:** SRC sendet, aber kein Router kennt die Quelle. **Soll:** R1 zeigt einen `(S,G)`-Eintrag.
+
+**Ticket 4:** R2 leitet kein Multicast weiter, obwohl seine PIM-Nachbarn sichtbar sind. **Soll:** Ein Testbeitritt der Loopback0 von R2 (`ip igmp join-group 239.1.1.1`, danach entfernen) erzeugt einen Eintrag in `show ip mroute`.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+R3 hat keinen PIM-Nachbarn zu R2; REC1 bekommt keine Pakete, REC2 funktioniert.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+REC2 empfängt keine Pakete, `show ip pim rp mapping` auf R4 zeigt einen anderen RP als auf den übrigen Routern.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine `(S,G)`-Einträge.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Auf R2 fehlt in `show ip mroute` der Eintrag für 239.1.1.1, obwohl die PIM-Nachbarn sichtbar sind. **Nachweis:** Ein Testbeitritt der Loopback0 von R2 (`ip igmp join-group 239.1.1.1`, danach wieder entfernen) erzeugt einen Eintrag. Die Zustellung an REC1 und REC2 prüfst du nach den übrigen Tickets.
+
+</details>
 
 ## Verifikation
 ```

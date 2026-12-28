@@ -101,15 +101,51 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Die Session R1–R2 kommt nicht hoch (Idle/Active), das Log meldet eine falsche Nachbar-AS.
+Arbeitsfolge für den gemeinsamen Startstand: 4 → 1 → 5 → 3 → 2. Behalte die Reparaturen bei.
 
-**Ticket 2:** R1 wählt zu 198.51.100.0/24 den Pfad über ISP-B, obwohl ISP-A bevorzugt sein soll (LocPrf überall 100).
+**Ticket 1:** Die BGP-Sitzung R1–R2 kommt nicht hoch. **Soll:** `show ip bgp summary` zeigt eine Präfixzahl statt eines Zustands.
 
-**Ticket 3:** Bei getrenntem R2–R4-Link lernt R2 das Präfix 198.51.100.0/24 ausschließlich über R1 mit AS-Pfad `65001 65020 65100`. Nach der Filterkorrektur muss es auf R2 verschwinden und auf R1 erhalten bleiben.
+**Ticket 2:** Beide Providerpfade sind da, aber ISP-A wird nicht zuverlässig bevorzugt. **Soll:** R1 wählt ISP-A, auch wenn diese Sitzung als letzte hochkommt.
 
-**Ticket 4:** Weder R2 noch R3 lernen 198.51.100.0/24, R1 hat keine Internet-Route.
+**Ticket 3:** Dein AS dient als Transit: Bei getrenntem R2–R4-Link lernt R2 das Netz 198.51.100.0/24 über R1. **Soll:** R2 lernt es nicht mehr von R1, R1 selbst behält es.
 
-**Ticket 5:** R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. **Nachweis:** Beide Provider führen das /24 in `show ip bgp`, und 203.0.113.10 auf R1 antwortet.
+**Ticket 4:** R1 hat keine Route zu 198.51.100.1. **Soll:** R1 hat 198.51.100.0/24 über ISP-B installiert.
+
+**Ticket 5:** Beide Provider kennen dein Netz 203.0.113.0/24 nicht. **Soll:** Beide führen es in `show ip bgp`, und 203.0.113.10 antwortet.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Die Session R1–R2 kommt nicht hoch (Idle/Active), das Log meldet eine falsche Nachbar-AS.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+R1 wählt zu 198.51.100.0/24 den Pfad über ISP-B, obwohl ISP-A bevorzugt sein soll (LocPrf überall 100).
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Bei getrenntem R2–R4-Link lernt R2 das Präfix 198.51.100.0/24 ausschließlich über R1 mit AS-Pfad `65001 65020 65100`. Nach der Filterkorrektur muss es auf R2 verschwinden und auf R1 erhalten bleiben.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Weder R2 noch R3 lernen 198.51.100.0/24, R1 hat keine Internet-Route.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+R2 und R3 sehen keine Ankündigung von R1 für 203.0.113.0/24. **Nachweis:** Beide Provider führen das /24 in `show ip bgp`, und 203.0.113.10 auf R1 antwortet.
+
+</details>
 
 ## Verifikation
 ```

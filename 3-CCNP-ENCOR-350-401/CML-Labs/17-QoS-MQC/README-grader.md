@@ -80,13 +80,13 @@ Arbeitsfolge für den gemeinsamen Startstand: 2 → 3 → 1 → 4. Behalte jede 
 
 Importiere `topology-repair-grader.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Am WAN-Ausgang ist EF sichtbar, aber der VOICE-Zähler auf R1 Gi0/1 wächst nicht, wenn H1 EF-markierte Pings sendet. **Nachweis:** Fünf EF-Pings von H1 erhöhen den VOICE-Zähler.
+**Ticket 1:** H1 sendet Pakete mit EF, die Klasse VOICE zählt sie nicht. **Soll:** Fünf EF-Pings von H1 erhöhen den VOICE-Zähler.
 
-**Ticket 2:** Die Pakete von H1 zu SRV werden am WAN-Ausgang weder geformt noch eingereiht. `show policy-map interface Gi0/1` zeigt keine Policy. **Nachweis:** Die WAN-Policy ist am WAN-Ausgang aktiv und zeigt ihre Child-Policy.
+**Ticket 2:** Am WAN-Ausgang wird der Verkehr weder geformt noch priorisiert. **Soll:** Die WAN-Policy wirkt auf Pakete von H1 zu SRV.
 
-**Ticket 3:** Der Verkehr zum WAN ist viel langsamer als die vereinbarten 2 Mbit/s. **Nachweis:** `target shape rate` am WAN-Ausgang vorher und nachher, verglichen mit 2 Mbit/s. Eine einzelne Ping-Laufzeit reicht zur Ratenmessung nicht.
+**Ticket 3:** Der Verkehr zum WAN ist viel langsamer als vereinbart. **Soll:** Die Policy formt auf 2 Mbit/s.
 
-**Ticket 4:** Auch EF-Pings vom Gast H3 landen in der Klasse VOICE. **Nachweis:** Nur der Strom von H1 erhöht den VOICE-Zähler und behält am WAN-Ausgang EF.
+**Ticket 4:** Auch Pings vom Gast H3 landen in der Klasse VOICE. **Soll:** Nur H1 erhöht den VOICE-Zähler und behält am WAN-Ausgang EF.
 
 **Ticket 5:** Unter Last schwankt die Verzögerung der Sprache, obwohl VOICE klassifiziert wird und Pakete zählt. Prüfe in `show policy-map interface Gi0/1`, wie die Klasse VOICE bedient wird.
 

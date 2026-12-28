@@ -45,7 +45,7 @@
 
 ## Ticket 4 (LEG1)
 
-- **Symptom:** H3 erreicht weder sein Gateway noch H1. Prüfe nach Ticket 1 auf AS2 und DS2 die Ports zu LEG1 mit `show spanning-tree inconsistentports`. Warte nach der Reparatur auf die Erholung beider Ports und wiederhole die Pings.
+- **Symptom:** H3 erreicht weder sein Gateway noch H1. **Soll:** Beide Pings gehen.
 - **So findest du es:** `show spanning-tree inconsistentports` auf AS2 und DS2: Gi0/2 bzw. Gi0/3 sind *PVST Sim. Inconsistent*. Log `%SPANTREE-2-PVSTSIM_FAIL ... VLAN 10`. Auf LEG1 `show spanning-tree vlan 10`: LEG1 hält sich selbst für die Root (Priorität 10).
 - **Ursache:** LEG1 hat für VLAN 10 die Priorität 0 und sendet eine bessere BPDU als die CIST-Root DS1 (4096). Weil die CIST-Root in der Region liegt, blockiert die Region beide Boundary-Ports, LEG1 ist abgeschnitten.
 - **Fix:** `no spanning-tree vlan 10 priority` auf LEG1. Die Ports erholen sich ohne shut/no shut.

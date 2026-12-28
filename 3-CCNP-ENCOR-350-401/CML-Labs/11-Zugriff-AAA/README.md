@@ -83,13 +83,43 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Der TACACS+-Server ist im Lab unerreichbar. Prüfe, welche Alternative die für die VTY vorgesehene Login-Liste bei einem Serverausfall bietet. Ein erfolgreicher Login allein belegt ihre Verwendung nicht. Bereite den lokalen Rückfall vor, bevor du in Ticket 3 die VTY-Bindung prüfst.
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 3 → 2 → 4. Behalte die Reparaturen bei.
 
-**Ticket 2:** Prüfe nach Ticket 3 eine neue Sitzung von R2. `admin` soll ohne `enable` Level 15 erreichen. Bei `R1>` kann auch `show privilege` gesperrt sein. Vergleiche die Definition der EXEC-Autorisierung mit ihrer VTY-Bindung. Bleibt die Stufe nach Anlegen der Liste falsch, löse die alte EXEC-Zuordnung an den VTYs, binde die definierte Liste erneut und melde dich neu an. Halte die Konsole offen.
+**Ticket 1:** Der TACACS+-Server ist im Lab nicht erreichbar, und damit ist für die VTY keine Anmeldung vorgesehen. **Soll:** Fällt der Server aus, gelten die lokalen Konten.
 
-**Ticket 3:** Vergleiche den Namen der gebundenen Login-Liste Zeichen für Zeichen mit der Definition aus Ticket 1. Je nach IOS kann die Anmeldung trotz abweichendem Namen gelingen. Prüfe von R2 aus, welche Sitzung zustande kommt, und kontrolliere auf der R1-Konsole `show users`. Gehe danach zu Ticket 2.
+**Ticket 2:** `admin` landet nach der Anmeldung in `R1>`. **Soll:** `admin` hat ohne `enable` Level 15.
 
-**Ticket 4:** Untätige VTY-Sitzungen laufen nie ab. Vergleiche bei `show line vty 0` die Spalten `Idle EXEC` und `Idle Session`. Setze für VTY 0 bis 4 fünf Minuten EXEC-Leerlaufzeit. Lies den wirksamen Wert erneut aus und kontrolliere, dass die Konsoleneinstellungen unverändert sind.
+**Ticket 3:** Die VTY-Anmeldung folgt nicht der Regel aus Ticket 1. **Soll:** Eine neue Sitzung von R2 aus wird nach dieser Regel geprüft.
+
+**Ticket 4:** Audit-Befund: Untätige VTY-Sitzungen laufen nie ab. **Soll:** Nach fünf Minuten Leerlauf endet die Sitzung, die Konsole bleibt unverändert.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Der TACACS+-Server ist im Lab unerreichbar. Prüfe, welche Alternative die für die VTY vorgesehene Login-Liste bei einem Serverausfall bietet. Ein erfolgreicher Login allein belegt ihre Verwendung nicht. Bereite den lokalen Rückfall vor, bevor du in Ticket 3 die VTY-Bindung prüfst.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Prüfe nach Ticket 3 eine neue Sitzung von R2. `admin` soll ohne `enable` Level 15 erreichen. Bei `R1>` kann auch `show privilege` gesperrt sein. Vergleiche die Definition der EXEC-Autorisierung mit ihrer VTY-Bindung. Bleibt die Stufe nach Anlegen der Liste falsch, löse die alte EXEC-Zuordnung an den VTYs, binde die definierte Liste erneut und melde dich neu an. Halte die Konsole offen.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Vergleiche den Namen der gebundenen Login-Liste Zeichen für Zeichen mit der Definition aus Ticket 1. Je nach IOS kann die Anmeldung trotz abweichendem Namen gelingen. Prüfe von R2 aus, welche Sitzung zustande kommt, und kontrolliere auf der R1-Konsole `show users`. Gehe danach zu Ticket 2.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Untätige VTY-Sitzungen laufen nie ab. Vergleiche bei `show line vty 0` die Spalten `Idle EXEC` und `Idle Session`. Setze für VTY 0 bis 4 fünf Minuten EXEC-Leerlaufzeit. Lies den wirksamen Wert erneut aus und kontrolliere, dass die Konsoleneinstellungen unverändert sind.
+
+</details>
 
 ## Verifikation
 ```

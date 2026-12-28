@@ -165,13 +165,29 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte zurück (`erase startup-config`, `reload` bzw. neues Gerät) und füge dann die Dateien aus `repair/` ein. Es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann Layer für Layer eingrenzen, beheben und beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** `show flow monitor MON cache` bleibt leer, obwohl Verkehr durch R1 läuft. **Nachweis:** Nach einer Pingprobe zeigt der Cache sofort Einträge, später steigen Statistik und Export auf dem Link R1–SRV.
+**Ticket 1:** Der Cache `show flow monitor MON cache` bleibt leer, obwohl Verkehr läuft. **Soll:** Eine Pingprobe steht sofort im Cache und wird später exportiert.
 
-**Ticket 2:** Im Flow-Cache stehen nur noch Einträge je Host-Paar und Protokoll, Anwendungen (Ports) lassen sich nicht unterscheiden.
+**Ticket 2:** Zwei TCP-Dienste desselben Servers erscheinen im Cache als ein einziger Flow. **Soll:** Verbindungen zu Port 80 und Port 443 ergeben zwei Einträge.
 
 **Ticket 3:** ANA2 empfängt keine RSPAN-Kopien. Die Sessions nutzen VLAN 999. Auf SW1 erlaubt der Trunk VLAN 10 und 999, auf SW2 nur VLAN 10. Welche Änderung und welche Prüfausgabe passen?
 
 **Ticket 4:** ANA1 sieht H1-Verkehr nicht, `show monitor session 1` zeigt ein anderes Ziel.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+`show flow monitor MON cache` bleibt leer, obwohl Verkehr durch R1 läuft. **Nachweis:** Nach einer Pingprobe zeigt der Cache sofort Einträge, später steigen Statistik und Export auf dem Link R1–SRV.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Im Flow-Cache stehen nur noch Einträge je Host-Paar und Protokoll, Anwendungen (Ports) lassen sich nicht unterscheiden.
+
+</details>
 
 ## Verifikation
 ```

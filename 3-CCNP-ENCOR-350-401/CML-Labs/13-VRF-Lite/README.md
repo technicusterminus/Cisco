@@ -81,13 +81,41 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei. Prüfe vor Ticket 2 mit `show ip interface brief` auf R1 und R2 den physischen Port Gi0/2. Bei `administratively down` aktiviere ihn auf beiden Seiten mit `no shutdown`. Warte auf up/up und vergleiche erst dann die Subinterfaces. Das ist die Startkontrolle und kein fünfter Fehler.
 
-**Ticket 1:** Prüfe auf R1 denselben lokalen Nachbarn 10.1.1.2 zweimal: `ping vrf RED 10.1.1.2 repeat 5` und `ping vrf BLUE 10.1.1.2 repeat 5`. Vergleiche `show vrf` und die Interfaces Gi0/0 und Gi0/1 mit dem Plan. Eine fehlende nutzbare Quelladresse in BLUE ist bereits ein Befund. Nach der Reparatur müssen beide Pings antworten. Ordne die Antworten über die Ausgangsports in den beiden VRF-Routingtabellen und `show cdp neighbors` den richtigen Kunden zu.
+**Ticket 1:** R1 erreicht den Kunden CB1 in BLUE nicht. **Soll:** 10.1.1.2 antwortet in RED und in BLUE, und es antwortet jeweils der richtige Kunde.
 
-**Ticket 2:** Auf dem Transit zu R2 funktioniert der Ping in RED. In BLUE scheitert derselbe Test zu 10.0.12.2 und die OSPF-Nachbarschaft über das Subinterface fehlt. Prüfe die Erreichbarkeit der Kunden-LANs erst nach den Folgetickets.
+**Ticket 2:** Zwischen R1 und R2 funktioniert RED, BLUE nicht. **Soll:** In BLUE antwortet 10.0.12.2, und die OSPF-Nachbarschaft steht.
 
-**Ticket 3:** CB2 bildet keinen Nachbarn zu R2, die BLUE-Site 2 (192.168.2.0/24) fehlt in der Routing-Tabelle von R1.
+**Ticket 3:** Der BLUE-Standort 2 (192.168.2.0/24) fehlt auf R1. **Soll:** Das Netz steht in der VRF BLUE.
 
-**Ticket 4:** RED-Site 2 ist nicht erreichbar (192.168.2.0/24 fehlt in VRF RED auf R1), BLUE funktioniert.
+**Ticket 4:** Der RED-Standort 2 (192.168.2.0/24) fehlt auf R1, BLUE funktioniert. **Soll:** Das Netz steht auch in der VRF RED.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Prüfe auf R1 denselben lokalen Nachbarn 10.1.1.2 zweimal: `ping vrf RED 10.1.1.2 repeat 5` und `ping vrf BLUE 10.1.1.2 repeat 5`. Vergleiche `show vrf` und die Interfaces Gi0/0 und Gi0/1 mit dem Plan. Eine fehlende nutzbare Quelladresse in BLUE ist bereits ein Befund. Nach der Reparatur müssen beide Pings antworten. Ordne die Antworten über die Ausgangsports in den beiden VRF-Routingtabellen und `show cdp neighbors` den richtigen Kunden zu.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Auf dem Transit zu R2 funktioniert der Ping in RED. In BLUE scheitert derselbe Test zu 10.0.12.2 und die OSPF-Nachbarschaft über das Subinterface fehlt. Prüfe die Erreichbarkeit der Kunden-LANs erst nach den Folgetickets.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+CB2 bildet keinen Nachbarn zu R2, die BLUE-Site 2 (192.168.2.0/24) fehlt in der Routing-Tabelle von R1.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+RED-Site 2 ist nicht erreichbar (192.168.2.0/24 fehlt in VRF RED auf R1), BLUE funktioniert.
+
+</details>
 
 ## Verifikation
 ```

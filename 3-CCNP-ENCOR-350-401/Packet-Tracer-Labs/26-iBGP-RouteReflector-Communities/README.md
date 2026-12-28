@@ -132,17 +132,59 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte zurück (`erase startup-config`, `reload` bzw. neues Gerät) und füge dann die Dateien aus `repair/` ein. Es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann Layer für Layer eingrenzen, beheben und beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Die iBGP-Session R1–R3 bleibt `Active`/`Idle`, auf R1 steht R3 nicht im Zustand `Established`. R1–R2 läuft.
+Arbeitsfolge für den gemeinsamen Startstand: 6 → 1 → 5 → 2 → 3 → 4. Behalte die Reparaturen bei.
 
-**Ticket 2:** Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive 198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom RR.
+**Ticket 1:** Die iBGP-Sitzung R1–R3 kommt nicht hoch, R1–R2 läuft. **Soll:** Beide Sitzungen zeigen eine Präfixzahl.
 
-**Ticket 3:** Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2, obwohl ISP1 bevorzugt sein soll.
+**Ticket 2:** R1 bekommt 198.51.100.0/24 von R2, kann die Route aber nicht nutzen, und auf R3 fehlt sie. **Soll:** R1 und R3 haben das Netz in der Routingtabelle.
 
-**Ticket 4:** R3 zeigt `show ip bgp community 65001:100` leer, obwohl R2 die Community setzt und R1 sie hat.
+**Ticket 3:** Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2. **Soll:** Alle Router bevorzugen ISP1.
 
-**Ticket 5:** Die eBGP-Session R3–ISP2 steht auf `Idle`; im Log `Notification … (peer in wrong AS)`.
+**Ticket 4:** R2 setzt die Community 65001:100, auf R3 kommt sie nicht an. **Soll:** `show ip bgp community 65001:100` zeigt sie auch auf R3.
 
-**Ticket 6:** R1 und R3 erreichen 10.255.0.2 nicht, die iBGP-Session zu R2 bleibt unten, obwohl der Link steht.
+**Ticket 5:** Die eBGP-Sitzung R3–ISP2 kommt nicht dauerhaft hoch. **Soll:** Sie bleibt stehen.
+
+**Ticket 6:** R1 und R3 erreichen die Loopback 10.255.0.2 von R2 nicht, obwohl die Links stehen. **Soll:** 10.255.0.2 antwortet.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Die iBGP-Session R1–R3 bleibt `Active`/`Idle`, auf R1 steht R3 nicht im Zustand `Established`. R1–R2 läuft.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive 198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom RR.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2, obwohl ISP1 bevorzugt sein soll.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+R3 zeigt `show ip bgp community 65001:100` leer, obwohl R2 die Community setzt und R1 sie hat.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+Die eBGP-Session R3–ISP2 steht auf `Idle`; im Log `Notification … (peer in wrong AS)`.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 6</summary>
+
+R1 und R3 erreichen 10.255.0.2 nicht, die iBGP-Session zu R2 bleibt unten, obwohl der Link steht.
+
+</details>
 
 ## Verifikation
 ```

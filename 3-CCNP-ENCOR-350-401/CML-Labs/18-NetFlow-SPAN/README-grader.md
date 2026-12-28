@@ -95,9 +95,9 @@ IOSvL2 kann keine Ports spiegeln. Für den Live-Versuch importierst du deshalb `
 
 Importiere `topology-repair-grader.yaml`. In CML liegen **drei NetFlow-Fehler** vor. Löse zuerst Ticket 1 und erzeuge danach neuen Verkehr für Ticket 2 und 3. Tickets 4 und 5 bearbeitest du anhand der angegebenen Konfiguration. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** `show flow monitor MON cache` bleibt leer, obwohl Verkehr durch R1 läuft. **Nachweis:** Nach einer Pingprobe zeigt der Cache sofort Einträge, später steigen Statistik und Export auf dem Link R1–SRV.
+**Ticket 1:** Der Cache `show flow monitor MON cache` bleibt leer, obwohl Verkehr läuft. **Soll:** Eine Pingprobe steht sofort im Cache und wird später exportiert.
 
-**Ticket 2:** Im Flow-Cache stehen nur noch Einträge je Host-Paar und Protokoll, Anwendungen (Ports) lassen sich nicht unterscheiden.
+**Ticket 2:** Zwei TCP-Dienste desselben Servers erscheinen im Cache als ein einziger Flow. **Soll:** Verbindungen zu Port 80 und Port 443 ergeben zwei Einträge.
 
 **Ticket 3:** Der Flow-Cache füllt sich, aber auf SRV kommen keine NetFlow-Daten an. Im Capture auf dem Link R1–SRV mit Filter `udp port 2055` fehlt der Verkehr an 10.20.20.10.
 

@@ -10,15 +10,15 @@ lab:
 
     **Gegenprobe** – Wiederhole nach Ticket 1 die Traceroute. Erzeuge separat von H1 mit `telnet 192.0.2.44 80` einen Verbindungsversuch. Vergleiche auf R1 `show route-map PBR` vor und nach jedem Test. Welche Regel zählt bereits Treffer, auch wenn der Server noch nicht antwortet?
 
-    **Ticket 1:** H2 und Web-Verkehr gehen über Provider A; `show ip policy` ist leer.
+    **Ticket 1:** Policy Routing bleibt ohne Wirkung, H2 und der Web-Verkehr gehen über Provider A. **Soll:** R1 wendet die Route-Map auf den Verkehr aus dem LAN an.
 
-    **Ticket 2:** H2 nimmt den normalen Weg, die Zähler der Sequenz 10 bleiben 0.
+    **Ticket 2:** R1 wendet die Route-Map an, H2 trifft Sequenz 10 aber nie. **Soll:** Ein Ping von H2 erhöht den Zähler von Sequenz 10.
 
-    **Ticket 3:** H2 geht über Provider A, obwohl Sequenz 10 auf `permit` steht und in `show route-map PBR` Treffer zählt.
+    **Ticket 3:** Ticket 4 ist gelöst, H2 geht trotzdem weiter über Provider A. **Soll:** H2 läuft über Provider B.
 
-    **Ticket 4:** Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber das Paket wird normal geroutet. Den eingetragenen Next-Hop kontrollierst du in Ticket 3.
+    **Ticket 4:** H2 trifft Sequenz 10, R1 routet die Pakete aber normal. **Soll:** Sequenz 10 leitet H2 per Policy um. Auf Provider B landet er erst nach Ticket 3.
 
-    **Ticket 5:** H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei R3.
+    **Ticket 5:** H2 läuft über Provider B und erreicht den Server nicht. **Soll:** 192.0.2.44 antwortet.
 
     ### Lernziele und Blueprint
 
@@ -602,7 +602,7 @@ annotations:
   x1: 840
   y1: -140
   x2: 640
-  y2: 282
+  y2: 299
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -626,7 +626,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: H2 und Web-Verkehr gehen über Provider A; show ip policy ist leer.\nTicket 2: H2 nimmt den normalen Weg, die Zähler der Sequenz 10 bleiben 0.\nTicket 3: H2 geht über Provider A, obwohl Sequenz 10 auf permit steht und in show\n    route-map PBR Treffer zählt.\nTicket 4: Nach Korrektur der Quelladresse greift Sequenz 10 für den H2-Ping, aber\n    das Paket wird normal geroutet. Den eingetragenen Next-Hop kontrollierst du in\n    Ticket 3.\nTicket 5: H2 (über Provider B) erreicht den Server nicht; die Traceroute endet bei\n    R3.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Policy Routing bleibt ohne Wirkung, H2 und der Web-Verkehr gehen über\n    Provider A. Soll: R1 wendet die Route-Map auf den Verkehr aus dem LAN an.\nTicket 2: R1 wendet die Route-Map an, H2 trifft Sequenz 10 aber nie. Soll: Ein Ping\n    von H2 erhöht den Zähler von Sequenz 10.\nTicket 3: Ticket 4 ist gelöst, H2 geht trotzdem weiter über Provider A. Soll: H2\n    läuft über Provider B.\nTicket 4: H2 trifft Sequenz 10, R1 routet die Pakete aber normal. Soll: Sequenz 10\n    leitet H2 per Policy um. Auf Provider B landet er erst nach Ticket 3.\nTicket 5: H2 läuft über Provider B und erreicht den Server nicht. Soll: 192.0.2.44\n    antwortet.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 856
   y1: -106
   color: '#203653FF'

@@ -10,13 +10,13 @@ lab:
 
     **Gegenprobe** – Vergleiche `show ip igmp groups` und `show ip mroute` nach einem gezielten Gruppenbeitritt. Unterscheide lokalen Beitritt und Empfang auf REC1 und REC2.
 
-    **Ticket 1:** Prüfe vor der Reparatur Unicast-Nachbar, lokale IGMP-Mitgliedschaft und PIM auf R3 getrennt. Warum fehlt der Nachbar zu R2 trotz funktionierendem Unicast? Verifiziere am Ende auf R2 beide Ausgänge im (S,G)-Eintrag und auf SRC mit `ping 239.1.1.1 repeat 4 timeout 1` Antworten von 192.168.3.10 und 192.168.4.10 für dieselbe Sequenznummer.
+    **Ticket 1:** REC1 bekommt keine Pakete, REC2 schon. **Soll:** Ein Ping von SRC an 239.1.1.1 wird von 192.168.3.10 und 192.168.4.10 beantwortet.
 
-    **Ticket 2:** REC2 soll der Gruppe beigetreten sein. Prüfe auf R4 den Last Reporter, das RP-Mapping und den RPF-Weg. Warum reicht der lokale IGMP-Beitritt nicht? Prüfe nach der Änderung den Eingang und den Ausgang für (S,G) auf R4 und die Antwort von REC2.
+    **Ticket 2:** REC2 ist der Gruppe beigetreten und bekommt trotzdem nichts. **Soll:** REC2 antwortet auf den Ping von SRC an 239.1.1.1.
 
-    **Ticket 3:** Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine `(S,G)`-Einträge.
+    **Ticket 3:** SRC sendet, aber kein Router kennt die Quelle. **Soll:** R1 zeigt einen `(S,G)`-Eintrag.
 
-    **Ticket 4:** Auf R2 fehlt in `show ip mroute` der Eintrag für 239.1.1.1, obwohl die PIM-Nachbarn sichtbar sind. **Nachweis:** Ein Testbeitritt der Loopback0 von R2 (`ip igmp join-group 239.1.1.1`, danach wieder entfernen) erzeugt einen Eintrag. Die Zustellung an REC1 und REC2 prüfst du nach den übrigen Tickets.
+    **Ticket 4:** R2 leitet kein Multicast weiter, obwohl seine PIM-Nachbarn sichtbar sind. **Soll:** Ein Testbeitritt der Loopback0 von R2 (`ip igmp join-group 239.1.1.1`, danach entfernen) erzeugt einen Eintrag in `show ip mroute`.
 
     ### Lernziele und Blueprint
 
@@ -612,7 +612,7 @@ annotations:
   x1: 840
   y1: -90
   x2: 640
-  y2: 299
+  y2: 282
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -636,7 +636,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R3 hat keinen PIM-Nachbarn zu R2; REC1 bekommt keine Pakete, REC2\n    funktioniert.\nTicket 2: REC2 empfängt keine Pakete, show ip pim rp mapping auf R4 zeigt einen\n    anderen RP als auf den übrigen Routern.\nTicket 3: Nach Wiederherstellung von Multicast-Routing auf R2 sendet SRC, aber am\n    ersten Router fehlt der Quellenzustand. Auf R1 gibt es keine (S,G)-Einträge.\nTicket 4: Auf R2 fehlt in show ip mroute der Eintrag für 239.1.1.1, obwohl die\n    PIM-Nachbarn sichtbar sind. Nachweis: Ein Testbeitritt der Loopback0 von R2 (ip\n    igmp join-group 239.1.1.1, danach wieder entfernen) erzeugt einen Eintrag. Die\n    Zustellung an REC1 und REC2 prüfst du nach den übrigen Tickets.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: REC1 bekommt keine Pakete, REC2 schon. Soll: Ein Ping von SRC an 239.1.1.1\n    wird von 192.168.3.10 und 192.168.4.10 beantwortet.\nTicket 2: REC2 ist der Gruppe beigetreten und bekommt trotzdem nichts. Soll: REC2\n    antwortet auf den Ping von SRC an 239.1.1.1.\nTicket 3: SRC sendet, aber kein Router kennt die Quelle. Soll: R1 zeigt einen\n    (S,G)-Eintrag.\nTicket 4: R2 leitet kein Multicast weiter, obwohl seine PIM-Nachbarn sichtbar sind.\n    Soll: Ein Testbeitritt der Loopback0 von R2 (ip igmp join-group 239.1.1.1,\n    danach entfernen) erzeugt einen Eintrag in show ip mroute.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 856
   y1: -56
   color: '#203653FF'

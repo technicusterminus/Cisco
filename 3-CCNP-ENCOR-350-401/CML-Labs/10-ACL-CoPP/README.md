@@ -88,13 +88,41 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Seit der ACL am Edge scheitert der Ping zu 8.8.8.8. Prüfe die Reihenfolge der Regeln und die Zähler vor und nach dem Ping. Kontrolliere nach jeder Änderung die tatsächlich vorhandenen Zeilen. IOSv kann eine identische Regel mit anderer Sequenznummer ignorieren. Belege nach der Reparatur die erlaubten Echo Replies und die weiterhin blockierten Echo Requests vom ISP mit getrennten Zählern. Die abschließende Sperre muss protokollieren.
+**Ticket 1:** Seit der ACL am Edge erreicht das LAN 8.8.8.8 nicht mehr. **Soll:** Antworten auf eigene Pings kommen durch, Echo Requests vom ISP bleiben gesperrt, und die abschließende Sperre protokolliert.
 
-**Ticket 2:** SRV kann trotz `deny` ins LAN pingen.
+**Ticket 2:** SRV kann trotz `deny` ins LAN pingen. **Soll:** Der Ping von SRV ins LAN scheitert.
 
-**Ticket 3:** Lies auf R1 die Zähler für CM-ICMP mit `show policy-map control-plane`. Sende von SRV fünf Pings an 172.16.0.1 und vergleiche die Differenz. Warum fehlt der Treffer trotz Antwort? Prüfe nach der Korrektur mit `ping 172.16.0.1 repeat 15 size 500` erneut. Unterscheide Klassifizierung, conform und exceed. Die genaue Zahl der Drops hängt vom Timing ab. Prüfe separat, dass Transitverkehr die lokale Klasse nicht erhöht.
+**Ticket 3:** R1 beantwortet Pings, die CoPP-Klasse `CM-ICMP` zählt aber nichts. **Soll:** Pings an R1 erhöhen den Zähler, eine Ping-Flut wird begrenzt.
 
-**Ticket 4:** Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz liegen soll.
+**Ticket 4:** Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz liegt. **Soll:** PC1 sieht die Anmeldung.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Seit der ACL am Edge scheitert der Ping zu 8.8.8.8. Prüfe die Reihenfolge der Regeln und die Zähler vor und nach dem Ping. Kontrolliere nach jeder Änderung die tatsächlich vorhandenen Zeilen. IOSv kann eine identische Regel mit anderer Sequenznummer ignorieren. Belege nach der Reparatur die erlaubten Echo Replies und die weiterhin blockierten Echo Requests vom ISP mit getrennten Zählern. Die abschließende Sperre muss protokollieren.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+SRV kann trotz `deny` ins LAN pingen.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Lies auf R1 die Zähler für CM-ICMP mit `show policy-map control-plane`. Sende von SRV fünf Pings an 172.16.0.1 und vergleiche die Differenz. Warum fehlt der Treffer trotz Antwort? Prüfe nach der Korrektur mit `ping 172.16.0.1 repeat 15 size 500` erneut. Unterscheide Klassifizierung, conform und exceed. Die genaue Zahl der Drops hängt vom Timing ab. Prüfe separat, dass Transitverkehr die lokale Klasse nicht erhöht.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz liegen soll.
+
+</details>
 
 ## Verifikation
 ```

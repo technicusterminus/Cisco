@@ -10,13 +10,13 @@ lab:
 
     **Gegenprobe** – Vergleiche R2, dann beide Rollen beim Uplink-Ausfall und nach Rückkehr. Trenne Prioritätsänderung und tatsächlichen Rollenwechsel.
 
-    **Ticket 1:** Die beiden Router zeigen in der HSRP-Gruppe 10 unterschiedliche virtuelle IP-Adressen. Ein Router meldet `%HSRP-4-DIFFVIP1`. Vergleiche die Rollen, die konfigurierte VIP und die vom Nachbarn angekündigte VIP.
+    **Ticket 1:** In der HSRP-Gruppe 10 melden sich beide Router als `Active`. **Soll:** R1 ist Active, R2 ist Standby.
 
-    **Ticket 2:** Nach Abschalten von R1 Gi0/2 meldet der Track Down, aber R1 bleibt HSRP Active. **Nachweis:** Bei weiterhin abgeschaltetem Uplink ist R2 Active.
+    **Ticket 2:** Fällt der Uplink R1 Gi0/2 aus, bleibt R1 HSRP Active und VLAN 10 ist abgeschnitten. **Soll:** Bei ausgefallenem Uplink ist R2 Active.
 
-    **Ticket 3:** VLAN 20 zeigt auf beiden Routern `Master`, Hosts erhalten unregelmäßig Pings.
+    **Ticket 3:** In VLAN 20 sind beide Router `Master`, Hosts erhalten unregelmäßig Antworten. **Soll:** Es gibt einen Master und einen Backup.
 
-    **Ticket 4:** Nach dem Wiederanschalten von R1 Gi0/2 bleibt R2 Active, obwohl R1 höhere Priorität hat.
+    **Ticket 4:** Der Uplink R1 Gi0/2 ist zurück, R2 bleibt trotzdem Active. **Soll:** R1 übernimmt von selbst wieder.
 
     ### Lernziele und Blueprint
 
@@ -751,7 +751,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Die beiden Router zeigen in der HSRP-Gruppe 10 unterschiedliche virtuelle\n    IP-Adressen. Ein Router meldet %HSRP-4-DIFFVIP1.\nTicket 2: Nach Abschalten von R1 Gi0/2 meldet der Track Down, aber R1 bleibt HSRP\n    Active. Nachweis: Bei weiterhin abgeschaltetem Uplink ist R2 Active.\nTicket 3: VLAN 20 zeigt auf beiden Routern Master, Hosts erhalten unregelmäßig\n    Pings.\nTicket 4: Nach dem Wiederanschalten von R1 Gi0/2 bleibt R2 Active, obwohl R1 höhere\n    Priorität hat.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: In der HSRP-Gruppe 10 melden sich beide Router als Active. Soll: R1 ist\n    Active, R2 ist Standby.\nTicket 2: Fällt der Uplink R1 Gi0/2 aus, bleibt R1 HSRP Active und VLAN 10 ist\n    abgeschnitten. Soll: Bei ausgefallenem Uplink ist R2 Active.\nTicket 3: In VLAN 20 sind beide Router Master, Hosts erhalten unregelmäßig\n    Antworten. Soll: Es gibt einen Master und einen Backup.\nTicket 4: Der Uplink R1 Gi0/2 ist zurück, R2 bleibt trotzdem Active. Soll: R1\n    übernimmt von selbst wieder.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 842
   y1: -206
   color: '#203653FF'

@@ -106,13 +106,43 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Die Route-Map ist konfiguriert, aber H1 läuft weiter über ISP1 (`show route-map` zeigt 0 Treffer).
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei.
 
-**Ticket 2:** PBR-Route-Map ist am LAN aktiv, aber H1 nimmt nicht den Weg über ISP2.
+**Ticket 1:** H1 soll per Route-Map über ISP2 laufen, nimmt aber ISP1. **Soll:** R1 wendet die Route-Map auf den Verkehr der Hosts an. Den Weg über ISP2 siehst du erst nach den Folgetickets.
 
-**Ticket 3:** H1 läuft nicht über ISP2, obwohl ACL und Policy stimmen; `show track 1` ist Down.
+**Ticket 2:** R1 wendet die Route-Map an, sie zählt für H1 aber keine Treffer. **Soll:** Ein Ping von H1 erhöht den Zähler.
 
-**Ticket 4:** H1 hat Internet-Ausfall (Pings zu 8.8.8.8 scheitern), H2 funktioniert; der Pfad bis R3 steht.
+**Ticket 3:** Die Route-Map zählt Treffer, trotzdem bleibt H1 auf ISP1. **Soll:** H1 wird zu ISP2 geschickt.
+
+**Ticket 4:** H1 läuft jetzt über ISP2 und erreicht 8.8.8.8 nicht, H2 funktioniert. **Soll:** H1 kommt über ISP2 ans Ziel, H2 über ISP1.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Die Route-Map ist konfiguriert, aber H1 läuft weiter über ISP1 (`show route-map` zeigt 0 Treffer).
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+PBR-Route-Map ist am LAN aktiv, aber H1 nimmt nicht den Weg über ISP2.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+H1 läuft nicht über ISP2, obwohl ACL und Policy stimmen; `show track 1` ist Down.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+H1 hat Internet-Ausfall (Pings zu 8.8.8.8 scheitern), H2 funktioniert; der Pfad bis R3 steht.
+
+</details>
 
 ## Verifikation
 ```

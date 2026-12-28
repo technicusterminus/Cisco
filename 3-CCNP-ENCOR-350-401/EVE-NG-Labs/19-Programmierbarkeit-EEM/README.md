@@ -104,15 +104,45 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
+Arbeitsfolge für den gemeinsamen Startstand: 3 → 1 → 2 → 4 → 5. Behalte die Reparaturen bei.
+
 **Ticket 1:** RESTCONF-Aufrufe liefern `401 Unauthorized`, obwohl Benutzer und Passwort stimmen.
 
-**Ticket 2:** Die NETCONF-Verbindung auf Port 830 wird abgelehnt (`Connection refused`).
+**Ticket 2:** Ein NETCONF-Client erhält auf Port 830 `Connection refused`. **Soll:** CSR1 antwortet dort mit seinen Capabilities.
 
-**Ticket 3:** Der RESTCONF-Aufruf hängt oder bricht mit Connection refused ab, SSH funktioniert.
+**Ticket 3:** RESTCONF ist von API-CLIENT aus nicht erreichbar, SSH funktioniert. **Soll:** Der Client bekommt eine HTTP-Antwort statt eines Verbindungsfehlers.
 
-**Ticket 4:** Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
+**Ticket 4:** Beim Link-Flap auf Gi2 bleibt die Meldung des EEM-Applets aus, obwohl es registriert ist. **Soll:** Jeder Flap erzeugt die Zeile.
 
-**Ticket 5:** `show track 1` auf CSR1 ist Down, die IP-SLA-Messung zu 2.2.2.2 schlägt fehl. Ein gewöhnlicher Ping von CSR1 auf 2.2.2.2 kann trotzdem klappen. Warte vor der Diagnose, bis R2 an seiner Konsole antwortet. **Nachweis:** Nach dem nächsten SLA-Intervall meldet die Messung OK und Track 1 Up.
+**Ticket 5:** `show track 1` auf CSR1 ist Down, ein gewöhnlicher Ping auf 2.2.2.2 geht aber. **Soll:** Track 1 ist Up.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Die NETCONF-Verbindung auf Port 830 wird abgelehnt (`Connection refused`).
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Der RESTCONF-Aufruf hängt oder bricht mit Connection refused ab, SSH funktioniert.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+`show track 1` auf CSR1 ist Down, die IP-SLA-Messung zu 2.2.2.2 schlägt fehl. Ein gewöhnlicher Ping von CSR1 auf 2.2.2.2 kann trotzdem klappen. Warte vor der Diagnose, bis R2 an seiner Konsole antwortet. **Nachweis:** Nach dem nächsten SLA-Intervall meldet die Messung OK und Track 1 Up.
+
+</details>
 
 ## Verifikation
 ```

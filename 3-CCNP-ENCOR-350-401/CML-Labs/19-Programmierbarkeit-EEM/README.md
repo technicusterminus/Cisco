@@ -99,15 +99,51 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml` und prüfe den SSH-Schlüssel wie oben. Reproduziere den HTTPS-Verbindungsfehler aus Ticket 3 vor dem Authentisierungsfehler aus Ticket 1. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Nach Ticket 3 nutzt ein altes Client-Profil den Benutzernamen `admin-old`. Teste auf API-CLIENT `curl -k -i --max-time 10 -u admin-old -H 'Accept: application/yang-data+json' https://192.0.2.1/restconf/data/ietf-interfaces:interfaces` und gib auf Nachfrage das CSR1-Laborkennwort ein. Wiederhole den Test mit dem dokumentierten Benutzernamen. Vergleiche HTTP-Status und Antwortinhalt. Welche Einstellung im Client muss sich ändern? Prüfe separat die HTTP-Anmeldemethode auf CSR1 und richte sie wie in Teil A ein. `-k` überspringt die Zertifikatsprüfung nur für diesen isolierten Labortest.
+Arbeitsfolge für den gemeinsamen Startstand: 3 → 1 → 2 → 4 → 5. Behalte die Reparaturen bei. Aktiviert dein Image HTTPS beim Booten selbst, stelle den Ausfall aus Ticket 3 mit `no ip http secure-server` nach.
 
-**Ticket 2:** Die NETCONF-Verbindung auf Port 830 wird abgelehnt (`Connection refused`).
+**Ticket 1:** Nach Ticket 3 scheitert ein älterer Client. Er sendet `curl -k -i --max-time 10 -u admin-old -H 'Accept: application/yang-data+json' https://192.0.2.1/restconf/data/ietf-interfaces:interfaces`. **Soll:** Der Aufruf liefert Status 200.
 
-**Ticket 3:** Teste nach der SSH-Grundeinrichtung vom API-CLIENT den HTTPS-GET mit `python3 /opt/encor/restconf.py`. Vergleiche `show ip http server secure status`, RESTCONF und den Fehler des Clients. Unterscheide eine verweigerte TCP-Verbindung von einem TLS-Fehler und einer HTTP-Antwort. Falls dein Image HTTPS beim Booten selbst aktiviert, stelle den Ausfall mit `no ip http secure-server` im Lab nach. Stelle die Verbindung wieder her und prüfe dann Ticket 1.
+**Ticket 2:** Ein NETCONF-Client erhält auf Port 830 `Connection refused`. **Soll:** CSR1 antwortet dort mit seinen Capabilities.
 
-**Ticket 4:** Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
+**Ticket 3:** RESTCONF ist von API-CLIENT aus nicht erreichbar, SSH funktioniert. **Soll:** Der Client bekommt eine HTTP-Antwort statt eines Verbindungsfehlers.
 
-**Ticket 5:** `show track 1` auf CSR1 ist Down (IP-SLA-Messung zu 2.2.2.2 schlägt fehl). Warte zunächst, bis R2 an seiner Konsole `show ip interface brief` beantwortet. Ein früher SLA-Timeout kann bereits während des R2-Starts entstehen. Prüfe auf CSR1 getrennt den direkten Nachbarn 10.0.12.2 und das Messziel 2.2.2.2. Lies auf CSR1 `show ip sla configuration 1`: Welches Interface liefert die Quelle? Wiederhole den Ping auf 2.2.2.2 mit genau dieser Quelle. Prüfe auf R2 sowohl Loopback0 als auch die Rückroute zur Quelladresse des SLA. Vergleiche mit dem Ergebnis des gewöhnlichen Pings. Wiederhole nach der Reparatur die zwei Pings. Prüfe nach dem nächsten SLA-Intervall den Rückgabecode und den Zustand von Track 1.
+**Ticket 4:** Beim Link-Flap auf Gi2 bleibt die Meldung des EEM-Applets aus, obwohl es registriert ist. **Soll:** Jeder Flap erzeugt die Zeile.
+
+**Ticket 5:** `show track 1` auf CSR1 ist Down, ein gewöhnlicher Ping auf 2.2.2.2 geht aber. **Soll:** Track 1 ist Up.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Nach Ticket 3 nutzt ein altes Client-Profil den Benutzernamen `admin-old`. Teste auf API-CLIENT `curl -k -i --max-time 10 -u admin-old -H 'Accept: application/yang-data+json' https://192.0.2.1/restconf/data/ietf-interfaces:interfaces` und gib auf Nachfrage das CSR1-Laborkennwort ein. Wiederhole den Test mit dem dokumentierten Benutzernamen. Vergleiche HTTP-Status und Antwortinhalt. Welche Einstellung im Client muss sich ändern? Prüfe separat die HTTP-Anmeldemethode auf CSR1 und richte sie wie in Teil A ein. `-k` überspringt die Zertifikatsprüfung nur für diesen isolierten Labortest.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Die NETCONF-Verbindung auf Port 830 wird abgelehnt (`Connection refused`).
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Teste nach der SSH-Grundeinrichtung vom API-CLIENT den HTTPS-GET mit `python3 /opt/encor/restconf.py`. Vergleiche `show ip http server secure status`, RESTCONF und den Fehler des Clients. Unterscheide eine verweigerte TCP-Verbindung von einem TLS-Fehler und einer HTTP-Antwort. Falls dein Image HTTPS beim Booten selbst aktiviert, stelle den Ausfall mit `no ip http secure-server` im Lab nach. Stelle die Verbindung wieder her und prüfe dann Ticket 1.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Beim Link-Flap auf Gi2 erscheint die EEM-Syslog-Zeile nie, `show event manager policy registered` zeigt das Applet.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+`show track 1` auf CSR1 ist Down (IP-SLA-Messung zu 2.2.2.2 schlägt fehl). Warte zunächst, bis R2 an seiner Konsole `show ip interface brief` beantwortet. Ein früher SLA-Timeout kann bereits während des R2-Starts entstehen. Prüfe auf CSR1 getrennt den direkten Nachbarn 10.0.12.2 und das Messziel 2.2.2.2. Lies auf CSR1 `show ip sla configuration 1`: Welches Interface liefert die Quelle? Wiederhole den Ping auf 2.2.2.2 mit genau dieser Quelle. Prüfe auf R2 sowohl Loopback0 als auch die Rückroute zur Quelladresse des SLA. Vergleiche mit dem Ergebnis des gewöhnlichen Pings. Wiederhole nach der Reparatur die zwei Pings. Prüfe nach dem nächsten SLA-Intervall den Rückgabecode und den Zustand von Track 1.
+
+</details>
 
 ## Verifikation
 ```

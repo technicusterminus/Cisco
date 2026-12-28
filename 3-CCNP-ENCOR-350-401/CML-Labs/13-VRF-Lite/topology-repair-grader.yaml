@@ -6,13 +6,13 @@ lab:
 
     Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
-    **Ticket 1:** Der Kunde BLUE an R1 ist nicht erreichbar: `ping vrf BLUE 10.1.1.2` von R1 scheitert. **Nachweis:** `ping vrf RED 10.1.1.2` und `ping vrf BLUE 10.1.1.2` antworten beide, jeweils vom richtigen Kunden (`show cdp neighbors`).
+    **Ticket 1:** R1 erreicht den Kunden CB1 in BLUE nicht. **Soll:** 10.1.1.2 antwortet in RED und in BLUE, und es antwortet jeweils der richtige Kunde.
 
-    **Ticket 2:** RED läuft Ende zu Ende, BLUE hat zwischen R1 und R2 keine OSPF-Nachbarschaft.
+    **Ticket 2:** Zwischen R1 und R2 funktioniert RED, BLUE nicht. **Soll:** In BLUE antwortet 10.0.12.2, und die OSPF-Nachbarschaft steht.
 
-    **Ticket 3:** CB2 bildet keinen Nachbarn zu R2, die BLUE-Site 2 (192.168.2.0/24) fehlt in der Routing-Tabelle von R1.
+    **Ticket 3:** Der BLUE-Standort 2 (192.168.2.0/24) fehlt auf R1. **Soll:** Das Netz steht in der VRF BLUE.
 
-    **Ticket 4:** RED-Site 2 ist nicht erreichbar (192.168.2.0/24 fehlt in VRF RED auf R1), BLUE funktioniert.
+    **Ticket 4:** Der RED-Standort 2 (192.168.2.0/24) fehlt auf R1, BLUE funktioniert. **Soll:** Das Netz steht auch in der VRF RED.
 
     ### Lernziele und Blueprint
 
@@ -565,7 +565,7 @@ annotations:
   x1: 890
   y1: -90
   x2: 640
-  y2: 282
+  y2: 265
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -589,7 +589,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Der Kunde BLUE an R1 ist nicht erreichbar: ping vrf BLUE 10.1.1.2 von R1\n    scheitert. Nachweis: ping vrf RED 10.1.1.2 und ping vrf BLUE 10.1.1.2 antworten\n    beide, jeweils vom richtigen Kunden (show cdp neighbors).\nTicket 2: RED läuft Ende zu Ende, BLUE hat zwischen R1 und R2 keine\n    OSPF-Nachbarschaft.\nTicket 3: CB2 bildet keinen Nachbarn zu R2, die BLUE-Site 2 (192.168.2.0/24) fehlt\n    in der Routing-Tabelle von R1.\nTicket 4: RED-Site 2 ist nicht erreichbar (192.168.2.0/24 fehlt in VRF RED auf R1),\n    BLUE funktioniert.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R1 erreicht den Kunden CB1 in BLUE nicht. Soll: 10.1.1.2 antwortet in RED\n    und in BLUE, und es antwortet jeweils der richtige Kunde.\nTicket 2: Zwischen R1 und R2 funktioniert RED, BLUE nicht. Soll: In BLUE antwortet\n    10.0.12.2, und die OSPF-Nachbarschaft steht.\nTicket 3: Der BLUE-Standort 2 (192.168.2.0/24) fehlt auf R1. Soll: Das Netz steht in\n    der VRF BLUE.\nTicket 4: Der RED-Standort 2 (192.168.2.0/24) fehlt auf R1, BLUE funktioniert. Soll:\n    Das Netz steht auch in der VRF RED.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 906
   y1: -56
   color: '#203653FF'

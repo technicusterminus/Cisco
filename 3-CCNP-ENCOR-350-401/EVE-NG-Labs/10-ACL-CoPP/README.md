@@ -112,16 +112,44 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Seit der ACL am Edge funktioniert aus dem LAN nichts mehr (kein Ping nach 8.8.8.8, kein HTTP von außen), Zähler der ersten Zeile steigt.
+**Ticket 1:** Seit der ACL am Edge erreicht das LAN 8.8.8.8 nicht mehr. **Soll:** Antworten auf eigene Pings kommen durch, Echo Requests vom ISP bleiben gesperrt, und die abschließende Sperre protokolliert.
 
-**Ticket 2:** SRV kann trotz `deny` ins LAN pingen.
+**Ticket 2:** SRV kann trotz `deny` ins LAN pingen. **Soll:** Der Ping von SRV ins LAN scheitert.
 
-**Ticket 3:** `show policy-map control-plane` zeigt bei `CM-ICMP` null Treffer, Ping-Flut wird nicht begrenzt.
+**Ticket 3:** R1 beantwortet Pings, die CoPP-Klasse `CM-ICMP` zählt aber nichts. **Soll:** Pings an R1 erhöhen den Zähler, eine Ping-Flut wird begrenzt.
 
-**Ticket 4:** Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz liegen soll.
-
+**Ticket 4:** Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz liegt. **Soll:** PC1 sieht die Anmeldung.
 
 **Ticket 5:** Ein Ping-Flut-Test gegen R1 wird nicht begrenzt. `show policy-map control-plane` liefert keine Ausgabe, obwohl die CoPP-Policy definiert ist.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Seit der ACL am Edge funktioniert aus dem LAN nichts mehr (kein Ping nach 8.8.8.8, kein HTTP von außen), Zähler der ersten Zeile steigt.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+SRV kann trotz `deny` ins LAN pingen.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+`show policy-map control-plane` zeigt bei `CM-ICMP` null Treffer, Ping-Flut wird nicht begrenzt.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Telnet von PC1 auf R1 wird sofort getrennt, obwohl PC1 im Management-Netz liegen soll.
+
+</details>
+
 ## Verifikation
 ```
 show access-lists

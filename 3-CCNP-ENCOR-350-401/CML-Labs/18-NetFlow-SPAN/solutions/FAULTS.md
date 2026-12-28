@@ -4,7 +4,7 @@
 
 ## Ticket 1 (R1)
 
-- **Symptom:** `show flow monitor MON cache` ist leer, obwohl Verkehr läuft; der Exporter zählt keine Pakete.
+- **Symptom:** Der Cache `show flow monitor MON cache` bleibt leer, obwohl Verkehr läuft. **Soll:** Eine Pingprobe steht sofort im Cache und wird später exportiert.
 - **So findest du es:** `show flow monitor MON cache` ist leer. `show flow interface` zeigt den Monitor an keinem Interface.
 - **Ursache:** Der Flow-Monitor ist auf keinem Interface aktiviert.
 - **Fix:** `ip flow monitor MON input|output` am Interface Gi0/0 setzen.
@@ -17,7 +17,7 @@
 
 ## Ticket 2 (R1)
 
-- **Symptom:** Im Flow-Cache stehen nur noch Einträge je Host-Paar und Protokoll, Anwendungen (Ports) lassen sich nicht unterscheiden.
+- **Symptom:** Zwei TCP-Dienste desselben Servers erscheinen im Cache als ein einziger Flow. **Soll:** Verbindungen zu Port 80 und Port 443 ergeben zwei Einträge.
 - **So findest du es:** `show flow record` zeigt keine `match transport`-Felder. Im Cache gibt es pro Host-Paar und Protokoll nur eine Zeile.
 - **Ursache:** Der Record enthält keine Transport-Port-Key-Felder, daher werden alle Flows zwischen zwei Hosts zusammengefasst.
 - **Fix:** `match transport source-port/destination-port` im Record ergänzen (Monitor-Zuordnung beachten: Record ändern geht nur ohne aktive Anwendung).

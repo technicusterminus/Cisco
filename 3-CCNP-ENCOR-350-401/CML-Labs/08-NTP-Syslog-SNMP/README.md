@@ -217,13 +217,13 @@ Importiere `topology-repair.yaml` als **separates** Lab. Vier Fehler sind gleich
 
 Arbeitsfolge für den gemeinsamen Startstand: 1 → 4 → 2 → 3. Notiere auf jedem Gerät `show ntp status`, `show ntp associations` und `show ntp associations detail`. Vergleiche vor und nach jeder Änderung Quelle, Reach, Paket- und Fehlerzuwachs sowie lokale Referenz und Stratum. Prüfe die Zeitkette von R1 über R2 nach R3. Nutze Wartezeit für Ticket 4. FREQ kann bei gültiger Quelle die laufende Driftmessung anzeigen.
 
-**Ticket 1:** Beginne auf R1 mit `show ntp status`. Gibt es eine Referenz für die vorgesehene Laborquelle auf Stratum 3? Vergleiche einen fehlenden Referenzgeber mit einer bereits ausgewählten Quelle in FREQ. Belege am Ende den lokalen Synchronstatus. Ändere dafür keine Client-Konfiguration.
+**Ticket 1:** Keines der Geräte hat eine gültige Zeit. Beginne bei R1. **Soll:** R1 ist synchron auf Stratum 3, ohne Änderung an den Clients.
 
-**Ticket 2:** R2 übernimmt die Zeit von R1 nicht. Prüfe zuerst R1 und dann auf R2 `ping 10.0.12.1 source Loopback0 repeat 3`. Vergleiche die Serverzuordnung und die Vertrauensstellung der verwendeten Schlüssel-ID auf R2. Notiere keine Schlüsselwerte. Ändere nur die nachweislich abweichende Einstellung. Belege über mehrere Abfragen die Annahme von Antworten und anschließend die lokale Synchronisation auf Stratum 4.
+**Ticket 2:** R1 ist synchron und von R2 aus erreichbar, R2 übernimmt die Zeit trotzdem nicht. **Soll:** R2 ist synchron auf Stratum 4.
 
-**Ticket 3:** Auf R3 bleibt Reach 0. Welches Gerät soll R3 versorgen? Vergleiche das konfigurierte Ziel mit der Adresse von R2 am gemeinsamen Link. Prüfe beide Ziele mit Quelle Loopback0. Entferne einen falschen Eintrag vollständig. Belege anschließend genau eine konfigurierte Serveradresse, eine gewählte Quelle und lokal Stratum 5. Prüfe vorher, ob R2 bereits synchron ist.
+**Ticket 3:** R2 ist synchron, R3 bleibt bei Reach 0. **Soll:** R3 ist synchron auf Stratum 5 und hat genau eine Serveradresse konfiguriert.
 
-**Ticket 4:** Auf R2 fehlt eine lokale Meldung der Severity 5. Prüfe `show logging` im Abschnitt Buffer logging. Nutze nur die freie Test-Schnittstelle Loopback88. Schalte sie aus und wieder ein, notiere den Zustand und suche die neue LINEPROTO-Meldung. Wiederhole dieselbe Probe nach der Korrektur. Entferne die Testschnittstelle anschließend. Die Transitports und Loopback0 bleiben aktiv.
+**Ticket 4:** Auf R2 fehlen Zustandswechsel von Interfaces im Log-Puffer. **Soll:** Schaltest du eine Test-Loopback aus und wieder ein, steht die Meldung mit aktueller Zeit in `show logging`.
 
 <a id="logtest"></a>
 ### Logtest auf R2
@@ -245,6 +245,34 @@ show logging | include Loopback88
 ```
 
 Vergleiche die Zeit der letzten Meldung mit dem Test. Eine alte Zeile oder eine Meldung nur auf der Konsole genügt nicht. Entferne nach der letzten Probe im Konfigurationsmodus ausschließlich die selbst angelegte Schnittstelle mit `no interface Loopback88`.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Beginne auf R1 mit `show ntp status`. Gibt es eine Referenz für die vorgesehene Laborquelle auf Stratum 3? Vergleiche einen fehlenden Referenzgeber mit einer bereits ausgewählten Quelle in FREQ. Belege am Ende den lokalen Synchronstatus. Ändere dafür keine Client-Konfiguration.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+R2 übernimmt die Zeit von R1 nicht. Prüfe zuerst R1 und dann auf R2 `ping 10.0.12.1 source Loopback0 repeat 3`. Vergleiche die Serverzuordnung und die Vertrauensstellung der verwendeten Schlüssel-ID auf R2. Notiere keine Schlüsselwerte. Ändere nur die nachweislich abweichende Einstellung. Belege über mehrere Abfragen die Annahme von Antworten und anschließend die lokale Synchronisation auf Stratum 4.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Auf R3 bleibt Reach 0. Welches Gerät soll R3 versorgen? Vergleiche das konfigurierte Ziel mit der Adresse von R2 am gemeinsamen Link. Prüfe beide Ziele mit Quelle Loopback0. Entferne einen falschen Eintrag vollständig. Belege anschließend genau eine konfigurierte Serveradresse, eine gewählte Quelle und lokal Stratum 5. Prüfe vorher, ob R2 bereits synchron ist.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Auf R2 fehlt eine lokale Meldung der Severity 5. Prüfe `show logging` im Abschnitt Buffer logging. Nutze nur die freie Test-Schnittstelle Loopback88. Schalte sie aus und wieder ein, notiere den Zustand und suche die neue LINEPROTO-Meldung. Wiederhole dieselbe Probe nach der Korrektur. Entferne die Testschnittstelle anschließend. Die Transitports und Loopback0 bleiben aktiv.
+
+</details>
 
 ## Verifikation
 

@@ -4,19 +4,19 @@ lab:
   notes: |-
     ## Reparieren
 
-    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Nimm vorübergehende Testeingriffe zurück. Halte fest, welche Reparaturen du für das nächste Ticket brauchst.
+    Importiere diese Datei als separates Lab. Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei.
 
     **Erste Messung** auf R2 `show ip eigrp neighbors`. Notiere Nachbaradresse und Interface je Link.
 
     **Gegenprobe** – Prüfe IPv6 separat mit `show ospfv3 neighbor`. Vergleiche bei parallelen Wegen auch Metrik und Ausgangsinterface vor und nach der Korrektur.
 
-    **Ticket 1:** R2 hat keinen EIGRP-Nachbarn zu R1 oder R3. Vergleiche die AS-Nummern in `show ip eigrp neighbors` auf allen drei Routern. Nach der Korrektur prüfe jeden Link einzeln. Für IPv6 besteht im gemeinsamen Startstand zusätzlich Ticket 4.
+    **Ticket 1:** R2 hat keinen einzigen EIGRP-Nachbarn. **Soll:** Die Nachbarschaft R1–R2 steht.
 
-    **Ticket 2:** Nach Ticket 1 steht R1–R2. Auf R1–R3 fehlt weiterhin der direkte EIGRP-Nachbar. Vergleiche auf beiden Seiten die Einstellungen des Direktlinks und die Meldungen im Log.
+    **Ticket 2:** R1 und R3 sind direkt verbunden, werden aber keine EIGRP-Nachbarn. **Soll:** Die Nachbarschaft R1–R3 steht.
 
-    **Ticket 3:** Nach Ticket 2 erreicht R2 die Netze von R3 über R1. Warum fehlt der direkte EIGRP-Nachbar auf Gi0/1? Belege die Reparatur mit Nachbaradresse und Ausgangsinterface.
+    **Ticket 3:** R2 erreicht die Netze von R3 nur auf dem Umweg über R1. **Soll:** R2 und R3 sind direkte EIGRP-Nachbarn.
 
-    **Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. **Nachweis:** Ausgangsinterface und Metrik der Route zur R3-Loopback 2001:db8:ff::3 vor und nach der Reparatur. Weitere Tickets sind gleichzeitig aktiv.
+    **Ticket 4:** Im IPv6-Netz fehlt die OSPFv3-Nachbarschaft R2–R3. **Soll:** R2 erreicht 2001:db8:ff::3 auf dem direkten Weg.
 
     ### Lernziele und Blueprint
 
@@ -446,7 +446,7 @@ annotations:
   x1: 876
   y1: -130
   x2: 640
-  y2: 299
+  y2: 265
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -470,7 +470,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R2 hat keinen EIGRP-Nachbarn zu R1 oder R3, show ip eigrp neighbors ist\n    leer, IPv6/OSPFv3 läuft normal.\nTicket 2: R1–R2 funktioniert, aber der Direktlink R1–R3 bildet keine Nachbarschaft\n    (Log: Authentifizierungsfehler).\nTicket 3: R2–R3 bildet keine EIGRP-Nachbarschaft, R3 ist nur über den Direktlink\n    R1–R3 erreichbar (Pfadwahl bei R1 ungewöhnlich).\nTicket 4: Im IPv6-Netz fehlt die Nachbarschaft R2–R3. show ospfv3 neighbor zeigt auf\n    R2 keinen Nachbarn an Gi0/1. Nachweis: Ausgangsinterface und Metrik der Route\n    zur R3-Loopback 2001:db8:ff::3 vor und nach der Reparatur. Weitere Tickets sind\n    gleichzeitig aktiv.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R2 hat keinen einzigen EIGRP-Nachbarn. Soll: Die Nachbarschaft R1–R2\n    steht.\nTicket 2: R1 und R3 sind direkt verbunden, werden aber keine EIGRP-Nachbarn. Soll:\n    Die Nachbarschaft R1–R3 steht.\nTicket 3: R2 erreicht die Netze von R3 nur auf dem Umweg über R1. Soll: R2 und R3\n    sind direkte EIGRP-Nachbarn.\nTicket 4: Im IPv6-Netz fehlt die OSPFv3-Nachbarschaft R2–R3. Soll: R2 erreicht\n    2001:db8:ff::3 auf dem direkten Weg.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 892
   y1: -96
   color: '#203653FF'

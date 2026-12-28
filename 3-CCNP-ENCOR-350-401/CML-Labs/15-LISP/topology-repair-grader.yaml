@@ -6,13 +6,13 @@ lab:
 
     Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
-    **Ticket 1:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht (Map-Reply negativ).
+    **Ticket 1:** xTR2 meldet das richtige Präfix, SITE2 bleibt auf dem MSMR trotzdem ohne Registrierung. **Soll:** SITE2 ist mit ihrem RLOC registriert.
 
-    **Ticket 2:** SITE1 erscheint auf dem MSMR in `show lisp site` nicht als registriert, obwohl xTR1 den MSMR erreicht. **Nachweis:** Die SITE1-Zeile zeigt danach EID-Präfix und registrierenden RLOC.
+    **Ticket 2:** SITE1 ist auf dem MSMR nicht registriert, obwohl xTR1 ihn erreicht. **Soll:** `show lisp site` zeigt SITE1 mit EID-Präfix und RLOC.
 
-    **Ticket 3:** Der MSMR zeigt SITE2 nicht registriert, im Log `EID-prefix not configured`.
+    **Ticket 3:** SITE2 ist auf dem MSMR nicht registriert. **Soll:** `show ip lisp database` auf xTR2 passt zum LAN des Standorts. Die Registrierung gelingt erst nach Ticket 1.
 
-    **Ticket 4:** H1 erreicht H2 nicht. `show ip lisp map-cache` auf xTR1 enthält auch nach einem Ping von H1 auf 192.168.2.10 kein Mapping für 192.168.2.0/24. **Nachweis:** Danach steht dort 192.168.2.0/24 mit dem RLOC von xTR2. Ein Eintrag für 0.0.0.0/0 zählt nicht.
+    **Ticket 4:** Beide Standorte sind registriert, H1 erreicht H2 trotzdem nicht. **Soll:** Nach einem Ping steht 192.168.2.0/24 mit Locator im Map-Cache von xTR1.
 
     **Ticket 5:** Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2 sind registriert, aber `show ip lisp map-cache` bleibt leer und H1 erreicht H2 nicht.
 
@@ -559,7 +559,7 @@ annotations:
   x1: 990
   y1: 10
   x2: 640
-  y2: 350
+  y2: 316
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -583,7 +583,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2\n    nicht (Map-Reply negativ).\nTicket 2: SITE1 erscheint auf dem MSMR in show lisp site nicht als registriert,\n    obwohl xTR1 den MSMR erreicht. Nachweis: Die SITE1-Zeile zeigt danach EID-Präfix\n    und registrierenden RLOC.\nTicket 3: Der MSMR zeigt SITE2 nicht registriert, im Log EID-prefix not configured.\nTicket 4: H1 erreicht H2 nicht. show ip lisp map-cache auf xTR1 enthält auch nach\n    einem Ping von H1 auf 192.168.2.10 kein Mapping für 192.168.2.0/24. Nachweis:\n    Danach steht dort 192.168.2.0/24 mit dem RLOC von xTR2. Ein Eintrag für\n    0.0.0.0/0 zählt nicht.\nTicket 5: Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2\n    sind registriert, aber show ip lisp map-cache bleibt leer und H1 erreicht H2\n    nicht.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: xTR2 meldet das richtige Präfix, SITE2 bleibt auf dem MSMR trotzdem ohne\n    Registrierung. Soll: SITE2 ist mit ihrem RLOC registriert.\nTicket 2: SITE1 ist auf dem MSMR nicht registriert, obwohl xTR1 ihn erreicht. Soll:\n    show lisp site zeigt SITE1 mit EID-Präfix und RLOC.\nTicket 3: SITE2 ist auf dem MSMR nicht registriert. Soll: show ip lisp database auf\n    xTR2 passt zum LAN des Standorts. Die Registrierung gelingt erst nach Ticket 1.\nTicket 4: Beide Standorte sind registriert, H1 erreicht H2 trotzdem nicht. Soll:\n    Nach einem Ping steht 192.168.2.0/24 mit Locator im Map-Cache von xTR1.\nTicket 5: Beide xTRs haben Map-Resolver und Map-Server konfiguriert, SITE1 und SITE2\n    sind registriert, aber show ip lisp map-cache bleibt leer und H1 erreicht H2\n    nicht.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 1006
   y1: 44
   color: '#203653FF'

@@ -32,23 +32,23 @@ lab:
 
     **Gegenprobe** – Prüfe den Direktnachbarn per Ping. Vergleiche bei bestehender Sitzung die empfangenen Präfixe mit den tatsächlich installierten Routen.
 
-    **Ticket 1:** Pinge auf R1 den physischen ISP-Nachbarn 198.51.100.2 und vergleiche die lokalen und erwarteten Peer-AS auf beiden Routern mit `show ip bgp summary` und `show ip bgp neighbors`. Halte den BGP-Zustand getrennt vom Ping fest. Eine vorhandene Notification 2/2 kann die Diagnose stützen. Prüfe nach der Korrektur den Zustand Established. Eine Zahl in der Spalte State/PfxRcd zählt empfangene Präfixe; auch die Zahl 0 kennzeichnet in dieser Ausgabe eine aufgebaute Sitzung.
+    **Ticket 1:** Die eBGP-Sitzung R1–ISP kommt nicht zustande, der Ping zum Nachbarn geht. **Soll:** `show ip bgp summary` zeigt eine Präfixzahl. Auch 0 heißt, dass die Sitzung steht.
 
-    **Ticket 2:** R1 lernt das Transportnetz von R2 nicht (`show ip bgp` ohne 203.0.113.0/30), R1 erreicht 203.0.113.1 nicht, der Tunnel kommt von R1 aus nicht hoch.
+    **Ticket 2:** R1 erreicht die Transportadresse 203.0.113.1 von R2 nicht. **Soll:** R1 lernt 203.0.113.0/30 per BGP.
 
-    **Ticket 3:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es in seinen advertised-routes zum ISP führt.
+    **Ticket 3:** R2 erreicht 198.51.100.1 nicht, obwohl R1 das Netz an den ISP ankündigt. **Soll:** R2 lernt 198.51.100.0/30 per BGP.
 
-    **Ticket 4:** Beide Transportadressen sind erreichbar. Über Tunnel0 fließen keine Nutzdaten. Vergleiche bei R1 und R2 die Tunnelziele mit den physischen Gegenstellen. Halte Line Protocol, IKE-Zustand und IPsec-Zähler getrennt fest. Prüfe nach der Korrektur erneut, bevor du Ticket 5 bearbeitest.
+    **Ticket 4:** Beide Transportadressen sind erreichbar, über Tunnel0 fließt aber nichts. **Soll:** R1 und R2 verhandeln miteinander. Zum Abschluss kommt IKE erst mit Ticket 5.
 
-    **Ticket 5:** `show crypto isakmp sa` bleibt in `MM_KEY_EXCH`/`MM_NO_STATE`, der OSPF-Nachbar fehlt, Pings durch den Tunnel scheitern.
+    **Ticket 5:** IKE zwischen R1 und R2 kommt nicht zum Abschluss. **Soll:** `QM_IDLE`, und Pings gehen durch den Tunnel.
 
-    **Ticket 6:** Nach der Authentisierungskorrektur bleibt der OSPF-Nachbar in `EXSTART`/`EXCHANGE` hängen (`%OSPF-5-ADJCHG` wechselt, `Neighbor ... stuck`).
+    **Ticket 6:** Der OSPF-Nachbar bleibt in `EXSTART` oder `EXCHANGE` hängen. **Soll:** Er erreicht `FULL`.
 
-    **Ticket 7:** Nach der IPsec-Korrektur funktioniert der Ping durch den Tunnel, aber es erscheint kein OSPF-Nachbar. Vergleiche die OSPF-Authentisierung auf beiden Seiten. Prüfe nach der Reparatur den neuen Zustand in der Nachbartabelle.
+    **Ticket 7:** Pings gehen durch den Tunnel, es erscheint aber kein OSPF-Nachbar. **Soll:** Der Nachbar steht in der Tabelle. `FULL` wird er erst nach Ticket 6.
 
-    **Ticket 8:** OSPF-Nachbar `FULL`, aber H1 erreicht H2 nicht; R1 hat keine Route nach 192.168.2.0/24.
+    **Ticket 8:** Der OSPF-Nachbar ist `FULL`, H1 erreicht H2 trotzdem nicht. **Soll:** Der Ping von H1 zu H2 geht.
 
-    **Ticket 9:** H3 (Gast) kann H1 erreichen. Nach der Reparatur soll H3 sein eigenes Gateway erreichen, der Ping zu H1 muss scheitern. `show ip route vrf GUEST` ist leer, die Gast-LAN liegt in der globalen Routing-Tabelle.
+    **Ticket 9:** Der Gast H3 erreicht H1. **Soll:** H3 erreicht sein eigenes Gateway, der Ping zu H1 scheitert.
 
     ### Lernziele und Blueprint
 
@@ -601,7 +601,7 @@ annotations:
   x1: 826
   y1: -270
   x2: 640
-  y2: 486
+  y2: 469
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -625,7 +625,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Die eBGP-Session zwischen R1 und ISP kommt nicht zustande, obwohl R1 den\n    ISP-Nachbarn 198.51.100.2 anpingen kann. Nachweis: show ip bgp summary zeigt\n    danach eine Präfixzahl statt eines Zustands. Auch 0 bedeutet eine aufgebaute\n    Sitzung.\nTicket 2: R1 lernt das Transportnetz von R2 nicht (show ip bgp ohne 203.0.113.0/30),\n    R1 erreicht 203.0.113.1 nicht, der Tunnel kommt von R1 aus nicht hoch.\nTicket 3: R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30,\n    obwohl R1 es in seinen advertised-routes zum ISP führt.\nTicket 4: Nach der Underlay-Korrektur ist Tunnel0 auf R1 up/up, aber R2 sieht keinen\n    Tunnel-Verkehr und show crypto isakmp sa ist leer.\nTicket 5: show crypto isakmp sa bleibt in MM_KEY_EXCH/MM_NO_STATE, der OSPF-Nachbar\n    fehlt, Pings durch den Tunnel scheitern.\nTicket 6: Nach der Authentisierungskorrektur bleibt der OSPF-Nachbar in\n    EXSTART/EXCHANGE hängen (%OSPF-5-ADJCHG wechselt, Neighbor ... stuck).\nTicket 7: Nach der IPsec-Korrektur kommt kein OSPF-Nachbar hoch; das Log meldet\n    %OSPF-4-ERRRCV: Received invalid packet: Mismatch Authentication Key.\nTicket 8: OSPF-Nachbar FULL, aber H1 erreicht H2 nicht; R1 hat keine Route nach\n    192.168.2.0/24.\nTicket 9: H3 (Gast) kann H1 erreichen. Nach der Reparatur soll H3 sein eigenes\n    Gateway erreichen, der Ping zu H1 muss scheitern. show ip route vrf GUEST ist\n    leer, die Gast-LAN liegt in der globalen Routing-Tabelle.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Die eBGP-Sitzung R1–ISP kommt nicht zustande, der Ping zum Nachbarn geht.\n    Soll: show ip bgp summary zeigt eine Präfixzahl. Auch 0 heißt, dass die Sitzung\n    steht.\nTicket 2: R1 erreicht die Transportadresse 203.0.113.1 von R2 nicht. Soll: R1 lernt\n    203.0.113.0/30 per BGP.\nTicket 3: R2 erreicht 198.51.100.1 nicht, obwohl R1 das Netz an den ISP ankündigt.\n    Soll: R2 lernt 198.51.100.0/30 per BGP.\nTicket 4: Beide Transportadressen sind erreichbar, über Tunnel0 fließt aber nichts.\n    Soll: R1 und R2 verhandeln miteinander. Zum Abschluss kommt IKE erst mit Ticket\n    5.\nTicket 5: IKE zwischen R1 und R2 kommt nicht zum Abschluss. Soll: QM_IDLE, und Pings\n    gehen durch den Tunnel.\nTicket 6: Der OSPF-Nachbar bleibt in EXSTART oder EXCHANGE hängen. Soll: Er erreicht\n    FULL.\nTicket 7: Pings gehen durch den Tunnel, es erscheint aber kein OSPF-Nachbar. Soll:\n    Der Nachbar steht in der Tabelle. FULL wird er erst nach Ticket 6.\nTicket 8: Der OSPF-Nachbar ist FULL, H1 erreicht H2 trotzdem nicht. Soll: Der Ping\n    von H1 zu H2 geht.\nTicket 9: Der Gast H3 erreicht H1. Soll: H3 erreicht sein eigenes Gateway, der Ping\n    zu H1 scheitert.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 842
   y1: -236
   color: '#203653FF'

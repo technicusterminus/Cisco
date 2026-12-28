@@ -79,15 +79,13 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair-grader.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Po1 kommt nicht hoch: Auf SW1 sind die Ports `s` (suspended), H1 hat keine Verbindung.
+**Ticket 1:** Das Bündel Po1 zwischen SW1 und SW2 kommt nicht zustande. **Soll:** Po1 steht auf beiden Switches, beide Mitglieder tragen ein `P`, und der Ausfall eines Links trennt H1 nicht.
 
-Vergleiche auf beiden Switches die Protokollspalte, die Flags von Po1 und die Flags jedes Mitgliedsports. Lies mit `show lacp neighbor` ab, ob beide Partnerports tatsächlich miteinander sprechen. Schalte nach der Reparatur in der Testkopie ein einzelnes Mitglied kurz ab, prüfe den Zustand des Bündels und stelle das Mitglied wieder her. Belege zum Schluss, dass beide Ports wieder ein `P` tragen.
+**Ticket 2:** Der Verkehr von H2 (VLAN 20) kommt nicht bis SW1. **Soll:** SW1 lernt die MAC-Adresse von H2 in VLAN 20.
 
-**Ticket 2:** H2 (VLAN 20) hat weder Gateway noch Verbindung, H3 (VLAN 10) funktioniert.
+**Ticket 3:** Die Frames von H2 erreichen den Trunk zu R1, trotzdem antwortet 10.10.20.1 nicht. **Soll:** Beide Gateways antworten.
 
-**Ticket 3:** Alle Hosts in VLAN 20 erreichen ihr Gateway 10.10.20.1 nicht, VLAN 10 ist in Ordnung.
-
-**Ticket 4:** H3 (10.10.10.13) erreicht weder H1 noch das Gateway.
+**Ticket 4:** H3 (10.10.10.13) erreicht weder H1 noch sein Gateway. **Soll:** Beide Pings gehen.
 
 **Ticket 5:** Die Hosts verlieren ihr Gateway, `show interfaces trunk` auf SW1 führt den Port zu R1 nicht mehr auf. Der Port ist laut Konfiguration weder abgeschaltet noch ein Access-Port.
 

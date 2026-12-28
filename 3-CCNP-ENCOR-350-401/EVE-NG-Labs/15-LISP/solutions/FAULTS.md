@@ -4,7 +4,7 @@
 
 ## Ticket 1 (xTR2)
 
-- **Symptom:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht (Map-Reply negativ).
+- **Symptom:** xTR2 meldet das richtige Präfix, SITE2 bleibt auf dem MSMR trotzdem ohne Registrierung. **Soll:** SITE2 ist mit ihrem RLOC registriert.
 - **So findest du es:** `show lisp site` auf dem MSMR zeigt SITE2 als nicht registriert. `debug lisp control-plane map-server-registration` meldet einen Authentisierungsfehler.
 - **Ursache:** Der Authentifizierungs-Schlüssel auf xTR2 passt nicht zum Site-Key auf dem MSMR: Map-Register wird abgelehnt.
 - **Fix:** Key auf xTR2 anpassen.
@@ -17,7 +17,7 @@
 
 ## Ticket 2 (xTR1)
 
-- **Symptom:** xTR1 registriert sein EID-Netz nicht beim MSMR (SITE1 `no`), Rückverkehr von H2 funktioniert nicht.
+- **Symptom:** SITE1 ist auf dem MSMR nicht registriert, obwohl xTR1 ihn erreicht. **Soll:** `show lisp site` zeigt SITE1 mit EID-Präfix und RLOC.
 - **So findest du es:** `show lisp site` zeigt SITE1 mit „no“. `show ip lisp` auf xTR1 meldet die ETR-Funktion als deaktiviert.
 - **Ursache:** `ipv4 etr` fehlt: Der Router übernimmt keine ETR-Funktion, sendet keine Map-Register und entkapselt nicht.
 - **Fix:** `ipv4 etr` aktivieren.
@@ -29,7 +29,7 @@
 
 ## Ticket 3 (xTR2)
 
-- **Symptom:** Der MSMR zeigt SITE2 nicht registriert, im Log `EID-prefix not configured`.
+- **Symptom:** SITE2 ist auf dem MSMR nicht registriert. **Soll:** `show ip lisp database` auf xTR2 passt zum LAN des Standorts. Die Registrierung gelingt erst nach Ticket 1.
 - **So findest du es:** Das Log auf dem MSMR meldet „EID-prefix not configured“. `show running-config | section router lisp` auf xTR2 zeigt ein anderes Präfix im `database-mapping`.
 - **Ursache:** xTR2 registriert ein anderes EID-Präfix (192.168.22.0/24) als im MSMR-Site erlaubt.
 - **Fix:** `database-mapping` auf 192.168.2.0/24 korrigieren.

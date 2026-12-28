@@ -134,13 +134,43 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte zurück (`erase startup-config`, `reload` bzw. neues Gerät) und füge dann die Dateien aus `repair/` ein. Es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann Layer für Layer eingrenzen, beheben und beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Der Kunde BLUE an R1 ist nicht erreichbar: `ping vrf BLUE 10.1.1.2` von R1 scheitert. **Nachweis:** `ping vrf RED 10.1.1.2` und `ping vrf BLUE 10.1.1.2` antworten beide, jeweils vom richtigen Kunden (`show cdp neighbors`).
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei.
 
-**Ticket 2:** RED läuft Ende zu Ende, BLUE hat zwischen R1 und R2 keine OSPF-Nachbarschaft.
+**Ticket 1:** R1 erreicht den Kunden CB1 in BLUE nicht. **Soll:** 10.1.1.2 antwortet in RED und in BLUE, und es antwortet jeweils der richtige Kunde.
 
-**Ticket 3:** CB2 bildet keinen Nachbarn zu R2, die BLUE-Site 2 (192.168.2.0/24) fehlt in der Routing-Tabelle von R1.
+**Ticket 2:** Zwischen R1 und R2 funktioniert RED, BLUE nicht. **Soll:** In BLUE antwortet 10.0.12.2, und die OSPF-Nachbarschaft steht.
 
-**Ticket 4:** RED-Site 2 ist nicht erreichbar (192.168.2.0/24 fehlt in VRF RED auf R1), BLUE funktioniert.
+**Ticket 3:** Der BLUE-Standort 2 (192.168.2.0/24) fehlt auf R1. **Soll:** Das Netz steht in der VRF BLUE.
+
+**Ticket 4:** Der RED-Standort 2 (192.168.2.0/24) fehlt auf R1, BLUE funktioniert. **Soll:** Das Netz steht auch in der VRF RED.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Der Kunde BLUE an R1 ist nicht erreichbar: `ping vrf BLUE 10.1.1.2` von R1 scheitert. **Nachweis:** `ping vrf RED 10.1.1.2` und `ping vrf BLUE 10.1.1.2` antworten beide, jeweils vom richtigen Kunden (`show cdp neighbors`).
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+RED läuft Ende zu Ende, BLUE hat zwischen R1 und R2 keine OSPF-Nachbarschaft.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+CB2 bildet keinen Nachbarn zu R2, die BLUE-Site 2 (192.168.2.0/24) fehlt in der Routing-Tabelle von R1.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+RED-Site 2 ist nicht erreichbar (192.168.2.0/24 fehlt in VRF RED auf R1), BLUE funktioniert.
+
+</details>
 
 ## Verifikation
 ```

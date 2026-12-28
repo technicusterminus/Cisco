@@ -77,11 +77,11 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair-grader.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** SITE2 wird auf dem MSMR nie als registriert angezeigt, H1 erreicht H2 nicht (Map-Reply negativ).
+**Ticket 1:** xTR2 meldet das richtige Präfix, SITE2 bleibt auf dem MSMR trotzdem ohne Registrierung. **Soll:** SITE2 ist mit ihrem RLOC registriert.
 
-**Ticket 2:** SITE1 erscheint auf dem MSMR in `show lisp site` nicht als registriert, obwohl xTR1 den MSMR erreicht. **Nachweis:** Die SITE1-Zeile zeigt danach EID-Präfix und registrierenden RLOC.
+**Ticket 2:** SITE1 ist auf dem MSMR nicht registriert, obwohl xTR1 ihn erreicht. **Soll:** `show lisp site` zeigt SITE1 mit EID-Präfix und RLOC.
 
-**Ticket 3:** Der MSMR zeigt SITE2 nicht registriert, im Log `EID-prefix not configured`.
+**Ticket 3:** SITE2 ist auf dem MSMR nicht registriert. **Soll:** `show ip lisp database` auf xTR2 passt zum LAN des Standorts. Die Registrierung gelingt erst nach Ticket 1.
 
 **Ticket 4:** H1 erreicht H2 nicht. `show ip lisp map-cache` auf xTR1 enthält auch nach einem Ping von H1 auf 192.168.2.10 kein Mapping für 192.168.2.0/24. **Nachweis:** Danach steht dort 192.168.2.0/24 mit dem RLOC von xTR2. Ein Eintrag für 0.0.0.0/0 zählt nicht.
 

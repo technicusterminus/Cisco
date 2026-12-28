@@ -100,13 +100,43 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R2 hat keinen EIGRP-Nachbarn zu R1 oder R3. Vergleiche die AS-Nummern in `show ip eigrp neighbors` auf allen drei Routern. Nach der Korrektur prüfe jeden Link einzeln. Für IPv6 besteht im gemeinsamen Startstand zusätzlich Ticket 4.
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4. Behalte die Reparaturen bei.
 
-**Ticket 2:** Nach Ticket 1 steht R1–R2. Auf R1–R3 fehlt weiterhin der direkte EIGRP-Nachbar. Vergleiche auf beiden Seiten die Einstellungen des Direktlinks und die Meldungen im Log.
+**Ticket 1:** R2 hat keinen einzigen EIGRP-Nachbarn. **Soll:** Die Nachbarschaft R1–R2 steht.
 
-**Ticket 3:** Nach Ticket 2 erreicht R2 die Netze von R3 über R1. Warum fehlt der direkte EIGRP-Nachbar auf Gi0/1? Belege die Reparatur mit Nachbaradresse und Ausgangsinterface.
+**Ticket 2:** R1 und R3 sind direkt verbunden, werden aber keine EIGRP-Nachbarn. **Soll:** Die Nachbarschaft R1–R3 steht.
 
-**Ticket 4:** Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. **Nachweis:** Ausgangsinterface und Metrik der Route zur R3-Loopback 2001:db8:ff::3 vor und nach der Reparatur. Weitere Tickets sind gleichzeitig aktiv.
+**Ticket 3:** R2 erreicht die Netze von R3 nur auf dem Umweg über R1. **Soll:** R2 und R3 sind direkte EIGRP-Nachbarn.
+
+**Ticket 4:** Im IPv6-Netz fehlt die OSPFv3-Nachbarschaft R2–R3. **Soll:** R2 erreicht 2001:db8:ff::3 auf dem direkten Weg.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+R2 hat keinen EIGRP-Nachbarn zu R1 oder R3. Vergleiche die AS-Nummern in `show ip eigrp neighbors` auf allen drei Routern. Nach der Korrektur prüfe jeden Link einzeln. Für IPv6 besteht im gemeinsamen Startstand zusätzlich Ticket 4.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Nach Ticket 1 steht R1–R2. Auf R1–R3 fehlt weiterhin der direkte EIGRP-Nachbar. Vergleiche auf beiden Seiten die Einstellungen des Direktlinks und die Meldungen im Log.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Nach Ticket 2 erreicht R2 die Netze von R3 über R1. Warum fehlt der direkte EIGRP-Nachbar auf Gi0/1? Belege die Reparatur mit Nachbaradresse und Ausgangsinterface.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Im IPv6-Netz fehlt die Nachbarschaft R2–R3. `show ospfv3 neighbor` zeigt auf R2 keinen Nachbarn an Gi0/1. **Nachweis:** Ausgangsinterface und Metrik der Route zur R3-Loopback 2001:db8:ff::3 vor und nach der Reparatur. Weitere Tickets sind gleichzeitig aktiv.
+
+</details>
 
 ## Verifikation
 ```

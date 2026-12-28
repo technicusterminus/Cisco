@@ -81,13 +81,35 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Importiere `topology-repair.yaml`. Die vier Tickets umfassen drei Fehler und eine Gegenprobe mit zwei PCs. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** PC1 und PC2 erreichen 8.8.8.8 nicht. Notiere die bereits vorhandenen Serverzuordnungen vor dem ersten Ping. Welche neuen ICMP-Einträge für die PCs fehlen nach dem Test? Vergleiche die in `show ip nat statistics` aufgeführten Inside- und Outside-Interfaces mit dem Netzplan.
+**Ticket 1:** PC1 und PC2 erreichen 8.8.8.8 nicht, auf R1 entstehen für sie keine Übersetzungen. Dahinter stecken zwei Fehler, Ticket 1 und Ticket 2. **Soll:** `show ip nat statistics` passt zum Netzplan.
 
-**Ticket 2:** Auch nach der Schnittstellenkorrektur fehlen dynamische Übersetzungen für beide PCs. Vergleiche die tatsächlichen Quelladressen mit den Auswahlregeln auf R1. Prüfe nach der Korrektur erneut von PC1 aus.
+**Ticket 2:** Der erste Fehler ist behoben, für die PCs entstehen weiterhin keine Übersetzungen. **Soll:** PC1 erreicht 8.8.8.8 und steht in `show ip nat translations`.
 
 **Ticket 3:** Gegenprobe nach Ticket 2. Pinge 8.8.8.8 von PC1 und direkt danach von PC2. Prüfe die Übersetzungen, solange beide ICMP-Einträge bestehen. Wie unterscheidet R1 die Rückpakete, wenn beide PCs dieselbe öffentliche Adresse nutzen? Belege die Zuordnung je PC und kontrolliere beide Ping-Ergebnisse.
 
-**Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. Vergleiche Inside Global mit dem Ziel des ISP und Inside Local mit der Serveradresse. Bei `Static entry in use` kann noch ein ICMP-Eintrag vom Test aktiv sein. Warte ihn ab oder bestätige im isolierten Lab das Entfernen der zugehörigen Einträge. Wiederhole den Ping nach der Korrektur und nochmals nach der ARP-Auflösung. Kontrolliere die separate TCP-Weiterleitung.
+**Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. **Soll:** Der Ping geht, die separate TCP-Weiterleitung funktioniert weiter.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+PC1 und PC2 erreichen 8.8.8.8 nicht. Notiere die bereits vorhandenen Serverzuordnungen vor dem ersten Ping. Welche neuen ICMP-Einträge für die PCs fehlen nach dem Test? Vergleiche die in `show ip nat statistics` aufgeführten Inside- und Outside-Interfaces mit dem Netzplan.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Auch nach der Schnittstellenkorrektur fehlen dynamische Übersetzungen für beide PCs. Vergleiche die tatsächlichen Quelladressen mit den Auswahlregeln auf R1. Prüfe nach der Korrektur erneut von PC1 aus.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Der ISP erreicht den Server unter 203.0.113.10 nicht. Vergleiche Inside Global mit dem Ziel des ISP und Inside Local mit der Serveradresse. Bei `Static entry in use` kann noch ein ICMP-Eintrag vom Test aktiv sein. Warte ihn ab oder bestätige im isolierten Lab das Entfernen der zugehörigen Einträge. Wiederhole den Ping nach der Korrektur und nochmals nach der ARP-Auflösung. Kontrolliere die separate TCP-Weiterleitung.
+
+</details>
 
 ## Verifikation
 ```

@@ -119,13 +119,41 @@ Arbeitsfolge für den gemeinsamen Startstand: Läuft nur LEAF2, prüfe lokal Tic
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** H1 und H2 im selben Subnetz erreichen sich nicht. Vergleiche auf beiden Leafs `show running-config vlan 10` und `show running-config interface nve1`. Lies bei `show nve vni` auch die Spalte `[BD/VRF]`. Eine identische VNI-Nummer kann auf einem Leaf mit `[UC]` (Unconfigured) statt mit dem lokalen VLAN erscheinen. Belege nach der Korrektur die Zuordnung `L2 [10]` und prüfe den Peer separat.
+**Ticket 1:** H1 und H2 liegen im selben Subnetz und erreichen sich nicht. **Soll:** `show nve vni` führt VNI 10010 auf beiden Leafs als `L2 [10]`.
 
-**Ticket 2:** Prüfe auf beiden Leafs die Peer-Adressen und ihren Zustand. Welche Zieladresse hat im Underlay eine Route? Vergleiche nach der Reparatur `show nve peers` und `show mac address-table vlan 10`. Prüfe in beiden Richtungen, über welchen Port die lokale und die entfernte MAC gelernt werden. Wiederhole den Host-Ping nach der ersten ARP-Auflösung.
+**Ticket 2:** Die Segmente passen, H1 erreicht H2 trotzdem nicht. **Soll:** Der Ping geht, und LEAF1 lernt die MAC von H2 über den Tunnel.
 
-**Ticket 3:** Die Verbindung steht nie. Prüfe auf beiden Leafs den Betriebszustand mit `show nve interface`. Lies zusätzlich in `show interface nve1` die Zeile `admin state` und vergleiche beide Ausgaben nach der Korrektur. Ein lokal aktives NVE belegt noch keine Verbindung zur Gegenstelle.
+**Ticket 3:** LEAF2 nimmt am Overlay nicht teil. **Soll:** `show nve interface` meldet den Zustand Up.
 
-**Ticket 4:** LEAF2 erreicht 10.255.0.1 nicht (Ping auf die VTEP-Adresse scheitert), NVE-Peer bleibt down.
+**Ticket 4:** LEAF2 erreicht die VTEP-Adresse 10.255.0.1 nicht. **Soll:** Die VTEP-Adressen erreichen sich gegenseitig.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+H1 und H2 im selben Subnetz erreichen sich nicht. Vergleiche auf beiden Leafs `show running-config vlan 10` und `show running-config interface nve1`. Lies bei `show nve vni` auch die Spalte `[BD/VRF]`. Eine identische VNI-Nummer kann auf einem Leaf mit `[UC]` (Unconfigured) statt mit dem lokalen VLAN erscheinen. Belege nach der Korrektur die Zuordnung `L2 [10]` und prüfe den Peer separat.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Prüfe auf beiden Leafs die Peer-Adressen und ihren Zustand. Welche Zieladresse hat im Underlay eine Route? Vergleiche nach der Reparatur `show nve peers` und `show mac address-table vlan 10`. Prüfe in beiden Richtungen, über welchen Port die lokale und die entfernte MAC gelernt werden. Wiederhole den Host-Ping nach der ersten ARP-Auflösung.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Die Verbindung steht nie. Prüfe auf beiden Leafs den Betriebszustand mit `show nve interface`. Lies zusätzlich in `show interface nve1` die Zeile `admin state` und vergleiche beide Ausgaben nach der Korrektur. Ein lokal aktives NVE belegt noch keine Verbindung zur Gegenstelle.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+LEAF2 erreicht 10.255.0.1 nicht (Ping auf die VTEP-Adresse scheitert), NVE-Peer bleibt down.
+
+</details>
 
 ## Verifikation
 ```

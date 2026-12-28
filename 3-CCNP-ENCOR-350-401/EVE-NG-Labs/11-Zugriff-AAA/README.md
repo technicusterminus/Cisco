@@ -93,16 +93,46 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **5 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Solange TACACS+ nicht erreichbar ist (das ist hier immer der Fall), kann sich niemand per Telnet anmelden, auch `admin` nicht.
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 3 → 2 → 4 → 5. Behalte die Reparaturen bei.
 
-**Ticket 2:** Login per Telnet klappt, aber `admin` landet in `R1>` statt `R1#`.
+**Ticket 1:** Der TACACS+-Server ist im Lab nicht erreichbar, und damit ist für die VTY keine Anmeldung vorgesehen. **Soll:** Fällt der Server aus, gelten die lokalen Konten.
 
-**Ticket 3:** Telnet-Anmeldung schlägt für alle Benutzer fehl, im Log steht `no method list`.
+**Ticket 2:** `admin` landet nach der Anmeldung in `R1>`. **Soll:** `admin` hat ohne `enable` Level 15.
 
-**Ticket 4:** Audit-Befund: untätige vty-Sitzungen laufen nie ab.
+**Ticket 3:** Die VTY-Anmeldung folgt nicht der Regel aus Ticket 1. **Soll:** Eine neue Sitzung von R2 aus wird nach dieser Regel geprüft.
 
+**Ticket 4:** Audit-Befund: Untätige VTY-Sitzungen laufen nie ab. **Soll:** Nach fünf Minuten Leerlauf endet die Sitzung, die Konsole bleibt unverändert.
 
 **Ticket 5:** `helpdesk` meldet sich an, `show ip interface brief` liefert aber `% Invalid input detected`. Der Benutzer soll auf Level 5 genau diesen Befehl und `ping` dürfen.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Solange TACACS+ nicht erreichbar ist (das ist hier immer der Fall), kann sich niemand per Telnet anmelden, auch `admin` nicht.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Login per Telnet klappt, aber `admin` landet in `R1>` statt `R1#`.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Telnet-Anmeldung schlägt für alle Benutzer fehl, im Log steht `no method list`.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Audit-Befund: untätige vty-Sitzungen laufen nie ab.
+
+</details>
+
 ## Verifikation
 ```
 show aaa servers

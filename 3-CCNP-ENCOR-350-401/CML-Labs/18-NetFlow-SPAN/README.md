@@ -115,13 +115,29 @@ Nutze die Schritte 5–7 auf einer Plattform, die die jeweilige Spiegelungsart u
 
 Importiere `topology-repair.yaml`. In CML liegen **zwei NetFlow-Fehler** vor. Löse zuerst Ticket 1 und erzeuge danach neuen Verkehr für Ticket 2. Tickets 3 und 4 bearbeitest du anhand der angegebenen Konfiguration. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** `show flow monitor MON cache` ist leer, obwohl Verkehr läuft; prüfe auf R1 zuerst `show flow interface`. Unterscheide „has no cache“ vor der Bindung von einem vorhandenen Cache mit null aktuellen Einträgen nach dem Ablauf. Wiederhole dieselbe Pingprobe nach der Korrektur, lies den Cache sofort und prüfe nach dem Inaktivitätszeitraum `show flow monitor MON statistics` und `show flow exporter statistics`. Vergleiche die Zahl der abgelaufenen Flows mit den gesendeten Datensätzen. Ein Exportpaket kann mehrere Datensätze enthalten. Belege die Übertragung zusätzlich auf dem Link R1–SRV.
+**Ticket 1:** Der Cache `show flow monitor MON cache` bleibt leer, obwohl Verkehr läuft. **Soll:** Eine Pingprobe steht sofort im Cache und wird später exportiert.
 
-**Ticket 2:** Der Cache trennt Hostpaare und Protokolle. Wie trennst du zwei TCP-Dienste desselben Servers? Vergleiche die Schlüsselfelder mit Teil A. Löse bei gesperrtem Record zuerst die Monitorbindungen und die Record-Zuordnung. Stelle anschließend alle Bindungen wieder her. Teste von H1 `telnet 10.20.20.10 80` und `telnet 10.20.20.10 443`. Lies sofort die Zielports im Cache. Auch eine abgelehnte TCP-Verbindung erzeugt Pakete.
+**Ticket 2:** Zwei TCP-Dienste desselben Servers erscheinen im Cache als ein einziger Flow. **Soll:** Verbindungen zu Port 80 und Port 443 ergeben zwei Einträge.
 
 **Ticket 3 (Papier):** ANA2 empfängt keine RSPAN-Kopien. Die Sessions nutzen VLAN 999. Auf SW1 erlaubt der Trunk VLAN 10 und 999, auf SW2 nur VLAN 10. Welche Änderung und welche Prüfausgabe passen?
 
 **Ticket 4 (Papier):** ANA1 hängt an SW1 Gi1/2. `show monitor session 1` meldet Gi1/0 als Source und Gi1/3 als Destination. Welche Zeile änderst du und was prüfst du danach?
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+`show flow monitor MON cache` ist leer, obwohl Verkehr läuft; prüfe auf R1 zuerst `show flow interface`. Unterscheide „has no cache“ vor der Bindung von einem vorhandenen Cache mit null aktuellen Einträgen nach dem Ablauf. Wiederhole dieselbe Pingprobe nach der Korrektur, lies den Cache sofort und prüfe nach dem Inaktivitätszeitraum `show flow monitor MON statistics` und `show flow exporter statistics`. Vergleiche die Zahl der abgelaufenen Flows mit den gesendeten Datensätzen. Ein Exportpaket kann mehrere Datensätze enthalten. Belege die Übertragung zusätzlich auf dem Link R1–SRV.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Der Cache trennt Hostpaare und Protokolle. Wie trennst du zwei TCP-Dienste desselben Servers? Vergleiche die Schlüsselfelder mit Teil A. Löse bei gesperrtem Record zuerst die Monitorbindungen und die Record-Zuordnung. Stelle anschließend alle Bindungen wieder her. Teste von H1 `telnet 10.20.20.10 80` und `telnet 10.20.20.10 443`. Lies sofort die Zielports im Cache. Auch eine abgelehnte TCP-Verbindung erzeugt Pakete.
+
+</details>
 
 ## Verifikation
 ```

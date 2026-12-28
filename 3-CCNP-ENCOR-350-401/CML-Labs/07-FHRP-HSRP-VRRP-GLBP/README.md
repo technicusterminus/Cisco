@@ -86,13 +86,41 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 Arbeitsfolge für den gemeinsamen Startstand: Prüfe zunächst auf R1 und R2 den physischen VLAN-Trunk Gi0/0 mit `show ip interface brief`. Steht er nach dem IOSv-Start auf `administratively down`, aktiviere ihn auf beiden Routern mit `no shutdown`. Warte, bis die Subinterfaces up/up sind und die Rollen gewählt wurden. Bearbeite danach Ticket 1, dann 2 und 4 mit demselben Uplink-Ausfall. Ticket 3 betrifft das separate VLAN 20.
 
-**Ticket 1:** Die beiden Router zeigen in der HSRP-Gruppe 10 unterschiedliche virtuelle IP-Adressen. Ein Router meldet `%HSRP-4-DIFFVIP1`.
+**Ticket 1:** In der HSRP-Gruppe 10 melden sich beide Router als `Active`. **Soll:** R1 ist Active, R2 ist Standby.
 
-**Ticket 2:** Nach Abschalten von R1 Gi0/2 meldet der Track Down, aber R1 bleibt HSRP Active. **Nachweis:** Bei weiterhin abgeschaltetem Uplink ist R2 Active.
+**Ticket 2:** Fällt der Uplink R1 Gi0/2 aus, bleibt R1 HSRP Active und VLAN 10 ist abgeschnitten. **Soll:** Bei ausgefallenem Uplink ist R2 Active.
 
-**Ticket 3:** VLAN 20 zeigt auf beiden Routern `Master`, Hosts erhalten unregelmäßig Pings.
+**Ticket 3:** In VLAN 20 sind beide Router `Master`, Hosts erhalten unregelmäßig Antworten. **Soll:** Es gibt einen Master und einen Backup.
 
-**Ticket 4:** Nach dem Wiederanschalten von R1 Gi0/2 bleibt R2 Active, obwohl R1 höhere Priorität hat.
+**Ticket 4:** Der Uplink R1 Gi0/2 ist zurück, R2 bleibt trotzdem Active. **Soll:** R1 übernimmt von selbst wieder.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Die beiden Router zeigen in der HSRP-Gruppe 10 unterschiedliche virtuelle IP-Adressen. Ein Router meldet `%HSRP-4-DIFFVIP1`.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Nach Abschalten von R1 Gi0/2 meldet der Track Down, aber R1 bleibt HSRP Active. **Nachweis:** Bei weiterhin abgeschaltetem Uplink ist R2 Active.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+VLAN 20 zeigt auf beiden Routern `Master`, Hosts erhalten unregelmäßig Pings.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Nach dem Wiederanschalten von R1 Gi0/2 bleibt R2 Active, obwohl R1 höhere Priorität hat.
+
+</details>
 
 ## Verifikation
 ```

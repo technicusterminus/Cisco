@@ -122,17 +122,53 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte zurück (`erase startup-config`, `reload` bzw. neues Gerät) und füge dann die Dateien aus `repair/` ein. Es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann Layer für Layer eingrenzen, beheben und beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R2 und R3 bilden keine Nachbarschaft, obwohl der Link steht. **Nachweis:** Auf R2 die Nachbarschaft zu R3 und die gelernte Route 192.168.1.0/24.
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 3 → 5 → 2 → 6 → 4. Behalte die Reparaturen bei.
 
-**Ticket 2:** R1 sieht drei einzelne Routen 192.168.1.0/24, 192.168.2.0/24, 192.168.3.0/24 und nur 192.168.0.0/24 als Summary.
+**Ticket 1:** R2 und R3 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht, und R2 lernt 192.168.1.0/24.
 
-**Ticket 3:** R1 und R2 sind in `INIT`/ohne Nachbarschaft, Log: `Mismatched Authentication key`.
+**Ticket 2:** R1 lernt vier einzelne 192.168.x.0/24 aus Area 1. **Soll:** Für diesen Bereich erscheint genau eine Route.
+
+**Ticket 3:** R1 und R2 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht auf `FULL`.
 
 **Ticket 4:** 172.31.0.0/24 fehlt in Area 0, R1 sieht keine externe Route.
 
-**Ticket 5:** R4 hat keinen OSPF-Nachbarn zu R2, obwohl der Link steht.
+**Ticket 5:** R4 und R2 werden keine Nachbarn, obwohl der Link steht. **Soll:** Die Nachbarschaft steht auf `FULL`.
 
-**Ticket 6:** R3 trägt trotz Stub-Area alle Inter-Area-Routen (O IA) statt nur der Default-Route.
+**Ticket 6:** R3 trägt alle Inter-Area-Routen. **Soll:** R3 bekommt von R2 nur eine Default-Route.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+R2 und R3 bilden keine Nachbarschaft, obwohl der Link steht. **Nachweis:** Auf R2 die Nachbarschaft zu R3 und die gelernte Route 192.168.1.0/24.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+R1 sieht drei einzelne Routen 192.168.1.0/24, 192.168.2.0/24, 192.168.3.0/24 und nur 192.168.0.0/24 als Summary.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+R1 und R2 sind in `INIT`/ohne Nachbarschaft, Log: `Mismatched Authentication key`.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+R4 hat keinen OSPF-Nachbarn zu R2, obwohl der Link steht.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 6</summary>
+
+R3 trägt trotz Stub-Area alle Inter-Area-Routen (O IA) statt nur der Default-Route.
+
+</details>
 
 ## Verifikation
 ```

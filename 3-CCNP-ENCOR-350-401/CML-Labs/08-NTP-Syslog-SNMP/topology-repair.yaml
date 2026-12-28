@@ -10,13 +10,13 @@ lab:
 
     **Gegenprobe** – Prüfe pro Client zwei Abfragen mit `show ntp associations detail`. Steigen Empfang und Fehler gemeinsam? Vergleiche danach den Stern mit dem lokalen Synchronstatus.
 
-    **Ticket 1:** Beginne auf R1 mit `show ntp status`. Gibt es eine Referenz für die vorgesehene Laborquelle auf Stratum 3? Vergleiche einen fehlenden Referenzgeber mit einer bereits ausgewählten Quelle in FREQ. Belege am Ende den lokalen Synchronstatus. Ändere dafür keine Client-Konfiguration.
+    **Ticket 1:** Keines der Geräte hat eine gültige Zeit. Beginne bei R1. **Soll:** R1 ist synchron auf Stratum 3, ohne Änderung an den Clients.
 
-    **Ticket 2:** R2 übernimmt die Zeit von R1 nicht. Prüfe zuerst R1 und dann auf R2 `ping 10.0.12.1 source Loopback0 repeat 3`. Vergleiche die Serverzuordnung und die Vertrauensstellung der verwendeten Schlüssel-ID auf R2. Notiere keine Schlüsselwerte. Ändere nur die nachweislich abweichende Einstellung. Belege über mehrere Abfragen die Annahme von Antworten und anschließend die lokale Synchronisation auf Stratum 4.
+    **Ticket 2:** R1 ist synchron und von R2 aus erreichbar, R2 übernimmt die Zeit trotzdem nicht. **Soll:** R2 ist synchron auf Stratum 4.
 
-    **Ticket 3:** Auf R3 bleibt Reach 0. Welches Gerät soll R3 versorgen? Vergleiche das konfigurierte Ziel mit der Adresse von R2 am gemeinsamen Link. Prüfe beide Ziele mit Quelle Loopback0. Entferne einen falschen Eintrag vollständig. Belege anschließend genau eine konfigurierte Serveradresse, eine gewählte Quelle und lokal Stratum 5. Prüfe vorher, ob R2 bereits synchron ist.
+    **Ticket 3:** R2 ist synchron, R3 bleibt bei Reach 0. **Soll:** R3 ist synchron auf Stratum 5 und hat genau eine Serveradresse konfiguriert.
 
-    **Ticket 4:** Auf R2 fehlt eine lokale Meldung der Severity 5. Prüfe `show logging` im Abschnitt Buffer logging. Nutze nur die freie Test-Schnittstelle Loopback88. Schalte sie aus und wieder ein, notiere den Zustand und suche die neue LINEPROTO-Meldung. Wiederhole dieselbe Probe nach der Korrektur. Entferne die Testschnittstelle anschließend. Die Transitports und Loopback0 bleiben aktiv.
+    **Ticket 4:** Auf R2 fehlen Zustandswechsel von Interfaces im Log-Puffer. **Soll:** Schaltest du eine Test-Loopback aus und wieder ein, steht die Meldung mit aktueller Zeit in `show logging`.
 
     ### Lernziele und Blueprint
 
@@ -411,7 +411,7 @@ annotations:
   x1: 876
   y1: 10
   x2: 640
-  y2: 265
+  y2: 282
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -435,7 +435,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Weder R2 noch R3 synchronisieren; show ntp associations zeigt auf R2 ~ und\n    Stratum 16 (R1 selbst hat keine Quelle).\nTicket 2: R2 erreicht R1 per Ping. Eine NTP-Assoziation ist eingerichtet, aber R2\n    übernimmt die Zeit nicht.\nTicket 3: R3 bleibt unsynchronisiert, show ntp associations zeigt Reach 0 zu\n    10.0.23.10.\nTicket 4: In show logging auf R2 fehlen Link-Up-Meldungen (%LINEPROTO-5-UPDOWN),\n    obwohl der Link geflappt hat.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Keines der Geräte hat eine gültige Zeit. Beginne bei R1. Soll: R1 ist\n    synchron auf Stratum 3, ohne Änderung an den Clients.\nTicket 2: R1 ist synchron und von R2 aus erreichbar, R2 übernimmt die Zeit trotzdem\n    nicht. Soll: R2 ist synchron auf Stratum 4.\nTicket 3: R2 ist synchron, R3 bleibt bei Reach 0. Soll: R3 ist synchron auf Stratum\n    5 und hat genau eine Serveradresse konfiguriert.\nTicket 4: Auf R2 fehlen Zustandswechsel von Interfaces im Log-Puffer. Soll:\n    Schaltest du eine Test-Loopback aus und wieder ein, steht die Meldung mit\n    aktueller Zeit in show logging.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 892
   y1: 44
   color: '#203653FF'

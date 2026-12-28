@@ -77,17 +77,57 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 Arbeitsfolge für den gemeinsamen Startstand: 1 → 3 → 5 → 2 → 6 → 4. Behalte die Reparaturen bei.
 
-**Ticket 1:** R2 und R3 bilden keine Nachbarschaft. Lies auf beiden Routern mit `show ip ospf interface brief` die Area des Transitlinks und mit `show ip ospf` ihren Typ ab. Belege nach der Korrektur auf R2 die Nachbarschaft und die gelernte Route 192.168.1.0/24. Ordne die Router-ID aus der Nachbartabelle und die Transitadresse aus der Routingtabelle demselben Gerät zu.
+**Ticket 1:** R2 und R3 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht, und R2 lernt 192.168.1.0/24.
 
-**Ticket 2:** R1 lernt vier einzelne 192.168.x.0/24 aus Area 1. Laut Vorgabe soll genau eine Route für diesen Bereich erscheinen.
+**Ticket 2:** R1 lernt vier einzelne 192.168.x.0/24 aus Area 1. **Soll:** Für diesen Bereich erscheint genau eine Route.
 
-**Ticket 3:** R1 und R2 bilden keine Nachbarschaft. Vergleiche auf beiden Seiten Authentisierungsverfahren, Key-ID und Schlüssel.
+**Ticket 3:** R1 und R2 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht auf `FULL`.
 
-**Ticket 4:** 172.31.0.0/24 fehlt in Area 0, R1 sieht keine externe Route.
+**Ticket 4:** R1 kennt 172.31.0.0/24 nicht. **Soll:** Das Netz erscheint auf R1 als externe Route.
 
-**Ticket 5:** R4 hat keinen OSPF-Nachbarn zu R2, obwohl der Link steht.
+**Ticket 5:** R4 und R2 werden keine Nachbarn, obwohl der Link steht. **Soll:** Die Nachbarschaft steht auf `FULL`.
 
-**Ticket 6:** R3 trägt trotz Stub-Area alle Inter-Area-Routen (O IA) statt nur der Default-Route.
+**Ticket 6:** R3 trägt alle Inter-Area-Routen. **Soll:** R3 bekommt von R2 nur eine Default-Route.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+R2 und R3 bilden keine Nachbarschaft. Lies auf beiden Routern mit `show ip ospf interface brief` die Area des Transitlinks und mit `show ip ospf` ihren Typ ab. Belege nach der Korrektur auf R2 die Nachbarschaft und die gelernte Route 192.168.1.0/24. Ordne die Router-ID aus der Nachbartabelle und die Transitadresse aus der Routingtabelle demselben Gerät zu.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+R1 lernt vier einzelne 192.168.x.0/24 aus Area 1. Laut Vorgabe soll genau eine Route für diesen Bereich erscheinen.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+R1 und R2 bilden keine Nachbarschaft. Vergleiche auf beiden Seiten Authentisierungsverfahren, Key-ID und Schlüssel.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+172.31.0.0/24 fehlt in Area 0, R1 sieht keine externe Route.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+R4 hat keinen OSPF-Nachbarn zu R2, obwohl der Link steht.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 6</summary>
+
+R3 trägt trotz Stub-Area alle Inter-Area-Routen (O IA) statt nur der Default-Route.
+
+</details>
 
 ## Verifikation
 ```

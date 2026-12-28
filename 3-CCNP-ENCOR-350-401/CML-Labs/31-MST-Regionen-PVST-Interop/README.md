@@ -121,7 +121,17 @@ Vergleiche Regionsname, Revision und VLAN-Zuordnung auf beiden Seiten eines betr
 
 **Ticket 3:** VLAN 10 von H1 läuft über DS2 zur Root DS1, obwohl AS1 einen direkten Uplink zu DS1 hat. Instanz 2 ist unauffällig.
 
-**Ticket 4:** H3 erreicht weder sein Gateway noch H1. Prüfe nach Ticket 1 auf AS2 und DS2 die Ports zu LEG1 mit `show spanning-tree inconsistentports`. Warte nach der Reparatur auf die Erholung beider Ports und wiederhole die Pings.
+**Ticket 4:** H3 erreicht weder sein Gateway noch H1. **Soll:** Beide Pings gehen.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+H3 erreicht weder sein Gateway noch H1. Prüfe nach Ticket 1 auf AS2 und DS2 die Ports zu LEG1 mit `show spanning-tree inconsistentports`. Warte nach der Reparatur auf die Erholung beider Ports und wiederhole die Pings.
+
+</details>
 
 ## Verifikation
 ```

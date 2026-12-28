@@ -10,17 +10,17 @@ lab:
 
     **Gegenprobe** – Wiederhole auf R1 `ping 10.255.0.2 source Loopback0` vor und nach der Korrektur. Unterscheide in `show ip bgp summary` für beide Peers zwischen Sitzungszustand und Präfixzahl. Untersuche anschließend in Ticket 1 die Sitzung zu R3.
 
-    **Ticket 1:** Nach der Reparatur von Ticket 6 läuft R1–R2. Die Sitzung R1–R3 bleibt in `Active` oder `Idle`. Prüfe auf R1 die Erreichbarkeit von 10.255.0.3 mit Quelle Loopback0. Vergleiche in `show ip bgp summary` die letzte Spalte beider Nachbarn. Woran erkennst du eine aufgebaute Sitzung, selbst wenn der Peer noch kein Präfix liefert?
+    **Ticket 1:** Die iBGP-Sitzung R1–R3 kommt nicht hoch, R1–R2 läuft. **Soll:** Beide Sitzungen zeigen eine Präfixzahl.
 
-    **Ticket 2:** Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive 198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom RR.
+    **Ticket 2:** R1 bekommt 198.51.100.0/24 von R2, kann die Route aber nicht nutzen, und auf R3 fehlt sie. **Soll:** R1 und R3 haben das Netz in der Routingtabelle.
 
-    **Ticket 3:** Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2, obwohl ISP1 bevorzugt sein soll.
+    **Ticket 3:** Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2. **Soll:** Alle Router bevorzugen ISP1.
 
-    **Ticket 4:** R3 zeigt `show ip bgp community 65001:100` leer, obwohl R2 die Community setzt und R1 sie hat.
+    **Ticket 4:** R2 setzt die Community 65001:100, auf R3 kommt sie nicht an. **Soll:** `show ip bgp community 65001:100` zeigt sie auch auf R3.
 
-    **Ticket 5:** Die eBGP-Sitzung R3–ISP2 kommt nicht dauerhaft hoch. Beobachte mehrere Verbindungsversuche und prüfe die Notification im Log.
+    **Ticket 5:** Die eBGP-Sitzung R3–ISP2 kommt nicht dauerhaft hoch. **Soll:** Sie bleibt stehen.
 
-    **Ticket 6:** R1 und R3 erreichen 10.255.0.2 nicht, die iBGP-Session zu R2 bleibt unten, obwohl der Link steht.
+    **Ticket 6:** R1 und R3 erreichen die Loopback 10.255.0.2 von R2 nicht, obwohl die Links stehen. **Soll:** 10.255.0.2 antwortet.
 
     ### Lernziele und Blueprint
 
@@ -498,7 +498,7 @@ annotations:
   x1: 896
   y1: -130
   x2: 640
-  y2: 350
+  y2: 333
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -522,7 +522,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Die iBGP-Session R1–R3 bleibt Active/Idle, auf R1 steht R3 nicht im\n    Zustand Established. R1–R2 läuft.\nTicket 2: Nach Wiederherstellung der Sitzungen sieht R1 für das ISP1-exklusive\n    198.51.100.0/24 einen unerreichbaren Next Hop. R3 erhält dieses Präfix nicht vom\n    RR.\nTicket 3: Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2, obwohl ISP1\n    bevorzugt sein soll.\nTicket 4: R3 zeigt show ip bgp community 65001:100 leer, obwohl R2 die Community\n    setzt und R1 sie hat.\nTicket 5: Die eBGP-Session R3–ISP2 steht auf Idle; im Log Notification … (peer in\n    wrong AS).\nTicket 6: R1 und R3 erreichen 10.255.0.2 nicht, die iBGP-Session zu R2 bleibt unten,\n    obwohl der Link steht.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Die iBGP-Sitzung R1–R3 kommt nicht hoch, R1–R2 läuft. Soll: Beide\n    Sitzungen zeigen eine Präfixzahl.\nTicket 2: R1 bekommt 198.51.100.0/24 von R2, kann die Route aber nicht nutzen, und\n    auf R3 fehlt sie. Soll: R1 und R3 haben das Netz in der Routingtabelle.\nTicket 3: Der Verkehr zu 203.0.113.0/24 verlässt das AS über ISP2. Soll: Alle Router\n    bevorzugen ISP1.\nTicket 4: R2 setzt die Community 65001:100, auf R3 kommt sie nicht an. Soll: show ip\n    bgp community 65001:100 zeigt sie auch auf R3.\nTicket 5: Die eBGP-Sitzung R3–ISP2 kommt nicht dauerhaft hoch. Soll: Sie bleibt\n    stehen.\nTicket 6: R1 und R3 erreichen die Loopback 10.255.0.2 von R2 nicht, obwohl die Links\n    stehen. Soll: 10.255.0.2 antwortet.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 912
   y1: -96
   color: '#203653FF'

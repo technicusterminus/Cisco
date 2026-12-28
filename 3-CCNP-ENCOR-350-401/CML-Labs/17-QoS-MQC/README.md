@@ -81,13 +81,41 @@ Arbeitsfolge für den gemeinsamen Startstand: 2 → 3 → 1 → 4. Behalte jede 
 
 Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Lies den VOICE-Paketzähler auf R1 Gi0/1, sende von H1 fünf EF-Echo-Requests und lies erneut ab. Am WAN-Ausgang ist EF sichtbar, aber der VOICE-Zähler wächst nicht wie erwartet. Belege nach der Reparatur die Zunahme mit derselben Probe.
+**Ticket 1:** H1 sendet Pakete mit EF, die Klasse VOICE zählt sie nicht. **Soll:** Fünf EF-Pings von H1 erhöhen den VOICE-Zähler.
 
-**Ticket 2:** Prüfe mit `show policy-map interface Gi0/1`, ob R1 ausgehende Pakete der WAN-Policy übergibt. Vergleiche die Richtung mit dem Weg eines Echo Requests von H1 zu SRV. Belege nach der Korrektur die aktive Bindung und die sichtbare Child-Policy.
+**Ticket 2:** Am WAN-Ausgang wird der Verkehr weder geformt noch priorisiert. **Soll:** Die WAN-Policy wirkt auf Pakete von H1 zu SRV.
 
-**Ticket 3:** Vergleiche am WAN-Ausgang `target shape rate` in Bit/s mit der vereinbarten WAN-Rate von 2 Mbit/s. Notiere Istwert, Sollwert und den nach der Korrektur angezeigten Wert. Eine einzelne Ping-Laufzeit reicht zur Ratenmessung nicht aus.
+**Ticket 3:** Der Verkehr zum WAN ist viel langsamer als vereinbart. **Soll:** Die Policy formt auf 2 Mbit/s.
 
-**Ticket 4:** Sende nacheinander von H3 und H1 fünf EF-Echo-Requests. Prüfe einzeln, welcher Strom den VOICE-Zähler erhöht. Weise anschließend mit der Paketgegenprobe aus Teil A nach, dass nur der vertrauenswürdige Strom am WAN-Ausgang EF behält.
+**Ticket 4:** Auch Pings vom Gast H3 landen in der Klasse VOICE. **Soll:** Nur H1 erhöht den VOICE-Zähler und behält am WAN-Ausgang EF.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Lies den VOICE-Paketzähler auf R1 Gi0/1, sende von H1 fünf EF-Echo-Requests und lies erneut ab. Am WAN-Ausgang ist EF sichtbar, aber der VOICE-Zähler wächst nicht wie erwartet. Belege nach der Reparatur die Zunahme mit derselben Probe.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Prüfe mit `show policy-map interface Gi0/1`, ob R1 ausgehende Pakete der WAN-Policy übergibt. Vergleiche die Richtung mit dem Weg eines Echo Requests von H1 zu SRV. Belege nach der Korrektur die aktive Bindung und die sichtbare Child-Policy.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Vergleiche am WAN-Ausgang `target shape rate` in Bit/s mit der vereinbarten WAN-Rate von 2 Mbit/s. Notiere Istwert, Sollwert und den nach der Korrektur angezeigten Wert. Eine einzelne Ping-Laufzeit reicht zur Ratenmessung nicht aus.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Sende nacheinander von H3 und H1 fünf EF-Echo-Requests. Prüfe einzeln, welcher Strom den VOICE-Zähler erhöht. Weise anschließend mit der Paketgegenprobe aus Teil A nach, dass nur der vertrauenswürdige Strom am WAN-Ausgang EF behält.
+
+</details>
 
 ## Verifikation
 ```

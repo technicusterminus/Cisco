@@ -97,13 +97,43 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **4 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R1 und R2 werden nicht Nachbarn, `show ip ospf neighbor` ist auf R1 leer, Area 0 ist isoliert.
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 4 → 3. Behalte die Reparaturen bei.
 
-**Ticket 2:** R3 erscheint nirgends als Nachbar, R2 und R4 sehen nur sich gegenseitig.
+**Ticket 1:** R1 und R2 werden keine OSPF-Nachbarn, Area 0 ist getrennt. **Soll:** Die Nachbarschaft steht auf `FULL`.
 
-**Ticket 3:** Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von 10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22.
+**Ticket 2:** Auf dem gemeinsamen LAN fehlt R3 als Nachbar. **Soll:** R2 und R3 sind Nachbarn. R4 hat einen eigenen Fehler.
 
-**Ticket 4:** R4 bleibt in `INIT`/taucht nicht als Nachbar auf, während R3 und R2 sich sehen.
+**Ticket 3:** R1 sieht vier einzelne /24 von 10.1.16.0 bis 10.1.19.0. **Soll:** R1 sieht dafür nur 10.1.16.0/22.
+
+**Ticket 4:** R2 und R3 sehen sich, R4 fehlt auf dem gemeinsamen LAN. **Soll:** R4 ist mit DR und BDR `FULL`.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+R1 und R2 werden nicht Nachbarn, `show ip ospf neighbor` ist auf R1 leer, Area 0 ist isoliert.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+R3 erscheint nirgends als Nachbar, R2 und R4 sehen nur sich gegenseitig.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Nach Wiederherstellung der Nachbarschaften sieht R1 vier einzelne /24 von 10.1.16.0/24 bis 10.1.19.0/24 statt der Zusammenfassung 10.1.16.0/22.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+R4 bleibt in `INIT`/taucht nicht als Nachbar auf, während R3 und R2 sich sehen.
+
+</details>
 
 ## Verifikation
 ```

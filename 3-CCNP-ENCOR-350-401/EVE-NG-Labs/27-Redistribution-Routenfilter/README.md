@@ -100,17 +100,53 @@ Arbeite die Schritte der Reihe nach ab. Jeder Schritt sagt dir, was du tust, wor
 
 Öffne das importierte Lab *Reparieren* und starte alle Nodes. Ohne Import: Nodes zurücksetzen (Rechtsklick → *Wipe*) und `repair/<Node>.cfg` einspielen. Alle Geräte sind vollständig konfiguriert, aber es stecken **6 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** R4 lernt über R2 keine OSPF-Routen; `show ip route` auf R4 zeigt 10.1.0.0/24 nur (falls überhaupt) über R3.
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 5 → 4 → 3 → 6 → 2. Behalte die Reparaturen bei.
+
+**Ticket 1:** R4 lernt über R2 keine OSPF-Netze. **Soll:** 10.1.0.0/24 kommt auch von R2.
 
 **Ticket 2:** Über R3 erscheinen keine EIGRP-Netze in OSPF; R1 sieht 10.4.0.0/24 nur über R2 mit Metrik 20.
 
-**Ticket 3:** Auf R4 und R3 pendelt 10.1.0.0/24 zwischen den Domänen, R1 sieht die eigene Route als `O E2` mit Tag 2 zurück (Rückkopplung).
+**Ticket 3:** R3 gibt 10.1.0.0/24 als externe Route nach OSPF, obwohl das Netz aus OSPF stammt. **Soll:** Diese LSA von R3 verschwindet, 10.4.0.0/24 exportiert R3 weiterhin.
 
-**Ticket 4:** R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben sollte.
+**Ticket 4:** R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben soll. **Soll:** Die Route fehlt auf R1, 10.4.0.0/24 bleibt.
 
-**Ticket 5:** R3 und R4 haben keine EIGRP-Nachbarschaft; R4 erreicht OSPF-Netze nur über R2.
+**Ticket 5:** R3 und R4 werden keine EIGRP-Nachbarn. **Soll:** Die Nachbarschaft steht.
 
-**Ticket 6:** R1 und R3 bilden keine OSPF-Nachbarschaft, die Transitadresse ist per Ping erreichbar. **Nachweis:** Auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback und die weiterhin bestehende Nachbarschaft zu R2.
+**Ticket 6:** R1 und R3 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht, R1 kennt die Loopback von R3, und R1–R2 bleibt unverändert.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+R4 lernt über R2 keine OSPF-Routen; `show ip route` auf R4 zeigt 10.1.0.0/24 nur (falls überhaupt) über R3.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Auf R4 und R3 pendelt 10.1.0.0/24 zwischen den Domänen, R1 sieht die eigene Route als `O E2` mit Tag 2 zurück (Rückkopplung).
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben sollte.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+R3 und R4 haben keine EIGRP-Nachbarschaft; R4 erreicht OSPF-Netze nur über R2.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 6</summary>
+
+R1 und R3 bilden keine OSPF-Nachbarschaft, die Transitadresse ist per Ping erreichbar. **Nachweis:** Auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback und die weiterhin bestehende Nachbarschaft zu R2.
+
+</details>
 
 ## Verifikation
 ```

@@ -4,7 +4,7 @@
 
 ## Ticket 1 (R1)
 
-- **Symptom:** Die Klasse VOICE bleibt in `show policy-map interface` bei null Paketen, obwohl H1 mit DSCP 46 sendet.
+- **Symptom:** H1 sendet Pakete mit EF, die Klasse VOICE zählt sie nicht. **Soll:** Fünf EF-Pings von H1 erhöhen den VOICE-Zähler.
 - **So findest du es:** `show policy-map interface` zeigt bei VOICE 0 Pakete. `show class-map VOICE` zeigt `match-all` mit zwei DSCP-Werten.
 - **Ursache:** `match-all` mit zwei verschiedenen DSCP-Werten kann nie zutreffen (ein Paket hat genau einen DSCP).
 - **Fix:** `match-any` verwenden oder nur `match dscp ef` behalten.
@@ -20,7 +20,7 @@
 
 ## Ticket 2 (R1)
 
-- **Symptom:** Der WAN-Link wird überfüllt, Voice leidet, `show policy-map interface Gi0/1` zeigt keine Policy.
+- **Symptom:** Am WAN-Ausgang wird der Verkehr weder geformt noch priorisiert. **Soll:** Die WAN-Policy wirkt auf Pakete von H1 zu SRV.
 - **So findest du es:** `show policy-map interface Gi0/1` zeigt keine Policy. `show running-config | include service-policy` findet sie unter Gi0/0.
 - **Ursache:** Die Ausgangs-Policy hängt am LAN-Interface Gi0/0 statt am WAN-Interface Gi0/1; dort entsteht der Engpass.
 - **Fix:** Policy an Gi0/1 (output) binden.
@@ -35,7 +35,7 @@
 
 ## Ticket 3 (R1)
 
-- **Symptom:** Der Durchsatz Richtung SRV bricht auf einen winzigen Bruchteil ein, Pings dauern extrem lang.
+- **Symptom:** Der Verkehr zum WAN ist viel langsamer als vereinbart. **Soll:** Die Policy formt auf 2 Mbit/s.
 - **So findest du es:** `show policy-map interface Gi0/1` zeigt eine Shaping-Rate von 20 000 bit/s, also 1 % des Sollwerts.
 - **Ursache:** `shape average` erwartet bit/s. Eingetragen sind 20 000 bit/s statt 2 000 000 bit/s (2 Mbit/s), zwei Nullen fehlen.
 - **Fix:** Rate auf 2000000 korrigieren.
@@ -48,7 +48,7 @@
 
 ## Ticket 4 (R1)
 
-- **Symptom:** Der Gast (H3) wird als Voice klassifiziert und nimmt der echten Sprache die Priority-Queue weg.
+- **Symptom:** Auch Pings vom Gast H3 landen in der Klasse VOICE. **Soll:** Nur H1 erhöht den VOICE-Zähler und behält am WAN-Ausgang EF.
 - **So findest du es:** `show policy-map interface` am LAN zeigt in der Gast-Klasse `set dscp ef`. In der Voice-Klasse am WAN tauchen Pakete von H3 auf.
 - **Ursache:** Der Gast-Verkehr wird auf DSCP EF gesetzt statt auf Default und begrenzt: Missbrauch der Trust Boundary.
 - **Fix:** Auf `set dscp default` und einen Policer zurückstellen.

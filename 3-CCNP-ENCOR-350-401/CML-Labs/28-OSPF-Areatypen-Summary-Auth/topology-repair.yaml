@@ -10,17 +10,17 @@ lab:
 
     **Gegenprobe** – Belege die vollständige Nachbarschaft und ein über genau diesen Nachbarn gelerntes Präfix. Untersuche anschließend die LSA-Typen der Area.
 
-    **Ticket 1:** R2 und R3 bilden keine Nachbarschaft, obwohl der Link steht. **Nachweis:** Auf R2 die Nachbarschaft zu R3 und die gelernte Route 192.168.1.0/24.
+    **Ticket 1:** R2 und R3 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht, und R2 lernt 192.168.1.0/24.
 
-    **Ticket 2:** R1 lernt vier einzelne 192.168.x.0/24 aus Area 1. Laut Vorgabe soll genau eine Route für diesen Bereich erscheinen.
+    **Ticket 2:** R1 lernt vier einzelne 192.168.x.0/24 aus Area 1. **Soll:** Für diesen Bereich erscheint genau eine Route.
 
-    **Ticket 3:** R1 und R2 bilden keine Nachbarschaft. Vergleiche auf beiden Seiten Authentisierungsverfahren, Key-ID und Schlüssel.
+    **Ticket 3:** R1 und R2 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht auf `FULL`.
 
-    **Ticket 4:** 172.31.0.0/24 fehlt in Area 0, R1 sieht keine externe Route.
+    **Ticket 4:** R1 kennt 172.31.0.0/24 nicht. **Soll:** Das Netz erscheint auf R1 als externe Route.
 
-    **Ticket 5:** R4 hat keinen OSPF-Nachbarn zu R2, obwohl der Link steht.
+    **Ticket 5:** R4 und R2 werden keine Nachbarn, obwohl der Link steht. **Soll:** Die Nachbarschaft steht auf `FULL`.
 
-    **Ticket 6:** R3 trägt trotz Stub-Area alle Inter-Area-Routen (O IA) statt nur der Default-Route.
+    **Ticket 6:** R3 trägt alle Inter-Area-Routen. **Soll:** R3 bekommt von R2 nur eine Default-Route.
 
     ### Lernziele und Blueprint
 
@@ -484,7 +484,7 @@ annotations:
   x1: 896
   y1: -140
   x2: 640
-  y2: 299
+  y2: 333
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -508,7 +508,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R2 und R3 bilden keine Nachbarschaft, obwohl der Link steht. Nachweis: Auf\n    R2 die Nachbarschaft zu R3 und die gelernte Route 192.168.1.0/24.\nTicket 2: R1 sieht drei einzelne Routen 192.168.1.0/24, 192.168.2.0/24,\n    192.168.3.0/24 und nur 192.168.0.0/24 als Summary.\nTicket 3: R1 und R2 sind in INIT/ohne Nachbarschaft, Log: Mismatched Authentication\n    key.\nTicket 4: 172.31.0.0/24 fehlt in Area 0, R1 sieht keine externe Route.\nTicket 5: R4 hat keinen OSPF-Nachbarn zu R2, obwohl der Link steht.\nTicket 6: R3 trägt trotz Stub-Area alle Inter-Area-Routen (O IA) statt nur der\n    Default-Route.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R2 und R3 werden keine OSPF-Nachbarn. Soll: Die Nachbarschaft steht, und\n    R2 lernt 192.168.1.0/24.\nTicket 2: R1 lernt vier einzelne 192.168.x.0/24 aus Area 1. Soll: Für diesen Bereich\n    erscheint genau eine Route.\nTicket 3: R1 und R2 werden keine OSPF-Nachbarn. Soll: Die Nachbarschaft steht auf\n    FULL.\nTicket 4: R1 kennt 172.31.0.0/24 nicht. Soll: Das Netz erscheint auf R1 als externe\n    Route.\nTicket 5: R4 und R2 werden keine Nachbarn, obwohl der Link steht. Soll: Die\n    Nachbarschaft steht auf FULL.\nTicket 6: R3 trägt alle Inter-Area-Routen. Soll: R3 bekommt von R2 nur eine\n    Default-Route.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 912
   y1: -106
   color: '#203653FF'

@@ -82,17 +82,57 @@ Importiere `topology-repair.yaml`. Alle Geräte sind vollständig konfiguriert, 
 
 Arbeitsfolge für den gemeinsamen Startstand: 1 → 5 → 4 → 3 → 6 → 2. Behalte die Reparaturen bei und warte nach Filteränderungen auf die Aktualisierung der externen LSAs.
 
-**Ticket 1:** R4 lernt über R2 keine OSPF-Routen; `show ip route` auf R4 zeigt 10.1.0.0/24 nur (falls überhaupt) über R3.
+**Ticket 1:** R4 lernt über R2 keine OSPF-Netze. **Soll:** 10.1.0.0/24 kommt auch von R2.
 
-**Ticket 2:** Nach Ticket 6 wählt R1 für 10.4.0.0/24 den Weg über R3, obwohl R2 bevorzugt sein soll. Vergleiche beide externen LSAs und prüfe die Metriken aus der Vorgabe.
+**Ticket 2:** R1 nimmt für 10.4.0.0/24 den Weg über R3. **Soll:** R2 ist der Hauptweg, R3 die Reserve.
 
-**Ticket 3:** Vor Ticket 6 lernt R3 das OSPF-Netz 10.1.0.0/24 aus EIGRP und erzeugt selbst eine externe OSPF-LSA dafür. Vergleiche die Tags in Routingtabelle und LSDB auf R3. Prüfe, dass 10.4.0.0/24 weiterhin exportiert wird.
+**Ticket 3:** R3 gibt 10.1.0.0/24 als externe Route nach OSPF, obwohl das Netz aus OSPF stammt. **Soll:** Diese LSA von R3 verschwindet, 10.4.0.0/24 exportiert R3 weiterhin.
 
-**Ticket 4:** R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben sollte.
+**Ticket 4:** R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben soll. **Soll:** Die Route fehlt auf R1, 10.4.0.0/24 bleibt.
 
-**Ticket 5:** R3 und R4 haben keine EIGRP-Nachbarschaft; R4 erreicht OSPF-Netze nur über R2.
+**Ticket 5:** R3 und R4 werden keine EIGRP-Nachbarn. **Soll:** Die Nachbarschaft steht.
 
-**Ticket 6:** R1 und R3 bilden keine OSPF-Nachbarschaft. Prüfe, ob der Nachbar in `show ip ospf neighbor` überhaupt erscheint. Pinge die Transitadresse und vergleiche auf beiden Seiten den Eintrag für diesen Link in `show ip ospf interface brief`. Belege nach der Reparatur auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback und den Zustand der bisherigen Nachbarschaft zu R2.
+**Ticket 6:** R1 und R3 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht, R1 kennt die Loopback von R3, und R1–R2 bleibt unverändert.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+R4 lernt über R2 keine OSPF-Routen; `show ip route` auf R4 zeigt 10.1.0.0/24 nur (falls überhaupt) über R3.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+Nach Ticket 6 wählt R1 für 10.4.0.0/24 den Weg über R3, obwohl R2 bevorzugt sein soll. Vergleiche beide externen LSAs und prüfe die Metriken aus der Vorgabe.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+Vor Ticket 6 lernt R3 das OSPF-Netz 10.1.0.0/24 aus EIGRP und erzeugt selbst eine externe OSPF-LSA dafür. Vergleiche die Tags in Routingtabelle und LSDB auf R3. Prüfe, dass 10.4.0.0/24 weiterhin exportiert wird.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+R1 lernt 10.4.1.0/24, obwohl das Netz lokal bleiben sollte.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+R3 und R4 haben keine EIGRP-Nachbarschaft; R4 erreicht OSPF-Netze nur über R2.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 6</summary>
+
+R1 und R3 bilden keine OSPF-Nachbarschaft. Prüfe, ob der Nachbar in `show ip ospf neighbor` überhaupt erscheint. Pinge die Transitadresse und vergleiche auf beiden Seiten den Eintrag für diesen Link in `show ip ospf interface brief`. Belege nach der Reparatur auf R1 die Nachbarschaft zu R3, die Route zur R3-Loopback und den Zustand der bisherigen Nachbarschaft zu R2.
+
+</details>
 
 ## Verifikation
 ```

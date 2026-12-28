@@ -6,13 +6,13 @@ lab:
 
     Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
-    **Ticket 1:** H1 und H2 im selben Subnetz erreichen sich nicht, `show nve vni` zeigt auf LEAF2 eine andere VNI.
+    **Ticket 1:** H1 und H2 liegen im selben Subnetz und erreichen sich nicht. **Soll:** `show nve vni` führt VNI 10010 auf beiden Leafs als `L2 [10]`.
 
-    **Ticket 2:** `show nve peers` ist auf LEAF1 leer oder zeigt einen Peer ohne Verkehr.
+    **Ticket 2:** Die Segmente passen, H1 erreicht H2 trotzdem nicht. **Soll:** Der Ping geht, und LEAF1 lernt die MAC von H2 über den Tunnel.
 
-    **Ticket 3:** Die Verbindung steht nie, `show nve interface` zeigt `Admin down`.
+    **Ticket 3:** LEAF2 nimmt am Overlay nicht teil. **Soll:** `show nve interface` meldet den Zustand Up.
 
-    **Ticket 4:** LEAF2 erreicht 10.255.0.1 nicht (Ping auf die VTEP-Adresse scheitert), NVE-Peer bleibt down.
+    **Ticket 4:** LEAF2 erreicht die VTEP-Adresse 10.255.0.1 nicht. **Soll:** Die VTEP-Adressen erreichen sich gegenseitig.
 
     **Ticket 5:** `show nve peers` und `show nve vni` sehen auf beiden Leafs gut aus, trotzdem erreicht H1 den H2 nicht.
 
@@ -445,7 +445,7 @@ annotations:
   x1: 890
   y1: 10
   x2: 640
-  y2: 265
+  y2: 299
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -469,7 +469,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: H1 und H2 im selben Subnetz erreichen sich nicht, show nve vni zeigt auf\n    LEAF2 eine andere VNI.\nTicket 2: show nve peers ist auf LEAF1 leer oder zeigt einen Peer ohne Verkehr.\nTicket 3: Die Verbindung steht nie, show nve interface zeigt Admin down.\nTicket 4: LEAF2 erreicht 10.255.0.1 nicht (Ping auf die VTEP-Adresse scheitert),\n    NVE-Peer bleibt down.\nTicket 5: show nve peers und show nve vni sehen auf beiden Leafs gut aus, trotzdem\n    erreicht H1 den H2 nicht.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: H1 und H2 liegen im selben Subnetz und erreichen sich nicht. Soll: show\n    nve vni führt VNI 10010 auf beiden Leafs als L2 [10].\nTicket 2: Die Segmente passen, H1 erreicht H2 trotzdem nicht. Soll: Der Ping geht,\n    und LEAF1 lernt die MAC von H2 über den Tunnel.\nTicket 3: LEAF2 nimmt am Overlay nicht teil. Soll: show nve interface meldet den\n    Zustand Up.\nTicket 4: LEAF2 erreicht die VTEP-Adresse 10.255.0.1 nicht. Soll: Die VTEP-Adressen\n    erreichen sich gegenseitig.\nTicket 5: show nve peers und show nve vni sehen auf beiden Leafs gut aus, trotzdem\n    erreicht H1 den H2 nicht.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 906
   y1: 44
   color: '#203653FF'

@@ -131,23 +131,83 @@ Auch dieses Lab ist vor allem zum Reparieren gedacht. Wenn du es selbst baust, g
 
 Baue die Topologie wie oben (oder behalte deine aus Teil A), setze alle Geräte zurück (`erase startup-config`, `reload` bzw. neues Gerät) und füge dann die Dateien aus `repair/` ein. Es stecken **9 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann Layer für Layer eingrenzen, beheben und beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Die eBGP-Session zwischen R1 und ISP kommt nicht zustande, obwohl R1 den ISP-Nachbarn 198.51.100.2 anpingen kann. **Nachweis:** `show ip bgp summary` zeigt danach eine Präfixzahl statt eines Zustands. Auch 0 bedeutet eine aufgebaute Sitzung.
+Arbeitsfolge für den gemeinsamen Startstand: 1 → 2 → 3 → 4 → 5 → 7 → 6 → 8 → 9. Behalte die Reparaturen bei.
 
-**Ticket 2:** R1 lernt das Transportnetz von R2 nicht (`show ip bgp` ohne 203.0.113.0/30), R1 erreicht 203.0.113.1 nicht, der Tunnel kommt von R1 aus nicht hoch.
+**Ticket 1:** Die eBGP-Sitzung R1–ISP kommt nicht zustande, der Ping zum Nachbarn geht. **Soll:** `show ip bgp summary` zeigt eine Präfixzahl. Auch 0 heißt, dass die Sitzung steht.
 
-**Ticket 3:** R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es in seinen advertised-routes zum ISP führt.
+**Ticket 2:** R1 erreicht die Transportadresse 203.0.113.1 von R2 nicht. **Soll:** R1 lernt 203.0.113.0/30 per BGP.
 
-**Ticket 4:** Nach der Underlay-Korrektur ist Tunnel0 auf R1 `up/up`, aber R2 sieht keinen Tunnel-Verkehr und `show crypto isakmp sa` ist leer.
+**Ticket 3:** R2 erreicht 198.51.100.1 nicht, obwohl R1 das Netz an den ISP ankündigt. **Soll:** R2 lernt 198.51.100.0/30 per BGP.
 
-**Ticket 5:** `show crypto isakmp sa` bleibt in `MM_KEY_EXCH`/`MM_NO_STATE`, der OSPF-Nachbar fehlt, Pings durch den Tunnel scheitern.
+**Ticket 4:** Beide Transportadressen sind erreichbar, über Tunnel0 fließt aber nichts. **Soll:** R1 und R2 verhandeln miteinander. Zum Abschluss kommt IKE erst mit Ticket 5.
 
-**Ticket 6:** Nach der Authentisierungskorrektur bleibt der OSPF-Nachbar in `EXSTART`/`EXCHANGE` hängen (`%OSPF-5-ADJCHG` wechselt, `Neighbor ... stuck`).
+**Ticket 5:** IKE zwischen R1 und R2 kommt nicht zum Abschluss. **Soll:** `QM_IDLE`, und Pings gehen durch den Tunnel.
 
-**Ticket 7:** Nach der IPsec-Korrektur kommt kein OSPF-Nachbar hoch; das Log meldet `%OSPF-4-ERRRCV: Received invalid packet: Mismatch Authentication Key`.
+**Ticket 6:** Der OSPF-Nachbar bleibt in `EXSTART` oder `EXCHANGE` hängen. **Soll:** Er erreicht `FULL`.
 
-**Ticket 8:** OSPF-Nachbar `FULL`, aber H1 erreicht H2 nicht; R1 hat keine Route nach 192.168.2.0/24.
+**Ticket 7:** Pings gehen durch den Tunnel, es erscheint aber kein OSPF-Nachbar. **Soll:** Der Nachbar steht in der Tabelle. `FULL` wird er erst nach Ticket 6.
 
-**Ticket 9:** H3 (Gast) kann H1 erreichen. Nach der Reparatur soll H3 sein eigenes Gateway erreichen, der Ping zu H1 muss scheitern. `show ip route vrf GUEST` ist leer, die Gast-LAN liegt in der globalen Routing-Tabelle.
+**Ticket 8:** Der OSPF-Nachbar ist `FULL`, H1 erreicht H2 trotzdem nicht. **Soll:** Der Ping von H1 zu H2 geht.
+
+**Ticket 9:** Der Gast H3 erreicht H1. **Soll:** H3 erreicht sein eigenes Gateway, der Ping zu H1 scheitert.
+
+## Hinweise zu Teil B
+
+Jeder Hinweis nennt, wo du messen kannst. Manche nennen die Ursache fast wörtlich. Nimm sie erst nach einem eigenen Versuch.
+
+<details><summary>Hinweis zu Ticket 1</summary>
+
+Die eBGP-Session zwischen R1 und ISP kommt nicht zustande, obwohl R1 den ISP-Nachbarn 198.51.100.2 anpingen kann. **Nachweis:** `show ip bgp summary` zeigt danach eine Präfixzahl statt eines Zustands. Auch 0 bedeutet eine aufgebaute Sitzung.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 2</summary>
+
+R1 lernt das Transportnetz von R2 nicht (`show ip bgp` ohne 203.0.113.0/30), R1 erreicht 203.0.113.1 nicht, der Tunnel kommt von R1 aus nicht hoch.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 3</summary>
+
+R2 erreicht 198.51.100.1 nicht: Im BGP-Table von R2 fehlt 198.51.100.0/30, obwohl R1 es in seinen advertised-routes zum ISP führt.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 4</summary>
+
+Nach der Underlay-Korrektur ist Tunnel0 auf R1 `up/up`, aber R2 sieht keinen Tunnel-Verkehr und `show crypto isakmp sa` ist leer.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 5</summary>
+
+`show crypto isakmp sa` bleibt in `MM_KEY_EXCH`/`MM_NO_STATE`, der OSPF-Nachbar fehlt, Pings durch den Tunnel scheitern.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 6</summary>
+
+Nach der Authentisierungskorrektur bleibt der OSPF-Nachbar in `EXSTART`/`EXCHANGE` hängen (`%OSPF-5-ADJCHG` wechselt, `Neighbor ... stuck`).
+
+</details>
+
+<details><summary>Hinweis zu Ticket 7</summary>
+
+Nach der IPsec-Korrektur kommt kein OSPF-Nachbar hoch; das Log meldet `%OSPF-4-ERRRCV: Received invalid packet: Mismatch Authentication Key`.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 8</summary>
+
+OSPF-Nachbar `FULL`, aber H1 erreicht H2 nicht; R1 hat keine Route nach 192.168.2.0/24.
+
+</details>
+
+<details><summary>Hinweis zu Ticket 9</summary>
+
+H3 (Gast) kann H1 erreichen. Nach der Reparatur soll H3 sein eigenes Gateway erreichen, der Ping zu H1 muss scheitern. `show ip route vrf GUEST` ist leer, die Gast-LAN liegt in der globalen Routing-Tabelle.
+
+</details>
 
 ## Verifikation
 ```

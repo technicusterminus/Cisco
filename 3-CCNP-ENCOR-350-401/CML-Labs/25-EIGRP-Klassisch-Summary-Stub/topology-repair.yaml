@@ -10,17 +10,17 @@ lab:
 
     **Gegenprobe** – Vergleiche nach Aufbau der Nachbarschaft auf R2 für 172.16.0.0/22 die EIGRP-Topologietabelle mit der Routingtabelle. Prüfe mit `ping 172.16.2.1` ein Ziel innerhalb der Summary.
 
-    **Ticket 1:** R1 und R2 bilden keine Nachbarschaft (`show ip eigrp neighbors` leer am Link); `debug eigrp packets` meldet einen Authentifizierungsfehler.
+    **Ticket 1:** R1 und R2 werden keine EIGRP-Nachbarn. **Soll:** Die Nachbarschaft R1–R2 steht.
 
-    **Ticket 2:** R3 hat keine Nachbarn: `show ip eigrp neighbors` ist leer, auf R1 steht `K-value mismatch`. Prüfe die Meldungen auf R2 getrennt.
+    **Ticket 2:** R3 hat keinen einzigen EIGRP-Nachbarn. **Soll:** Die Nachbarschaft R1–R3 steht.
 
-    **Ticket 3:** R4 hat keinen Nachbarn zu R2, 192.168.4.0/24 fehlt überall.
+    **Ticket 3:** R4 und R2 werden keine Nachbarn. **Soll:** Die Nachbarschaft steht. Das Netz 192.168.4.0/24 folgt mit Ticket 5.
 
-    **Ticket 4:** Nach den Tickets 1, 2 und 6 zeigt R3 sowohl `172.16.0.0/22` über R2 als auch `172.16.0.0/23` und zwei einzelne /24 über R1. Welches Präfix gewinnt für 172.16.2.1? Stelle sicher, dass beide Nachbarn nur die vorgesehene Summary liefern.
+    **Ticket 4:** R3 trägt neben 172.16.0.0/22 noch genauere Routen aus diesem Bereich. **Soll:** Von beiden Nachbarn kommt nur 172.16.0.0/22.
 
-    **Ticket 5:** Nach Behebung der Nachbarschaft: R1 erreicht 192.168.4.1 nicht, obwohl R4 Nachbar von R2 ist.
+    **Ticket 5:** R4 ist Nachbar von R2, R1 erreicht 192.168.4.1 trotzdem nicht. **Soll:** Der Ping geht.
 
-    **Ticket 6:** R2 und R3 sind direkt verbunden, aber `show ip eigrp neighbors` auf R2 zeigt R3 nicht (nach Ticket 2 sind beide Nachbarn von R1).
+    **Ticket 6:** R2 und R3 sind direkt verbunden, werden aber keine Nachbarn. **Soll:** Die Nachbarschaft R2–R3 steht.
 
     ### Lernziele und Blueprint
 
@@ -477,7 +477,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R1 und R2 bilden keine Nachbarschaft (show ip eigrp neighbors leer am\n    Link); debug eigrp packets meldet einen Authentifizierungsfehler.\nTicket 2: R3 hat keine Nachbarn: show ip eigrp neighbors ist leer, auf R1 und R2\n    steht K-value mismatch.\nTicket 3: R4 hat keinen Nachbarn zu R2, 192.168.4.0/24 fehlt überall.\nTicket 4: R3 zeigt für das 172.16er-Netz zwei verschiedene Routen: 172.16.0.0/22\n    (über R2) und 172.16.0.0/23 (direkt von R1). Verkehr in 172.16.2.0/24 nimmt den\n    Umweg.\nTicket 5: Nach Behebung der Nachbarschaft: R1 erreicht 192.168.4.1 nicht, obwohl R4\n    Nachbar von R2 ist.\nTicket 6: R2 und R3 sind direkt verbunden, aber show ip eigrp neighbors auf R2 zeigt\n    R3 nicht (Nachbarschaft nur über R1).\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: R1 und R2 werden keine EIGRP-Nachbarn. Soll: Die Nachbarschaft R1–R2\n    steht.\nTicket 2: R3 hat keinen einzigen EIGRP-Nachbarn. Soll: Die Nachbarschaft R1–R3\n    steht.\nTicket 3: R4 und R2 werden keine Nachbarn. Soll: Die Nachbarschaft steht. Das Netz\n    192.168.4.0/24 folgt mit Ticket 5.\nTicket 4: R3 trägt neben 172.16.0.0/22 noch genauere Routen aus diesem Bereich.\n    Soll: Von beiden Nachbarn kommt nur 172.16.0.0/22.\nTicket 5: R4 ist Nachbar von R2, R1 erreicht 192.168.4.1 trotzdem nicht. Soll: Der\n    Ping geht.\nTicket 6: R2 und R3 sind direkt verbunden, werden aber keine Nachbarn. Soll: Die\n    Nachbarschaft R2–R3 steht.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 892
   y1: -106
   color: '#203653FF'

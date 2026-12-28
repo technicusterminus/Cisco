@@ -6,13 +6,13 @@ lab:
 
     Reproduziere pro Ticket das Symptom, dokumentiere den Befund und belege die Wirkung der Korrektur. Stelle den Testzustand nach jedem Versuch wieder her.
 
-    **Ticket 1:** Weder PC1 noch PC2 erreichen den ISP, `show ip nat translations` ist leer (Quelladresse bleibt privat).
+    **Ticket 1:** PC1 und PC2 erreichen 8.8.8.8 nicht, auf R1 entstehen für sie keine Übersetzungen. Dahinter stecken zwei Fehler, Ticket 1 und Ticket 2. **Soll:** `show ip nat statistics` passt zum Netzplan.
 
-    **Ticket 2:** Dasselbe Bild trotz korrektem Interface-Setup: keine Übersetzung, der ISP sieht nichts.
+    **Ticket 2:** Der erste Fehler ist behoben, für die PCs entstehen weiterhin keine Übersetzungen. **Soll:** PC1 erreicht 8.8.8.8 und steht in `show ip nat translations`.
 
     **Ticket 3:** PC1 kommt raus, PC2 danach nicht mehr; `show ip nat statistics` zeigt Misses.
 
-    **Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. **Nachweis:** Derselbe Ping vom ISP klappt nach der Korrektur.
+    **Ticket 4:** Der ISP erreicht den Server unter 203.0.113.10 nicht. **Soll:** Der Ping geht, die separate TCP-Weiterleitung funktioniert weiter.
 
     ### Lernziele und Blueprint
 
@@ -539,7 +539,7 @@ annotations:
   x1: 826
   y1: -90
   x2: 640
-  y2: 265
+  y2: 282
   color: '#FFFBF2FA'
   border_color: '#A05C10FF'
   border_style: ''
@@ -563,7 +563,7 @@ annotations:
   text_unit: pt
   z_index: 1
 - type: text
-  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: Weder PC1 noch PC2 erreichen den ISP, show ip nat translations ist leer\n    (Quelladresse bleibt privat).\nTicket 2: Dasselbe Bild trotz korrektem Interface-Setup: keine Übersetzung, der ISP\n    sieht nichts.\nTicket 3: PC1 kommt raus, PC2 danach nicht mehr; show ip nat statistics zeigt\n    Misses.\nTicket 4: Der ISP erreicht den Server unter 203.0.113.10 nicht. Nachweis: Derselbe\n    Ping vom ISP klappt nach der Korrektur.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
+  text_content: "Repariere diese Fehler. Pro Ticket: Symptom nachstellen, Ursache eingrenzen,\nnur das Kaputte ändern, Wirkung beweisen.\n\nTicket 1: PC1 und PC2 erreichen 8.8.8.8 nicht, auf R1 entstehen für sie keine\n    Übersetzungen. Dahinter stecken zwei Fehler, Ticket 1 und Ticket 2. Soll: show\n    ip nat statistics passt zum Netzplan.\nTicket 2: Der erste Fehler ist behoben, für die PCs entstehen weiterhin keine\n    Übersetzungen. Soll: PC1 erreicht 8.8.8.8 und steht in show ip nat translations.\nTicket 3: PC1 kommt raus, PC2 danach nicht mehr; show ip nat statistics zeigt\n    Misses.\nTicket 4: Der ISP erreicht den Server unter 203.0.113.10 nicht. Soll: Der Ping geht,\n    die separate TCP-Weiterleitung funktioniert weiter.\n\nPrüfen, Denkfragen, Adressen und Kontrollbefehle: Tab Notizen."
   x1: 842
   y1: -56
   color: '#203653FF'

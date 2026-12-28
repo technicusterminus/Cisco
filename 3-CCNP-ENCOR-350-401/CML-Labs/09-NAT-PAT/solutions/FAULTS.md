@@ -4,7 +4,7 @@
 
 ## Ticket 1 (R1)
 
-- **Symptom:** Weder PC1 noch PC2 erreichen den ISP, es fehlen die ICMP-Übersetzungen für beide PCs.
+- **Symptom:** PC1 und PC2 erreichen 8.8.8.8 nicht, auf R1 entstehen für sie keine Übersetzungen. Dahinter stecken zwei Fehler, Ticket 1 und Ticket 2. **Soll:** `show ip nat statistics` passt zum Netzplan.
 - **So findest du es:** Die statische Serverzuordnung kann schon vor dem Test sichtbar sein. `show ip nat statistics` listet bei „Inside interfaces“ nichts oder nicht Gi0/0.
 - **Ursache:** Am LAN-Interface fehlt `ip nat inside`: Pakete werden nicht übersetzt.
 - **Fix:** `ip nat inside` auf Gi0/0 setzen.
@@ -18,7 +18,7 @@
 
 ## Ticket 2 (R1)
 
-- **Symptom:** Dasselbe Bild trotz korrektem Interface-Setup: keine dynamische Übersetzung für die PCs. Beim ISP kann ein Echo mit privater Quelladresse ankommen, für die ihm der Rückweg fehlt.
+- **Symptom:** Der erste Fehler ist behoben, für die PCs entstehen weiterhin keine Übersetzungen. **Soll:** PC1 erreicht 8.8.8.8 und steht in `show ip nat translations`.
 - **So findest du es:** `show ip nat statistics` zeigt die Interfaces richtig. `show access-lists` zeigt bei der NAT-ACL keine Treffer, weil das Netz nicht zum LAN passt.
 - **Ursache:** Die ACL für PAT beschreibt 192.168.1.0/24, das LAN ist aber 192.168.10.0/24.
 - **Fix:** ACL auf das richtige Subnetz korrigieren.
@@ -37,7 +37,7 @@
 
 ## Ticket 4 (R1)
 
-- **Symptom:** Der ISP erreicht 203.0.113.10 (Server) nicht, `show ip nat translations` zeigt die Zuordnung zu .11.
+- **Symptom:** Der ISP erreicht den Server unter 203.0.113.10 nicht. **Soll:** Der Ping geht, die separate TCP-Weiterleitung funktioniert weiter.
 - **So findest du es:** `show ip nat translations` zeigt die statische Zuordnung auf .11. Ein Ping von R1 auf 172.16.0.11 bleibt ohne Antwort.
 - **Ursache:** Das statische NAT zeigt auf eine nicht vorhandene innere Adresse (172.16.0.11).
 - **Fix:** Innere Adresse auf 172.16.0.10 korrigieren.

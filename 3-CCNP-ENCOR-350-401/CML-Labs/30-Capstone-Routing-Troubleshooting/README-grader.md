@@ -74,23 +74,21 @@ Arbeitsfolge für den gemeinsamen Startstand: 1 → 3 → 2 → 4 → 7 → 5 �
 
 Importiere `topology-repair-grader.yaml`. Alle Geräte sind vollständig konfiguriert, aber es stecken **8 Fehler** drin. Behandle jede Meldung als Ticket: erst Symptom nachstellen, dann die Ursache eingrenzen (Layer für Layer), dann beheben und das Ergebnis beweisen. Ändere nur, was kaputt ist.
 
-**Ticket 1:** Kein BGP: R1 hat keine Default-Route, R2/R3/R4 erreichen 203.0.113.1 nicht.
+**Ticket 1:** R1 hat keine Default-Route, niemand erreicht 203.0.113.1. **Soll:** R1 lernt die Default-Route per BGP und erreicht 203.0.113.1 mit Quelle 198.51.100.1.
 
-Vergleiche zuerst auf R1 und ISP die lokale AS-Nummer mit der Partnerangabe der Gegenseite. Beobachte nach einer Änderung auf R1 die Spalte `State/PfxRcd`: Eine Zahl meldet eine aufgebaute Sitzung und zählt empfangene Präfixe. Prüfe anschließend die beiden Routen und pinge 203.0.113.1 zunächst mit Quelle 198.51.100.1. Halte den Test aus einem internen Netz separat fest.
+**Ticket 2:** R1 hat eine Default-Route, R2 nicht. **Soll:** R2 lernt sie als externe OSPF-Route.
 
-**Ticket 2:** BGP steht und R1 hat eine Default-Route. Auf R2 fehlt die externe OSPF-Default von R1. R3 kann nach Reparatur der Stub-Nachbarschaft bereits eine Inter-Area-Default von R2 haben.
-
-**Ticket 3:** R2 und R3 bilden keine Nachbarschaft; Mismatched Stub/Transit-Option im Debug.
+**Ticket 3:** R2 und R3 werden keine OSPF-Nachbarn. **Soll:** Die Nachbarschaft steht.
 
 **Ticket 4:** Auf R1 in Area 0 fehlt 172.20.4.0/24 als externe OSPF-Route. Auf R3 in der Stub-Area bleibt sie auch danach aus, dort läuft der Rückweg über die Default-Route von R2. **Nachweis:** Auf R1 die Type-5-LSA für das Netz.
 
-**Ticket 5:** Auf R4 fehlen die OSPF-Routen (R3-Loopback, 10.0.12.0/30); nur die statische Default erreicht R2.
+**Ticket 5:** R4 kennt keine Netze aus dem OSPF-Teil. **Soll:** 10.0.12.0/30 und die Loopback von R3 stehen in der Tabelle.
 
-**Ticket 6:** R4 erreicht 203.0.113.1 nicht, schon der erste Hop im Traceroute bleibt stumm. Die Default-Route steht aber in `show ip route`.
+**Ticket 6:** R4 erreicht 203.0.113.1 trotz Default-Route nicht. **Soll:** Mit Quelle Loopback10 ist R2 der erste Hop.
 
-**Ticket 7:** Das Netz 192.168.3.0/24 fehlt auf R1/R2, Pings von R3-Lo10 ins Internet scheitern am Rückweg.
+**Ticket 7:** R1 und R2 kennen das Netz 192.168.3.0/24 nicht. **Soll:** Beide lernen es per OSPF.
 
-**Ticket 8:** Pings aus den 10er-Netzen an 203.0.113.1 scheitern auf dem Rückweg, obwohl das Routing intern stimmt. Der Traceroute zeigt den Hinweg bis zum ISP.
+**Ticket 8:** Das interne Routing stimmt, Pings aus den 10er-Netzen an 203.0.113.1 scheitern trotzdem. **Soll:** R2 erreicht 203.0.113.1 mit Quelle Loopback0.
 
 ## Verifikation
 ```

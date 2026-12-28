@@ -10,9 +10,9 @@ lab:
 
     **Gegenprobe** – Erzeuge Verkehr von H1 zu SRV. Prüfe Cache und danach den Export auf dem Link zum Collector getrennt.
 
-    **Ticket 1:** `show flow monitor MON cache` ist leer, obwohl Verkehr läuft; prüfe auf R1 zuerst `show flow interface`. Unterscheide „has no cache“ vor der Bindung von einem vorhandenen Cache mit null aktuellen Einträgen nach dem Ablauf. Wiederhole dieselbe Pingprobe nach der Korrektur, lies den Cache sofort und prüfe nach dem Inaktivitätszeitraum `show flow monitor MON statistics` und `show flow exporter statistics`. Vergleiche die Zahl der abgelaufenen Flows mit den gesendeten Datensätzen. Ein Exportpaket kann mehrere Datensätze enthalten. Belege die Übertragung zusätzlich auf dem Link R1–SRV.
+    **Ticket 1:** Der Cache `show flow monitor MON cache` bleibt leer, obwohl Verkehr läuft. **Soll:** Eine Pingprobe steht sofort im Cache und wird später exportiert.
 
-    **Ticket 2:** Der Cache trennt Hostpaare und Protokolle. Wie trennst du zwei TCP-Dienste desselben Servers? Vergleiche die Schlüsselfelder mit Teil A. Löse bei gesperrtem Record zuerst die Monitorbindungen und die Record-Zuordnung. Stelle anschließend alle Bindungen wieder her. Teste von H1 `telnet 10.20.20.10 80` und `telnet 10.20.20.10 443`. Lies sofort die Zielports im Cache. Auch eine abgelehnte TCP-Verbindung erzeugt Pakete.
+    **Ticket 2:** Zwei TCP-Dienste desselben Servers erscheinen im Cache als ein einziger Flow. **Soll:** Verbindungen zu Port 80 und Port 443 ergeben zwei Einträge.
 
     **Ticket 3 (Papier):** ANA2 empfängt keine RSPAN-Kopien. Die Sessions nutzen VLAN 999. Auf SW1 erlaubt der Trunk VLAN 10 und 999, auf SW2 nur VLAN 10. Welche Änderung und welche Prüfausgabe passen?
 
