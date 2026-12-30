@@ -4,6 +4,8 @@
 Aufruf:  python3 build_ausbau.py          schreibt die Dateien
          python3 build_ausbau.py --check  prüft nur, ob sie aktuell sind (benötigt: pip install pyyaml)
 
+Dazu die Grundlagen zu Lab 03 (GRUNDLAGEN.md): R1 bis R3 aus topology*.yaml, nur mit Adressen.
+
 Startstand = topology.yaml + Musterlösung zu Teil A (solutions/<Gerät>.cfg) + Ergänzungen aus AUSBAU.
 Die Aufgaben stehen in AUSBAU.md und werden ohne die aufklappbaren Hinweise in den CML-Guide übernommen.
 """
@@ -68,9 +70,9 @@ def ordner(num):
     return treffer[0]
 
 
-def guide(text):
+def guide(text, datei="AUSBAU.md"):
     text = re.sub(r"<details>.*?</details>\n*", "", text, flags=re.S)
-    text = re.sub(r"\n\[Lösung\]\(.*", "\nGestufte Hinweise stehen in `AUSBAU.md`, die Lösung in `solutions/AUSBAU.md`.\n", text)
+    text = re.sub(r"\n\[Lösung\]\(.*", f"\nGestufte Hinweise stehen in `{datei}`, die Lösung in `solutions/{datei}`.\n", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     return "\n".join(z.rstrip() for z in text.splitlines()).strip() + "\n"
 
@@ -110,7 +112,27 @@ def baue(num, quelle):
     return ziel, yaml.dump(doc, sort_keys=False, allow_unicode=True, width=10000)
 
 
+def baue_grundlagen(quelle):
+    pfad = ordner("03")
+    doc = yaml.safe_load(lies(os.path.join(pfad, quelle)))
+    doc["nodes"] = [n for n in doc["nodes"] if n["label"] != "R4"]
+    ids = {n["id"] for n in doc["nodes"]}
+    doc["links"] = [l for l in doc["links"] if l["n1"] in ids and l["n2"] in ids]
+    for n in doc["nodes"]:
+        cfg = re.sub(r"interface Loopback10\n .*\n|ip route .*\n", "", n["configuration"])
+        n["configuration"] = Text(re.sub(r"interface \S+0/1\n(?: .*\n)+", "", cfg) if n["label"] != "R1" else cfg)
+    text = lies(os.path.join(pfad, "GRUNDLAGEN.md"))
+    doc["lab"]["title"] = re.sub(r"^# ", "", text.splitlines()[0])
+    doc["lab"]["description"] = "Einstieg vor Teil A: Sitzung, Passwort, Peer-Group. Aufgaben im Guide und in GRUNDLAGEN.md."
+    doc["lab"]["notes"] = Text(guide(text, "GRUNDLAGEN.md"))
+    doc["annotations"] = []
+    ziel = os.path.join(pfad, quelle.replace("topology", "topology-grundlagen"))
+    return ziel, yaml.dump(doc, sort_keys=False, allow_unicode=True, width=10000)
+
+
 def alle():
+    for quelle in ("topology.yaml", "topology-iol.yaml"):
+        yield baue_grundlagen(quelle)
     for num, plan in AUSBAU.items():
         for quelle in plan.get("quellen", ("topology.yaml",)):
             yield baue(num, quelle)

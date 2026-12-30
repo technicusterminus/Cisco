@@ -55,6 +55,7 @@ Zusätzlich zu den 33 nummerierten CML-Labs verbindet die [Praxisstrecke Routing
 
 ## So arbeitest du ein Lab durch
 
+0. **Grundlagen** (nur [Lab 03](03-eBGP-Policy/GRUNDLAGEN.md)). BGP-Einstieg mit drei Routern: Sitzung, Passwort, Peer-Group.
 1. **Teil A: Bauen.** Lies zuerst das Ziel des Labs und die Skizze. Baue dann Schritt für Schritt und prüfe jeden Schritt mit den Befehlen aus „Verifikation“. Erst am Ende vergleichst du mit `solutions/`.
 2. **Teil B: Reparieren.** Am besten an einem anderen Tag. Lade die Reparatur-Topologie, lies das Ticket und gehe vor wie im Betrieb: Symptom nachstellen, eingrenzen, beheben, verifizieren. Erst nach 20 Minuten ohne Fortschritt in `solutions/FAULTS.md` schauen. Dort steht pro Ticket zuerst, mit welchem Befehl du den Fehler gefunden hättest, dann Ursache und Lösung.
 3. **Teil C: Üben.** Beantworte die Transferfragen erst selbst, dann klappst du die Antwort auf.
@@ -75,7 +76,7 @@ Teil D vertieft die Labs, bei denen die Prüfung *configure* oder *troubleshoot*
 | [07](07-FHRP-HSRP-VRRP-GLBP/AUSBAU.md) | 3.3.c | Authentisierung, Track-Listen, VRRPv3 | 80 min |
 | [10](10-ACL-CoPP/AUSBAU.md) | 5.2.a, 5.2.b | IPv6-ACL, Zeitfenster, CoPP-Ausnahmen | 80 min |
 
-Die Startdateien erzeugt `python Labs-Quelle/build_ausbau.py`. Teil D ist noch nicht in CML durchgespielt, und der Live-Grader bewertet ihn nicht.
+Die Startdateien erzeugt `python Labs-Quelle/build_ausbau.py`. Teil D und die Grundlagen zu Lab 03 sind noch nicht in CML durchgespielt, und der Live-Grader bewertet sie nicht.
 
 ## Übersicht
 

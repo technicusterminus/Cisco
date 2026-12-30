@@ -183,6 +183,12 @@ Beantworte zuerst selbst, dann klappe die Antwort auf.
 
 </details>
 
+## Grundlagen vorab
+
+[**Sitzung, Passwort, Peer-Group**](GRUNDLAGEN.md) · 30 min · Startdatei [`topology-grundlagen-iol.yaml`](topology-grundlagen-iol.yaml) oder [`topology-grundlagen.yaml`](topology-grundlagen.yaml).
+
+Für den Einstieg vor Teil A: Nachbarn eintragen, `BADAUTH` lesen und Einstellungen in einer Peer-Group bündeln.
+
 ## Teil D – Ausbau
 
 [**Aufgaben zu Teil D**](AUSBAU.md) · 80 min · Startdatei [`topology-ausbau-iol.yaml`](topology-ausbau-iol.yaml) oder [`topology-ausbau.yaml`](topology-ausbau.yaml), Teil A ist darin fertig konfiguriert.

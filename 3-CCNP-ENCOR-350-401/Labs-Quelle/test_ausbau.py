@@ -31,6 +31,21 @@ def test_startdatei(ziel, inhalt):
     assert "<details>" not in doc["lab"]["notes"]
 
 
+def test_grundlagen():
+    for quelle, port in (("topology.yaml", "GigabitEthernet"), ("topology-iol.yaml", "Ethernet")):
+        doc = yaml.safe_load(b.baue_grundlagen(quelle)[1])
+        assert [n["label"] for n in doc["nodes"]] == ["R1", "R2", "R3"] and len(doc["links"]) == 2
+        cfg = {n["label"]: n["configuration"] for n in doc["nodes"]}
+        assert not any("router bgp" in c or "10.24." in c or "10.34." in c or "203.0.113" in c for c in cfg.values())
+        for name, p, ip in (("R1", "0/0", "10.12.0.1"), ("R1", "0/1", "10.13.0.1"), ("R2", "0/0", "10.12.0.2"), ("R3", "0/0", "10.13.0.2")):
+            assert f"interface {port}{p}\n ip address {ip} 255.255.255.252\n no shutdown" in cfg[name]
+    pfad = b.ordner("03")
+    for datei in ("GRUNDLAGEN.md", "solutions/GRUNDLAGEN.md"):
+        voll = os.path.join(pfad, datei)
+        for ziel in re.findall(r"\]\(([^)#]+)\)", b.lies(voll)):
+            assert os.path.exists(os.path.join(os.path.dirname(voll), ziel)), (datei, ziel)
+
+
 def dijkstra(kanten, start):
     dist, heap = {start: 0}, [(0, start)]
     while heap:
