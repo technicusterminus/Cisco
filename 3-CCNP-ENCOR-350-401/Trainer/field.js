@@ -31,6 +31,30 @@ function fieldState(s){
  const ospf=s.routerUp&&!s.passive&&s.area===0
  return {links,lan,mgmt,ospf,app:lan&&ospf,capacity:live&&links.every(Boolean)}
 }
+// Score the incident once, but identify all the skills still needing work.
+function fieldTopics(s,result){
+ if(s.kind==='wan')return [{code:'3.2.b',ok:result.ok,cause:result.ok?'':result.cause}]
+ const f=fieldState(s),switches=Object.values(s.sw)
+ const specs=[
+  ['3.1.a',['access','trunk'],s.sw.SW1.access===s.vlan&&switches.every(d=>d.allowed.length===2&&d.allowed.includes(s.vlan)&&d.allowed.includes(99))],
+  ['3.1.b',['member'],f.capacity],
+  ['3.2.b',['port','route','ospf'],f.ospf]
+ ]
+ const rows=[]
+ for(const [code,keys,restored] of specs){
+  const initial=keys.some(k=>s.faults.includes(k))
+  const risk=s.damage?.includes(code),blind=s.unseen?.includes(code)
+  if(!initial&&restored&&!risk&&!blind)continue
+  const ok=restored&&!risk&&!blind
+  let cause=ok?'':'evidence'
+  if(risk)cause='impact'
+  else if(code==='3.1.a'&&!restored&&f.lan&&f.mgmt)cause='constraint'
+  else if(!initial&&!restored)cause='impact'
+  rows.push({code,ok,cause})
+ }
+ if(!result.ok&&(result.cause==='time'||!rows.some(r=>!r.ok)))rows.push({code:'4.1',ok:false,cause:result.cause})
+ return rows
+}
 function fieldGrade(s,now=Date.now()){
  if(s.kind==='wan')return wanGrade(s,now)
  const f=fieldState(s),checks=[
@@ -47,9 +71,11 @@ function fieldRun(s,input){
  const cmd=input.toLowerCase().trim().replace(/\s+/g,' ').replace(/^sh /,'show ').replace(/^show run(?= |$)/,'show running-config').replace(/^int /,'interface ').replace(/gigabitethernet\s*/g,'gi').replace(/port-channel\s*/g,'po')
  if(s.kind==='wan')return wanRun(s,cmd)
  const config=()=>JSON.stringify([s.sw,s.area,s.passive,s.routerUp])
- const before=config(),count=s.edits,proof=s.verified
+ const before=config(),count=s.edits,proof=s.verified,damage=s.impacts.length
+ const code=s.device==='R1'?'3.2.b':s.mode==='po1'&&!cmd.includes('vlan')||['gi0/1','gi0/2'].includes(s.mode)?'3.1.b':'3.1.a'
  const key=s.device+'/'+s.mode,seen=s.seen??=[]
  const result=campusCommand(s,cmd)
+ if(s.impacts.length>damage)(s.damage??=[]).push(code)
  if(result.startsWith('%'))return result
  const test=cmd.replace(/^do /,'')
  const observe=mode=>seen.push(s.device+'/'+mode)
@@ -63,17 +89,22 @@ function fieldRun(s,input){
  if(count!==s.edits){
   if(before===config()){s.edits=count;s.verified=proof}
   else if(!seen.includes(key)&&!seen.includes(s.device+'/*')&&
-   !(s.device==='R1'&&seen.includes('R1/status')&&/^(no )?shut(down)?$/.test(cmd)))s.blind=true
+   !(s.device==='R1'&&seen.includes('R1/status')&&/^(no )?shut(down)?$/.test(cmd))){s.blind=true;(s.unseen??=[]).push(code)}
  }
  return result
 }
 function campusCommand(s,cmd){
  const f=fieldState(s),d=s.sw[s.device],idx=['gi0/1','gi0/2'].indexOf(s.mode)
- const m=cmd.match(/^device (sw1|sw2|r1|pc)$/)
+ const m=cmd.match(/^device (sw1|sw2|r1|pc|wan)$/)
  if(m){s.device=m[1].toUpperCase();s.mode='exec';return 'Session selected.'}
  const test=cmd.replace(/^do /,'')
+ if(s.device==='WAN'){
+  if(/^show (running-config( interface gi0\/0)?|ip ospf interface( gi0\/0)?)$/.test(test))return 'interface Gi0/0\n ip address 172.18.0.2 255.255.255.252\n ip ospf 42 area 0'
+  if(/^show ip ospf nei(ghbor)?$/.test(test))return f.ospf?'1.1.1.1 FULL/- 172.18.0.1 Gi0/0':'No neighbors'
+  return '% Read-only carrier endpoint'
+ }
  function verify(k,ok){if(ok&&!s.verified.includes(k))s.verified.push(k);return ok?'Success rate is 100 percent':'Success rate is 0 percent'}
- if(test==='?'||test==='help')return 'Local subset: device <name>, show running-config, show interfaces status, show interfaces trunk, show vlan brief, show etherchannel summary, show ip interface brief, show ip ospf neighbor, show ip route, ping <address>, configure terminal, interface <port>, router ospf 10, exit, end. Use PC for end-to-end probes.'
+ if(test==='?'||test==='help')return 'Local simulation. Select a device and enter a command. No guided help in assessment mode.'
  if(test.startsWith('ping ')){
   const dst=test.slice(5)
   if(dst==='192.0.2.80'&&s.device==='PC')return verify('app',f.app)
@@ -82,7 +113,7 @@ function campusCommand(s,cmd){
   if(dst==='192.0.2.80'&&s.device==='R1')return verify('ospf',f.ospf)
   return '% Destination outside this simulated endpoint'
  }
- if(s.device==='PC')return test==='ipconfig'?'Address '+s.local+'10/24  Gateway '+s.local+'1':'% Use ipconfig, ping or device'
+ if(s.device==='PC')return test==='ipconfig'?'Address '+s.local+'10/24  Gateway '+s.local+'1':'% Unsupported endpoint command'
  if(test.startsWith('show ')){
   if(d){
    const cfg=[0,1].map(i=>'interface Gi0/'+(i+1)+'\n channel-group 1 mode '+d.modes[i]+'\n '+(d.links[i]?'no shutdown':'shutdown'))
@@ -104,7 +135,7 @@ function campusCommand(s,cmd){
    if(/^show ip ospf nei(ghbor)?$/.test(test))return f.ospf?'2.2.2.2 FULL/- 172.18.0.2 Gi0/0':'No neighbors'
    if(test==='show ip route')return 'C '+s.local+'0/24'+(s.routerUp?'\nC 172.18.0.0/30':'')+(f.ospf?'\nO 192.0.2.0/24 via 172.18.0.2':'')
   }
-  return '% Unsupported show command. Type ?'
+  return '% Unsupported show command.'
  }
  if(cmd==='end'){s.mode='exec';return ''}
  if(cmd==='exit'){s.mode=['config','exec'].includes(s.mode)?'exec':'config';return ''}
@@ -117,7 +148,7 @@ function campusCommand(s,cmd){
   return '% Unknown interface'
  }
  const group=cmd.match(/^channel-group 1 mode (active|passive)$/),vlans=cmd.match(/^switchport trunk allowed vlan (?:(add|remove) )?([0-9,]+)$/),area=cmd.match(/^ip ospf 10 area (\d+)$/)
- const help='% Unsupported command or context. Type ?'
+ const help='% Unsupported command or context.'
  if(d&&idx>=0&&group)d.modes[idx]=group[1]
  else if(d&&s.mode==='po1'&&vlans){
   const list=vlans[2].split(',').map(Number)
@@ -168,10 +199,10 @@ function wanGrade(s,now){
 function wanRun(s,cmd){
  const f=wanState(s),test=cmd.replace(/^do /,''),mode=/^gi0\/([01])$/.exec(s.mode)
  const path=mode&&s.paths[+mode[1]]
- const help='% Unsupported command or context. Type ?'
+ const help='% Unsupported command or context.'
  const device=cmd.match(/^device (edge|pc)$/)
  if(device){s.device=device[1].toUpperCase();s.mode='exec';return 'Session selected.'}
- if(test==='?'||test==='help')return 'device EDGE | PC, ping 192.0.2.80, provider down | up, show running-config, show ip interface brief, show ip ospf neighbor, show ip ospf interface, show ip route, configure terminal, interface Gi0/x, router ospf 10, exit, end'
+ if(test==='?'||test==='help')return 'Local simulation. Select a device and enter a command. No guided help in assessment mode.'
  function update(){
   if(f.app&&!wanState(s).app&&!s.impacts.includes('app'))s.impacts.push('app')
   return ''
@@ -241,9 +272,9 @@ function fieldStart(kind='campus'){
  const s=fieldSession=saved?JSON.parse(saved):(wan?wanNew:fieldNew)(crypto.getRandomValues(new Uint32Array(1))[0])
  localStorage.setItem(storage,JSON.stringify(s))
  const known=Learn.read().some(e=>e.src==='Blindlab'&&String(e.id).startsWith('wan:')===wan)
- const brief=wan?'<h2>Carrier resilience</h2><p>Users report intermittent service after maintenance. Restore both OSPF adjacencies. Use only the preferred carrier under normal conditions. Preserve service during changes. Prove application connectivity from PC before, during and after a primary carrier outage following your final edit.</p><pre>PC ─ EDGE ══ two WAN paths ══ App 192.0.2.80\nPreferred Gi0/'+s.primary+' · Standby Gi0/'+(1-s.primary)+'\nOSPF 10 area 0 · Equal downstream costs\nCarrier simulator: provider down / provider up</pre>':
- '<h2>Branch service degradation</h2><p>After maintenance, staff reported lost connectivity or reduced redundancy. Restore service without interrupting healthy paths. Preserve the design. Verify application reachability from PC, management from SW1 and both aggregated members after your final change.</p><pre>PC ─ '+s.clientPort+' SW1 ══ Po1 ══ SW2 ─ R1 ─ WAN ─ App\nClient VLAN '+s.vlan+' · '+s.local+'10/24 · Gateway '+s.local+'1\nSW1 ↔ SW2 · LACP Gi0/1 + Gi0/2 · Only VLANs '+s.vlan+',99\nSW2 management 10.99.0.2 · App 192.0.2.80\nWAN peer 172.18.0.2 · area 0 · R1 Gi0/0 process 10</pre>'
- show('<section lang="en"><small>BLIND INCIDENT · 20 MIN · '+(known?'PRACTICE':'FIRST ATTEMPT')+'</small>'+brief+'<p>Inspect the affected settings before changing them. A blind change fails the assessment.</p><nav>'+(wan?['PC','EDGE']:['PC','SW1','SW2','R1']).map(n=>'<button data-node="'+n+'">'+n+'</button>').join('')+'<b id="fieldTime"></b></nav><pre id="terminal" role="log" style="height:235px;overflow:auto"></pre><form id="shell"><label id="prompt" for="command"></label> <input id="command" style="width:min(100%,540px);padding:10px;font:16px monospace" autocomplete="off" spellcheck="false" placeholder="Type ? for supported commands"><button>Run</button></form><p>Use full commands. The simulator supports a subset of IOS. A new outage is recorded even if repaired.</p><button class="primary" id="fieldSubmit">Submit incident</button> <button onclick="home()">Leave · timer continues</button></section>')
+ const brief=wan?'<h2>Branch 2</h2><p>Following a maintenance window, users report intermittent access to external services. Restore normal service and redundancy. Only the preferred circuit should carry traffic under normal conditions. Demonstrate application access from PC before, during and after a primary circuit failure without disrupting users.</p><pre>PC ─ EDGE ══ WAN ══ App 192.0.2.80\nPreferred Gi0/'+s.primary+' · Standby Gi0/'+(1-s.primary)+'</pre>':
+ '<h2>Branch 1</h2><p>Following maintenance, users report degraded access or reduced resilience. Restore service while preserving segmentation and healthy paths. Demonstrate application access from PC, management access from SW1 and full capacity across both inter-switch links after the final change.</p><pre>PC ─ '+s.clientPort+' SW1 ══ SW2 ─ R1 ─ WAN ─ App\nClient segment '+s.vlan+' · '+s.local+'10/24 · Gateway '+s.local+'1\nSW1 ↔ SW2 · Gi0/1 + Gi0/2 · Segments '+s.vlan+',99 only\nSW2 management 10.99.0.2 · App 192.0.2.80\nR1 Gi0/0 ─ WAN 172.18.0.2</pre>'
+ show('<section lang="en"><small>BLIND INCIDENT · 20 MIN · '+(known?'PRACTICE':'FIRST ATTEMPT')+'</small>'+brief+'<nav>'+(wan?['PC','EDGE']:['PC','SW1','SW2','R1','WAN']).map(n=>'<button data-node="'+n+'">'+n+'</button>').join('')+(wan?'<button data-carrier="down">Disconnect primary</button><button data-carrier="up">Restore primary</button>':'')+'<b id="fieldTime"></b></nav><pre id="terminal" role="log" style="height:235px;overflow:auto"></pre><form id="shell"><label id="prompt" for="command"></label> <input id="command" style="width:min(100%,540px);padding:10px;font:16px monospace" autocomplete="off" spellcheck="false" placeholder="Command"><button>Run</button></form><p>20 min · Local simulation · Inspect before changing · Avoid new outages</p><button class="primary" id="fieldSubmit">Submit incident</button> <button onclick="home()">Leave · timer continues</button></section>')
  function render(){
   $('terminal').textContent=s.log.join('\n')
   $('terminal').scrollTop=$('terminal').scrollHeight
@@ -259,16 +290,17 @@ function fieldStart(kind='campus'){
   $('command').value='';render()
  }
  $('shell').onsubmit=e=>{e.preventDefault();execute($('command').value.trim())}
+ view.querySelectorAll('[data-carrier]').forEach(b=>b.onclick=()=>execute('provider '+b.dataset.carrier))
  view.querySelectorAll('[data-node]').forEach(b=>b.onclick=()=>execute('device '+b.dataset.node))
  function finish(){
   if(fieldSession!==s||!localStorage.getItem(storage))return
   clearInterval(timer);fieldSession=null;localStorage.removeItem(storage)
   const result=fieldGrade(s),id=(wan?'wan:':'')+s.faults.slice().sort().join('+')
   const labels={metric:'Die Kosten am bevorzugten Port waren zu hoch. Senke sie oder erhöhe die Kosten des Ersatzpfads. Gleichstand erzeugt Lastverteilung',silent:'Der Ersatzpfad sendete keine Hellos. Hebe den Passivmodus am Ersatzport im OSPF-Prozess auf',offline:'Der primäre Port war administrativ abgeschaltet. Aktiviere ihn und prüfe den Nachbarstatus',trunk:'VLAN im Trunk ergänzen',member:'Mindestens einen Partner des passiven LACP-Paars aktivieren',access:'Clientport dem vorgesehenen VLAN zuordnen',ospf:'WAN-Interface dem Backbone-Gebiet zuordnen',port:'WAN-Port aktivieren',route:'Passivmodus am WAN-Uplink aufheben'}
-  const goals={trunk:'3.1.a',access:'3.1.a',member:'3.1.b',ospf:'3.2.b',port:'3.2.b',route:'3.2.b'}
-  const code=wan?'3.2.b':goals[s.faults.slice().sort()[0]]
-  Learn.log('Blindlab',code,id,result.ok,5,false,Date.now()-s.start,Date.now(),result.ok?'':result.cause)
-  show('<section><h1>'+(result.ok?'Abgenommen':'Nacharbeit erforderlich')+'</h1>'+result.checks.map(([v,t])=>'<p>'+(v?'✓ ':'✗ ')+t+'</p>').join('')+'<h3>Ausgangslage und Korrektur</h3>'+s.faults.map(k=>'<p>'+labels[k]+'.</p>').join('')+(s.blind?'<p>Mindestens eine Änderung erfolgte ohne passenden Befund. Untersuche vor dem Eingriff die betroffene Konfiguration oder den jeweiligen Betriebszustand.</p>':'')+(wan?'<p>Kontrolliere den nächsten Hop mit show ip route. Teste vom PC mit ping 192.0.2.80, simuliere den Ausfall mit provider down und prüfe erneut. Stelle mit provider up den Normalbetrieb her und wiederhole die Messung.</p>':'<p>Prüfe nach der letzten Änderung vom PC aus 192.0.2.80, von SW1 aus 10.99.0.2 mit ping und das Bündel mit show etherchannel summary.</p>')+'<details><summary>Verlauf</summary><pre>'+esc(s.log.join('\n'))+'</pre></details><button onclick="fieldStart(\''+kind+'\')">Neuer Fall</button> <button onclick="home()">Lernprofil</button></section>')
+  const topics=fieldTopics(s,result)
+  Learn.log('Blindlab',topics[0].code,id,result.ok,5,false,Date.now()-s.start,Date.now(),result.ok?'':result.cause,topics)
+  const feedback=topics.map(r=>'<p>'+r.code+' · '+(r.ok?'Ziel erreicht':causeBook[r.cause][0]+' '+coachAction(r.code,r.cause))+'</p>').join('')
+  show('<section><h1>'+(result.ok?'Abgenommen':'Nacharbeit erforderlich')+'</h1>'+result.checks.map(([v,t])=>'<p>'+(v?'✓ ':'✗ ')+t+'</p>').join('')+'<h3>Auswertung nach Lernziel</h3>'+feedback+'<h3>Ausgangslage und Korrektur</h3>'+s.faults.map(k=>'<p>'+labels[k]+'.</p>').join('')+(s.blind?'<p>Mindestens eine Änderung erfolgte ohne passenden Befund. Untersuche vor dem Eingriff die betroffene Konfiguration oder den jeweiligen Betriebszustand.</p>':'')+(wan?'<p>Kontrolliere den nächsten Hop mit show ip route. Teste vom PC mit ping 192.0.2.80, simuliere den Ausfall mit provider down und prüfe erneut. Stelle mit provider up den Normalbetrieb her und wiederhole die Messung.</p>':'<p>Prüfe nach der letzten Änderung vom PC aus 192.0.2.80, von SW1 aus 10.99.0.2 mit ping und das Bündel mit show etherchannel summary.</p>')+'<details><summary>Verlauf</summary><pre>'+esc(s.log.join('\n'))+'</pre></details><button onclick="fieldStart(\''+kind+'\')">Neuer Fall</button> <button onclick="home()">Lernprofil</button></section>')
  }
  $('fieldSubmit').onclick=finish
  function tick(){

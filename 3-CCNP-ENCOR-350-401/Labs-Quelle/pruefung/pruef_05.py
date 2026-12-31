@@ -39,7 +39,9 @@ LAB = dict(
              revert=["interface GigabitEthernet1/1", "switchport access vlan 10"], settle=5),
         # Ticket 5: der Port zu R1 steht auf `dynamic auto`, ein Router spricht kein DTP.
         dict(probe=("SW1", "show interfaces GigabitEthernet1/0 switchport", r"Operational Mode: trunk"),
-             inject=["interface GigabitEthernet1/0", "no switchport nonegotiate", "switchport mode dynamic auto"],
+             # Beim Wechsel vom festen Trunk zuerst den bisherigen Betriebszustand auflösen.
+             inject=["interface GigabitEthernet1/0", "no switchport nonegotiate",
+                     "switchport mode access", "switchport mode dynamic auto"],
              revert=["interface GigabitEthernet1/0", "switchport mode trunk", "switchport nonegotiate"], settle=10),
         # Ticket 6: Gi0/3 liegt in Channel-Gruppe 3 statt 2, Po2 bündelt nur noch Gi0/2.
         dict(probe=("SW1", "show etherchannel summary", r"(?m)^\s*2\s+Po2\(SU\)\s+PAgP\s+(?:Gi0/2\(P\)\s+Gi0/3\(P\)|Gi0/3\(P\)\s+Gi0/2\(P\))"),

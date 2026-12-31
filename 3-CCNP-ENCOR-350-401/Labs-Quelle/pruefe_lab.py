@@ -463,7 +463,7 @@ def autortest(lab, dev, behalten=False, log=print):
     return probleme
 
 
-def zufall_ziehen(lab, dev, anzahl, seed, stand, log=print):
+def zufall_ziehen(lab, dev, anzahl, seed, stand, log=print, *, selection=None):
     """Zufallsdurchgang auf einem Repair-Lab: erst ALLE Fehler zurücknehmen (sauberer Ausgangszustand), dann nur
     die gezogenen Tickets wieder einbauen. SCHREIBT auf die Geräte. Gibt die gezogenen Ticketnummern zurück."""
     n = len(lab["faults"])
@@ -471,8 +471,11 @@ def zufall_ziehen(lab, dev, anzahl, seed, stand, log=print):
     if not 1 <= anzahl <= n:
         sys.exit(f"Lab {lab['num']} hat {n} Tickets, ein Durchgang kann 1 bis {n} davon enthalten.")
     rng = random.Random(seed)
-    for _ in range(500):  # manche Tickets ändern dieselbe Konfigurationsstelle und passen nicht zusammen (`nicht_mit`)
-        wahl = sorted(rng.sample(range(1, n + 1), anzahl))
+    if selection is not None and (len(selection) != anzahl or len(set(selection)) != anzahl
+                                  or not set(selection).issubset(range(1, n+1))):
+        raise ValueError("Ungültige Ticketauswahl")
+    for _ in range(500 if selection is None else 1):
+        wahl = sorted(selection if selection is not None else rng.sample(range(1, n + 1), anzahl))
         if not any(m in wahl for k in wahl for m in lab["faults"][k - 1].get("nicht_mit", [])):
             break
     else:

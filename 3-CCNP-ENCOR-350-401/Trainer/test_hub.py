@@ -396,7 +396,13 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
       try{cohortStats([rows[0],{...rows[0],outcome:'pass'}])}catch{rejected=true}
       if(!rejected)throw Error('conflict')
       await readCohort(rows.map(r=>new File([JSON.stringify(r)],'test.json')))
-      if(!$('stats7'))throw Error('cohort panel')
+      if(!$('stats7')||!$('cohort').textContent.includes('Keine belastbare'))throw Error('cohort panel')
+      const mock=['G','H'].flatMap(form=>Array.from({length:60},(_,i)=>({form,score:i<30?38:55,outcome:(i<30?'fail':'pass')})))
+      const v=validateReserves(mock)
+      if(v.some(g=>g.used!==60||g.brier!==0||g.baseline!==.25||g.threshold.tn!==30))throw Error('validation')
+      if(validateReserves(mock.slice(0,59))[0].brier!==null)throw Error('small sample')
+      const reversed=mock.map(r=>r.form==='G'?r:{...r,outcome:r.outcome==='pass'?'fail':'pass'})
+      if(validateReserves(reversed).some(g=>g.brier!==1))throw Error('leakage')
     }""")
     page.evaluate("""async()=>{
       await home()
@@ -439,6 +445,12 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     page.wait_for_function("document.querySelector('#agenda')?.open&&document.querySelector('#agenda').textContent.includes('30 min')")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.click('button[onclick="fieldStart()"]')
+    assert not any(p in page.locator('section').first.inner_text() for p in ['OSPF','LACP','show ','ping '])
+    page.click('[data-node="WAN"]')
+    page.fill('#command','show run')
+    page.press('#command','Enter')
+    assert 'area 0' in page.locator('#terminal').inner_text()
+    page.click('[data-node="SW1"]')
     page.fill('#command','show etherchannel summary')
     page.press('#command','Enter')
     assert 'LACP' in page.locator('#terminal').inner_text()
@@ -451,6 +463,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     page.evaluate("home()")
     page.click('#wanStart')
     assert 'FIRST ATTEMPT' in page.locator('body').inner_text()
+    assert 'OSPF' not in page.locator('body').inner_text()
     page.fill('#command','show ip route')
     page.press('#command','Enter')
     assert '192.0.2' in page.locator('#terminal').inner_text() or 'No route' in page.locator('#terminal').inner_text()
@@ -490,12 +503,119 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
       if(Learn.read().at(-1).cause!=='syntax')throw Error('cause')
       coachDetails()
       if(!view.textContent.includes('Syntax'))throw Error('coach')
+      if(!view.querySelector('.followup'))throw Error('followup')
+      coachDrill('6.2','confidence')
+      $('certainty').value='high'
+      $('tryText').value='wrong'
+      $('trySubmit').click()
+      if(Learn.read().at(-1).src!=='Coach'||!view.textContent.includes('Sicher falsch'))throw Error('confidence')
       const i=archive.findIndex(e=>e.timeout)
       correctCause(i,0,'constraint')
       if(!view.textContent.includes('Bedingung übersehen'))throw Error('override')
     }""")
+    page.evaluate("coachDrill('3.1.a','order')")
+    assert page.locator('#sequenceSubmit').is_disabled()
+    for j in range(4):
+        page.locator('#commands [data-cmd]').first.drag_to(page.locator(f'[data-position="{j}"]'))
+    page.click('#sequenceSubmit')
+    assert page.evaluate("Learn.read().at(-1).id==='3.1.a/order'")
+    hub.record(23,False,"Grader CML Blind","evidence",{"ms":80000,"topics":[
+        {"code":"3.1.a","ok":True},{"code":"3.2.b","ok":False,"cause":"evidence"}]})
+    page.evaluate("home()")
+    assert page.evaluate("incidentPool.length===34")
+    page.click('#deskCml')
+    assert '1 / 34' in page.locator('h1').inner_text()
+    assert '3.1.a · Ziel erreicht' in page.locator('body').inner_text()
+    page.click('#syncCml')
+    page.wait_for_selector('#syncCml')
+    assert page.evaluate("Learn.read().filter(e=>e.src==='Lab Grader CML Blind').length===1")
+    assert page.evaluate("Learn.read().find(e=>e.src==='Lab Grader CML Blind').code==='3.2.b'")
+    page.evaluate("home()")
+    page.click('button[onclick="depthMenu()"]')
+    assert page.locator('[data-depth]').count()==7
+    page.click('[data-depth="2.3.b"]')
+    for _ in range(3):
+        page.click('input[name=choice][value="0"]')
+        page.click('#depthSubmit')
+        page.click('#depthNext')
+    page.locator('#valuePool .chip').first.click()
+    page.locator('[data-slot="0"]').click()
+    assert page.locator('#depthSubmit').is_disabled()
+    for j in range(3):
+        answer=page.evaluate('i=>depthItems("2.3.b")[3].opts[i]',j)
+        page.locator('#valuePool .chip').filter(has_text=answer).drag_to(page.locator(f'[data-slot="{j}"]'))
+    page.click('#depthSubmit')
+    page.click('#depthNext')
+    assert page.locator('h1').inner_text()=='4 / 4 richtig'
+    assert page.evaluate("depthProgress().find(t=>t.code==='2.3.b').right===4")
+    assert page.evaluate("""()=>{
+        const n=Array.from({length:6},(_,i)=>build(i)).flat()
+        const thin=Object.keys(cards).filter(c=>n.filter(x=>x.code===c).length<6)
+        if(thin.some(c=>!depthSets[c]))throw Error('Coverage gap')
+        for(const c of Object.keys(depthSets)){
+          const q=depthItems(c)
+          if(q.length!==4||!q[3].targets)throw Error(c)
+          for(const x of q){
+            if(!x.why||!x.prompt||new Set(x.opts).size!==x.opts.length||placed(x))throw Error(c)
+            if(x.targets)x.a=[0,1,2]
+            else x.pick=0
+            if(!solved(x))throw Error('key '+c)
+          }
+        }
+        return true
+    }""")
+    # Each window is solved through the same terminal the learner uses.
+    for i in range(3):
+        page.goto(base+"/")
+        page.click('#intensiveMenu')
+        page.click(f'[data-window="{i}"]')
+        page.fill('#windowCommand','show run')
+        page.press('#windowCommand','Enter')
+        assert "show run" in page.inner_text('#windowOutput')
+        if i==0:
+            page.reload()
+            page.click('#intensiveMenu')
+            page.click('#windowStart')
+            assert 'show run' in page.inner_text('#windowOutput')
+        case=page.evaluate("""()=>{
+          const t=JSON.parse(localStorage.getItem('encor.window.v1'))
+          const m=Intensive.build[t.id](t.seed)
+          return [m.answer,m.verify]
+        }""")
+        page.fill('#windowCommand',case[0])
+        page.click('#windowRun')
+        for host,cmd in case[1]:
+            page.click(f'[data-host="{host}"]')
+            page.fill('#windowCommand',cmd)
+            page.press('#windowCommand','Enter')
+        page.click('#windowFinish')
+        assert 'Bestanden' in page.inner_text('#windowVerdict'),page.inner_text('body')
+        assert page.evaluate("Learn.read().at(-1).src==='Intensivlab' && Learn.read().at(-1).ok")
+    page.goto(base)
+    page.click('#intensiveMenu')
+    page.click('[data-window="0"]')
+    page.fill('#windowCommand','<b id="markup">show run</b>')
+    page.press('#windowCommand','Enter')
+    assert not page.locator('#markup').count()
+    page.click('#windowFinish')
+    assert 'Offen' in page.inner_text('#windowVerdict')
+    assert page.evaluate("Learn.read().at(-1).repeat && !Learn.read().at(-1).ok")
+    page.goto(base)
+    page.click('#intensiveMenu')
+    page.click('[data-window="1"]')
+    page.evaluate("""()=>{
+        const t=JSON.parse(localStorage.getItem('encor.window.v1'))
+        t.start-=910000
+        localStorage.setItem('encor.window.v1',JSON.stringify(t))
+    }""")
+    page.reload()
+    page.click('#intensiveMenu')
+    page.click('#windowStart')
+    assert 'Offen' in page.inner_text('#windowVerdict')
+    assert page.evaluate("Learn.read().at(-1).cause==='time'")
+    print('3 timed CLI labs, client changes, restoration and scoring passed')
     assert not errors
-    print('Coach, schedule, CLI persistence and API browser checks passed')
+    print('Coach, 28 depth tasks, cross-validation, CML results, schedule, CLI persistence and API browser checks passed')
     print("OK · 192 generated slots, 22 paired incidents, 120 holdouts, 38 practicals, 20 incidents, 360 items + 90 exhibit questions, 24 multi, pilot analytics, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")
     browser.close()
     server.shutdown()
