@@ -1,5 +1,7 @@
 # ENCOR 37–48 · Unbekannte Tickets
 
+[**Prüfmodus für alle 48 Labs**](Pruefmodus.md) · 378 CML-Varianten und neun Analysefälle. Wähle einen Einzelauftrag oder eine Trainingsrunde mit fünf Abschnitten.
+
 Beginne mit [37](37-Verteiler/README.md). Plane die Zeit ab dem ersten stabilen Messwert.
 Halte vor jeder Änderung kurz fest, was du vermutest und welcher Befund deine Vermutung widerlegen würde.
 Entscheide auch, wann der Auftrag ohne Änderung erledigt ist.

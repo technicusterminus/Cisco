@@ -1,5 +1,7 @@
 # CCNP ENCOR 350-401 v1.2 Vorbereitung
 
+[**Prüfmodus für alle 48 Labs**](CML-Labs/Pruefmodus.md) · 378 CML-Varianten und neun Analysefälle. Wähle einen Einzelauftrag oder eine Trainingsrunde mit fünf Abschnitten.
+
 **[ENCOR-Lernprofil starten](ENCOR-Start.cmd)** · [Anleitung](Trainer/Lernprofil.md) · Sechs Abschlussprüfungen mit englischen Aufgaben und deutscher Auswertung, Diagnoseketten, Diagramme, Anki- und Lab-Empfehlungen.
 
 [**Automatische Bewertung für alle 48 Hauptlabs**](CML-Labs/Bewertung.md)

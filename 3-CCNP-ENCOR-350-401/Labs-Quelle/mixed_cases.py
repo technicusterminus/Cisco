@@ -1,7 +1,7 @@
 """Unknown CML cases with console grading."""
 import argparse
 from ipaddress import IPv4Address
-from itertools import combinations
+from itertools import combinations, product
 import policy_checks as policy
 import traffic_checks as traffic
 import os
@@ -92,13 +92,22 @@ def fixes(n, variant):
 
 
 def topology(n, variant):
+    edits = changes(n)[variant-1] if variant else ()
+    return assemble(n, edits, "ENCOR "+SLUG[n], "Blind ticket · 15 min", readme(n))
+
+
+def assemble(n, edits, title, description, notes):
     configs = switches() if n == 37 else routers(n)
-    if variant:
-        for host, ctx, old, new in changes(n)[variant-1]:
-            cfg = configs[host]
-            k = cfg.index(ctx + "\n") if ctx else 0
-            assert old + "\n" in cfg[k:], (host, ctx, old)
-            configs[host] = cfg[:k] + cfg[k:].replace(old+"\n",new+"\n" if new else "",1)
+    for host, ctx, old, new in edits:
+        cfg = configs[host]
+        # Never let an edit intended for one interface spill into the next.
+        body = block(cfg, ctx) if ctx else cfg
+        if body.splitlines().count(old) != 1:
+            raise ValueError((host, ctx, old))
+        start = cfg.index(ctx + "\n") + len(ctx) + 1 if ctx else 0
+        changed = "".join((new+"\n" if new else "") if line == old+"\n" else line
+                          for line in body.splitlines(keepends=True))
+        configs[host] = cfg[:start] + changed + cfg[start+len(body):]
     nodes, links, annotations = [], [], []
     for j,(host,cfg) in enumerate(configs.items()):
         x = 300*j
@@ -113,24 +122,224 @@ def topology(n, variant):
         annotations.append(dict(type="rectangle",x1=x-95,y1=-110,x2=190,y2=190,
                                 color=["#2563EB24","#0D948824","#D9770624"][j],border_color="#475569FF",
                                 border_radius=15, thickness=2,z_index=0,**style))
-        title = (["A · Distribution", "B · Distribution"] if n==37 else
+        caption = (["A · Distribution", "B · Distribution"] if n==37 else
                  ["A · Client","B · Transit","C · Service"])[j]
-        annotations.append(dict(type="text",x1=x-82,y1=-94,text_content=title,color="#1E293BFF",
+        annotations.append(dict(type="text",x1=x-82,y1=-94,text_content=caption,color="#1E293BFF",
                                 border_color="#00000000",thickness=1,text_bold=True,text_italic=False,
                                 text_font="sans-serif",text_size=12,text_unit="pt",z_index=1,**style))
     for i,(a,b,c,d) in enumerate([(0,0,1,0),(0,1,1,1)] if n==37 else [(0,1,1,1),(1,2,2,1)]):
         links.append(dict(id=f"l{i}",n1=f"n{a}",i1=f"i{b}",n2=f"n{c}",i2=f"i{d}",label=f"Link {i+1}"))
-    lab = dict(title="ENCOR "+SLUG[n],description="Blind ticket · 15 min",
-               notes=readme(n),version="0.2.0")
+    lab = dict(title=title, description=description, notes=notes, version="0.2.0")
     return dict(lab=lab,nodes=nodes, links=links, annotations=annotations)
 
 
-def save(doc, path):
+EXAM_BRIEF = {
+    37: (
+        "Nach dem Verteilerwechsel ist der Betrieb in beiden Etagen zu bestätigen. "
+        "SW1 muss aus 10.37.10.1 und 10.37.20.1 die jeweilige .2 auf SW2 erreichen. "
+        "Für Po1 gelten auf beiden Seiten zwei aktive Mitglieder Gi0/0 und Gi0/1, "
+        "statische Bündelung und feste 802.1Q-Trunks ohne Aushandlung. Nur VLAN 10 und 20 "
+        "dürfen den Übergang nutzen. VLAN 30 muss auf beiden Seiten lokal verfügbar bleiben. "
+        "Belege zusätzlich zur Erreichbarkeit, dass der zweite Link tatsächlich mitträgt.",
+        "Sign off both floors after the distribution switch replacement. SW1 must reach "
+        "its .2 peer on SW2 from each of 10.37.10.1 and 10.37.20.1. Both ends of Po1 require "
+        "two active members Gi0/0 and Gi0/1, static bundling and fixed 802.1Q trunks "
+        "without negotiation. Carry only VLANs 10 and 20. Keep VLAN 30 available locally "
+        "on both switches. Prove that the second link participates in the bundle."),
+    44: (
+        "Die Filiale benötigt den Bestelldienst 10.3.3.3, der Wartungsdienst 10.3.3.33 "
+        "unterliegt einer Zugriffsregel. Beide /32 müssen auf R1 und der Rückweg zu "
+        "10.1.1.1 auf R3 über OSPF 1 in Area 0 verfügbar sein. R2 muss am Eingang von R1 "
+        "mit ACL 101 ausschließlich Echo-Anfragen von 10.1.1.1 an 10.3.3.33 verwerfen. "
+        "Belege die Ursache des verweigerten Zugriffs und die Verfügbarkeit des Bestelldienstes.",
+        "The branch needs order service 10.3.3.3. Maintenance service 10.3.3.33 is restricted. "
+        "Both /32 routes on R1 and the return route to 10.1.1.1 on R3 must use OSPF 1 area 0. "
+        "At R2 ingress from R1, ACL 101 must drop only echo requests from 10.1.1.1 to "
+        "10.3.3.33. Prove why access is denied and that the order service is available."),
+    45: (
+        "Vor der Partnerfreigabe gilt ein enger Exportvertrag. R1, R2 und R3 betreiben "
+        "direktes eBGP in AS 65001, 65002 und 65003. R3 liefert R2 die Hostpräfixe "
+        "10.3.3.3 und 10.3.3.33. Von diesen beiden darf nur 10.3.3.3 über die Liste EXPORT "
+        "an R1 gelangen. Die Liste darf auch künftig kein anderes Netz zulassen. "
+        "R1 kündigt 10.1.1.1/32 an. Belege die Exportgrenze und den Dienstzugriff von dieser Adresse.",
+        "Before partner activation, enforce the export contract. R1, R2 and R3 run direct "
+        "eBGP in AS 65001, 65002 and 65003 respectively. R3 supplies both 10.3.3.3 and "
+        "10.3.3.33 as host routes to R2. Only 10.3.3.3 may reach R1 via EXPORT. "
+        "That list must exclude all future prefixes as well. R1 advertises 10.1.1.1/32. "
+        "Demonstrate the boundary and service access from that address."),
+    46: (
+        "Zwei Außenstellen sollen die Loopbacks 10.1.1.1 und 10.3.3.3 ausschließlich über "
+        "GRE Tunnel0 (172.16.13.1 ↔ 172.16.13.3) und OSPF 1 in Area 0 verbinden. "
+        "Der Carrier R2 darf nur seine Direktnetze 10.12.0.0/24 und 10.23.0.0/24 kennen. "
+        "Nur für die Transportziele sind statische Hostrouten vorgesehen, auf R1 zu "
+        "10.23.0.3 über 10.12.0.2 und auf R3 zu 10.12.0.1 über 10.23.0.2. Belege "
+        "den benutzten Dienstpfad und die Einhaltung der Carrier-Grenze.",
+        "Connect branch loopbacks 10.1.1.1 and 10.3.3.3 exclusively through GRE Tunnel0 "
+        "(172.16.13.1 ↔ 172.16.13.3) and OSPF 1 area 0. Carrier R2 may know only its "
+        "connected 10.12.0.0/24 and 10.23.0.0/24. Static host routes are reserved for "
+        "transport endpoints, on R1 to 10.23.0.3 via 10.12.0.2 and on R3 to 10.12.0.1 "
+        "via 10.23.0.2. Prove the service path and compliance at the carrier boundary."),
+    47: (
+        "Für die Migration ist ein reiner IPv6-Dienstpfad zwischen 2001:DB8:1::1/128 und "
+        "2001:DB8:3::3/128 freizugeben. R1, R2 und R3 nutzen OSPFv3-Prozess 1 in Area 0. "
+        "Beide Hostrouten müssen durch die Mitte laufen. Die IPv4-Loopbacks 10.1.1.1 und "
+        "10.3.3.3 bleiben lokal. Belege die Erreichbarkeit in IPv6 und die Trennung in IPv4.",
+        "Approve an IPv6-only service path between 2001:DB8:1::1/128 and 2001:DB8:3::3/128. "
+        "R1, R2 and R3 use OSPFv3 process 1 in area 0. Both host routes must cross the "
+        "transit router. IPv4 loopbacks 10.1.1.1 and 10.3.3.3 stay local. Demonstrate "
+        "IPv6 connectivity and IPv4 isolation."),
+    48: (
+        "Der Bereitschaftsdienst übernimmt die Strecke. OSPF 1 in Area 0 muss "
+        "10.1.1.1/32, 10.3.3.3/32 und 10.3.3.33/32 austauschen. R1 überwacht 10.3.3.3 "
+        "dauerhaft alle zehn Sekunden mit ICMP von Loopback1 über IP SLA 7. Track 7 "
+        "meldet die Erreichbarkeit. Am Eingang von R1 muss R2 mit ACL 101 ausschließlich "
+        "Echo-Anfragen von 10.1.1.1 an 10.3.3.33 verwerfen. Belege die aktuelle Messung "
+        "und die Freigabegrenze getrennt.",
+        "Prepare the link for on-call handover. OSPF 1 area 0 must exchange 10.1.1.1/32, "
+        "10.3.3.3/32 and 10.3.3.33/32. On R1, IP SLA 7 must continuously probe 10.3.3.3 "
+        "from Loopback1 using ICMP every ten seconds. Track 7 reports reachability. At "
+        "R2 ingress from R1, ACL 101 must drop only echo requests from 10.1.1.1 to 10.3.3.33. "
+        "Prove the current monitoring result and access boundary separately."),
+}
+
+
+def exam_edits(n, a, b, c):
+    """Select one of two faults at each of three interacting points in the path."""
+    if n == 37:
+        # Apply trunk properties to Po1 and both members to keep the bundle valid.
+        yield ("SW1" if a else "SW2", "interface GigabitEthernet0/0", " no shutdown", " shutdown")
+        for port in PORTS:
+            yield ("SW1" if b else "SW2", "interface "+port, " switchport trunk allowed vlan 10,20",
+                   " switchport trunk allowed vlan 10,30" if b else " switchport trunk allowed vlan 20,30")
+            yield ("SW1" if c else "SW2", "interface "+port, " switchport nonegotiate", "")
+    elif n in (44, 48):
+        yield ("R1" if a else "R3", "interface Ethernet0/0", " ip ospf 1 area 0", " ip ospf 1 area 1")
+        if n == 44:
+            yield ("R3", "interface Loopback3" if b else "interface Loopback33", " ip ospf 1 area 0", "")
+        elif b:
+            yield ("R1", "ip sla 7", " frequency 10", " frequency 30")
+        else:
+            yield ("R1", "ip sla 7", " icmp-echo 10.3.3.3 source-interface Loopback1",
+                   " icmp-echo 10.3.3.3 source-interface Ethernet0/0")
+        yield ("R2", "", "access-list 101 deny icmp host 10.1.1.1 host 10.3.3.33 echo",
+               "access-list 101 deny icmp host 10.1.1.1 any echo" if c else
+               "access-list 101 deny icmp host 10.1.1.2 host 10.3.3.33 echo")
+    elif n == 45:
+        yield (("R1", "router bgp 65001", " neighbor 10.12.0.2 remote-as 65002",
+                " neighbor 10.12.0.2 remote-as 65022") if a else
+               ("R2", "router bgp 65002", " neighbor 10.23.0.3 remote-as 65003",
+                " neighbor 10.23.0.3 remote-as 65023"))
+        yield ("R3", "router bgp 65003", f" network 10.3.3.{3 if b else 33} mask 255.255.255.255", "")
+        yield ("R2", "", "ip prefix-list EXPORT seq 10 permit 10.3.3.3/32",
+               "ip prefix-list EXPORT seq 10 permit 10.3.3.0/24 ge 32" if c else
+               "ip prefix-list EXPORT seq 10 permit 10.3.3.33/32")
+    elif n == 46:
+        yield (("R1", "", "ip route 10.23.0.3 255.255.255.255 10.12.0.2", "") if a else
+               ("R3", "", "ip route 10.12.0.1 255.255.255.255 10.23.0.2", ""))
+        endpoint = "10.23.0.3" if b else "10.12.0.1"
+        yield ("R1" if b else "R3", "interface Tunnel0", " tunnel destination "+endpoint,
+               " tunnel destination "+endpoint+"0")
+        yield ("R1" if c else "R3", "interface Tunnel0", " ip ospf 1 area 0", "")
+    elif n == 47:
+        for index, wrong_area in enumerate((a, b)):
+            yield ("R2", f"interface Ethernet0/{index}", " ipv6 ospf 1 area 0",
+                   " ipv6 ospf 1 area 1" if wrong_area else "")
+        yield ("R1" if c else "R3", "interface Loopback1" if c else "interface Loopback3",
+               " ipv6 ospf 1 area 0", "")
+
+
+def exam_topology(n, selectors):
+    minutes = 30 if n == 48 else 25
+    de, en = EXAM_BRIEF[n]
+    notes = f"""# Betriebsfreigabe · {minutes} min
+
+Starte die Uhr, sobald alle Geräte bereit sind und die Startkonvergenz abgewartet wurde.
+Halte vor dem Eingriff zwei mögliche Ursachen und einen Befund fest, der sie unterscheidet.
+
+{de}
+
+Erhalte Gerätenamen, Adressen und Verkabelung. Zusätzliche statische Routen sind ausgeschlossen.
+Prüfe nach jedem Eingriff den ursprünglichen Auftrag erneut. Reserviere fünf Minuten für die
+Abnahme. Dokumentiere für die Übergabe eine verworfene Hypothese, den entscheidenden Messwert
+und eine Gegenprobe. Die Begründung bewertest du selbst.
+
+## Service acceptance · {minutes} min
+
+Start timing after boot and initial convergence. Before making changes, record two possible
+causes and an observation that distinguishes them.
+
+{en}
+
+Preserve names, addresses and cabling. No additional static routes. Recheck the original
+request after every change. Reserve five minutes for acceptance. Record one rejected hypothesis,
+the decisive measurement and a control test. Self-assess your explanation.
+
+## Abnahme · Grading
+
+Bei laufendem Prüfmodus im offenen Terminal abgeben. Andernfalls im Lab-Ordner ausführen.
+Submit in the running exam terminal. For a separate assessment, run from the lab directory.
+
+`python ../../Labs-Quelle/mixed_cases.py {n} grade`
+
+Je Gerät Befehle und Ausgaben mit Prompts einfügen, dann `DONE` auf einer eigenen Zeile.
+Paste each console transcript with commands and prompts, then enter `DONE` on its own line.
+"""
+    return assemble(n, exam_edits(n, *selectors), f"ENCOR {n} · Betriebsfreigabe",
+                    f"Service acceptance · {minutes} min", notes)
+
+
+def exam_choices(n):
+    return [exam_topology(n, selectors) for selectors in product((0, 1), repeat=3)]
+
+
+def export_exam(n, choices, folder):
+    """Select by node contents, ignoring unrelated files and damaged history."""
+    import yaml
+    prefix = f"exam-{n:02d}-"
+    remaining = list(choices)
+    if not remaining:
+        raise ValueError("Keine Varianten / no exam choices")
+    history = []
+    for path in folder.glob(prefix+"????????.yaml"):
+        try:
+            if path.is_file() and not path.is_symlink():
+                history.append((path.stat().st_mtime_ns, path))
+        except OSError:
+            continue
+    recent = 0
+    for _, path in sorted(history, reverse=True):
+        if recent >= len(choices)-1 or len(remaining) == 1:
+            break
+        try:
+            old = yaml.safe_load(path.read_text(encoding="utf-8"))
+            if not isinstance(old, dict) or not any(c["nodes"] == old.get("nodes") for c in choices):
+                continue
+            candidates = [c for c in remaining if c["nodes"] != old["nodes"]]
+        except (OSError, ValueError, RecursionError, yaml.YAMLError):
+            continue
+        if not candidates:  # Duplicate node sets among the offered choices.
+            break
+        remaining = candidates
+        recent += 1
+    selected = random.choice(remaining)
+    for _ in range(32):
+        path = folder / f"{prefix}{random.getrandbits(32):08x}.yaml"
+        try:
+            save(selected, path, exclusive=True)
+        except FileExistsError:
+            continue
+        return path
+    raise FileExistsError("Kein freier Dateiname / no free exam filename")
+
+
+def save(doc, path, *, exclusive=False):
     import yaml
     class Dumper(yaml.SafeDumper):
         pass
     Dumper.add_representer(str, lambda d,s: d.represent_scalar("tag:yaml.org,2002:str",s,style="|" if "\n" in s else None))
-    path.write_text(yaml.dump(doc,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=160),encoding="utf-8")
+    text = yaml.dump(doc,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=160)
+    with path.open("x" if exclusive else "w", encoding="utf-8") as file:
+        file.write(text)
 
 
 def build(n):
@@ -494,11 +703,15 @@ def parse(host,text):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("number",type=int,choices=SLUG)
-    p.add_argument("action",choices=["grade","new","build"])
+    p.add_argument("action",choices=["grade","new","exam","build"],
+                   help="exam · Betriebsfreigabe mit Zeitvorgabe / timed service acceptance")
     args = p.parse_args()
     n = args.number
     if args.action == "build":
         build(n)
+        return
+    if args.action == "exam":
+        print(export_exam(n, exam_choices(n), Path.cwd()).resolve())
         return
     if args.action == "new":
         f = Path(f"ticket-{n}-{random.getrandbits(32):08x}.yaml")

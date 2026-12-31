@@ -415,7 +415,7 @@ def read_block():
     return "\n".join(iter(input, "DONE"))
 
 
-def assess_ios(n):
+def assess_ios(n, *, netflow_only=False):
     print("Nur lokale Lab-Ausgaben. Keine produktiven Konfigurationen einfügen.")
     print("Pro Block nur die Ausgabe des angegebenen Befehls einfügen, dann DONE auf eigener Zeile.")
     print("Vorher terminal length 0, Konvergenz abwarten und Testverkehr aus der Aufgabe erzeugen.")
@@ -437,7 +437,7 @@ def assess_ios(n):
             traffic.require(n, scores, next(k for k in scores if k.startswith("1 · ")), read_block)
         else:
             print("Funktionsprobe nachholen, sobald die Grundprüfung vollständig ist.")
-    if n == 18:
+    if n == 18 and not netflow_only:
         import erspan
         import rspan
         scores.update(decide(n))
@@ -565,11 +565,12 @@ def main():
     parts = parser.add_mutually_exclusive_group()
     parts.add_argument("--rspan", action="store_true", help="Nur den Praxisteil 18B prüfen")
     parts.add_argument("--erspan", action="store_true", help="Nur den Praxisteil 18C prüfen")
+    parts.add_argument("--netflow", action="store_true", help="Nur den Praxisteil 18A prüfen")
     args = parser.parse_args()
     n = args.lab
-    partial = args.rspan or args.erspan
+    partial = args.rspan or args.erspan or args.netflow
     if partial and n != 18:
-        parser.error("--rspan und --erspan gehören zu Lab 18")
+        parser.error("--netflow, --rspan und --erspan gehören zu Lab 18")
     if n >= 37:
         if n in (38,39):
             print(f"Lab {n} · auf OPS in CML ausführen: python3 /opt/lab.py")
@@ -587,6 +588,8 @@ def main():
         elif args.rspan:
             import rspan
             scores = rspan.assess(read_block)
+        elif args.netflow:
+            scores = assess_ios(n, netflow_only=True)
         else:
             scores = assess_ios(n) if n in IOS else programming() if n == 20 else decide(n)
     except (EOFError, KeyboardInterrupt):

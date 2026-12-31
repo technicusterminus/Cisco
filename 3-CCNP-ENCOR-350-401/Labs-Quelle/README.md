@@ -1,5 +1,7 @@
 # Quelle der ENCOR-Labs 32 bis 36, Prüfe dein Lab und Live-Test
 
+[**Prüfmodus für alle 48 Labs**](../CML-Labs/Pruefmodus.md) · 378 CML-Varianten und neun Analysefälle. Wähle einen Einzelauftrag oder eine Trainingsrunde mit fünf Abschnitten.
+
 **Import für den Grader** · Für `pruefe_lab.py` im Lab-Ordner bevorzugt `topology-repair-grader.yaml` und `README-grader.md` wählen. Fehlen sie, gelten die Standarddateien. `autortest_cml.py` trifft die Auswahl selbst. Bei Lab 37 gehört `37-Routenfilter-RouteMap-ASPath` zum Grader. Die [Abnahme der 48 Hauptlabs](../CML-Labs/Bewertung.md) verwendet die Standarddateien und für Lab 37 den Ordner `37-Verteiler`.
 
 Die Labs 01 bis 31 liegen nur als fertige Dateien vor. Ab Lab 32 entsteht jedes Lab aus einer Definition (`lab_NN.py`): Topologie, Aufgabentexte, Musterlösung und die Fehler für Teil B stehen an einer Stelle. Daraus werden die CML- und die EVE-NG-Fassung erzeugt, sie können also nicht auseinanderlaufen.
