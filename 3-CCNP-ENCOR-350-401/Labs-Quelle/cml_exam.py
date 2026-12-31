@@ -13,6 +13,7 @@ import yaml
 import time
 from urllib.parse import urlparse
 
+import challenge
 import autortest_cml as api
 import encor_hub
 import pruefe_lab as grader
@@ -125,7 +126,10 @@ def run(args, password):
         args = copy(args)
         args.lab = next_lab(encor_hub.JOURNAL)
     lab = grader.lab_holen(args.lab)
-    count = blind_count(lab) if blind else args.count
+    expert = getattr(args, "expert", False)
+    selection = challenge.draw(lab) if expert else None
+    count = len(selection) if expert else blind_count(lab) if blind else args.count
+    limit = 900 if expert else 1200
     path = api.variante(api.ROOT / "CML-Labs" / lab["slug"] / "topology-repair.yaml")
     client = api.Cml(args.url, args.user, password, args.insecure)
     title = ("Incident " if blind else "ENCOR Exam " + args.lab + " ") + secrets.token_hex(5)
@@ -164,7 +168,7 @@ def run(args, password):
         console_ready(lab, dev)
         grader.cml_elternports_pruefen(lab, dev, log=lambda *_: None)
         seed = secrets.randbits(32)
-        chosen = grader.zufall_ziehen(lab, dev, count, seed, {}, log=lambda *_:None)
+        chosen = grader.zufall_ziehen(lab, dev, count, seed, {}, log=lambda *_:None, selection=selection)
         for attempt in range(3):
             before = grade(lab, dev)
             if args.self_test:
@@ -175,7 +179,7 @@ def run(args, password):
                 time.sleep(30)
                 if lab.get("num") == "11":
                     console_ready(lab, dev)
-                    chosen = grader.zufall_ziehen(lab, dev, count, seed, {}, log=lambda *_:None)
+                    chosen = grader.zufall_ziehen(lab, dev, count, seed, {}, log=lambda *_:None, selection=selection)
         else:
             if blind and not args.self_test:
                 raise RuntimeError("Ausgangszustand nicht bestätigt. Keine Wertung.")
@@ -187,7 +191,7 @@ def run(args, password):
             restore(lab, dev, chosen)
         else:
             if blind:
-                print(incident(args.lab), "Verify recovery within 20 minutes.")
+                print(incident(args.lab), f"Verify recovery within {limit//60} minutes.")
             else:
                 print("Restore the intended state in the imported workbench. Check all services. 20 minutes.")
                 for k in chosen:
@@ -211,25 +215,37 @@ def run(args, password):
                 verified = verify_services(lab, dev)
             criteria = {"Störung behoben": recovered, "Zuvor intakte Prüfungen erhalten": preserved,
                         "Designprüfungen": passed, "Unabhängige Funktionskontrolle": verified,
-                        "Zeitlimit": duration <= 1200}
+                        "Zeitlimit": duration <= limit}
+            number = int(args.lab)
+            if expert and number in challenge.traffic.PLANS and passed and verified:
+                try:
+                    criteria["Frischer Verkehr und Zähler"] = challenge.verify_traffic(number, dev)
+                except ValueError as exc:
+                    raise RuntimeError("Verkehrsmessung ungültig. Keine Wertung.") from exc
             passed = all(criteria.values())
             print(" · ".join(f"{k} {'OK' if v else 'offen'}" for k, v in criteria.items()))
         print("Ergebnis nach", duration, "s", after, flush=True)
         for k in chosen:
             print(k, lab["faults"][k-1].get("cause",""))
         if not args.self_test:
-            passed = passed and duration <= 1200
+            passed = passed and duration <= limit
             if blind:
                 print("Weitere betroffene Prüfungen", [k for k, v in after.items() if k not in chosen and v != "gelöst"])
             os.environ["ENCOR_PROFILE"]="1"
             if blind:
                 cause = None
                 if not passed:
-                    cause = ("time" if duration > 1200 else "impact" if not preserved else
+                    cause = ("time" if duration > limit else "impact" if not preserved else
                              "evidence" if not recovered else "constraint" if not criteria["Designprüfungen"] else "verification")
                 topics = topic_results(args.lab, before, after, chosen)
+                # A failed data-plane check must not turn into a successful practice
+                # item just because every individual configuration probe passed.
+                if criteria.get("Frischer Verkehr und Zähler") is False:
+                    code = CASES[args.lab][0].split()[0]
+                    topics = [r for r in topics if r["code"] != code]
+                    topics.append({"code": code, "ok": False, "cause": "verification"})
                 encor_hub.record(args.lab, passed, "Grader CML Blind", cause,
-                                 {"topics": topics, "ms": duration*1000})
+                                 {"topics": topics, "ms": duration*1000, "expert": expert})
             else:
                 encor_hub.record(args.lab, passed, "Grader CML Exam")
         return 0 if passed else 1
@@ -298,7 +314,9 @@ if __name__ == "__main__":
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--count",type=int,choices=(1,2,3),default=2)
     selection.add_argument("--blind",action="store_true",help="Random fault count and no diagnostic hints")
+    selection.add_argument("--expert",action="store_true",help="Blind challenge with combined faults and a 15-minute limit")
     args=parser.parse_args()
+    args.blind = args.blind or args.expert
     args.lab=args.lab.zfill(2)
     if not args.url:
         address = input("CML-Server (IP oder HTTPS-Adresse): ").strip().rstrip("/")

@@ -7,8 +7,8 @@ window.Learn=(()=>{
   try{
    const events=JSON.parse(localStorage.getItem(key))||[]
    const seen=new Set()
-   for(const e of events.filter(e=>['Blindlab','Lab Grader CML Blind'].includes(e.src)).sort((a,b)=>a.t-b.t)){
-    const family=e.src==='Lab Grader CML Blind'?'cml/'+e.id:String(e.id).startsWith('wan:')?'wan':'campus'
+   for(const e of events.filter(e=>['Intensivlab','Blindlab','Lab Grader CML Blind'].includes(e.src)).sort((a,b)=>a.t-b.t)){
+    const family=e.src==='Intensivlab'?'window/'+e.id:e.src==='Lab Grader CML Blind'?'cml/'+e.id:String(e.id).startsWith('wan:')?'wan':'campus'
     if(seen.has(family))e.repeat=true
     seen.add(family)
    }
@@ -39,11 +39,11 @@ window.Learn=(()=>{
    for(const x of recent){
     const age=Math.max(0,now-x.t)/86400000
     const weight=(1+.2*(x.level-1))*Math.pow(.5,age/21)
-    const slow=x.ms>(x.level===5?240000:120000)
+    const slow=x.ms>(x.src==='Intensivlab'?900000:['Blindlab','Lab Grader CML Blind'].includes(x.src)?1200000:x.level===5?240000:120000)
     risk=risk*.75+weight*(x.ok?(slow ? .5:0):x.sure?4:2)
     streak=x.ok?streak+1:0
    }
-   const pace=last.ms>120000 ? .6 : last.ms>0&&last.ms<30000&&last.ok ? 1.2 : 1
+   const pace=last.ms>(last.src==='Intensivlab'?900000:['Blindlab','Lab Grader CML Blind'].includes(last.src)?1200000:120000) ? .6 : last.ms>0&&last.ms<30000&&last.ok ? 1.2 : 1
    const due=last.t+86400000*pace*[1,3,7,14,30][Math.min(streak,4)]
    const levels=[1,2,3,4,5].filter(l=>new Set(list.filter(x=>x.ok&&x.level===l).map(x=>typeof evidenceKey==='function'?evidenceKey(x):x.src+x.id)).size>=2)
    return {code,list,risk:risk+(due<=now?2:0),due,levels,streak}

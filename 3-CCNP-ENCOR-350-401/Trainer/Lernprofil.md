@@ -34,6 +34,19 @@ Die 28 zusätzlichen Aufgaben vertiefen alle Ziele, die in A bis F weniger als s
 
 Ein gemischter Fall hat ein Gesamtergebnis und getrennte Befunde pro Lernziel. Stellst du den Clientzugang wieder her und bleibt nur die Nachbarschaft am Router gestört, übst du anschließend das Routing. Ein reparierter Teilbereich bleibt im Themenverlauf sichtbar. Abhängige, noch nicht beurteilbare Prüfungen werden dabei zurückgestellt. Fehlende Abschlussmessungen und Zeitüberschreitungen erhalten einen eigenen Diagnosehinweis. Frühere Einträge ohne Einzelbefunde behalten ihre ursprüngliche Zuordnung.
 
+### Intensivlabs mit 15 Minuten Zeitlimit
+
+Öffne im Lernprofil „Intensivlabs“ und starte einen unbekannten Fall. Die drei lokalen Szenarien wechseln Adressen, Parameter und Fehlerursachen. Lies den englischen Auftrag, erhebe den Ausgangszustand und arbeite direkt an der Konsole. Die Schaltflächen über der Konsole wechseln das Gerät. Enter führt die Eingabe aus. Umschalt + Enter fügt eine weitere Zeile ein. Nutze nur fiktive Eingaben.
+
+- **Diagnose.** Notiere vor dem ersten Eingriff einen Befund, der deine Vermutung stützt. Überlege, welche andere Ursache dasselbe Symptom hätte. Die Simulation bewertet den Zustand und die Nachweise. Deine Überlegungen prüfst du selbst anhand der deutschen Auswertung.
+- **Änderung.** Bewahre die im Auftrag genannten Dienste auch zwischen zwei Befehlen. Eine bereits ausgelöste Nebenwirkung bleibt in der Wertung. Der Verlauf zeigt bis zu 100 Einträge. Das Modell bildet einen begrenzten IOS-Befehlssatz und den Zustand nach Konvergenz ab.
+- **Kontrolle.** Belege alle geforderten Ergebnisse nach der letzten Konfigurationsänderung erneut. Ein erreichbarer Host allein beweist weder das richtige Netz noch den gewünschten Pfad. Plane zwei Minuten für Gegenproben ein.
+- **Wiederholung.** Die Zeit läuft nach einem Seitenwechsel weiter. Öffne denselben Fall im selben Browser wieder, um fortzusetzen oder die Auswertung nach Fristablauf zu sehen. Für den Nachweis unabhängiger Erstversuche zählt jede der drei Vorlagen einmal. Vergleiche nach einer Fehlentscheidung den ersten falschen Eingriff mit der gezeigten Musterlösung. Bearbeite am Folgetag eine andere Variante.
+
+Für ein Gerätelab startet [ENCOR-Intensiv.cmd](../ENCOR-Intensiv.cmd) eine isolierte CML-Kopie. Wie im Blindmodus bleibt die Fehlerzahl verborgen. Der Grader kombiniert kompatible Tickets mit möglichst vielen unterschiedlichen Lernzielen. Die 15 Minuten beginnen nach dem Aufbau mit dem englischen Auftrag. Gib im Terminal ab. Beim automatischen Prüfen nach der Abgabe läuft die Bearbeitungszeit nicht weiter. Die CML-Wertung vergleicht den Ausgangs- und Endzustand. Vorübergehende Unterbrechungen zwischen den Messungen kann sie übersehen.
+
+In Lab 10, 14, 17, 18 und 29 erzeugt der Grader zusätzlich Testverkehr und vergleicht die passenden Zähler vor und nach den Proben. Halte währenddessen eigene Tests an. Bei unvollständigen Messwerten gibt es keine Wertung. Für einen Serienlauf ohne Lernprofil verwende im ENCOR-Verzeichnis `python Labs-Quelle/cml_exam.py all --expert --self-test`. Dieser Lauf startet die 34 Reparaturtopologien nacheinander und benötigt freie CML-Kapazität.
+
 ### Freie Blinddiagnose
 
 Öffne „Blinddiagnose“. Du hast 20 Minuten für eine lokale, zufällig gestörte Zweigstelle. Über den Gerätenamen wechselst du die Konsole. Die Aufgabenstellung enthält keine Befehlsliste. Die WAN-Gegenstelle in der ersten Zweigstelle ist schreibgeschützt. Die Simulation bildet einen begrenzten IOS-Befehlssatz ab. Alternative Reihenfolgen und verschiedene Lösungen werden anhand des Zustands bewertet. Nach der letzten Konfigurationsänderung zählen nur erneut durchgeführte Prüfungen. Eine während der Arbeit verursachte Unterbrechung bleibt protokolliert. Beim Verlassen läuft die Uhr weiter. Der Versuch wird beim nächsten Öffnen fortgesetzt oder nach Zeitablauf ausgewertet.

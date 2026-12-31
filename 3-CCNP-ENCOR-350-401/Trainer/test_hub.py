@@ -564,6 +564,56 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         }
         return true
     }""")
+    # Each window is solved through the same terminal the learner uses.
+    for i in range(3):
+        page.goto(base+"/")
+        page.click('#intensiveMenu')
+        page.click(f'[data-window="{i}"]')
+        page.fill('#windowCommand','show run')
+        page.press('#windowCommand','Enter')
+        assert "show run" in page.inner_text('#windowOutput')
+        if i==0:
+            page.reload()
+            page.click('#intensiveMenu')
+            page.click('#windowStart')
+            assert 'show run' in page.inner_text('#windowOutput')
+        case=page.evaluate("""()=>{
+          const t=JSON.parse(localStorage.getItem('encor.window.v1'))
+          const m=Intensive.build[t.id](t.seed)
+          return [m.answer,m.verify]
+        }""")
+        page.fill('#windowCommand',case[0])
+        page.click('#windowRun')
+        for host,cmd in case[1]:
+            page.click(f'[data-host="{host}"]')
+            page.fill('#windowCommand',cmd)
+            page.press('#windowCommand','Enter')
+        page.click('#windowFinish')
+        assert 'Bestanden' in page.inner_text('#windowVerdict'),page.inner_text('body')
+        assert page.evaluate("Learn.read().at(-1).src==='Intensivlab' && Learn.read().at(-1).ok")
+    page.goto(base)
+    page.click('#intensiveMenu')
+    page.click('[data-window="0"]')
+    page.fill('#windowCommand','<b id="markup">show run</b>')
+    page.press('#windowCommand','Enter')
+    assert not page.locator('#markup').count()
+    page.click('#windowFinish')
+    assert 'Offen' in page.inner_text('#windowVerdict')
+    assert page.evaluate("Learn.read().at(-1).repeat && !Learn.read().at(-1).ok")
+    page.goto(base)
+    page.click('#intensiveMenu')
+    page.click('[data-window="1"]')
+    page.evaluate("""()=>{
+        const t=JSON.parse(localStorage.getItem('encor.window.v1'))
+        t.start-=910000
+        localStorage.setItem('encor.window.v1',JSON.stringify(t))
+    }""")
+    page.reload()
+    page.click('#intensiveMenu')
+    page.click('#windowStart')
+    assert 'Offen' in page.inner_text('#windowVerdict')
+    assert page.evaluate("Learn.read().at(-1).cause==='time'")
+    print('3 timed CLI labs, client changes, restoration and scoring passed')
     assert not errors
     print('Coach, 28 depth tasks, cross-validation, CML results, schedule, CLI persistence and API browser checks passed')
     print("OK · 192 generated slots, 22 paired incidents, 120 holdouts, 38 practicals, 20 incidents, 360 items + 90 exhibit questions, 24 multi, pilot analytics, 42 diagrams, 36 CLI cases, 24 written tasks, 47 goals, profile, Anki, timer, recovery and tools")

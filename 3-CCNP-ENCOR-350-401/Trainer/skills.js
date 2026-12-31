@@ -32,12 +32,12 @@ function evaluateSkill(events,now=Date.now(),goal=''){
    exhibits.get(name).push(e.ok&&latest.get(id).ok)
   }
   if(e.repeat||!e.ok||!latest.get(id).ok)continue
-  if(e.src==='Blindlab'||e.src==='Lab Grader CML Blind'||e.src==='Controller'||e.src==='Workflow'||e.src==='Kombifall'||e.src==='Incident'||e.src==='Praxis'||e.src==='CLI'||e.src==='Variante'||
+  if(e.src==='Intensivlab'||e.src==='Blindlab'||e.src==='Lab Grader CML Blind'||e.src==='Controller'||e.src==='Workflow'||e.src==='Kombifall'||e.src==='Incident'||e.src==='Praxis'||e.src==='CLI'||e.src==='Variante'||
     (e.src.startsWith('Exam ')&&!recallOnly.has(e.id)))cases.add(id)
  }
  for(const [name,results] of exhibits)if(results.length===3&&results.every(Boolean))cases.add(name)
  const times=tested.sort((a,b)=>a.t-b.t).filter(x=>x.ms>0&&x.src!=='Lückentext'&&x.level>=2)
-   .slice(-9).map(x=>x.ms/(['Blindlab','Lab Grader CML Blind'].includes(x.src)?1200000:x.src==='Controller'?600000:x.level===5?240000:120000)).sort((a,b)=>a-b)
+   .slice(-9).map(x=>x.ms/(x.src==='Intensivlab'?900000:['Blindlab','Lab Grader CML Blind'].includes(x.src)?1200000:x.src==='Controller'?600000:x.level===5?240000:120000)).sort((a,b)=>a-b)
  const n=times.length,median=n?(times[(n-1)>>1]+times[n>>1])/2:null
  const gates=[[tested.length>=15,tested.length+'/15 Aufgaben'],[ratio>=.85,'mind. 85 % richtig'],
   [retained,later?'zweite Wiederholung nach weiteren 7 Tagen':'Wiederholungen nach je 7 Tagen'],

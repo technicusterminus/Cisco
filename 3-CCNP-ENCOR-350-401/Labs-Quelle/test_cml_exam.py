@@ -11,8 +11,8 @@ from tempfile import TemporaryDirectory
 
 
 class TestExam(TestCase):
-    def attempt(self, results, self_test=True, blind=False, services=True):
-        args = SimpleNamespace(lab="05", url="https://example.invalid", user="test",
+    def attempt(self, results, self_test=True, blind=False, services=True, expert=False):
+        args = SimpleNamespace(lab="10" if expert else "05", expert=expert, url="https://example.invalid", user="test",
                                count=2, blind=blind, insecure=False, self_test=self_test)
         client = MagicMock()
         client.importieren.return_value = "new"
@@ -64,6 +64,21 @@ class TestExam(TestCase):
         self.assertNotIn("Baseline verified", brief)
         self.assertNotIn("SW1", brief)
         self.assertNotIn("SW2", brief)
+
+    def test_expert_traffic_overrides_green_config(self):
+        ok = dict.fromkeys(range(1, 6), "gelöst")
+        for value in (True, False):
+            with patch.object(exam.challenge, "draw", return_value=(1, 2)), \
+                    patch.object(exam.challenge, "verify_traffic", return_value=value) as traffic:
+                code, log = self.attempt([{**ok, 1: "offen", 2: "offen"}, ok], False, True, expert=True)
+                self.assertEqual(code, int(not value))
+                self.assertEqual(traffic.call_args.args[0], 10)
+                details = log.call_args.args[4]
+                self.assertEqual(details["topics"][0]["ok"], value)
+                self.assertTrue(details["expert"])
+                self.assertIn("within 15 minutes", self.output.getvalue())
+                if not value:
+                    self.assertEqual(details["topics"][0]["cause"], "verification")
 
     def test_blind_copy(self):
         self.assertEqual(len(CASES), 34)

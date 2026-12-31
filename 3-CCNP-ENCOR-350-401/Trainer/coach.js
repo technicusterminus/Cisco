@@ -204,7 +204,7 @@ function examReadiness(exams,events,now=Date.now()){
  gate('Zeit · beide vollständig in 120 min',valid.filter(e=>!e.timeout&&e.q.every(placed)).length+'/2',valid.length===2&&valid.every(e=>!e.timeout&&e.q.every(placed)))
  const ordered=events.filter(e=>e.t<=now).sort((a,b)=>a.t-b.t)
  const seen=new Map()
- for(const e of ordered)if(!e.repeat&&['Blindlab','Kombifall','Lab Grader CML Blind'].includes(e.src)&&!seen.has(evidenceKey(e)))seen.set(evidenceKey(e),e)
+ for(const e of ordered)if(!e.repeat&&['Intensivlab','Blindlab','Kombifall','Lab Grader CML Blind'].includes(e.src)&&!seen.has(evidenceKey(e)))seen.set(evidenceKey(e),e)
  const cases=[...seen.values()].slice(-10),hits=cases.filter(e=>e.ok).length
  gate('Diagnose · ≥ 80 % bei mindestens fünf Erstversuchen',hits+'/'+cases.length,cases.length>=5&&hits>=.8*cases.length)
  const live=ordered.filter(e=>e.src==='Lab Grader CML Blind').at(-1)
