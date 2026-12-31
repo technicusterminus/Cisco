@@ -1,6 +1,6 @@
 # Trainer
 
-[**Kurztraining mit 50 IOS-Aufträgen**](../CML-Labs/Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Entscheidungsfragen und fünf 120-Minuten-Prüfungen. [Windows-Start](../ENCOR-Kurztraining.cmd)
+[**Kurztraining mit 50 IOS-Aufträgen**](../CML-Labs/Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Einfach- und 57 Mehrfachauswahlfragen und fünf 120-Minuten-Prüfungen. [Windows-Start](../ENCOR-Kurztraining.cmd)
 
 [Gemeinsames Lernprofil und sechs Abschlussprüfungen](Lernprofil.md) · Unter Windows mit [ENCOR-Start.cmd](../ENCOR-Start.cmd) starten.
 

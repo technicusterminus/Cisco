@@ -10,10 +10,10 @@ Root ID    Priority 4106   Address 0010.0000.0001
 Bridge ID  Priority 8202   Address 0010.0000.0003
 Gi0/1  Root FWD  4
 Gi0/2  Altn BLK  4
-Both links receive identical root cost advertisements. Why can Gi0/1 win?
+Different upstream bridges advertise the same root and path cost. Which tie-breaker can select Gi0/1 next?
 A lower upstream bridge ID can break the tie before local port IDs.
-The lower local interface number always wins an equal-cost tie.
-SW3 is the root because its bridge address is numerically higher.
+A lower sender port ID can break the tie before upstream bridge IDs.
+A lower local port ID can break the tie before sender port IDs.
 Beide Links haben gleiche Kosten. Vor der lokalen Port-ID zählen Sender-Bridge und Senderport. Prüfe mit show spanning-tree vlan 10 detail die Designated Bridge beider Ports.
 
 SW1# show spanning-tree inconsistentports
@@ -225,11 +225,11 @@ R2# show ip ospf interface Gi0/1
  Timer intervals configured, Hello 5, Dead 40
 R1# show ip ospf neighbor
 <no entries>
-What prevents the adjacency before any database exchange?
+Both routers share an Ethernet segment. Which setting causes them to reject each other's Hellos?
 The configured Hello intervals are incompatible.
-The routers must elect a DR before accepting each other's Hellos.
-Matching dead intervals are sufficient, so the fault must be in LSA filtering.
-Auch das Hello-Intervall muss übereinstimmen. Vergleiche die Timer nach der Korrektur und prüfe die Nachbarschaft auf beiden Seiten.
+R2's dead interval exceeds four times its Hello interval.
+The point-to-point network type conflicts with the Ethernet link.
+Die Hello-Intervalle müssen übereinstimmen. Ein festes Verhältnis zum Dead-Intervall ist dafür nicht vorgeschrieben. Vergleiche nach der Korrektur die Timer und die Nachbarschaft auf beiden Seiten.
 
 R1# show ip ospf database external 198.51.100.0
  Advertising Router: 2.2.2.2  Metric Type: 2  Metric: 10
@@ -277,10 +277,10 @@ ABR# show running-config | section router ospfv3
 ABR# show ipv6 prefix-list HIDE
 seq 5 deny 2001:db8:20:7::/64
 seq 10 permit ::/0 le 128
-The denied prefix originates in area 1. Areas 0 and 2 have no other ABR. Where is the filter applied?
+This ABR connects areas 0, 1 and 2. The denied prefix originates in area 1. To which advertisements does the filter apply?
 To inter-area prefix advertisements entering area 2.
-To intra-area advertisements coming from area 2 toward area 0.
-To packets addressed to the prefix on every interface in area 2.
+To inter-area prefix advertisements leaving area 2.
+To inter-area prefix advertisements entering area 0 from area 1.
 In bezieht sich hier auf das Zielgebiet. Vergleiche das Inter-Area-Prefix-LSA in Area 0 und 2 sowie ein erlaubtes Nachbarpräfix.
 
 R3# show ospfv3 database
@@ -295,10 +295,10 @@ R3# show running-config | section router ospfv3
 R3# show ipv6 prefix-list LOCAL
 seq 5 deny 2001:db8:44:1::/64
 seq 10 permit ::/0 le 128
-Why is the LSA visible despite the failed route lookup?
+LOCAL is R3's only route filter. Why is the LSA visible despite the failed route lookup?
 The local inbound policy suppresses route installation while leaving the LSA in the database.
-The ABR filtered the LSA before flooding it to R3.
-An IPv6 packet ACL removed the route when it saw the first data packet.
+The inbound list tests the next-hop address and prevents R3 from resolving the ABR.
+The inbound list suppresses flooding to other routers until R3 can install the prefix.
 Die lokale Distribute-List beeinflusst die Installation. Prüfe dasselbe /64 auf einem ungefilterten Router derselben Area und vergleiche beide Datenbanken.
 
 ABR# show ipv6 prefix-list BLOCK
@@ -321,11 +321,11 @@ ABR# show ip prefix-list KEEP
 seq 10 permit 10.1.16.0/24
 R1# show ip route ospf
 O IA 10.1.16.0/24 via 10.12.0.2
-The ABR also has 10.1.17.0/24 from area 1. Only those two /24s may cross the boundary. Which edit satisfies the policy?
+Area 1 also contains 10.1.17.0/24. Only the two /24s may cross the boundary, even if a covering /23 appears. Which edit satisfies the policy?
 Add a second exact permit for 10.1.17.0/24.
 Replace the permit with an exact permit for 10.1.16.0/23.
-Append a permit for 0.0.0.0/0 le 32.
-Die implizite Sperre trifft das zweite /24. Eine Prefix-Liste aggregiert keine Routen. Prüfe beide /24 und ein drittes, weiterhin gesperrtes Netz.
+Replace the permit with a permit for 10.1.16.0/23 le 24.
+Die implizite Sperre trifft das zweite /24. Ein exakter /23-Eintrag erfasst keines der beiden /24. Mit le 24 wäre auch das /23 erlaubt. Prüfe beide /24 und das gesperrte /23.
 """),
     ("BGP", """
 R1# show ip bgp 198.51.100.0
@@ -362,8 +362,8 @@ EDGE# show ip bgp 203.0.113.0/24
 % Network not in table
 Why does the network statement fail to originate the /24?
 Neither connected route is an exact RIB match for the configured prefix.
-The two connected routes are automatically summarized only for eBGP.
-A connected prefix can enter BGP only through redistribution.
+Both /25s must first enter BGP before the network statement can combine them.
+The two component routes must use the same exit interface to qualify.
 Für network fehlt der exakte /24-Eintrag. Prüfe nach Einrichtung einer begründeten Aggregatroute den lokalen BGP-Ursprung und den Erhalt beider /25.
 
 RR# show ip bgp 198.18.0.0
@@ -438,10 +438,10 @@ R1# show ip sla statistics 1
  Number of failures: 0
 R1# ping 10.255.1.4
 Success rate is 100 percent (5/5)
-Which step should precede any change to the path?
+Which step addresses the reason neither probe counter has advanced?
 Verify and start the operation's schedule.
-Increase the probe timeout to accommodate measured packet loss.
-Enable a UDP jitter responder at the ICMP target.
+Increase the timeout to accept delayed echo replies.
+Match the probe's source address to the manual ping.
 Der Auftrag wartet auf den Start und hat noch keinen Versuch gezählt. Prüfe nach Aktivierung des Zeitplans die erste Messung und den zugehörigen Track.
 
 R1# show ip cef 10.255.1.4
@@ -475,10 +475,10 @@ interface GigabitEthernet0/0
  no ip address
 PE# show ip interface brief
 Gi0/0  unassigned  YES unset  up  up
-The interface had an address immediately before moving it from the global table to RED on classic IOS. What should be restored first?
+On classic IOS, Gi0/0 had an address immediately before the move to RED. Which action restores the connected prefix in RED?
 Reapply the intended IP address in the new VRF context.
-Move the route distinguisher to the physical interface.
-Configure an OSPF area range to recover the interface address.
+Import the former connected route from the global table.
+Add a static route for the former subnet via Gi0/0 in RED.
 Die klassische VRF-Zuordnung entfernt die bisherige IP-Adresse. Prüfe nach erneuter Adressvergabe das Connected-Netz in RED und dessen Abwesenheit in der globalen Tabelle.
 
 PE# show ip ospf neighbor
@@ -540,10 +540,10 @@ R2# show ip mroute 239.1.1.1
 (192.168.1.10, 239.1.1.1)
  Incoming interface: Gi0/0
  Outgoing interface list: Gi0/2, Forward/Sparse
-A capture sees the stream arriving only on Gi0/1. Why does Gi0/2 stay silent?
+Gi0/1 is the path toward the RP. A capture sees this source's stream arriving only on Gi0/1. Why does Gi0/2 stay silent?
 Packets arrive on the wrong RPF interface for this source tree.
-An outgoing interface list must also contain the incoming interface.
-The source is outside the multicast address range and cannot transmit.
+The RPF neighbor address differs from the packet's source address.
+The RP must join the source tree before Gi0/2 can forward the stream.
 Auf dem Quellbaum zählt der Rückweg zur Quelle. Vergleiche den tatsächlichen Eingang mit show ip rpf und beobachte nach Pfadkorrektur den Ausgangszähler.
 
 R3# show ip pim rp mapping
@@ -567,8 +567,8 @@ ip pim bidir-enable
 ip pim rp-address 10.255.0.200 20 bidir
 The receiver reports increasing packet counts. Why is there no source-specific tree?
 Bidirectional PIM uses a shared tree for this group.
-Every source must first register with a second RP before forwarding starts.
-The absence of an (S,G) entry proves that the receiver is using SSM.
+The stream has yet to exceed the SPT switchover threshold.
+A Register-Stop from the RP has pruned the source tree.
 Bidirektionales PIM leitet über den gemeinsamen Baum weiter. Prüfe die DF-Wahl am betreffenden Link und den Empfang bei einer zweiten Quelle.
 
 R4# show ip igmp groups
@@ -592,10 +592,10 @@ Routing entry for 203.0.113.1/32
  * via Tunnel0
 CE1# show logging
 %TUN-5-RECURDOWN: Tunnel0 temporarily disabled due to recursive routing
-Which change addresses the dependency causing the outage?
+CE1 also has a default route via its WAN neighbor. Which change removes the recursive dependency?
 Resolve the outer destination through an independent physical underlay route.
-Advertise a more specific route for the outer destination through Tunnel0.
-Use a smaller inner tunnel MTU to keep the recursive lookup active.
+Raise the tunnel route's distance above that of the WAN default route.
+Install a WAN host route for the remote tunnel's inner IP address.
 Das äußere Ziel hängt vom eigenen Tunnel ab. Prüfe die Auflösung über den WAN-Nachbarn auch bei deaktiviertem Tunnel und danach erneut mit aktivem Overlay.
 
 CE1# show interfaces Tunnel0
@@ -677,8 +677,8 @@ R1# show ntp associations
 Previous poll: reach 377. The latest response window has closed.
 How should the change in the octal reach register be interpreted?
 The latest poll failed after seven retained successful polls.
-The latest poll succeeded after seven retained failures.
-The server has been unreachable for 376 seconds.
+The oldest retained poll failed and the seven latest polls succeeded.
+The two latest polls failed after six retained successful polls.
 376 oktal entspricht binär 11111110. Das jüngste Bit ist null. Prüfe beim nächsten Poll die neue Bitfolge und den Zeitpunkt der letzten gültigen Antwort.
 
 SW1# show ptp clock
@@ -708,17 +708,18 @@ Eine Boundary Clock synchronisiert sich eingehend und arbeitet ausgehend selbst 
     ("Quality of service", """
 R1# show policy-map interface Gi0/1
  Service-policy output: WAN
-  shape (average) cir 2000000
+  shape (average) cir 12000000
   Service-policy: QUEUE
    Class-map: VOICE
-    Priority: 20 %
+    Priority: 15 %
+    30 second offered rate 2400000 bps
 R1# show interfaces Gi0/1
  BW 1000000 Kbit/sec
-The child policy uses the parent shaping rate. What is the nominal voice priority rate during congestion?
-400 kbit/s
-200 Mbit/s
-2 Mbit/s
-20 Prozent von 2 Mbit/s ergeben 400 kbit/s. Prüfe die ausgewiesene Prioritätsrate unterhalb des Shapers und vergleiche Überlastverluste.
+The priority allocation uses the shaped rate. At sustained congestion, ignoring bursts and overhead, how much of the offered voice rate exceeds this allocation?
+600 kbit/s
+1800 kbit/s
+0 kbit/s
+15 Prozent von 12 Mbit/s ergeben 1,8 Mbit/s. Von 2,4 Mbit/s liegen 600 kbit/s darüber. Prüfe unter anhaltender Überlast die Verluste in der Voice-Klasse.
 
 R1# show policy-map interface Gi0/0 input
  Class-map: GUEST
@@ -774,18 +775,19 @@ Only B matches because the ACL permits the UDP source.
 Match-all verlangt beide Kriterien. Prüfe als positive Kontrolle UDP von .10 mit AF41 und vergleiche die Klassenzähler vor und nach jedem Strom.
 """),
     ("Network assurance", """
-R1# show flow monitor MON cache
- Current entries: 83
+R1# show flow monitor MON statistics     before    after
+ Flows added                                83       103
+ Flows aged                                 80       100
 R1# show flow exporter EXP statistics
- Successfully sent: 0 packets
-R1# show flow monitor MON
- Record: REC
- Exporter: not assigned
-Which missing dependency explains the difference?
-The monitor has no exporter binding.
-The interface has no working flow collection.
-The collector rejected exactly 83 export datagrams.
-Der Cache belegt die Erfassung, die Exporter-Zuordnung fehlt. Prüfe nach dem Binden einen abgeschlossenen Flow und den Exportzuwachs.
+ MON data records successfully sent         80       100
+Collector ingress capture, UDP 2055, lossless
+ Records from R1 with template ID 256        0        20
+ Decoder errors, unknown template 256        0        20
+After a collector restart, only the 20 test flows were sent. Which test isolates the first observed failure?
+Capture a fresh template from the same observation domain and check decoding of the next batch.
+Increase the monitor's active timeout and check whether more records age out before capture.
+Correct the exporter's destination port and check whether the collector receives the 20 records.
+Die Differenzen zeigen Erfassung, Export und Empfang aller 20 Datensätze. Dem Decoder fehlt das passende Schema. Prüfe nach einem Template-Refresh die nächste Testserie und die Fehlerdifferenz.
 
 SW1# show monitor session 1
  Type: Local Session
@@ -959,21 +961,21 @@ The locator is reachable because a cached map-reply guarantees underlay forwardi
 Der Mapping-Eintrag ersetzt die Route zum Locator nicht. Prüfe die FIB für den RLOC und die Erreichbarkeit mit der lokalen Tunnelquelle.
 """),
     ("VXLAN and LISP", """
-LEAF1# show vlan id 10
-VLAN 10  active  Eth1/2
-LEAF1# show running-config vlan 10
- vn-segment 10010
-LEAF2# show running-config vlan 10
- vn-segment 10011
+LEAF1# show mac address-table
+  10   0011.2233.4401  dynamic  Eth1/2
+LEAF2# show mac address-table
+  20   0011.2233.4402  dynamic  Eth1/3
 LEAF1# show nve vni
-nve1 10010  UnicastStatic  Up  L2
+nve1 10010  UnicastStatic  Up  L2  [10]
+nve1 10020  UnicastStatic  Up  L2  [20]
 LEAF2# show nve vni
-nve1 10011  UnicastStatic  Up  L2
-Both access VLANs must share VNI 10010. Which local binding violates that design?
-VLAN 10 on LEAF2 maps to a different segment.
-LEAF1 needs VLAN 10010 on the access interface.
-LEAF2 must use a different local VLAN number because the VNI is shared.
-Die VLAN-VNI-Zuordnung auf LEAF2 weicht ab. Vergleiche nach Korrektur die VNI-Tabellen und den MAC-Lernort der entfernten Station.
+nve1 10010  UnicastStatic  Up  L2  [30]
+nve1 10020  UnicastStatic  Up  L2  [20]
+The bracketed values are local VLANs. Both hosts must share one L2 segment. Host 01 and all VNI bindings are fixed. Which single change places host 02 in that segment?
+Move LEAF2 Eth1/3 to local access VLAN 30.
+Move LEAF2 Eth1/3 to local access VLAN 10.
+Keep LEAF2 Eth1/3 in VLAN 20 and add LEAF1 as a replication peer for VNI 10020.
+Host 01 gehört auf LEAF1 über VLAN 10 zur VNI 10010. Auf LEAF2 führt VLAN 30 in diese VNI. Vergleiche die lokalen Bindungen und prüfe die entfernte MAC-Adresse nach einem neuen ARP-Versuch.
 
 LEAF1# show nve peers
 nve1  10.255.0.2  Up  CP
@@ -1055,11 +1057,11 @@ No Such Object available on this agent at this OID
 R1# show snmp view
 LIMITED  system      included
 LIMITED  interfaces  excluded
-The user's read view includes only the system subtree. Which change specifically enables interface-name polling?
+The user's read view includes only the system subtree. The agent supports ifName.7. Which change enables polling that object?
 Include the required ifXTable subtree in the authorized read view.
-Increase the SNMP request timeout for all system objects.
-Switch the trap receiver to the polling station's address.
-Die funktionierende Systemabfrage grenzt die Ursache ein. ifName liegt in der ifXTable. Prüfe anschließend ifName.7 und ein weiterhin ausgeschlossenes Objekt.
+Include the legacy ifTable subtree in the authorized read view.
+Include the ifXTable subtree in the user's notification view.
+ifName liegt in der ifXTable außerhalb der klassischen ifTable. Für Abfragen zählt die Leseansicht. Prüfe anschließend ifName.7 und ein weiterhin ausgeschlossenes Objekt.
 
 Collector# subscription status
 ID  Filter              Mode       State
@@ -1161,8 +1163,8 @@ Content-Type: text/plain
 HTTP/1.1 415 Unsupported Media Type
 The payload is valid YANG JSON. What should the client change first?
 Set the PATCH Content-Type to application/yang-data+json.
-Set only the Accept header to request XML responses.
-Change the successful GET request to a DELETE request.
+Set only the PATCH Accept header to application/yang-data+json.
+Switch from PATCH to PUT while retaining text/plain.
 415 betrifft das Format des gesendeten Inhalts. Prüfe mit passendem Content-Type denselben PATCH im Lab und lies das betroffene Blatt anschließend erneut aus.
 
 Client> GET /restconf/data/ietf-interfaces:interfaces/interface=Loopback10
@@ -1182,10 +1184,10 @@ NETCONF server hello, capabilities excerpt:
  urn:ietf:params:netconf:capability:candidate:1.0
 Client RPC: <edit-config><target><candidate/></target>...</edit-config>
 Server: <rpc-reply message-id="41"><ok/></rpc-reply>
-A subsequent get-config of running still shows the old value. What step is missing?
+A subsequent get-config of running still shows the old value. Which operation applies the staged edits?
 Commit the verified candidate to running.
-Send a second hello to promote the candidate automatically.
-Close the SSH session to apply uncommitted edits.
+Validate the candidate using the validate RPC.
+Copy running into the candidate datastore.
 Die Bestätigung betrifft den Candidate-Datastore. Vergleiche vor dem Commit beide Datastores und lies danach running erneut aus.
 
 Client RPC: <get-config><source><running/></source>...</get-config>
@@ -1203,10 +1205,10 @@ Server:
  <error-tag>lock-denied</error-tag>
  <error-info><session-id>27</session-id></error-info>
 Client session ID: 31
-Which response avoids interfering with another change?
+How can session 31 obtain exclusive access to candidate without interrupting the current edit?
 Coordinate with session 27 and retry after the datastore is released.
-Discard the shared candidate immediately and retry without a lock.
-Terminate session 31 because it already owns the requested lock.
+Send an unlock for candidate from session 31 before retrying the lock.
+Acquire a lock on running from session 31 before editing candidate.
 Der genannte Besitzer ist Sitzung 27. Stimme die Freigabe ab und prüfe vor dem eigenen Edit den aktuellen Candidate auf fremde Änderungen.
 """),
     ("Automation and EEM", """
@@ -1219,11 +1221,11 @@ Python console:
 'list'
 >>> rows['name']
 TypeError: list indices must be integers or slices, not str
-rows is the interface list. How should the client select a named interface regardless of order?
+Each dictionary in rows has a unique name value. Which lookup finds the interface named target_name regardless of order?
 Iterate over rows and compare each dictionary's name with the requested interface.
-Replace rows with rows[0] and assume the requested interface is always first.
-Convert the entire list to a string and use the character position of name as an index.
-Das äußere Objekt enthält eine Liste von Dictionaries. Prüfe die Auswahl mit vertauschter Reihenfolge und einem fehlenden Namen.
+Use rows.index(target_name) to locate the dictionary by its name field.
+Select the first dictionary for which target_name in row evaluates to True.
+Die Methode index vergleicht ganze Listenelemente. Der Ausdruck target_name in row prüft die Schlüssel des Dictionarys. Prüfe die Auswahl mit vertauschter Reihenfolge und einem fehlenden Namen.
 
 Python console:
 >>> iface
@@ -1258,8 +1260,8 @@ R1# event manager run REPORT
 <no neighbor table printed>
 Neighbors are FULL. Which change ensures that puts displays the requested table?
 Relabel the puts action as 3.0 so it sorts after action 2.0.
-Change the event detector from none to a periodic watchdog.
-Increase the OSPF dead interval so the command can finish before the output is printed.
+Relabel the show action as 9.0 to place it just before action 10.0.
+Insert a wait at action 1.5 to let the CLI finish before puts runs.
 EEM sortiert die Labels alphanumerisch. 10.0 läuft vor 2.0. Prüfe nach der Umnummerierung die Reihenfolge und vergleiche die Ausgabe mit dem direkten Show-Befehl.
 
 R1# show running-config | section event manager applet BACKUP

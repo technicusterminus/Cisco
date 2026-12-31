@@ -31,6 +31,34 @@ def expanded(text):
                   expand, text, flags=re.M)
 
 
+def startup(text, lab):
+    """Collapse inherited duplicates before applying faults to these templates."""
+    if lab not in (6, 12, 26, 29, 31):
+        return text
+    blocks = re.findall(r"^\S[^\n]*(?:\n[ \t]+[^\n]*)*", text, re.M)
+    modes = [i for i, block in enumerate(blocks) if block.startswith("spanning-tree mode ")]
+    seen = set()
+    output = []
+    for i, block in enumerate(blocks):
+        if i in modes and i != modes[-1]:
+            continue
+        if block.startswith(("interface ", "ip route ", "vlan ", "router ospf ")):
+            if block in seen:
+                continue
+            seen.add(block)
+            if block.startswith("vlan "):
+                seen.add(block.splitlines()[0])
+        output.append(block)
+    return "\n".join(output) + "\n"
+
+
+def omit_empty_reentries(text):
+    """A removed command must not leave a pointer to the faulty port."""
+    configured = set(re.findall(r"^(interface [^\n]+)\n(?=[ \t])", text, re.M))
+    return re.sub(r"^interface [^\n]+\n(?![ \t])",
+                  lambda m: "" if m[0].rstrip() in configured else m[0], text, flags=re.M)
+
+
 def rotate(ports, rng):
     if len(ports) < 2:
         return dict(zip(ports, ports))
@@ -71,7 +99,7 @@ class Sprint:
         self.host = self.edits[0].host
         self.intact = rng.randrange(8) == 0 if intact is None else intact
         self.doc = deepcopy(source(n))
-        self.base = dict(a.configs(n))
+        self.base = {host: startup(text, n) for host, text in a.configs(n).items()}
         if n == 18:
             for node in self.doc["nodes"]:
                 if node["label"].startswith("SW"):
@@ -138,7 +166,7 @@ class Sprint:
             node["x"] = mirrored * round(node["x"] * 1.55)
             node["y"] = round(node["y"] * 1.6)
             if node["node_definition"] != "unmanaged_switch":
-                node["configuration"] = self.translate(expanded(self.start[h]), h)
+                node["configuration"] = self.translate(omit_empty_reentries(expanded(self.start[h])), h)
                 self.config[node["label"]] = node["configuration"]
             labels = {p["label"]: p["id"] for p in node["interfaces"]}
             for port in node["interfaces"]:

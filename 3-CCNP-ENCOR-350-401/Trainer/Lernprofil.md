@@ -1,6 +1,6 @@
 # ENCOR · Gemeinsames Lernprofil
 
-[**Kurztraining mit 50 IOS-Aufträgen**](../CML-Labs/Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Entscheidungsfragen und fünf 120-Minuten-Prüfungen. [Windows-Start](../ENCOR-Kurztraining.cmd)
+[**Kurztraining mit 50 IOS-Aufträgen**](../CML-Labs/Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Einfach- und 57 Mehrfachauswahlfragen und fünf 120-Minuten-Prüfungen. [Windows-Start](../ENCOR-Kurztraining.cmd)
 
 Starte unter Windows [ENCOR-Start.cmd](../ENCOR-Start.cmd) oder im Verzeichnis `3-CCNP-ENCOR-350-401` mit Python 3.10 oder neuer den Befehl `python Labs-Quelle/encor_hub.py`. Der lokale Dienst öffnet [das Lernprofil](http://127.0.0.1:8147/) und bindet nur an die Loopback-Adresse. Im Terminal beendet Strg+C den Dienst. Der Trainer benötigt keinen Internetzugriff.
 

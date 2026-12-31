@@ -7,14 +7,19 @@ import math
 from pathlib import Path
 import random
 import secrets
+import textwrap
 import time
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
+import sprint_automation_cases
 import sprint_bgp
+from sprint_blueprint import FORMS, breakdown
 import sprint_design
 import sprint_grade
 import sprint_practice
+import sprint_scenarios
+import sprint_security_cases
 import sprint_show
 from sprint_catalog import BRIEFS
 from sprint_cml import Sprint, clean
@@ -23,17 +28,25 @@ from sprint_cml import Sprint, clean
 def bank():
     rows = sprint_bgp.questions() + sprint_design.questions() + sprint_show.questions() + sprint_practice.labs()
     rows += [dict(id=f"K{i:02d}", topic=b.topic) for i, b in enumerate(BRIEFS, 1)]
+    for cases in (sprint_scenarios.CASES, sprint_security_cases.CASES, sprint_automation_cases.CASES):
+        for key, topic, prompt, right, wrong, explanation in cases:
+            rows.append(dict(id=key, topic=topic, prompt=prompt, options=[*right, *wrong],
+                             count=len(right), explanation=explanation))
     return {entry["id"]: entry for entry in rows}
 
 
-def paper(index, entries):
-    """Five disjoint forms. Interleave CLI, analysis and written work."""
+def paper(index, entries, *, classic=False):
+    """Interleave configurations, written work and analysis on either track."""
     if index not in range(1, 6):
         raise ValueError("Prüfung P1 bis P5 wählen.")
-    def pick(group):
-        return [k for k in entries if k.rstrip("0123456789") == group][index-1::5]
-    practical = [k for k in entries if "grade" in entries[k]][index-1::5]
-    sections = [pick("K"), pick("B"), pick("D"), pick("S"), practical]
+    if classic:
+        def pick(group):
+            return [k for k in entries if k.rstrip("0123456789") == group][index-1::5]
+        practical = [k for k in entries if "grade" in entries[k]][index-1::5]
+        sections = [pick("K"), pick("B"), pick("D"), pick("S"), practical]
+    else:
+        keys = " ".join(FORMS[index-1]).split()
+        sections = [[k for k in keys if k.startswith("K")], [k for k in keys if not k.startswith("K")]]
     rng = random.Random(1903+index)
     for section in sections:
         rng.shuffle(section)
@@ -58,7 +71,7 @@ def window(entry):
         return (5+(int(key[1:])-1)%3)*60
     if "grade" in entry:
         return 7*60
-    return {"B": 75, "D": 90, "S": 60}[key[0]]
+    return {"B": 75, "D": 90, "S": 60, "X": 120}[key[0]]
 
 
 @dataclass
@@ -67,13 +80,13 @@ class Result:
     topic: str
     mode: str
     status: str
-    seconds: int
+    seconds: float
     checks: dict
     feedback: str
 
     def summary(self):
         return dict(id=self.key, topic=self.topic, mode=self.mode, status=self.status,
-                    seconds=self.seconds, open=[label for label, ok in self.checks.items() if not ok])
+                    seconds=math.ceil(self.seconds), open=[label for label, ok in self.checks.items() if not ok])
 
 
 def read_until(prompt, deadline):
@@ -108,18 +121,31 @@ def block(deadline, sprint=None):
             rows.append(line)
 
 
+def display(text, indent=""):
+    """Wrap prose at word boundaries without reflowing short exhibit rows."""
+    for line in text.split("\n"):
+        print(textwrap.fill(line, width=76, subsequent_indent=indent, break_long_words=False,
+                            break_on_hyphens=False, replace_whitespace=False) if len(line) > 76 else line)
+
+
 def selection(entry, deadline, rng):
     options = list(entry["options"])
-    correct = options[0]
+    count = entry.get("count", 1)
+    correct = set(options[:count])
     rng.shuffle(options)
-    print(entry["prompt"])
+    display(entry["prompt"])
     for i, option in enumerate(options, 1):
-        print(f"  {i}) {option}")
+        display(f"  {i}) {option}", "     ")
+    label = "Nummer" if count == 1 else f"{count} verschiedene Nummern mit Leerzeichen"
+    allowed = {str(i+1) for i in range(len(options))}
     while True:
-        value = read_until(clocks(deadline-time.monotonic())+" · Nummer > ", deadline).strip()
-        if value in {str(i+1) for i in range(len(options))}:
-            return {"Entscheidung": options[int(value)-1] == correct}
-        print("Wähle die Nummer der passenden Antwort.")
+        value = read_until(clocks(deadline-time.monotonic())+" · "+label+" > ", deadline).strip()
+        parts = value.split(",") if "," in value else value.split()
+        picks = {item.strip() for item in parts}
+        if len(parts) == len(picks) == count and picks <= allowed:
+            chosen = {options[int(number)-1] for number in picks}
+            return {"Entscheidung" if count == 1 else "Beide Entscheidungen": chosen == correct}
+        print("Ungültige Eingabe. Bitte wähle genau", count, "aus den angezeigten Nummern.")
 
 
 def task(entry, sprint, cml, finish, rng):
@@ -134,11 +160,12 @@ def task(entry, sprint, cml, finish, rng):
     else:
         feedback = entry["explanation"]
         if "options" in entry:
-            feedback = "Richtige Antwort · "+entry["options"][0]+"\n"+feedback
+            answers = entry["options"][:entry.get("count", 1)]
+            feedback = "".join("Richtig · "+item+"\n" for item in answers) + feedback
     try:
         if sprint:
             print("Change only", sprint.device, "· preserve all unrelated services.")
-            print(sprint.order)
+            display(sprint.order)
             if cml:
                 print("In CML prüfen, ggf. ändern. Dann hier den vollständigen Mitschnitt von")
                 print(sprint.device+"# show running-config", "und DONE abgeben. Keine Produktionsdaten.")
@@ -146,11 +173,13 @@ def task(entry, sprint, cml, finish, rng):
             else:
                 print(*sprint.links, sep="\n")
                 print("\n"+sprint.device+" · Ausgangskonfiguration\n"+clean(sprint.config[sprint.device]))
-                print("run NAME zeigt weitere Geräte. Nur fehlende oder korrigierte Sollzeilen mit")
-                print("IOS-Kontext eintragen, bei intaktem Zustand KEEP. Abschluss mit DONE.")
+                print("run NAME zeigt weitere Geräte. Nur fehlende oder korrigierte Sollzeilen")
+                print("mit IOS-Kontext eintragen. Im Arbeitsblatt ersetzen sie falsche Zeilen.")
+                print("Löschbefehle nur auf ausdrücklichen Auftrag. Falls alles stimmt, KEEP.")
+                print("Mit DONE abschließen. Auf dem Gerät alte Regeln separat entfernen.")
                 checks = sprint_grade.worksheet(sprint, block(stop, sprint))
         elif "grade" in entry:
-            print(entry["prompt"])
+            display(entry["prompt"])
             print("Arbeitsprodukt eingeben, dann DONE auf eigener Zeile.")
             checks = entry["grade"](block(stop))
         else:
@@ -161,15 +190,23 @@ def task(entry, sprint, cml, finish, rng):
     except StopIteration:
         status = "ÜBERSPRUNGEN"
     elapsed = time.monotonic()-start
-    return Result(key, entry["topic"], mode, status, round(elapsed), checks, feedback)
+    return Result(key, entry["topic"], mode, status, elapsed, checks, feedback)
 
 
 def report(results, title, seed, elapsed):
+    if len(results) == 1:
+        elapsed = results[0].seconds
     print(f"\n{title} · {clocks(elapsed)} · {sum(r.status == 'OK' for r in results)} von {len(results)} vollständig")
     for mode in ("CML", "Sollzeilen", "Analyse", "Praxis"):
         part = [r for r in results if r.mode == mode]
         if part:
             print(f"{mode} · {sum(r.status=='OK' for r in part)}/{len(part)}")
+    domains = breakdown(results)
+    if domains:
+        print("\nThemenprofil · vollständige Aufgaben je Bereich")
+        for row in domains:
+            print(f"{row['domain']} · {row['correct']}/{row['total']} · Themenplan {row['weight']} %")
+        print("Trainingswerte. Die Anteile im Themenplan sind keine Punkteformel.")
     for result in results:
         print(f"\n{result.key} · {result.topic} · {result.status} · {clocks(result.seconds)}")
         for label in result.summary()["open"]:
@@ -183,7 +220,8 @@ def report(results, title, seed, elapsed):
         try:
             directory.mkdir(exist_ok=True)
             out = directory / (datetime.now().strftime("%Y%m%d-%H%M%S-")+secrets.token_hex(3)+".json")
-            data = dict(form=title, seed=seed, elapsed=round(elapsed), results=[r.summary() for r in results])
+            data = dict(form=title, seed=seed, elapsed=math.ceil(elapsed), domains=domains,
+                        results=[r.summary() for r in results])
             with out.open("x", encoding="utf-8") as file:
                 json.dump(data, file, ensure_ascii=False, indent=2)
             print("Ergebnis ohne Eingaben und Gerätekonfigurationen ·", out)
@@ -191,20 +229,39 @@ def report(results, title, seed, elapsed):
             print("Ergebnis konnte nicht gespeichert werden. Auswertung oben beachten.")
 
 
-def draw(number, seed):
-    # Independent streams prevent one package seed from making all tasks healthy.
-    return Sprint(number, random.Random(f"ENCOR-{number}-{seed}").getrandbits(32))
+def variant_plan(numbers, seed):
+    """Keep 0–2 healthy tasks and at least four compound faults per exam."""
+    rng = random.Random(f"mix-{numbers[0]}-{seed}")
+    compound = {n: [i for i, edits in enumerate(BRIEFS[n-1].changes.split("/")) if len(edits) > 1]
+                for n in numbers}
+    required = rng.sample([n for n in numbers if compound[n]], 4)
+    healthy = rng.sample([n for n in numbers if n not in required], rng.randrange(3))
+    return {n: (n in healthy, rng.choice(compound[n]) if n in required else None) for n in numbers}
 
 
-def play(key, entries, seed, folder, *, cml=False, export=False):
+def draw(number, seed, *, classic=False):
+    # A standalone retry and a CML export must reproduce the same task as the exam.
+    local_seed = random.Random(f"ENCOR-{number}-{seed}").getrandbits(32)
+    if classic:
+        return Sprint(number, local_seed)
+    for rows in FORMS:
+        numbers = sorted(int(k[1:]) for k in " ".join(rows).split() if k.startswith("K"))
+        if number in numbers:
+            intact, choice = variant_plan(numbers, seed)[number]
+            return Sprint(number, local_seed, intact=intact, choice=choice)
+    raise ValueError("Unbekannte K-Aufgabe.")
+
+
+def play(key, entries, seed, folder, *, cml=False, export=False, classic=False):
     exam = key in ("P1","P2","P3","P4","P5")
-    keys = paper(int(key[-1]), entries) if exam else [key]
+    keys = paper(int(key[-1]), entries, classic=classic) if exam else [key]
     rng = random.Random(seed)
-    sprints = {k: draw(int(k[1:]), seed) for k in keys if k.startswith("K")}
+    sprints = {k: draw(int(k[1:]), seed, classic=classic) for k in keys if k.startswith("K")}
     live = set(list(sprints)[:2]) if cml or export else set()
     if (cml or export) and not live:
         raise ValueError("CML ist für K01–K50 und P1–P5 verfügbar.")
-    print(f"ENCOR · {key} · Startwert {seed}")
+    title = key + (" Klassik" if classic else "")
+    print(f"ENCOR · {title} · Startwert {seed}")
     for k in list(sprints)[:len(live)]:
         obj = sprints[k]
         path = obj.export(folder)
@@ -234,7 +291,7 @@ def play(key, entries, seed, folder, *, cml=False, export=False):
         if exam:
             print(f"\n{i}/{len(keys)} · Gesamtzeit übrig {clocks(finish-time.monotonic())}")
         results.append(task(entry, s, k in live, finish, rng))
-    report(results, key, seed, time.monotonic()-start)
+    report(results, title, seed, time.monotonic()-start)
     return 0 if all(r.status=="OK" for r in results) else 1
 
 
@@ -247,9 +304,10 @@ ENCOR   /   Kurztraining
   D01–D30     Design                  90 s
   SEC01–08    Security                 7 min
   AUT01–08    Automation               7 min
+  X01–X57     Zwei Entscheidungen      2 min
   P1–P5       Abschlussprüfung       120 min
 
-Enter zieht eine Kurzaufgabe. Mit K, B, S, D, SEC oder AUT ziehst du aus der Gruppe.
+Enter zieht eine Kurzaufgabe. K, B, S, D, X, SEC oder AUT zieht aus der Gruppe.
 Für den CML-Import CML anhängen, z. B. K07 CML oder P2 CML.
 """)
     words = input("Auswahl > ").upper().split()
@@ -287,7 +345,8 @@ def bundle(folder, seed):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("key", nargs="?", help="K01–50, B01–40, S01–100, D01–30, SEC01–08, AUT01–08, P1–5")
+    parser.add_argument("key", nargs="?", help="K01–50, B01–40, S01–100, D01–30, X01–57, SEC01–08, AUT01–08, P1–5")
+    parser.add_argument("--klassisch", action="store_true", help="Frühere Prüfungsverteilung mit acht BGP-Fällen")
     parser.add_argument("--seed", type=int, help="Startwert einer früheren Runde")
     parser.add_argument("--ordner", type=Path, default=Path.cwd()/"Sprint-CML")
     parser.add_argument("--cml", action="store_true", help="Mit CML-Konfigurationsabgabe")
@@ -297,16 +356,17 @@ def main():
     try:
         seed = args.seed if args.seed is not None else secrets.randbits(32)
         if args.paket:
-            if args.key or args.export or args.cml:
+            if args.key or args.export or args.cml or args.klassisch:
                 parser.error("--paket erzeugt den gesamten Satz und benötigt keine Einzelaufgabe.")
             return bundle(args.ordner, seed)
         entries = bank()
         key, cml = (args.key.upper(), False) if args.key else menu()
-        if key in ("K", "B", "D", "S", "AUT", "SEC"):
+        if key in ("K", "B", "D", "S", "X", "AUT", "SEC"):
             key = random.Random(seed).choice([k for k in entries if k.rstrip("0123456789") == key])
         if key not in entries and key not in ("P1","P2","P3","P4","P5"):
             raise ValueError("Unbekannte Aufgabe. Beispiele für die Eingabe sind K07, S100 und P1.")
-        return play(key, entries, seed, args.ordner, cml=cml or args.cml, export=args.export)
+        return play(key, entries, seed, args.ordner, cml=cml or args.cml, export=args.export,
+                    classic=args.klassisch)
     except (KeyboardInterrupt, EOFError):
         print("\nAbgebrochen. Keine Gesamtwertung.")
     except FileExistsError:

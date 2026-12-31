@@ -158,6 +158,7 @@ class Practice(unittest.TestCase):
             ("SEC01", "B=DENIED", "B=local,5\nB=DENIED"),
             ("SEC03", "30 deny", "10 deny"),
             ("SEC06", '"role":"noc"', '"role":"admin","role":"noc"'),
+            ("AUT01", 'BEFORE={"down"', 'BEFORE={"extra":true,"down"'),
             ("AUT03", "If-Match:", 'If-Match: "r17"\nIf-Match:'),
             ("AUT04", "<candidate/>", "<candidate><running/></candidate>"),
             ("AUT04", "</system>", "<contact>change</contact></system>"),

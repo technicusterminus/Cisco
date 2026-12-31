@@ -225,7 +225,7 @@ def _python(text):
     if guard.startswith("(") and guard.endswith(")"):
         guard = guard[1:-1].strip()
     return {
-        "Tatsächliche Ausgabe in der richtigen Reihenfolge": _json(fields.get("BEFORE", "")).get("down") == ["Gi2", "Gi3"],
+        "Tatsächliche Ausgabe in der richtigen Reihenfolge": _json(fields.get("BEFORE", "")) == {"down": ["Gi2", "Gi3"]},
         "Gesicherter Zugriff und strikte Prüfung auf True": (
             re.fullmatch(lookup + r"\s+is\s+True", guard) is not None or
             re.fullmatch(r"True\s+is\s+" + lookup, guard) is not None),
@@ -500,10 +500,13 @@ def labs():
               down = sorted(i["name"] for i in interfaces
                             if i.get("enabled") and i["oper"] == "down")
               print(json.dumps({"down": down}))
-            Submit KEY=value lines. BEFORE and AFTER are the printed JSON objects before and
-            after fixing only the enabled check. GUARD is the replacement Python expression
-            using i.get and an identity test for the Boolean singleton. Use False or None if
-            providing a default. MISSING is SKIP or INCLUDE for Gi4 after the fix.
+            Submit four KEY=value lines. Change only the enabled check.
+            BEFORE is the JSON object printed by the original code.
+            GUARD is the replacement expression with a single i.get comparison.
+            Accept only Boolean True. Reject 1 and nonempty strings.
+            If you provide a default, use False or None.
+            AFTER is the JSON object printed after the change.
+            MISSING is SKIP or INCLUDE for Gi4 after the change.
         """, "Die Zeichenkette false ist nicht leer und gilt in Python als wahr. Ein Identitätsvergleich mit "
              "True trennt sie von einem echten booleschen Wert. get behandelt den fehlenden Schlüssel."),
 

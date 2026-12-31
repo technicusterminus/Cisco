@@ -19,9 +19,10 @@ python Labs-Quelle/sprint.py
 | D01–D30 | Architektur, Designentscheidungen und Berechnungen | 90 s |
 | SEC01–SEC08 | Security-Praxis mit selbst erstellten Antworten | 7 min |
 | AUT01–AUT08 | Programmierung, Datenformate und Automatisierung | 7 min |
+| X01–X57 | Zwei Entscheidungen aus fünf Optionen zu einem gemeinsamen Befund | 120 s |
 | P1–P5 | Je eine themenübergreifende Prüfung mit 47 oder 48 Aufgaben | 120 min insgesamt |
 
-Gib nur das Kürzel ein, etwa `B` oder `AUT`, um eine Aufgabe der Gruppe auszulosen. Enter zieht eine K-Aufgabe. Die Uhr startet nach der Startbestätigung. Bei einer Auswahlfrage zählt die erste gültige Nummer. Bei einer mehrzeiligen Antwort bleiben auch Leerzeilen erhalten. `SKIP` überspringt die Aufgabe, `ABBRUCH` beendet den Lauf.
+Gib nur das Kürzel ein, etwa `B` oder `AUT`, um eine Aufgabe der Gruppe auszulosen. Enter zieht eine K-Aufgabe. Die Uhr startet nach der Startbestätigung. Bei einer Auswahlfrage zählt die erste gültige Eingabe. Bei X-Aufgaben gibst du zwei verschiedene Nummern gemeinsam ein, etwa `2 4` oder `4,2`. Beide müssen stimmen. Bei einer mehrzeiligen Antwort bleiben auch Leerzeilen erhalten. `SKIP` überspringt die Aufgabe, `ABBRUCH` beendet den Lauf.
 
 **Zeitmessung** · Die Restzeit wird am Eingabeprompt angezeigt. Die Uhr läuft während der Eingabe weiter. Die Frist wird mit jeder Eingabe geprüft. Eine verspätete Antwort wird abgelehnt. Bei einer offenen Eingabe wechselt das Terminal erst mit Enter weiter.
 
@@ -81,9 +82,19 @@ Mit demselben Startwert erhältst du dieselbe K-Aufgabe im lokalen und im CML-Mo
 
 ## Fünf Abschlussprüfungen
 
-Wähle **P1** für den Offline-Durchgang oder **P1 CML** für zwei eingebettete CML-Aufträge. Im zweiten Modus importierst du beide Topologien vor dem Start der Uhr. Jede Form enthält zehn K-Aufträge, acht BGP-Entscheidungen, 20 Show-Fragen, sechs Designentscheidungen und drei oder vier Praxisaufträge. Die zwei CML-Aufträge ersetzen in diesem Modus zwei der zehn lokalen K-Aufträge.
+Wähle **P1** für den Offline-Durchgang oder **P1 CML** für zwei eingebettete CML-Aufträge. Im zweiten Modus importierst du beide Topologien vor dem Start der Uhr. Die zwei CML-Aufträge ersetzen zwei der zehn lokalen K-Aufträge. Mindestens vier K-Aufträge enthalten jeweils mehrere Fehler. Bei bis zu zwei Aufträgen kann die Ausgangslage bereits stimmen.
+
+Jede Prüfung enthält eine eigenständige BGP-Pfadauswahl, weitere Routingaufgaben, Show- und Designfragen, Mehrfachauswahl sowie drei oder vier selbst erstellte Arbeitsprodukte. Die Aufgaben verteilen sich näherungsweise wie im [Cisco-Themenplan für ENCOR v1.2](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Eine Aufgabe zählt für ihren Hauptbereich. Der [Bericht der Blindtests](Blindtest-Abschlusspruefungen.md) zeigt die Verteilung und Grenzen des Vergleichs.
 
 - Die Einzelzeit und die Gesamtzeit gelten gleichzeitig. Die Reihenfolge wechselt zwischen Aufgabenarten. Es gibt keine Rückkehr zu einer abgeschlossenen Aufgabe.
-- Nach der letzten Abgabe erhältst du die Ergebnisse je Format, offene Teilziele, Begründungen und eine Wiederholungsliste. Ein Auftrag zählt bei vollständiger, rechtzeitiger Lösung. Der lokal gespeicherte Bericht unter `~/.encor-sprints` enthält Startwert, Zeiten und Bewertung, keine Antworttexte.
-- Jede der 236 Aufgaben kommt über die fünf Formen einmal vor. Einzeltraining und Prüfungen greifen auf denselben Bestand zu. Für einen unbekannten ersten Versuch beginne mit einer Prüfung und arbeite die offenen Themen anschließend einzeln nach.
-- Die Übungszeiten und die Wertung sind Trainingsentscheidungen. Die fünf Formen ergänzen die [bisherigen Prüfungen im Lernprofil](../Trainer/Lernprofil.md) und liefern keine Bestehensprognose.
+- Nach der letzten Abgabe siehst du die Ergebnisse je Format und Themenbereich, offene Teilziele, Begründungen und eine Wiederholungsliste. Ein Auftrag zählt bei vollständiger, rechtzeitiger Lösung. Auch übersprungene Aufgaben und Zeitüberschreitungen zählen zum Umfang des Themenbereichs. Der lokal gespeicherte Bericht unter `~/.encor-sprints` enthält Startwert, Zeiten und Bewertung. Antworttexte und Geräteausgaben bleiben außen vor.
+- 236 der 293 verfügbaren Aufgaben kommen über die fünf Formen jeweils einmal vor. Die übrigen 57 vertiefen unter anderem BGP und spezielle Routingfälle. Starte für eine unbekannte Prüfung vor dem Einzeltraining. Ein neuer Startwert ändert Topologien, Fehler und die Reihenfolge der Antwortoptionen. Der Fragenbestand je Prüfung bleibt gleich.
+- Wiederhole nach der Auswertung die offenen K-Aufträge mit demselben Startwert und prüfe deine Diagnose anschließend mit einem anderen. Die Übungszeiten und die Wertung sind Trainingsentscheidungen. Die fünf Formen ergänzen die [bisherigen Prüfungen im Lernprofil](../Trainer/Lernprofil.md) und liefern keine Bestehensprognose.
+
+Für die frühere Verteilung mit acht BGP-Fällen pro Prüfung bleibt `--klassisch` verfügbar. Damit kannst du auch ältere K-Aufträge mit dem bisherigen Auswahlverfahren wiederholen. Die Korrekturen an Aufgabentexten und Startkonfigurationen gelten für beide Varianten.
+
+```console
+python Labs-Quelle/sprint.py P2 --seed 350401
+python Labs-Quelle/sprint.py K07 --seed 350401
+python Labs-Quelle/sprint.py P2 --klassisch --seed 350401
+```

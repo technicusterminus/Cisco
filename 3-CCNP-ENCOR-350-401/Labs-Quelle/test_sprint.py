@@ -128,19 +128,19 @@ class SprintCases(unittest.TestCase):
 
 
 class TimedExam(unittest.TestCase):
-    def test_all_questions_once_with_five_distinct_forms(self):
+    def test_classic_forms_still_include_all_original_questions(self):
         entries = run.bank()
-        self.assertEqual(len(entries),236)
+        self.assertEqual(len(entries),293)
         used = []
         for n in range(1,6):
-            form = run.paper(n,entries)
+            form = run.paper(n,entries,classic=True)
             self.assertIn(len(form),(47,48))
             for group,count in (("K",10),("B",8),("S",20),("D",6)):
                 self.assertEqual(sum(k.rstrip("0123456789")==group for k in form),count)
             self.assertTrue(any(k.startswith("SEC") for k in form))
             self.assertTrue(any(k.startswith("AUT") for k in form))
             used.extend(form)
-        self.assertCountEqual(used,entries.keys())
+        self.assertCountEqual(used,[k for k in entries if not k.startswith("X")])
 
     def test_individual_deadline_and_blank_lines(self):
         with patch("builtins.input",return_value="1"),patch.object(run.time,"monotonic",side_effect=[1,62]):
@@ -168,7 +168,8 @@ class TimedExam(unittest.TestCase):
                     if "options" in entry:
                         options = entry["options"][:]
                         rng.shuffle(options)
-                        responses.append(str(1+options.index(entry["options"][0])))
+                        correct = entry["options"][:entry.get("count",1)]
+                        responses.append(" ".join(str(1+options.index(v)) for v in reversed(correct)))
                     else:
                         text = (submitted(cases[k]) if k in live else
                                 answer(cases[k]) if k in cases else GOOD[k])
@@ -180,6 +181,8 @@ class TimedExam(unittest.TestCase):
             self.assertEqual(len(records), 5)
             for file in records:
                 data = json.loads(file.read_text(encoding="utf-8"))
+                self.assertEqual(len(data["domains"]), 6)
+                self.assertTrue(all(d["correct"] == d["total"] for d in data["domains"]))
                 self.assertTrue(all(r["status"]=="OK" for r in data["results"]))
                 self.assertTrue(all(set(r)=={"id","topic","mode","status","seconds","open"} for r in data["results"]))
 

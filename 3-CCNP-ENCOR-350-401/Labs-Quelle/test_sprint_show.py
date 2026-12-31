@@ -77,7 +77,13 @@ class SprintShowTests(unittest.TestCase):
         summary = ip_network("2001:db8:100::/62")
         self.assertEqual([ip_network(x).subnet_of(summary) for x in self.by_id["S21"]["options"]],
                          [False, True, True])
-        self.assertEqual(self.by_id["S56"]["options"][0], f"{2000 * 20 // 100} kbit/s")
+        voice = self.by_id["S56"]
+        parent, percent, offered = [
+            int(re.search(pattern, voice["prompt"])[1])
+            for pattern in (r"cir (\d+)", r"Priority: (\d+)", r"offered rate (\d+)")
+        ]
+        excess = (offered - parent * percent // 100) // 1000
+        self.assertEqual(voice["options"][0], f"{excess} kbit/s")
         self.assertEqual(self.by_id["S58"]["options"][0], str(190 - 180))
 
 
