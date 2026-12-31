@@ -1,5 +1,7 @@
 # ENCOR · Prüfmodus für Lab 01–48
 
+[Offline-Prüfbericht zu 378 Varianten](Pruefmodus-Offline.md) · [Einzelwertung vor und nach der Reparatur](Pruefmodus-378.csv)
+
 **Starte unter Windows [ENCOR-Pruefmodus.cmd](../ENCOR-Pruefmodus.cmd)** im heruntergeladenen ENCOR-Ordner. Wähle eine Nummer von 01 bis 48, Enter für einen Zufallsfall oder **R** für eine Trainingsrunde. Als ersten Versuch empfehle ich 44. Wenn du bereits mehrere Labs ohne Hilfen gelöst hast, wähle R.
 
 Du übernimmst ein Netz nach einem Wartungsfenster. Entscheide selbst, wo du anfängst, welche Beobachtung zwei plausible Ursachen trennt und woran du eine zu weit gehende Reparatur erkennst. Die geführten Übungen und die reguläre [Abnahme](Bewertung.md) bleiben separat verfügbar.

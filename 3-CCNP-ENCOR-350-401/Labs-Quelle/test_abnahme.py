@@ -71,10 +71,35 @@ Paths: (2 available, best #1, table default)
 }
 
 
+def trunk_samples(n):
+    """Synthetic positive controls for the additional end-to-end checks."""
+    result = {}
+    if n == 13:
+        for vrf in ("RED", "BLUE"):
+            cmd = f"ping vrf {vrf} 192.168.2.1 source 10.1.1.1"
+            result["R1", cmd] = (f"R1#{cmd}\nSending 5, 100-byte ICMP Echos to 192.168.2.1, "
+                                 "timeout is 2 seconds:\n!!!!!\n" + OK)
+    if n == 23:
+        result["R1", "show running-config"] = a.configs(n)["R1"] + "\nend\n"
+        result["R1", "show standby brief"] = (
+            "Gi0/0.10   10 110 P Active local 10.10.10.3 10.10.10.1\n"
+            "Gi0/0.20   20 110 P Active local 10.10.20.3 10.10.20.1")
+        result["R2", "show standby brief"] = (
+            "Gi0/0.10   10 100 P Standby 10.10.10.2 local 10.10.10.1\n"
+            "Gi0/0.20   20 100 P Standby 10.10.20.2 local 10.10.20.1")
+    endpoints = {5: [("H1", 10), ("H2", 20), ("H3", 10)], 23: [("H10", 10), ("H20", 20)]}
+    for host, vlan in endpoints.get(n, []):
+        target = f"10.10.{vlan}.1"
+        result[host, f"ping {target}"] = (
+            f"Sending 5, 100-byte ICMP Echos to {target}, timeout is 2 seconds:\n!!!!!\n" + OK)
+    return result
+
+
 def evidence(n):
     results = {(h,"show running-config"):a.configs(n)[h]+"\nend\n" for h in a.rules(n)}
     keys = dict.fromkeys(row[:2] for row in a.OPS[n])
     results.update(zip(keys,SAMPLES[n],strict=True))
+    results.update(trunk_samples(n))
     if n == 3:
         for peer in ("10.12.0.2", "10.13.0.2"):
             results["R1", f"show ip bgp neighbors {peer} advertised-routes"] = (

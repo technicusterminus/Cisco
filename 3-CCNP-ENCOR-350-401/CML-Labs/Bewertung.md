@@ -1,5 +1,13 @@
 # Automatische Bewertung für ENCOR 01–48
 
+[Offline-Prüfbericht zu 378 Varianten](Pruefmodus-Offline.md) · [Einzelwertung vor und nach der Reparatur](Pruefmodus-378.csv)
+
+**Zusätzliche Nachweise in 05, 13 und 23** zählen zur bestehenden Wertung. Prüfe vor dem Start in 05 auf R1 und in 23 auf R1 und R2 den physischen Port Gi0/0. In 13 ist es Gi0/2 auf beiden Routern. Ein abgeschalteter Trunk unterbricht alle seine Subinterfaces.
+
+- In 05 prüfen H1, H2 und H3 ihre Gateways. Lass ARP vor der Messung auflösen.
+- In 13 prüft R1 in jeder VRF zusätzlich 192.168.2.1 mit Quelle 10.1.1.1. Kopiere bei diesen beiden Tests die Befehlszeile mit, damit RED und BLUE unterscheidbar bleiben.
+- In 23 werden zusätzlich die Konfiguration des aktiven R1, die HSRP-Rollen auf beiden Routern sowie der Zugriff auf beide virtuellen Gateways geprüft. Warte die NTP-Synchronisation auf R2 ab.
+
 [**Prüfmodus für alle 48 Labs**](Pruefmodus.md) · 378 CML-Varianten und neun Analysefälle. Wähle einen Einzelauftrag oder eine Trainingsrunde mit fünf Abschnitten.
 
 [Prüfbericht mit allen 48 Labs, den Fehlerkombinationen und der VXLAN-Auswertung](Live-Pruefung/Fehlerkombinationen-48.md)

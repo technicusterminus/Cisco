@@ -37,12 +37,13 @@ def sample(n):
             if n in (44,48):
                 d[m.ROUTE] += "O   10.3.3.33/32 [110/2] via 10.12.0.2\n"
             if n==46:
-                d[m.ROUTE] += f"S    10.{23 if peer==3 else 12}.0.{peer}/32 [1/0] via 10.12.0.2\n"
+                remote, local = (23,12) if peer == 3 else (12,23)
+                d[m.ROUTE] += f"S    10.{remote}.0.{peer}/32 [1/0] via 10.{local}.0.2\n"
     if n==45:
         data["R2"][m.BGP] = " *>   10.3.3.3/32   10.23.0.3  0\n *>   10.3.3.33/32  10.23.0.3 0\n"
     if n==48:
-        data["R1"][m.SLA] = "Latest operation return code: OK"
-        data["R1"][m.TRACK] = "IP SLA 7 reachability\nReachability is Up"
+        data["R1"][m.SLA] = "IPSLA operation id: 7\nLatest operation return code: OK"
+        data["R1"][m.TRACK] = "Track 7\nIP SLA 7 reachability\nReachability is Up"
     return data
 
 
@@ -119,10 +120,69 @@ class Cases(unittest.TestCase):
         for n, cmd, line in [
             (45, m.RUN, "ip prefix-list EXPORT seq 20 permit 192.0.2.0/24"),
             (46, m.ROUTE, "C   10.99.99.99/32 is directly connected, Loopback99"),
+            (47, m.ROUTE, "O   10.1.1.1/32 [110/2] via 10.12.0.1, Ethernet0/0"),
+            (47, m.ROUTE, "D   10.3.3.0/24 [90/10] via 10.23.0.3, Ethernet0/1"),
         ]:
             data = sample(n)
             data["R2"][cmd] = line + "\n" + data["R2"][cmd]
             self.assertFalse(all(m.grade(n, data).values()))
+
+    def test_partial_repairs_with_stale_good_measurements(self):
+        for n, host, cmd, before, after in [
+            (37,"SW1",m.RUN,"vlan 30\n","vlan 30\n state suspend\n"),
+            (37,"SW2",m.RUN,"ip address 10.37.10.2 ","ip address 10.37.10.22 "),
+            (37,"SW1",m.SUMMARY,"Gi0/1(P)","\n2   Po2(SU)   -   Gi0/1(P)"),
+            (44,"R2",m.RUN,"router ospf 1","router ospf 1\n shutdown"),
+            (44,"R3",m.RUN,"router ospf 1","router ospf 1\n passive-interface Ethernet0/0"),
+            (45,"R2",m.RUN,"router bgp 65002","router bgp 65002\n neighbor 10.12.0.1 shutdown"),
+            (46,"R1",m.RUN,"ip route 10.23.0.3 255.255.255.255 10.12.0.2\n",""),
+            (46,"R3",m.RUN,"ip route 10.12.0.1 255.255.255.255 10.23.0.2\n",""),
+            (46,"R1",m.RUN,"ip address 172.16.13.1 ","ip address 172.16.13.2 "),
+            (46,"R3",m.RUN,"interface Tunnel0","interface Tunnel0\n tunnel mode ipip"),
+            (46,"R3",m.ROUTE,"via 10.23.0.2","via 10.23.0.4"),
+            (47,"R2",m.RUN,"ipv6 unicast-routing","no ipv6 unicast-routing"),
+            (47,"R3",m.RUN,"ip address 10.3.3.3 255.255.255.255","no ip address"),
+            (47,"R1",m.RUN,"ipv6 router ospf 1","ipv6 router ospf 1\n passive-interface default"),
+            (48,"R1",m.SLA,"operation id: 7","operation id: 17"),
+            (48,"R1",m.TRACK,"Track 7","Track 8"),
+            (48,"R1",m.SLA,"code: OK","code: OK\nLatest operation return code: Timeout"),
+            (48,"R1",m.TRACK,"is Up","is Up\nReachability is Down"),
+            (48,"R1",m.RUN," frequency 10"," frequency 30\nip sla 8\n frequency 10"),
+        ]:
+            with self.subTest(lab=n,host=host,change=after):
+                data = sample(n)
+                self.assertIn(before,data[host][cmd])
+                data[host][cmd] = data[host][cmd].replace(before,after,1)
+                self.assertFalse(all(m.grade(n,data).values()))
+
+    def test_equivalent_repairs_keep_credit(self):
+        for n, host, before, after in [
+            (37,"SW1","vlan 10\nvlan 20\nvlan 30","vlan 10,20,30"),
+            (44,"R2","router ospf 1","router ospf 1\n passive-interface default\n"
+                 " no passive-interface Ethernet0/0\n no passive-interface Ethernet0/1"),
+            (44,"R3","router ospf 1","router ospf 1\n passive-interface Loopback3"),
+            (44,"R2","host 10.3.3.33 echo","10.3.3.33 0.0.0.0 echo log-input"),
+            (46,"R1","tunnel source Ethernet0/0","tunnel source 10.12.0.1"),
+            (46,"R3","255.255.255.255 10.23.0.2","255.255.255.255 Ethernet0/0 10.23.0.2"),
+            (47,"R2","ipv6 ospf 1 area 0","ipv6 ospf 1 area 0.0.0.0"),
+            (48,"R1","source-interface Loopback1","source-ip 10.1.1.1"),
+            (48,"R1"," frequency 10"," threshold 900\n frequency 10"),
+        ]:
+            with self.subTest(lab=n,host=host,change=after):
+                data = sample(n)
+                self.assertIn(before,data[host][m.RUN])
+                data[host][m.RUN] = data[host][m.RUN].replace(before,after)
+                score = m.grade(n,data)
+                self.assertTrue(all(score.values()),score)
+
+    def test_ospfv3_address_family_syntax(self):
+        data = sample(47)
+        cfg = data["R2"][m.RUN].replace("ipv6 router ospf 1","router ospfv3 1")
+        cfg = cfg.replace("ipv6 ospf 1 area 0","ospfv3 1 ipv6 area 0")
+        data["R2"][m.RUN] = cfg
+        self.assertTrue(all(m.grade(47,data).values()))
+        data["R2"][m.RUN] = cfg.replace("ospfv3 1 ipv6 area 0","ospfv3 1 ipv6 area 1",1)
+        self.assertFalse(all(m.grade(47,data).values()))
 
     def test_false_positives(self):
         for n,h,cmd,text in [

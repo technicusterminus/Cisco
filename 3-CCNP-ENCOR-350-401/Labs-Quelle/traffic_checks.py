@@ -6,6 +6,9 @@ from typing import NamedTuple
 import policy_checks as policy
 
 
+INCOMPLETE = re.compile(r"--More--|^ *% *(?:Invalid|Incomplete|Ambiguous|Authorization)", re.M | re.I)
+
+
 def flow_counts(output):
     """Match both directions in one IOSv cache snapshot, keeping each record intact."""
     counts = re.findall(r"(?mi)^[ \t]*Current entries:[ \t]*(\d+)[ \t]*$", output)
@@ -35,10 +38,16 @@ def flow_counts(output):
         fields = {}
         for line in record.splitlines():
             key, _, value = line.partition(":")
-            fields[key.strip().lower()] = value.strip()
-        if (fields.get("ip protocol") == "1"
-                and re.fullmatch(r"[1-9]\d*", fields.get("counter packets", ""))):
-            add(fields.get("ipv4 source address"), fields.get("ipv4 destination address"), fields["counter packets"])
+            key = key.strip().lower()
+            if key in ("ipv4 source address", "ipv4 destination address", "ip protocol", "counter packets"):
+                if key in fields or not value.strip():
+                    raise ValueError("NetFlow-Eintrag mehrdeutig oder unvollständig")
+                fields[key] = value.strip()
+        if (len(fields) != 4 or not fields["ip protocol"].isdigit()
+                or not fields["counter packets"].isdigit()):
+            raise ValueError("NetFlow-Eintrag unvollständig")
+        if fields["ip protocol"] == "1":
+            add(fields["ipv4 source address"], fields["ipv4 destination address"], fields["counter packets"])
     client, server = "10.10.10.11", "10.20.20.10"
     return pairs.get((client, server), 0), pairs.get((server, client), 0)
 
@@ -51,11 +60,14 @@ def one(pattern, text):
 
 
 def acl(text, name, rule):
-    one(r"^Extended IP access list " + name + r" *$", text)
+    header = one(r"^[ \t]*((?:Extended|Standard) IP access list [^\n]+)$", text)
+    if header.rstrip() != "Extended IP access list " + name:
+        raise ValueError("Falsche ACL")
     values = []
-    for line in text.splitlines():
+    logging = r"(?: log(?:-input)?)?" if name == "101" else ""
+    for line in text.partition(header)[2].splitlines():
         cmd = policy.acl_line(" ".join(line.split()))
-        m = re.fullmatch(re.escape(rule) + r"(?: \((\d+) match(?:es)?\))?", cmd)
+        m = re.fullmatch(re.escape(rule) + logging + r"(?: \((\d+) match(?:es)?\))?", cmd)
         if m:
             values.append(int(m[1] or 0))  # IOS omits zero hit counts.
     if len(values) != 1:
@@ -65,7 +77,7 @@ def acl(text, name, rule):
 
 def counters(kind, raw):
     text = raw.replace("\r", "")
-    if re.search(r"--More--|^ *% *(?:Invalid|Incomplete|Ambiguous|Authorization)", text, re.M | re.I):
+    if INCOMPLETE.search(text):
         raise ValueError("Konsolenausgabe unvollständig")
     if kind == "NetFlow":
         return flow_counts(text)
@@ -75,19 +87,24 @@ def counters(kind, raw):
     if kind == "ACL 101":
         return (acl(text, "101", "deny icmp host 10.1.1.1 host 10.3.3.33 echo"),)
     if kind == "IPsec":
-        one(r"^interface: Tunnel0 *$", text)
-        one(r"^\s*current_peer 203\.0\.113\.1\b", text)
+        if (one(r"^[ \t]*interface:[ \t]+(\S+)", text).lower() != "tunnel0"
+                or one(r"^[ \t]*current_peer[ \t]+(\S+)", text) != "203.0.113.1"):
+            raise ValueError("Falscher Tunnel oder Peer")
         return tuple(int(one(r"#pkts "+field+r":\s*(\d+)", text)) for field in ("encaps", "decaps"))
     if kind == "PBR":
         block = one(r"^route-map PBR, permit, sequence 10 *\n((?:[ \t]+[^\n]*\n)+)", text+"\n")
-        one(r"access-lists\): H2-ONLY *$", block)
+        if one(r"^[ \t]*ip address \(access-lists\):[ \t]*([^\n]+)$", block).strip() != "H2-ONLY":
+            raise ValueError("PBR-Zuordnung prüfen")
         return (int(one(r"Policy routing matches: (\d+) packets?", block)),)
     if kind in ("VOICE", "GUEST-CM"):
         direction = "output: WAN" if kind == "VOICE" else "input: MARK"
-        one(r"Service-policy "+direction+r"\b", text)
-        block = one(r"Class-map:\s*"+kind+r"\b([^\n]*\n(?:(?!Class-map:)[\s\S])*)", text)
+        if one(r"^[ \t]*Service-policy ((?:input|output):[^\n]+)$", text).strip() != direction:
+            raise ValueError("Falsche QoS-Policy oder Richtung")
+        block = one(r"Class-map:[ \t]*"+kind+r"(?=\s)([^\n]*\n(?:(?!Class-map:)[\s\S])*)", text)
         if kind == "VOICE":
             return (int(one(r"\n\s*(\d+) packets?,", block.split("Match:",1)[0])),)
+        if one(r"^[ \t]*dscp[ \t]+(\S+)[ \t]*$", block).lower() not in ("default", "0"):
+            raise ValueError("Gastverkehr ohne Standardmarkierung")
         return (int(one(r"Packets marked\s*:?\s*(\d+)", block)),)
     raise ValueError(kind)
 
@@ -109,7 +126,7 @@ PLANS = {
         Probe("CE1", "192.168.2.1 source Loopback100", True, (True, True))]),
     17: ("R1", [("VOICE", "show policy-map interface Gi0/1"),
                 ("GUEST-CM", "show policy-map interface Gi0/0")], [
-        Probe("H1", "10.0.20.10 tos 184", True, (True, None)),
+        Probe("H1", "10.0.20.10 tos 184", True, (True, False)),
         Probe("H3", "10.0.20.10 tos 184", True, (False, True))]),
     18: ("R1", [("NetFlow", "show flow monitor MON cache")], [
         Probe("H1", "10.20.20.10", True, (True, True))]),
@@ -123,6 +140,8 @@ PLANS[44] = PLANS[48] = ("R2", [("ACL 101", "show access-lists 101")], [
 
 
 def ping_ok(text, probe, count, size):
+    if INCOMPLETE.search(text):
+        return False
     dest = re.escape(probe.ping.split()[0])
     header = rf"Sending {count}, {size}-byte ICMP Echos to {dest},"
     good = ("100", str(count)) if probe.success else ("0", "0")
@@ -148,7 +167,11 @@ def measure(n, read):
         values = []
         for label, command in commands:
             print(f"{stage} · {host}# {command}")
-            values.extend(counters(label, read()))
+            raw = read()
+            # Counter prompts are optional, but never mix consoles if present.
+            if any(device.lower() != host.lower() for device in re.findall(r"^([\w.-]+)#", raw, re.M)):
+                raise ValueError("Zähler vom falschen Gerät")
+            values.extend(counters(label, raw))
         return values
 
     try:
@@ -175,6 +198,9 @@ def measure(n, read):
                     return False
             before = after
         return True
+    except (EOFError, StopIteration):
+        print("Messung unvollständig / retry")
+        return False
     except ValueError as exc:
         print("Messung wiederholen / retry ·", exc)
         return False

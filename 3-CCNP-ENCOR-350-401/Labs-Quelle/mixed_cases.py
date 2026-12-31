@@ -1,6 +1,6 @@
 """Unknown CML cases with console grading."""
 import argparse
-from ipaddress import IPv4Address
+from ipaddress import IPv4Address, IPv4Network, IPv6Interface
 from itertools import combinations, product
 import policy_checks as policy
 import traffic_checks as traffic
@@ -536,6 +536,39 @@ def block(text, header):
     return m.group(1) if m else ""
 
 
+def addresses_intact(cfg, target):
+    """Keep the original endpoints even if a different source can still ping."""
+    for header in re.findall(r"^interface .+$", target, re.M):
+        body = block(cfg, header)
+        if has(body, r"^ +shutdown *$"):
+            return False
+        for line in block(target, header).splitlines():
+            if line.startswith(" ip address ") and not has(body, r"^ +"+re.escape(line.strip())+" *$"):
+                return False
+            if line.startswith(" ipv6 address "):
+                try:
+                    found = re.findall(r"^ +ipv6 address (\S+/\d+) *$", body, re.M | re.I)
+                    if IPv6Interface(line.split()[-1]) not in map(IPv6Interface, found):
+                        return False
+                except ValueError:
+                    return False
+    return True
+
+
+def ospf_active(cfg, section, v6):
+    """Loopbacks may be passive, links carrying adjacencies may not."""
+    process = (block(cfg, "ipv6 router ospf 1") or block(cfg, "router ospfv3 1")
+               if v6 else block(cfg, "router ospf 1"))
+    if not process or has(process, r"^ +shutdown *$"):
+        return False
+    if section.startswith("interface Loopback"):
+        return True
+    port = re.escape(section.removeprefix("interface "))
+    return not has(process, rf"^ +passive-interface {port} *$") and (
+        not has(process, r"^ +passive-interface default *$") or
+        has(process, rf"^ +no passive-interface {port} *$"))
+
+
 def ospf_enabled(cfg, body):
     """Allow an equivalent network statement for this interface on process 1."""
     direct = re.findall(r"^ +ip ospf \d+ area (\S+) *$", body, re.M)
@@ -564,33 +597,82 @@ def routing_config(n, out):
     """A stale route is insufficient when its required source has gone."""
     for host, target in routers(n).items():
         actual = out[host][RUN]
+        if not addresses_intact(actual, target):
+            return False
+        if n == 47 and not has(actual, r"^ipv6 unicast-routing *$"):
+            return False
         section = ""
         for line in target.splitlines():
             if not line.startswith(" "):
                 section = line
                 continue
             cmd = line.strip()
-            if cmd.startswith(("ip ospf ", "ipv6 ospf ", "tunnel source ", "neighbor ", "network ")):
+            if cmd.startswith(("ip ospf ", "ipv6 ospf ", "neighbor ", "network ")):
                 body = block(actual, section)
                 if has(body, r"^ +shutdown *$"):
                     return False
-                if cmd == "ip ospf 1 area 0":
-                    if not ospf_enabled(actual, body):
+                if cmd.startswith(("ip ospf ", "ipv6 ospf ")):
+                    if not ospf_active(actual, section, n == 47):
                         return False
+                    if n == 47:
+                        if not has(body, r"^ +(?:ipv6 ospf 1|ospfv3 1 ipv6) area (?:0|0\.0\.0\.0) *$"):
+                            return False
+                    elif not ospf_enabled(actual, body):
+                        return False
+                elif cmd.startswith("neighbor ") and has(
+                        body, r"^ +neighbor "+re.escape(cmd.split()[1])+r" shutdown\b"):
+                    return False
                 elif not has(body, "^ +"+re.escape(cmd)+" *$"):
                     return False
-        if n == 46:
-            def routes(cfg):
-                return {" ".join(line.split()) for line in cfg.splitlines() if line.startswith("ip route ")}
-            if routes(actual) != routes(target):
-                return False
     return True
+
+
+def gre_path(data, edge):
+    """Allow a source address and fully specified host route on the same link."""
+    local, remote = (12, 23) if edge == 1 else (23, 12)
+    peer = 4 - edge
+    src, dst = f"10.{local}.0.{edge}", f"10.{remote}.0.{peer}"
+    hop = f"10.{local}.0.2"
+    cfg = data[RUN]
+    routes = re.findall(r"^ip route (.+)$", cfg, re.M)
+    if len(routes) != 1 or not re.fullmatch(
+            re.escape(dst)+r" 255\.255\.255\.255 (?:Ethernet0/0 )?"+re.escape(hop)+
+            r"(?: \d+)?(?: name \S+)? *", " ".join(routes[0].split())):
+        return False
+    tunnel = block(cfg, "interface Tunnel0")
+    service = f"10.{peer}.{peer}.{peer}"
+    return (has(tunnel, r"^ +tunnel source (?:Ethernet0/0|"+re.escape(src)+") *$")
+            and has(tunnel, r"^ +tunnel destination "+re.escape(dst)+" *$")
+            and not has(tunnel, r"^ +tunnel mode (?!gre ip *$)")
+            and has(data[ROUTE], r"^ *S +"+re.escape(dst)+r"(?:/32)? +\[.+? via "+re.escape(hop)+r"\b")
+            and has(data[ROUTE], r"^ *O +"+re.escape(service)+r"(?:/32)? .+\bTunnel0\b"))
 
 
 def ping_result(text, expected):
     # A single failed probe or conflicting pasted runs cannot prove filtering.
     return re.findall(r"Success rate is (\d+) percent \((\d+)/(\d+)\)", text) == [
         ("100", "5", "5") if expected else ("0", "0", "5")]
+
+
+def local_vlan(cfg, number):
+    for vlans in re.findall(r"^vlan ([\d,-]+) *$", cfg, re.M):
+        for item in vlans.split(","):
+            bounds = item.split("-")
+            if all(x.isdigit() for x in bounds) and int(bounds[0]) <= number <= int(bounds[-1]):
+                return not has(block(cfg, "vlan "+vlans), r"^ +(?:state suspend|shutdown) *$")
+    return False
+
+
+def absent(data, address):
+    """A covering route also breaks local-only addressing, even without a /32."""
+    if not has(data[ROUTE], r"^ *C\s+10\."):
+        return False
+    prefixes = re.findall(r"^ *[A-Za-z*+%]+(?: +[A-Z0-9]+)? +"
+                          r"(\d+\.\d+\.\d+\.\d+(?:/\d+)?) +(?:\[|is )", data[ROUTE], re.M)
+    try:
+        return all(IPv4Address(address) not in IPv4Network(p, strict=False) for p in prefixes)
+    except ValueError:
+        return False
 
 
 def grade(n, captures):
@@ -611,14 +693,16 @@ def grade(n, captures):
         native_vlans = {native(data[RUN], p) for data in out.values() for p in PORTS}
         for host,data in out.items():
             cfg = data[RUN]
-            summary = data[SUMMARY]
-            score[host+" · Po1 static"] = has(summary,r"Po1\(SU\)\s+-\s+") and all(
+            bundle = re.search(r"Po1\(SU\) +- +(.+)", data[SUMMARY])
+            summary = bundle[1] if bundle else ""
+            score[host+" · Po1 static"] = all(
                 has(summary,rf"Gi0/{p}\(P\)") and has(block(cfg,"interface "+PORTS[p+1]),
                 r"^ +channel-group 1 mode on *$") for p in (0,1))
             score[host+" · DTP"] = all(has(data[f"show interfaces gi0/{i} switchport"],
                 r"Negotiation of Trunking:\s*Off\b") for i in (0,1)) and all(
                 has(block(cfg,"interface "+p),r"^ +switchport nonegotiate *$") for p in PORTS)
-            score[host+" · VLAN 10,20 only"] = (has(cfg,r"^vlan (?:\d+,)*30(?:,| |$)") and
+            score[host+" · VLAN 10,20 only"] = (addresses_intact(cfg, switches()[host]) and
+                all(local_vlan(cfg, v) for v in (10,20,30)) and
                 len(native_vlans) == 1 and
                 has(data[TRUNK],rf"^ *Po1\s+on\s+802\.1q\s+trunking\s+{native(cfg, PORTS[0])} *$") and
                 has(data[TRUNK],r"^\s*Po1\s+10,20 *$")) and all(
@@ -635,8 +719,6 @@ def grade(n, captures):
         score["Lo1 -X- Lo33"] = ping_result(a[DENY], False)
     def route(d,code,addr):
         return has(d[ROUTE],r"^ *"+code+r"\s+"+re.escape(addr)+r"(?:/32)?\s+\[")
-    def absent(d, addr):
-        return has(d[ROUTE],r"^ *C\s+10\.") and not has(d[ROUTE],r"^ *[A-Z* ]+\s+"+re.escape(addr)+r"(?:/32)?\s")
     if n != 46:
         score["Keine statische Route / no static route"] = all(
             not has(d[RUN],r"^(?:ip|ipv6) route ") for d in out.values())
@@ -646,11 +728,9 @@ def grade(n, captures):
         score["Lo33 · OSPF"] = route(a,"O","10.3.3.33")
         # A failed ping cannot prove enforcement when the destination has no route.
         score["Lo1 -X- Lo33"] &= score["Lo33 · OSPF"] and score["Lo1 -> Lo3"]
-        acl = block(b[RUN],"ip access-list extended 101").splitlines()
-        rules = [re.sub(r"^\d+ +","",s.strip()) for s in acl] if acl else re.findall(
-            r"^access-list 101 (.*)$",b[RUN],re.M)
+        rules = policy.access_lists(b[RUN]).get("101", [])
         score["R2 · ACL 101"] = (has(block(b[RUN],"interface Ethernet0/0"),r"^ +ip access-group 101 in *$")
-            and [policy.acl_line(" ".join(s.split())) for s in rules if not s.startswith("remark ")] ==
+            and [re.sub(r" log(?:-input)?$", "", s) for s in rules] ==
             ["deny icmp host 10.1.1.1 host 10.3.3.33 echo","permit ip any any"])
     if n == 45:
         score["eBGP · Lo1 <-> Lo3"] = routing and route(a,"B","10.3.3.3") and route(c,"B","10.1.1.1")
@@ -677,21 +757,25 @@ def grade(n, captures):
             and not has(b[RUN], r"^ip route ")
             and all(absent(b,x) for x in ("10.3.3.3","10.1.1.1"))
             and not has(b[ROUTE],r"^ *(?:S|O|D|B|R)\*? +(?:[A-Z0-9]+ +)?\d+\."))
-        score["GRE · Tunnel0"] = all(has(d[ROUTE],r"^O +10\.[13]\.[13]\.[13](?:/32)? .+Tunnel0")
-            and has(block(d[RUN],"interface Tunnel0"),r"tunnel destination "+re.escape(dst)+r"\b")
-            and route(d,"S",dst) for d,dst in [(a,"10.23.0.3"),(c,"10.12.0.1")])
+        score["GRE · Tunnel0"] = gre_path(a, 1) and gre_path(c, 3)
     if n == 47:
         score["OSPFv3 · Lo1 <-> Lo3"] = routing and all(has(d[V6],rf"^ *O +2001:DB8:{i}::{i}/128 ")
             for d,i in [(a,3),(c,1),(b,1),(b,3)])
-        score["IPv4 · lokal / local"] = absent(a,"10.3.3.3") and absent(c,"10.1.1.1")
+        score["IPv4 · lokal / local"] = (all(absent(d, "10.3.3.3") for d in (a, b))
+                                         and all(absent(d, "10.1.1.1") for d in (b, c)))
     if n == 48:
-        score["SLA 7 · Quelle und Takt / source and interval"] = has(a[RUN],
-            r"^ip sla 7\s+icmp-echo 10\.3\.3\.3 source-interface Loopback1\s+frequency 10\b") and has(
-            a[RUN],r"^ip sla schedule 7 life forever start-time now")
-        score["SLA 7 · live"] = has(a[SLA],r"Latest operation return code:\s*OK\b")
+        probe = block(a[RUN], "ip sla 7")
+        score["SLA 7 · Quelle und Takt / source and interval"] = (
+            has(probe, r"^ +icmp-echo 10\.3\.3\.3 (?:source-interface Loopback1|source-ip 10\.1\.1\.1) *$")
+            and has(probe, r"^ +frequency 10 *$")
+            and has(a[RUN], r"^ip sla schedule 7 life forever start-time now\b"))
+        score["SLA 7 · live"] = (
+            re.findall(r"^ *IPSLA operation id: *(\d+) *$", a[SLA], re.M) == ["7"]
+            and re.findall(r"Latest operation return code: *(\S+)", a[SLA]) == ["OK"])
         score["Track 7"] = (has(a[RUN],r"^track 7 ip sla 7 reachability *$")
+                            and re.findall(r"^ *Track +(\d+) *$", a[TRACK], re.M) == ["7"]
                             and has(a[TRACK],r"IP SLA 7 reachability")
-                            and has(a[TRACK],r"Reachability is Up"))
+                            and re.findall(r"Reachability is (\w+)", a[TRACK]) == ["Up"])
     return score
 
 

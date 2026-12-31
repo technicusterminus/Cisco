@@ -44,6 +44,20 @@ SSH_SETUP = ("Vor der Zeitmessung auf CSR1 den vorhandenen RSA-Hostschlüssel pr
              "und vom API-CLIENT die Anmeldung auf 192.0.2.1 über Port 22 bestätigen.")
 
 
+def preparation(n):
+    if n == 19:
+        return SSH_SETUP
+    if n in abnahme.TRUNKS:
+        port, hosts = abnahme.TRUNKS[n]
+        check = (f"Prüfe auf {' und '.join(hosts)} den physischen Port {port}. "
+                 "Falls er administrativ abgeschaltet ist, aktiviere ihn vor der Zeitmessung. "
+                 "Belasse weitere Störungen für die Diagnose.")
+        if n == 23:
+            check += " Plane Zeit für die NTP-Synchronisation von R2 ein."
+        return check
+    return ""
+
+
 def exam_choices(n):
     if n in mixed_cases.SLUG:
         return mixed_cases.exam_choices(n)
@@ -66,8 +80,8 @@ def exam_choices(n):
              "Stelle nach Tests den vorgesehenen Betriebszustand wieder her. "
              "Halte eine verworfene Hypothese und die entscheidenden Messwerte fest. "
              "Die Begründung bewertest du selbst." + access)
-    if n == 19:
-        notes = f"**Startkontrolle** · {SSH_SETUP}\n\n" + notes
+    if preparation(n):
+        notes = f"**Startkontrolle** · {preparation(n)}\n\n" + notes
     doc["lab"].update(title=title, description=brief, notes=notes)
     render(doc, title, brief, case.target, minutes(n))
     # Keep cloud-init and infrastructure nodes byte-for-byte, including multiple files.
@@ -123,8 +137,8 @@ def session(n, path):
     print(f"Als neues Lab in CML importieren und alle Geräte starten. Zeitbudget {minutes(n)} min.")
     print("Die Uhr umfasst Diagnose, Reparatur und Gegenprobe. Die spätere Eingabe der Mitschnitte ist frei.")
     print("Die Notizen in CML enthalten den Auftrag. Verwende ausschließlich das eigene Lab.")
-    if n == 19:
-        print(SSH_SETUP)
+    if preparation(n):
+        print(preparation(n))
     input("Nach der Startkonvergenz Enter drücken. Dann beginnt die Zeit. ")
     start = time.monotonic()
     print("Vor dem ersten Eingriff")

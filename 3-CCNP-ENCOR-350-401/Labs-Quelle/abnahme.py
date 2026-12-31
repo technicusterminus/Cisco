@@ -170,6 +170,16 @@ DEPENDENCIES = {
 }
 
 
+# CML can leave a routed parent administratively down even when the child
+# configuration is present. IOS normally omits "no shutdown" from show run.
+TRUNKS = {
+    5: ("GigabitEthernet0/0", ("R1",)),
+    7: ("GigabitEthernet0/0", ("R1", "R2")),
+    13: ("GigabitEthernet0/2", ("R1", "R2")),
+    23: ("GigabitEthernet0/0", ("R1", "R2")),
+}
+
+
 @lru_cache(None)
 def rules(n):
     good, bad = configs(n), configs(n, True)
@@ -205,6 +215,14 @@ def rules(n):
             # Also protect identical settings on peers that are already assessed.
             required.add(guard[1:])
         if required or forbidden:
+            if n in TRUNKS and h in TRUNKS[n][1]:
+                parent = "interface " + TRUNKS[n][0]
+                required.add((parent,))
+                forbidden.add((parent, "shutdown"))
+                for item in target:
+                    if item[0].startswith(parent + ".") and item[-1].startswith("encapsulation dot1Q "):
+                        required.add(item)
+                        forbidden.add((item[0], "shutdown"))
             required.update(x for x in target if x[-1].startswith(DEPENDENCIES[n]))
             if n in (24, 27, 34):
                 # Compare effective filters instead of literal sequence numbers.
@@ -307,6 +325,19 @@ def isp_a_preferred(output):
 # Additional observations belong to the same learning goal as the original
 # observation. They do not award points just for submitting more text.
 CONTROLS = {
+    (5, "show etherchannel summary"): [
+        ("H1", "ping 10.10.10.1", "echo 10.10.10.1"),
+        ("H2", "ping 10.10.20.1", "echo 10.10.20.1"),
+        ("H3", "ping 10.10.10.1", "echo 10.10.10.1")],
+    **{(13, f"ping vrf {vrf} 10.1.1.2"): [
+        ("R1", f"ping vrf {vrf} 192.168.2.1 source 10.1.1.1", f"echo 192.168.2.1 {vrf}")]
+       for vrf in ("RED", "BLUE")},
+    (23, "show etherchannel summary"): [
+        ("R1", "show running-config", "active-gateway"),
+        ("R1", "show standby brief", "hsrp R1"),
+        ("R2", "show standby brief", "hsrp R2"),
+        ("H10", "ping 10.10.10.1", "echo 10.10.10.1"),
+        ("H20", "ping 10.10.20.1", "echo 10.10.20.1")],
     (3, "show ip bgp 198.51.100.0"): [
         ("R1", f"show ip bgp neighbors 10.1{i}.0.2 advertised-routes", "export") for i in (2, 3)],
     (17, "show policy-map interface Gi0/1"): [
@@ -323,6 +354,40 @@ def control_ok(kind, output):
     text = output.replace("\r", "")
     if INVALID.search(text):
         return False
+    if kind.startswith("echo "):
+        _, target, *vrf = kind.split()
+        if vrf:
+            # The two destinations overlap. Require the command echo to identify the table.
+            commands = re.findall(r"(?im)^(?:R1# *)?(ping vrf .+)$", text)
+            if [x.strip().lower() for x in commands] != [
+                    f"ping vrf {vrf[0]} {target} source 10.1.1.1".lower()]:
+                return False
+        return (re.findall(r"(?im)^Sending 5, \d+-byte ICMP Echos to ([\d.]+),", text) == [target]
+                and len(re.findall(r"(?i)Success rate is", text)) == 1
+                and re.search(r"(?im)^Success rate is 100 percent \(5/5\)(?:,| *$)", text) is not None)
+    if kind == "active-gateway":
+        # R1 has no original repair ticket. Its active role makes its policy
+        # just as important as R2's, even while all failover evidence is green.
+        data = facts(text)
+        parent = "interface GigabitEthernet0/0"
+        return (re.findall(r"^hostname +(\S+) *$", text, re.M) == ["R1"]
+                and re.search(r"^end\s*$", text, re.M) is not None
+                and (parent,) in data and (parent, "shutdown") not in data
+                and all((parent + "." + v, "encapsulation dot1Q " + v) in data
+                        and (parent + "." + v, "shutdown") not in data for v in ("10", "20"))
+                and (parent + ".20", "ip access-group V20-IN in") in data
+                and not policy.policy_errors(23, "R1", configs(23)["R1"], text))
+    if kind.startswith("hsrp "):
+        active = kind == "hsrp R1"
+        for vlan in (10, 20):
+            rows = [s.split() for s in text.splitlines()
+                    if re.match(rf"^\s*(?:Gi|GigabitEthernet)0/0\.{vlan}\s+{vlan}\s+", s)]
+            roles = (["Active", "local", f"10.10.{vlan}.3"] if active
+                     else ["Standby", f"10.10.{vlan}.2", "local"])
+            if len(rows) != 1 or rows[0][2:] != [
+                    "110" if active else "100", "P", *roles, f"10.10.{vlan}.1"]:
+                return False
+        return True
     if kind == "export":
         rows = re.findall(r"^[ \t]*\*[^\n]*", text, re.M)
         return (len(rows) == 1 and
@@ -430,6 +495,8 @@ def assess_ios(n, *, netflow_only=False):
             print("API-CLIENT · python3 /opt/encor/restconf.py · nur HTTP-Statuszeile")
         else:
             print(f"\n{h}# {c}")
+            if n == 13 and c.startswith("ping vrf ") and " source " in c:
+                print("Hier auch die Befehlszeile mit VRF und Quelle einfügen.")
         evidence[h,c] = read_block()
     scores = evaluate(n, evidence)
     if n in traffic.PLANS:

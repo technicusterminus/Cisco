@@ -151,7 +151,7 @@ CASES = {
             Edit("CSR1", "event track 1 state down", "event track 1 state up"),
             Edit("R2", "ip route 0.0.0.0 0.0.0.0 10.0.12.1"))),
     23: Case("Wiedereröffnung des Campus",
-        "VLAN 10 und 20 nutzen die redundanten Gateways .1 auf R1 und R2. R1 führt beide Gruppen. Beide Netze brauchen Internetzugriff über die Adresse von EDGE. Beide Gateways müssen Verkehr von VLAN 20 nach VLAN 10 sperren.",
+        "VLAN 10 und 20 nutzen die redundanten Gateways .1 auf R1 und R2. R1 führt beide HSRP-Gruppen mit 110 vor R2 mit 100. Beide verwenden Preemption und sperren VLAN 20 Richtung VLAN 10. Beide Netze benötigen PAT über EDGE. R2 bezieht seine Zeit von 10.255.0.3.",
         "Prüfe den Internetpfad aus beiden VLANs und belege die Sperre auch beim Wechsel des aktiven Gateways. Stelle die vorgesehenen Rollen wieder her.", (
             Edit("R2", "ip access-group V20-IN in"),
             Edit("EDGE", "ip nat inside source list 1 interface GigabitEthernet0/2 overload"),

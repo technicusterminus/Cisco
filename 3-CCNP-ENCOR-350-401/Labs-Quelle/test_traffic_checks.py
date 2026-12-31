@@ -43,7 +43,7 @@ def outputs(n):
         return [sa.format(25,23), ping("192.168.2.1","192.168.1.1"), sa.format(31,28)]
     if n == 17:
         voice = "Service-policy output: WAN\n Class-map: VOICE (match-any)\n {} packets, 700 bytes"
-        guest = "Service-policy input: MARK\n Class-map: GUEST-CM (match-all)\n Packets marked {}"
+        guest = "Service-policy input: MARK\n Class-map: GUEST-CM (match-all)\n QoS Set\n dscp default\n Packets marked {}"
         return [voice.format(10), guest.format(65), ping("10.0.20.10"), voice.format(15),
                 guest.format(65), ping("10.0.20.10"), voice.format(15), guest.format(70)]
     if n == 18:
@@ -73,6 +73,29 @@ class Traffic(unittest.TestCase):
                     stale[-1] = stale[0]
                 self.assertFalse(self.run_measurement(n, stale))
                 self.assertFalse(self.run_measurement(n, data[:-1]+["--More--"]))
+                self.assertFalse(self.run_measurement(n, data[:-1]))
+
+    def test_present_counter_prompt_must_match_console(self):
+        for n, (host, commands, _) in t.PLANS.items():
+            with self.subTest(lab=n):
+                data = blocks(n)
+                data[0] = f"{host}#{commands[0][1]}\n" + data[0]
+                self.assertTrue(self.run_measurement(n, data))
+                data[0] = data[0].replace(host + "#", "OTHER#", 1)
+                self.assertFalse(self.run_measurement(n, data))
+
+    def test_equivalent_marking_and_acl_notation(self):
+        data = [part.replace("dscp default", "dscp 0") for part in blocks(17)]
+        self.assertTrue(self.run_measurement(17, data))
+        for n in (44, 48):
+            data = [part.replace("host 10.3.3.33", "10.3.3.33 0.0.0.0") for part in blocks(n)]
+            self.assertTrue(self.run_measurement(n, data))
+            for suffix in (" log", " log-input"):
+                with self.subTest(lab=n, suffix=suffix):
+                    logged = [part.replace(" echo", " echo" + suffix) for part in data]
+                    self.assertTrue(self.run_measurement(n, logged))
+                    logged[-1] = logged[0]
+                    self.assertFalse(self.run_measurement(n, logged))
 
     def test_control_traffic_and_source(self):
         for n, i, old, new in [(17,6,"15 packets","20 packets"), (29,4,"50 packets","55 packets"),
@@ -84,6 +107,38 @@ class Traffic(unittest.TestCase):
             self.assertIn(old, data[i])
             data[i] = data[i].replace(old,new)
             self.assertFalse(self.run_measurement(n, data), n)
+
+    def test_scoped_counter_evidence(self):
+        # A matching number elsewhere in the output is not evidence for the
+        # selected ACL, tunnel, service policy, NetFlow record or PBR clause.
+        for n, i, old, new in [
+                (10, 4, "DMZ-IN", "DMZ-IN\nExtended IP access list OLD"),
+                (14, 2, "#pkts encaps", "interface: Tunnel9\n current_peer 203.0.113.9 port 500\n #pkts encaps"),
+                (17, 3, "VOICE (", "VOICE-OLD ("),
+                (17, 6, "output: WAN", "output: WAN-BACKUP"),
+                (17, 7, "dscp default", "dscp ef"),
+                (18, 2, "IP PROTOCOL:", "IP PROTOCOL: 17\nIP PROTOCOL:"),
+                (29, 2, "H2-ONLY", "H2-ONLY\n  ip address (access-lists): ALL"),
+                (44, 4, "list 101", "list 101\nExtended IP access list 102"),
+                (48, 4, "list 101", "list 101\nExtended IP access list 102")]:
+            with self.subTest(lab=n, change=old):
+                data = blocks(n)
+                self.assertIn(old, data[i])
+                data[i] = data[i].replace(old, new)
+                self.assertFalse(self.run_measurement(n, data))
+
+    def test_qos_staff_does_not_increment_guest(self):
+        data = blocks(17)
+        data[4] = data[4].replace("marked 65", "marked 70")
+        data[7] = data[7].replace("marked 70", "marked 75")
+        self.assertFalse(self.run_measurement(17, data))
+
+    def test_incomplete_ping_is_not_valid_evidence(self):
+        for n, (_, commands, _) in t.PLANS.items():
+            with self.subTest(lab=n):
+                data = blocks(n)
+                data[len(commands)] += "\n--More--"
+                self.assertFalse(self.run_measurement(n, data))
 
     def test_stale_counters_block_full_credit(self):
         for n in t.PLANS:
