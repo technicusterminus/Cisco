@@ -32,6 +32,7 @@ class Tests(unittest.TestCase):
         for number in [38, 39]:
             lab = next((ROOT.parent/'CML-Labs').glob(f'{number}-*/topology.yaml'))
             obj = yaml.safe_load(lab.read_text(encoding='utf8'))
+            self.assertEqual(obj['lab']['notes'], lab.with_name('README.md').read_text(encoding='utf8'))
             for elem in obj['annotations']:
                 self.assertEqual(elem['type']=='text', 'text_content' in elem)
             cloud = yaml.safe_load(obj['nodes'][0]['configuration'][0]['content'])
@@ -59,6 +60,25 @@ class Tests(unittest.TestCase):
         self.assertEqual(snmp.measure(FakeAgent(), 'A', 'none', 'ifDescr'), (False, True))
         self.assertEqual(snmp.measure(FakeAgent(), 'A', '0', 'system'), (True, False))
 
+    def test_snmp_combinations(self):
+        for diagnosis, choice in [("clean", "A none system"), ("instance", "B 0 system")]:
+            with patch.object(snmp, "Agent", FakeAgent), patch.object(snmp.random, "choice", return_value="profile"), \
+                    patch("builtins.input", side_effect=[diagnosis, choice]), redirect_stdout(io.StringIO()) as out:
+                snmp.exercise()
+            self.assertIn("FAIL", out.getvalue())
+
+    def test_timeout_cannot_prove_rejection(self):
+        class MissingReport(FakeAgent):
+            def query(self, oid, profile, walk=False):
+                if profile == "B":
+                    raise snmp.socket.timeout()
+                return super().query(oid, profile, walk)
+        with patch.object(snmp, "Agent", MissingReport), patch.object(snmp.random, "choice", return_value="clean"), \
+                patch("builtins.input", side_effect=["clean", "A 0 ifDescr"]), redirect_stdout(io.StringIO()) as out:
+            snmp.exercise()
+        self.assertNotIn("PASS", out.getvalue())
+        self.assertIn("INCOMPLETE", out.getvalue())
+
     def test_edit(self):
         rows = {'38':'BLUE', '39':'GREEN'}
         def response(_, msg):
@@ -73,12 +93,16 @@ class Tests(unittest.TestCase):
                            for i,v in rows.items())
             return ET.fromstring(f'<rpc-reply xmlns="{net.NC}"><ok/><native xmlns="{net.XE}">{data}</native></rpc-reply>')
         for case in ['key', 'leaf', 'clean']:
-            for wrong in [False,True]:
+            for wrong, diagnosis, key, leaf in [
+                (False, case, "38", "SITE-123"), (True, case, "39", "SITE-123"),
+                (True, "wrong", "38", "SITE-123"), (True, "wrong", "39", "SITE-123"),
+                (True, case, "39", "SITE-000"),
+            ]:
                 rows['38'] = 'BLUE'
                 with patch.object(net, 'rpc', response), patch.object(net.random,'choice',return_value=case), \
                         patch.object(net.random, 'sample',return_value=['38','39']), \
                         patch.object(net.random, 'randrange',return_value=123), \
-                        patch('builtins.input', side_effect=[case, '39' if wrong else '38','SITE-123']), \
+                        patch('builtins.input', side_effect=[diagnosis, key, leaf]), \
                         redirect_stdout(io.StringIO()) as buf:
                     net.exercise(None)
                     self.assertIn("FAIL" if wrong else "PASS", buf.getvalue())

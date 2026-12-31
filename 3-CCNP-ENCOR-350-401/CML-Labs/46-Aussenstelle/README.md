@@ -26,7 +26,9 @@ Kopiere je Gerät den angezeigten Befehlsblock in die CML-Konsole. Füge den vol
 
 For each node, run the displayed commands in CML. Paste the complete console transcript including commands and prompts into the grader and enter `DONE` on a new line. Repeat incomplete captures. All checks must pass.
 
-Neue Runde mit PyYAML (`python -m pip install pyyaml`). Importiere die erzeugte Datei in ein frisches Lab. Vier Ausgangslagen, darunter ein störungsfreier Kontrollfall. New round with four possible starting states including a healthy control. Import the generated file separately.
+Neue Runde mit PyYAML (`python -m pip install pyyaml`). Importiere die erzeugte Datei in ein frisches Lab. Aus vier Störungen entstehen 16 Ausgangslagen einschließlich eines intakten Kontrollfalls. Prüfe nach jedem Eingriff erneut den Hinweg, den Rückweg und die Gegenprobe. Ein Fehler kann den nächsten verdecken.
+
+New round with 16 possible starting states including a healthy control. Import the generated file separately. Recheck both directions after each change. One fault can hide another.
 
 ```text
 python ../../Labs-Quelle/mixed_cases.py 46 new

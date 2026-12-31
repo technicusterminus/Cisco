@@ -17,9 +17,10 @@ def build(n, slug):
 English: {cmd} en
 12 min · Simulierte Messwerte / simulated evidence. Read all four panels, then submit.
 {target}"""
+    link = ("[Campus & WAN](../../Trainer/architektur.html) · 21 interaktive Fälle zu Architektur, QoS, SD-Access und SD-WAN mit Gegenproben und Prüfungsmodus.\n\n" if n in (40, 41) else "")
     (folder / "README.md").write_text(f"""# {n} · {title}
 
-**12 Minuten · Befundsimulation** · [Zur Übersicht](../Pruefstrecke.md)
+{link}**12 Minuten · Befundsimulation** · [Zur Übersicht](../Pruefstrecke.md)
 
 {target}
 

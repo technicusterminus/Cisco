@@ -2,6 +2,8 @@
 
 Bau-, Reparatur- und Grader-Variante verwenden jeweils 10 GiB pro Leaf.
 
+**Gegenprobe vor der Abgabe** · Kontrolliere mit `show interface ethernet1/1` die MTU auf beiden Leafs und mit `show interface nve1` den Zustand beider Tunnelendpunkte. Ein kleiner Ping kann auch mit MTU 1500 gelingen. Vergleiche deine Vermutung anschließend mit den [drei gemessenen VXLAN-Läufen](../Live-Pruefung/Fehlerkombinationen-48.md).
+
 Für den [Ticket-Grader](README-grader.md) die separate [Grader-Topologie](topology-repair-grader.yaml) verwenden. Die Hauptprüfung mit `abnahme.py` nutzt weiterhin `topology-repair.yaml`.
 
 [Automatische Bewertung](../Bewertung.md) · Im ENCOR-Verzeichnis `python Labs-Quelle/abnahme.py 16` starten.

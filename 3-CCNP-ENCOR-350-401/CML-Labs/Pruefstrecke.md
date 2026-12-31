@@ -28,7 +28,11 @@ python -m pip install pyyaml
 python ../../Labs-Quelle/mixed_cases.py 44 new
 ```
 
-Importiere nur die ausgegebene Ticket-Datei. Jeder Aufruf wählt aus vier Startzuständen, darunter ein intakter. Behalte die letzte Datei im Ordner, damit sich der Zustand nicht direkt wiederholt. Starte nach deiner Diagnose im selben Ordner die Auswertung.
+Importiere nur die ausgegebene Ticket-Datei. Pro Lab gibt es 16 Startzustände aus vier kombinierbaren Störungen. Einer ist intakt, vier enthalten je einen Fehler und elf enthalten mindestens zwei. Behalte die letzte Datei im Ordner, damit sich der Zustand nicht direkt wiederholt.
+
+Prüfe nach jeder Korrektur erneut den ursprünglichen Auftrag. In Lab 44 kann eine fehlende Route eine zu offene ACL verdecken. Sobald das Routing funktioniert, teste deshalb beide Ziele erneut. In 44 und 48 folgt nach der Grundprüfung eine [geführte Gegenprobe mit ACL-Zählern](Bewertung.md).
+
+Starte die Auswertung im selben Ordner.
 
 ```text
 python ../../Labs-Quelle/mixed_cases.py 44 grade

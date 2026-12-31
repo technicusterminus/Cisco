@@ -39,6 +39,18 @@ class Cases(unittest.TestCase):
                         self.assertIn("4 / 4" if correct else "3 / 4", out.getvalue())
                         self.assertIn("Enter a listed number" if lang == "en" else "Nummer aus der Liste", out.getvalue())
 
+    def test_two_mistakes_in_each_case(self):
+        for n in range(40, 44):
+            for fault in range(4):
+                for wrong in ((0, 1), (2, 3)):
+                    choices = [str(4-fault)]*3 + ["1"]
+                    for index in wrong:
+                        choices[index] = "2" if choices[index] == "1" else "1"
+                    with patch("builtins.input", side_effect=["1","2","3","4","5"]+choices), \
+                            redirect_stdout(io.StringIO()) as out:
+                        app.run(n, "de", Reverse(), fault)
+                    self.assertIn("2 / 4", out.getvalue())
+
     def test_python(self):
         for fault, expected in enumerate(("HTTPError 401", "KeyError", "stdout []", "stdout ['R1']")):
             self.assertIn(expected, app.replay(fault))

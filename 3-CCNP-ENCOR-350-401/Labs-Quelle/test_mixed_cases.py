@@ -19,7 +19,7 @@ def sample(n):
         d[m.RUN] = cfg[h]
         if n==37:
             d[m.SUMMARY] = "1   Po1(SU)   -    Gi0/0(P)   Gi0/1(P)"
-            d[m.TRUNK] = "Po1      10,20"
+            d[m.TRUNK] = "Po1 on 802.1q trunking 1\nPo1      10,20"
             for i in range(2):
                 d[f"show interfaces gi0/{i} switchport"] = "Negotiation of Trunking: Off"
             continue
@@ -65,7 +65,13 @@ class Cases(unittest.TestCase):
                     for cmd,output in d.items():
                         transcript.extend([h+"#"+cmd,*output.splitlines()])
                     transcript.extend([h+"#","DONE"])
-                with patch("sys.argv",["mixed_cases.py",str(n),"grade"]), patch("builtins.input",side_effect=transcript):
+                if n in (44,48):
+                    from test_traffic_checks import blocks
+                    for part in blocks(n):
+                        transcript.extend([*part.splitlines(), "DONE"])
+                with patch("sys.argv",["mixed_cases.py",str(n),"grade"]), \
+                        patch("random.randint", side_effect=[5,100,5,100]), \
+                        patch("builtins.input",side_effect=transcript):
                     self.assertEqual(m.main(),0)
 
     def test_variants(self):
@@ -74,9 +80,14 @@ class Cases(unittest.TestCase):
             self.assertEqual(yaml.safe_load((folder/"topology.yaml").read_text(encoding="utf-8")),m.topology(n,1))
             self.assertEqual((folder/"README.md").read_text(encoding="utf-8"),m.readme(n))
             cases = set()
-            for i in range(4):
+            self.assertEqual(len(m.changes(n)), 15)
+            for i in range(16):
                 doc = m.topology(n,i)
                 configs = tuple(x["configuration"] for x in doc["nodes"])
+                captures = sample(n)
+                for node in doc["nodes"]:
+                    captures[node["label"]][m.RUN] = node["configuration"]+"end\n"
+                self.assertEqual(all(m.grade(n, captures).values()), i == 0, (n, i))
                 for j,cfg in enumerate(configs,1):
                     if n in (44,47,48) or (n==46 and j!=2):
                         protocol = "ipv6 router ospf 1" if n==47 else "router ospf 1"
@@ -115,6 +126,7 @@ class Cases(unittest.TestCase):
 
     def test_false_positives(self):
         for n,h,cmd,text in [
+            (37,"SW1",m.TRUNK,"Po1 on 802.1q trunking 20\nPo1 10,20"),
             (37,"SW1",m.SUMMARY,"1   Po1(SU)   -    Gi0/0(P)   Gi0/1(D)"),
             (37,"SW2","show interfaces gi0/0 switchport","Negotiation of Trunking: On"),
             (44,"R1",m.DENY,"Success rate is 100 percent (5/5)"),

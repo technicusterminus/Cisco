@@ -42,6 +42,8 @@ def state(reply):
     for lo in reply.iter(f'{{{XE}}}Loopback'):
         key = lo.findtext(f'{{{XE}}}name')
         address = lo.findtext(f'.//{{{XE}}}primary/{{{XE}}}address')
+        if key in found:
+            raise RuntimeError("Ambiguous Loopback name")
         found[key] = (lo.findtext(f'{{{XE}}}description'), address)
     if any(not all(found.get(i, (None,))) for i in ['38', '39']):
         raise RuntimeError("Missing Loopback name/description/IP. Check get-config and CSR1.")
@@ -72,6 +74,9 @@ def exercise(session):
     diagnosis = input("Abweichung / mismatch [key/leaf/clean] > ").strip()
     key = input("Loopback name [38/39] > ").strip()
     leaf = input("description [SITE-nnn] > ").strip()
+    if diagnosis != fault:
+        print("FAIL • Diagnose erneut prüfen / wrong diagnosis, write blocked.")
+        return
     if (key, leaf) != (target, name):
         print("FAIL • Scope or value mismatch. Keine Änderung / write blocked.")
         return
@@ -82,7 +87,8 @@ def exercise(session):
     print("get-config → running", after)
     results = {"diagnosis": diagnosis == fault, "edit-config <ok/>": ok,
                "target": after.get(target) == (name, before[target][1]),
-               "control": after.get(control) == before[control]}
+               "control": {k: v for k, v in after.items() if k != target} ==
+                          {k: v for k, v in before.items() if k != target}}
     print(results, "PASS" if all(results.values()) else "FAIL",
           round(time.monotonic() - start), "s / 900 s")
     request(4, "<close-session/>")
