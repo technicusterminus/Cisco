@@ -1,0 +1,186 @@
+lab:
+  title: RM06 · BGP-Pfadwahl in drei Versuchen · Fehlersuche
+  version: 0.2.0
+  description: R2 und R3 simulieren zwei unabhängige Zugänge desselben Provider-AS. Beide erzeugen 203.0.113.0/24. Setze zuerst
+    auf R2 ausgehend MED 80 und auf R3 MED 20. Bevorzuge danach auf R1 eingehend R2 mit Local Preference 200. Setze zuletzt
+    auf R1 für R3 Weight 50 und verlängere nur zu R3 den AS-Pfad des eigenen /24 um zwei Einträge. Filtere den Export auf
+    das eigene Netz.
+  notes: |-
+    Fehlersuche
+
+    # RM06 · BGP-Pfadwahl in drei Versuchen
+
+    3.2.c + Vertiefung · 45 min
+
+    R2 und R3 simulieren zwei unabhängige Zugänge desselben Provider-AS. Beide erzeugen 203.0.113.0/24. Setze zuerst auf R2 ausgehend MED 80 und auf R3 MED 20. Bevorzuge danach auf R1 eingehend R2 mit Local Preference 200. Setze zuletzt auf R1 für R3 Weight 50 und verlängere nur zu R3 den AS-Pfad des eigenen /24 um zwei Einträge. Filtere den Export auf das eigene Netz.
+
+    ## Verkabelung
+
+    - R1 Gi0/0 · 10.12.0.1 ↔ R2 Gi0/0 · 10.12.0.2 /30
+    - R1 Gi0/1 · 10.13.0.1 ↔ R3 Gi0/0 · 10.13.0.2 /30
+
+    ## Abnahme
+
+    R1 · `show ip bgp 203.0.113.0` nach jeder Stufe. Best Path zuerst R3, dann R2, zuletzt R3. R2 und R3 · `show ip bgp 192.0.2.0` zeigt einmal bzw. dreimal 65001. Die Provider sind untereinander nicht verbunden. Du kannst die Pfadlänge belegen, aber keine gemeinsame Rückwegentscheidung.
+nodes:
+- id: n1
+  label: R1
+  node_definition: iosv
+  x: 250
+  y: 150
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.12.0.1 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.13.0.1 255.255.255.252
+     no shutdown
+    ip route 192.0.2.0 255.255.255.0 Null0
+    router bgp 65001
+     bgp router-id 1.1.1.1
+     neighbor 10.12.0.2 remote-as 65002
+     neighbor 10.13.0.2 remote-as 65002
+     network 192.0.2.0 mask 255.255.255.0
+    ip prefix-list OWN permit 192.0.2.0/24
+    route-map VIA2 permit 10
+     set local-preference 200
+    route-map VIA3 permit 10
+     set weight 0
+    route-map DIRECT permit 10
+     match ip address prefix-list OWN
+    route-map LONG permit 10
+     match ip address prefix-list OWN
+     set as-path prepend 65001 65001
+    router bgp 65001
+     neighbor 10.12.0.2 route-map VIA2 in
+     neighbor 10.13.0.2 route-map VIA3 in
+     neighbor 10.12.0.2 route-map DIRECT out
+     neighbor 10.13.0.2 route-map LONG out
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+- id: n2
+  label: R2
+  node_definition: iosv
+  x: 500
+  y: 150
+  configuration: |
+    hostname R2
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.12.0.2 255.255.255.252
+     no shutdown
+    ip route 203.0.113.0 255.255.255.0 Null0
+    router bgp 65002
+     bgp router-id 2.2.2.2
+     neighbor 10.12.0.1 remote-as 65001
+     network 203.0.113.0 mask 255.255.255.0
+    route-map MED permit 10
+     set metric 80
+    router bgp 65002
+     neighbor 10.12.0.1 route-map MED out
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+- id: n3
+  label: R3
+  node_definition: iosv
+  x: 750
+  y: 150
+  configuration: |
+    hostname R3
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.13.0.2 255.255.255.252
+     no shutdown
+    ip route 203.0.113.0 255.255.255.0 Null0
+    router bgp 65002
+     bgp router-id 3.3.3.3
+     neighbor 10.13.0.1 remote-as 65001
+     network 203.0.113.0 mask 255.255.255.0
+    route-map MED permit 10
+     set metric 20
+    router bgp 65002
+     neighbor 10.13.0.1 route-map MED out
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+links:
+- id: l0
+  n1: n1
+  n2: n2
+  i1: i1
+  i2: i1
+  label: R1-R2
+- id: l1
+  n1: n1
+  n2: n3
+  i1: i2
+  i2: i1
+  label: R1-R3
+annotations: []

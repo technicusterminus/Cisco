@@ -1,0 +1,123 @@
+lab:
+  title: RM08 · Ticket · Freigabe mit Nebenwirkung · Lösung
+  version: 0.2.0
+  description: Nach einer Änderung ist die Sitzung aktiv, aber die Routingrichtlinie stimmt nicht. Starte mit dem Fehlerstand.
+    R1 darf nur 192.0.2.0/24 und 203.0.113.0/24 exportieren. Nur das erste Netz erhält MED 60. R2 darf weiterhin seine eigenen
+    Routen senden. Finde zwei unabhängige Fehler, ohne die Sitzung hart zurückzusetzen.
+  notes: |-
+    Lösung
+
+    # RM08 · Ticket · Freigabe mit Nebenwirkung
+
+    3.2.c · 20 min
+
+    Nach einer Änderung ist die Sitzung aktiv, aber die Routingrichtlinie stimmt nicht. Starte mit dem Fehlerstand. R1 darf nur 192.0.2.0/24 und 203.0.113.0/24 exportieren. Nur das erste Netz erhält MED 60. R2 darf weiterhin seine eigenen Routen senden. Finde zwei unabhängige Fehler, ohne die Sitzung hart zurückzusetzen.
+
+    ## Verkabelung
+
+    - R1 Gi0/0 · 10.12.0.1 ↔ R2 Gi0/0 · 10.12.0.2 /30
+
+    ## Abnahme
+
+    R1 · `show ip bgp summary`, `show running-config | section router bgp` und `show ip prefix-list SECOND`. Dokumentiere auf R2 mit `show ip bgp` die Anzahl vor der Reparatur, nach dem Richtungswechsel und nach dem Listenfix. Erwartet werden 3 → 1 → 2. Prüfe MED und Ausschluss von 198.51.100.0/24 separat.
+nodes:
+- id: n1
+  label: R1
+  node_definition: iosv
+  x: 250
+  y: 150
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.12.0.1 255.255.255.252
+     no shutdown
+    ip route 192.0.2.0 255.255.255.0 Null0
+    ip route 198.51.100.0 255.255.255.0 Null0
+    ip route 203.0.113.0 255.255.255.0 Null0
+    router bgp 65001
+     bgp router-id 1.1.1.1
+     neighbor 10.12.0.2 remote-as 65002
+     network 192.0.2.0 mask 255.255.255.0
+     network 198.51.100.0 mask 255.255.255.0
+     network 203.0.113.0 mask 255.255.255.0
+    ip prefix-list FIRST seq 5 permit 192.0.2.0/24
+    ip prefix-list SECOND seq 5 permit 203.0.113.0/24
+    route-map EXPORT permit 10
+     match ip address prefix-list FIRST
+     set metric 60
+    route-map EXPORT permit 20
+     match ip address prefix-list SECOND
+    router bgp 65001
+     neighbor 10.12.0.2 route-map EXPORT out
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+- id: n2
+  label: R2
+  node_definition: iosv
+  x: 500
+  y: 150
+  configuration: |+
+    hostname R2
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.12.0.2 255.255.255.252
+     no shutdown
+    router bgp 65002
+     bgp router-id 2.2.2.2
+     neighbor 10.12.0.1 remote-as 65001
+
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+links:
+- id: l0
+  n1: n1
+  n2: n2
+  i1: i1
+  i2: i1
+  label: R1-R2
+annotations: []

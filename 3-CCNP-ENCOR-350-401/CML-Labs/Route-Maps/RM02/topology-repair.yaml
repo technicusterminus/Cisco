@@ -1,0 +1,124 @@
+lab:
+  title: RM02 · Standard-ACL und Prefix List · Fehlersuche
+  version: 0.2.0
+  description: Teste auf R1 zuerst `access-list 10 permit host 192.0.2.0` mit `match ip address 10` in EXPORT permit 10 ausgehend
+    zu R2. Vergleiche /24 und beide /25. Ersetze den Match durch eine Prefix List, die ausschließlich die beiden /25 innerhalb
+    von 192.0.2.0/24 erlaubt.
+  notes: |-
+    Fehlersuche
+
+    # RM02 · Standard-ACL und Prefix List
+
+    3.2.c · 25 min
+
+    Teste auf R1 zuerst `access-list 10 permit host 192.0.2.0` mit `match ip address 10` in EXPORT permit 10 ausgehend zu R2. Vergleiche /24 und beide /25. Ersetze den Match durch eine Prefix List, die ausschließlich die beiden /25 innerhalb von 192.0.2.0/24 erlaubt.
+
+    ## Verkabelung
+
+    - R1 Gi0/0 · 10.12.0.1 ↔ R2 Gi0/0 · 10.12.0.2 /30
+
+    ## Abnahme
+
+    R1 · `show ip prefix-list HALF`. R2 · `show ip bgp` nach jedem Versuch. Die Standard-ACL trifft /24 und das untere /25 anhand derselben Netzadresse. Am Ende dürfen nur 192.0.2.0/25 und 192.0.2.128/25 übrig bleiben.
+nodes:
+- id: n1
+  label: R1
+  node_definition: iosv
+  x: 250
+  y: 150
+  configuration: |
+    hostname R1
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.12.0.1 255.255.255.252
+     no shutdown
+    ip route 192.0.2.0 255.255.255.0 Null0
+    ip route 198.51.100.0 255.255.255.0 Null0
+    ip route 203.0.113.0 255.255.255.0 Null0
+    router bgp 65001
+     bgp router-id 1.1.1.1
+     neighbor 10.12.0.2 remote-as 65002
+     network 192.0.2.0 mask 255.255.255.0
+     network 198.51.100.0 mask 255.255.255.0
+     network 203.0.113.0 mask 255.255.255.0
+    ip route 192.0.2.0 255.255.255.128 Null0
+    ip route 192.0.2.128 255.255.255.128 Null0
+    router bgp 65001
+     network 192.0.2.0 mask 255.255.255.128
+     network 192.0.2.128 mask 255.255.255.128
+    ip prefix-list HALF seq 5 permit 192.0.2.0/24 le 25
+    route-map EXPORT permit 10
+     match ip address prefix-list HALF
+    router bgp 65001
+     neighbor 10.12.0.2 route-map EXPORT out
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+- id: n2
+  label: R2
+  node_definition: iosv
+  x: 500
+  y: 150
+  configuration: |+
+    hostname R2
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.12.0.2 255.255.255.252
+     no shutdown
+    router bgp 65002
+     bgp router-id 2.2.2.2
+     neighbor 10.12.0.1 remote-as 65001
+
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+links:
+- id: l0
+  n1: n1
+  n2: n2
+  i1: i1
+  i2: i1
+  label: R1-R2
+annotations: []

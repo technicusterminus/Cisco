@@ -1,0 +1,165 @@
+lab:
+  title: RM03 · Selektive Redistribution · Aufbau
+  version: 0.2.0
+  description: Prüfe auf R2 die Nachbarn mit `show ip ospf neighbor` und `show ip eigrp neighbors`. Übertrage nur die Loopbacks
+    zwischen OSPF 1 und EIGRP 100. Nutze OSPF E1 mit Startmetrik 30 und eine gültige EIGRP-Startmetrik. Halte die Transitnetze
+    lokal.
+  notes: |-
+    Aufbau
+
+    # RM03 · Selektive Redistribution
+
+    Vertiefung zu 3.2.a/b · 35 min
+
+    Prüfe auf R2 die Nachbarn mit `show ip ospf neighbor` und `show ip eigrp neighbors`. Übertrage nur die Loopbacks zwischen OSPF 1 und EIGRP 100. Nutze OSPF E1 mit Startmetrik 30 und eine gültige EIGRP-Startmetrik. Halte die Transitnetze lokal.
+
+    ## Verkabelung
+
+    - R1 Gi0/0 · 10.12.0.1 ↔ R2 Gi0/0 · 10.12.0.2 /30
+    - R2 Gi0/1 · 10.24.0.1 ↔ R4 Gi0/0 · 10.24.0.2 /30
+
+    ## Abnahme
+
+    R1 · `show ip route ospf` zeigt 172.16.4.4 als O E1, ohne 10.24.0.0/30. R4 · `show ip route eigrp` zeigt 172.16.1.1 als D EX, ohne 10.12.0.0/30. R1 · `ping 172.16.4.4 source Loopback0` muss gelingen.
+nodes:
+- id: n1
+  label: R1
+  node_definition: iosv
+  x: 250
+  y: 150
+  configuration: |+
+    hostname R1
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.12.0.1 255.255.255.252
+     no shutdown
+    interface Loopback0
+     ip address 172.16.1.1 255.255.255.255
+    router ospf 1
+     network 172.16.1.1 0.0.0.0 area 0
+     network 10.0.0.0 0.255.255.255 area 0
+
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+- id: n2
+  label: R2
+  node_definition: iosv
+  x: 500
+  y: 150
+  configuration: |+
+    hostname R2
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.12.0.2 255.255.255.252
+     no shutdown
+    interface GigabitEthernet0/1
+     ip address 10.24.0.1 255.255.255.252
+     no shutdown
+    router ospf 1
+     network 10.12.0.0 0.0.0.3 area 0
+    router eigrp 100
+     no auto-summary
+     network 10.24.0.0 0.0.0.3
+
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+- id: n4
+  label: R4
+  node_definition: iosv
+  x: 1000
+  y: 150
+  configuration: |+
+    hostname R4
+    no ip domain-lookup
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    interface GigabitEthernet0/0
+     ip address 10.24.0.2 255.255.255.252
+     no shutdown
+    interface Loopback0
+     ip address 172.16.4.4 255.255.255.255
+    router eigrp 100
+     no auto-summary
+     network 172.16.4.4 0.0.0.0
+     network 10.0.0.0 0.255.255.255
+
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: GigabitEthernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: GigabitEthernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: GigabitEthernet0/3
+    type: physical
+    slot: 3
+links:
+- id: l0
+  n1: n1
+  n2: n2
+  i1: i1
+  i2: i1
+  label: R1-R2
+- id: l1
+  n1: n2
+  n2: n4
+  i1: i2
+  i2: i1
+  label: R2-R4
+annotations: []
