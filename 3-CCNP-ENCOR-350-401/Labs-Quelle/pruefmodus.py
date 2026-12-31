@@ -214,13 +214,16 @@ def circuit(folder):
 def menu():
     print("ENCOR · Verdeckte Prüfungsaufträge")
     print("01–48  Einzelnes Lab     Enter  Zufall     R  Trainingsrunde")
+    print("T      Kurztraining · 50 IOS-Aufträge, Praxisfälle und Abschlussprüfungen")
     while True:
         choice = input("Auswahl > ").strip().lower()
+        if choice == "t":
+            return "sprint", False
         if choice in ("", "r"):
             return None, choice == "r"
         if choice.isascii() and choice.isdecimal() and len(choice) <= 2 and 1 <= int(choice) <= 48:
             return int(choice), False
-        print("Wähle eine Labnummer von 01 bis 48, R oder Enter.")
+        print("Wähle eine Labnummer von 01 bis 48, R, T oder Enter.")
 
 
 def main():
@@ -238,6 +241,8 @@ def main():
     try:
         if args.menue:
             args.lab, args.runde = menu()
+            if args.lab == "sprint":
+                return subprocess.call([sys.executable, "-X", "utf8", str(Path(__file__).with_name("sprint.py"))])
         if args.runde:
             return circuit(args.ordner)
         pool = sorted(set(CASES) | set(mixed_cases.SLUG)) if args.nur_datei else range(1, 49)

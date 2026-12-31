@@ -1,5 +1,7 @@
 # ENCOR · Gemeinsames Lernprofil
 
+[**Kurztraining mit 50 IOS-Aufträgen**](../CML-Labs/Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Entscheidungsfragen und fünf 120-Minuten-Prüfungen. [Windows-Start](../ENCOR-Kurztraining.cmd)
+
 Starte unter Windows [ENCOR-Start.cmd](../ENCOR-Start.cmd) oder im Verzeichnis `3-CCNP-ENCOR-350-401` mit Python 3.10 oder neuer den Befehl `python Labs-Quelle/encor_hub.py`. Der lokale Dienst öffnet [das Lernprofil](http://127.0.0.1:8147/) und bindet nur an die Loopback-Adresse. Im Terminal beendet Strg+C den Dienst. Der Trainer benötigt keinen Internetzugriff.
 
 **Erste Runde.** Wähle „Adaptive Prüfung“ und beginne mit 20 Fällen. Öffne anschließend im Lernprofil den obersten Fehlerschwerpunkt. Bearbeite die verknüpften Karten, prüfe den Sachverhalt am Gerät und löse nach einer Pause einen neuen Fall. Im Fokusmodus beeinflussen Fehler und fällige Themen die Auswahl. Bei noch fehlenden passenden Vorlagen nutze den verlinkten Lab- oder Kartenpfad.

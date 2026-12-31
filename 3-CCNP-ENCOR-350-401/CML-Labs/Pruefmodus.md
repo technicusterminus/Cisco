@@ -1,5 +1,7 @@
 # ENCOR · Prüfmodus für Lab 01–48
 
+[**Kurztraining mit 50 IOS-Aufträgen**](Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Entscheidungsfragen und fünf 120-Minuten-Prüfungen. [Windows-Start](../ENCOR-Kurztraining.cmd)
+
 [Offline-Prüfbericht zu 378 Varianten](Pruefmodus-Offline.md) · [Einzelwertung vor und nach der Reparatur](Pruefmodus-378.csv)
 
 **Starte unter Windows [ENCOR-Pruefmodus.cmd](../ENCOR-Pruefmodus.cmd)** im heruntergeladenen ENCOR-Ordner. Wähle eine Nummer von 01 bis 48, Enter für einen Zufallsfall oder **R** für eine Trainingsrunde. Als ersten Versuch empfehle ich 44. Wenn du bereits mehrere Labs ohne Hilfen gelöst hast, wähle R.
