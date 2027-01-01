@@ -74,15 +74,18 @@ class SprintShowTests(unittest.TestCase):
         )
         self.assertEqual(str(route), "10.80.32.0/20")
         self.assertIn("10.0.0.3", self.by_id["S11"]["options"][0])
-        summary = ip_network("2001:db8:100::/62")
-        self.assertEqual([ip_network(x).subnet_of(summary) for x in self.by_id["S21"]["options"]],
-                         [False, True, True, False])
-        # Every candidate fits the new range. Only the area 2 LSA remains separate.
         row = self.by_id["S21"]
-        area_one = re.findall(r"^Area 1 +([^\s]+)", row["prompt"], re.M)
-        self.assertEqual(set(row["options"]) - set(area_one), {row["options"][0]})
-        self.assertTrue(all(ip_network(x).subnet_of(ip_network("2001:db8:100::/61"))
-                            for x in row["options"]))
+        old, new = map(ip_network, re.findall(r"[\da-f:]+/6[12]", row["prompt"], re.I))
+        origins = dict((prefix, area) for area, prefix in re.findall(
+            r"^Area (\d+) +(\S+/64)$", row["prompt"], re.M))
+        def individual(summary):
+            return {p for p, area in origins.items()
+                    if area != "1" or not ip_network(p).subnet_of(summary)}
+        self.assertEqual(individual(old) - individual(new), {row["options"][0]})
+        # Neither the area alone nor the change in range identifies the answer.
+        self.assertEqual(Counter(origins[p] for p in row["options"]), {"1": 2, "2": 2})
+        self.assertEqual(sum(ip_network(p).subnet_of(new) and not ip_network(p).subnet_of(old)
+                             for p in row["options"]), 2)
         voice = self.by_id["S56"]
         parent, percent, offered = [
             int(re.search(pattern, voice["prompt"])[1])

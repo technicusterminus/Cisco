@@ -62,18 +62,19 @@ VLAN 10 becomes loop-inconsistent and VLAN 20 becomes loop-inconsistent.
 VLAN 10 stays forwarding and VLAN 20 stays alternate blocking.
 Nur VLAN 20 verliert erwartete BPDUs. Loop Guard verhindert dort den Übergang zum Designated-Port. Der weiterhin aktive Root-Port für VLAN 10 bleibt unberührt. Prüfe show spanning-tree inconsistentports und beide Empfangszähler.
 
-AS1# show spanning-tree
+AS1# show spanning-tree detail
 Rapid PVST+    Gi0/1 to D1    Gi0/2 to D2
-VLAN 30        Root FWD       Altn BLK
-VLAN 40        Altn BLK       Root FWD
-D1--D2 trunk: forwarding VLANs 30 and 40
-HSRP active routers: VLAN 30 D1, VLAN 40 D2
-D2 takes over HSRP for VLAN 30 without an STP change. After MAC relearning, how do frames from AS1 reach each active gateway?
-VLAN 30 crosses D1 to D2. VLAN 40 goes directly to D2.
-VLAN 30 goes directly to D2. VLAN 40 goes directly to D2.
-VLAN 30 crosses D1 to D2. VLAN 40 crosses D1 to D2.
-VLAN 30 terminates on D1. VLAN 40 goes directly to D2.
-Der HSRP-Wechsel ändert keine STP-Rolle. VLAN 30 muss über Gi0/1 und den Querlink zu D2, VLAN 40 nutzt Gi0/2. Prüfe auf AS1 die Ports der virtuellen MACs je VLAN und vergleiche sie mit den Root-Ports.
+Local cost          4              10
+VLAN 30 BPDU cost   4               0
+VLAN 40 BPDU cost   8               0
+Each VLAN has one root ID. The losing uplink blocks.
+D1--D2 trunk forwards both VLANs. D2 is HSRP active in both.
+After convergence and MAC learning, which client traffic to the virtual gateways traverses the D1--D2 trunk?
+VLAN 30 via Gi0/1, but not VLAN 40.
+VLAN 40 via Gi0/1, but not VLAN 30.
+Both VLANs via Gi0/1.
+Neither VLAN, both use Gi0/2.
+Für VLAN 30 gewinnt Gi0/1 mit 4 + 4 vor 10 + 0. Die Frames müssen von D1 weiter zu D2. Für VLAN 40 gewinnt Gi0/2 mit 10 vor 12. Prüfe je VLAN die virtuelle MAC und den Root-Port auf AS1.
 """),
     ("EtherChannel and VLANs", """
 SW1# show etherchannel summary
@@ -92,17 +93,17 @@ Gi0/1 startet LACP. Auf Gi0/2 bleiben beide Enden passiv, daher fehlen für min-
 
 SW1# show etherchannel summary
 1  Po1(SU)  LACP  Gi0/1(P) Gi0/2(s)
-Trunk configuration       Native   Allowed
-SW1 Po1 and Gi0/1           99     10,20,30
-SW1 Gi0/2                   99     10,20
-SW2 Po8 and both members    99     10,20
-VLANs active on both switches: 10,20,99
-Which change allows Gi0/2 to bundle locally while preserving Po1's VLAN policy for a future rollout?
-Match Gi0/2's allowed VLAN set to Po1's on SW1.
-Match Po8's allowed VLAN set to Po1's on SW2.
-Activate VLAN 30 in SW1's local VLAN database.
-Add native VLAN 99 to the allowed set on Gi0/2.
-Für die lokale Bündelung müssen die Trunk-Freigaben übereinstimmen. VLAN 30 fehlt auf Gi0/2, auch wenn es noch inaktiv ist. Ein Abgleich allein am Peer hilft nicht. Prüfe beide P-Flags und vor der Inbetriebnahme von VLAN 30 auch die Freigabe auf Po8.
+SW1# show interfaces trunk
+Po1   Allowed 10,20,30    Active 10,20    Native 99
+SW1# show interfaces Gi0/2 switchport
+Trunking VLANs Enabled: 10,20    Native 99
+SW2 Po8 and members: allowed 10,20    Native 99
+SW1 adds VLAN 30 to Gi0/2, then activates it in both VLAN databases. Other parameters match. What happens after LACP and STP settle?
+Gi0/2 bundles. Po8's allowed VLAN set still blocks VLAN 30.
+Gi0/2 stays suspended until Po8's allowed VLAN set matches Po1.
+Gi0/2 bundles. Po8 forwards VLAN 30 when it becomes active.
+Gi0/2 stays suspended until the allowed VLAN set includes VLAN 99.
+Gi0/2 erfüllt jetzt die lokalen Bedingungen von Po1. LACP gleicht die VLAN-Listen der beiden Switches nicht ab. Auch ein aktives VLAN 30 fehlt auf Po8 in der Freigabe. Prüfe die P-Flags und sende je einen Test in VLAN 20 und 30.
 
 D1# show interfaces trunk
 Port   Vlans allowed on trunk
@@ -146,11 +147,11 @@ Operational Mode: trunk
 Trunking Native Mode VLAN: 1
 VLANs 1 and 99 forward both ways. Native tagging is disabled.
 Host A on D1 (VLAN 99) and host B on D2 (VLAN 1) send broadcasts.
-D2 changes its native VLAN to 99. In which VLANs do the opposite switches learn A and B from fresh frames before and after the change?
-Before: A in 1, B in 99. After: A in 99, B in 1.
-Before: A in 99, B in 1. After: A in 99, B in 1.
-Before: A in 1, B in 99. After: A in 99, B in 99.
-Before: A in 1, B in 99. After: A in 1, B in 1.
+D2 changes its native VLAN to 99. Which VLAN pair (A learned on D2, B learned on D1) appears before and after fresh broadcasts?
+Before (1, 99), after (99, 1).
+Before (99, 1), after (99, 1).
+Before (1, 99), after (99, 99).
+Before (99, 1), after (1, 99).
 Zunächst senden beide Trunks ungetaggt. Der Empfänger ordnet die Frames jeweils seinem eigenen nativen VLAN zu. Nach der Änderung sendet D2 die Frames von B mit Tag 1. Vergleiche die neuen MAC-Einträge auf beiden Seiten mit dem Trunk-Mitschnitt.
 """),
     ("IP forwarding", """
@@ -249,18 +250,17 @@ R5 is BDR and stays 2WAY with 3.3.3.3.
 Eine höhere Priorität verdrängt den amtierenden BDR nicht. Er rückt zum DR auf, R5 wird BDR und bildet auch mit dem Router der Priorität 0 eine volle Adjazenz. Prüfe DR und BDR auf Gi0/0 und die Nachbartabelle von R5.
 
 R1# show ip ospf interface Gi0/1
- Process ID 10, Area 0, Network Type POINT_TO_POINT
- Timer intervals configured, Hello 10, Dead 40
+ Process ID 10, Area 0, POINT_TO_POINT, Hello 10, Dead 40
 R2# show ip ospf interface Gi0/1
- Process ID 20, Area 1, Network Type POINT_TO_POINT
- Timer intervals configured, Hello 5, Dead 40
-Bidirectional captures show both routers sending Hellos. Dead timers are explicit.
-R1 must keep its settings. Which R2 settings remove all visible barriers to adjacency on this Ethernet link?
-Process 20, area 0, point-to-point, Hello 10, Dead 40.
-Process 10, area 0, point-to-point, Hello 5, Dead 40.
-Process 20, area 1, point-to-point, Hello 10, Dead 40.
-Process 10, area 0, point-to-point, Hello 10, Dead 30.
-Area und Hello-Intervall weichen ab. Ein Abgleich der lokal bedeutsamen Prozess-ID behebt keinen der beiden Fehler. Punkt-zu-Punkt ist auf beiden Seiten gleich. Vergleiche Area und Timer in den Hellos und prüfe den Übergang zu FULL.
+ Process ID 20, Area 1, POINT_TO_POINT, Hello 5, Dead 40
+IP MTU: R1 1500, R2 9000. OSPF MTU checks enabled.
+R2 changes to area 0 and Hello 10. The dead timer stays at 40.
+Both routers exchange Hellos and list each other. What should the next capture show?
+R1 rejects R2's DBD even if the packet fits within 1500 bytes.
+R2 rejects R1's DBD because its advertised MTU is below 9000.
+R1 rejects R2's DBD because their process IDs differ.
+Both accept the DBDs until an update exceeds 1500 bytes.
+Area und Timer stimmen nun überein. Prozessnummern gelten lokal. R1 vergleicht den MTU-Wert im DBD mit der eigenen Empfangsgrenze, auch bei einem kurzen Paket. Prüfe die MTU-Felder und nach dem Abgleich den Übergang zu FULL.
 
 R1# show ip ospf database external 198.51.100.0
  Advertising Router   Type   Metric   Forwarding Address
@@ -300,13 +300,16 @@ ABR# show ospfv3 database prefix
 Area 1   2001:DB8:100:1::/64
 Area 1   2001:DB8:100:3::/64
 Area 1   2001:DB8:100:7::/64
+Area 1   2001:DB8:100:8::/64
+Area 2   2001:DB8:100:2::/64
 Area 2   2001:DB8:100:4::/64
-The ABR replaces the area 1 range with 2001:db8:100::/61. With no other ranges or filters, which /64 still gets its own inter-area prefix LSA in area 0?
-2001:DB8:100:4::/64
-2001:DB8:100:3::/64
-2001:DB8:100:1::/64
+Area 2   2001:DB8:100:9::/64
+The ABR replaces the sole range with 2001:db8:100::/61 for area 1. Which /64 loses its individual inter-area prefix LSA in area 0 as a result?
 2001:DB8:100:7::/64
-Das /61 umfasst im vierten Hextett 0 bis 7. Dadurch fällt nun auch das /64 mit Hextett 7 aus Area 1 unter die Summe. Das /64 mit Hextett 4 stammt aus Area 2 und bleibt separat. Prüfe im Backbone die LSAs für die Summe und dieses spezifischere Präfix.
+2001:DB8:100:3::/64
+2001:DB8:100:4::/64
+2001:DB8:100:9::/64
+Das bisherige /62 fasst in Area 1 die Hextette 0 bis 3 zusammen. Das neue /61 reicht bis 7. Damit verliert nur die 7 ihren eigenen Eintrag. Der Bereich gilt nicht für die 4 aus Area 2. Prüfe die LSAs in Area 0 vor und nach der Änderung.
 
 ABR# show running-config | section router ospfv3
  address-family ipv6 unicast
@@ -482,23 +485,20 @@ Both hosts must send every packet through the active virtual gateway itself.
 Each virtual MAC identifies a separate active virtual gateway for group 30.
 Der AVG beantwortet ARP mit virtuellen MACs verschiedener Forwarder. Prüfe auf dem zweiten Router die Rolle für Forwarder 2 und vergleiche die ARP-Caches.
 
-R1# show ip sla configuration 1
- ICMP Echo, Target: 10.255.1.4, Source: Loopback0
- Start Time: Pending trigger
-R1# show ip sla statistics 1
- Successes: 0   Failures: 0
-Operation 2 probes a different site.
+R1# show ip sla configuration
+1  Echo 10.255.1.4 source Loopback0, pending trigger
+2  Echo 10.255.2.4 source Loopback0, scheduled
 R1# show track
  Track 1: IP SLA 2 reachability, Up
- Track 2: IP SLA 1 reachability, Down
+ Track 2: IP SLA 1 reachability, Down, delay up 20 s
 R1# show running-config | include ^ip route
 ip route 0.0.0.0 0.0.0.0 10.0.12.2 track 1
-The probe target has an independent host route. Which pair of edits makes the default depend on ongoing Loopback0 probes from operation 1?
-Schedule operation 1 indefinitely and bind the route to track 2.
-Schedule operation 1 indefinitely and keep the route on track 1.
-Renew the schedule for operation 2 and bind the route to track 2.
-Schedule a single probe for operation 1 and bind the route to track 2.
-Die Nullzähler passen zum ausstehenden Start von Operation 1. Ihre Ergebnisse wertet Track 2 aus, obwohl die Route aktuell Track 1 nutzt. Prüfe nach dem Start die Messwerte und bei einem Testausfall Track 2 sowie die Standardroute.
+At t=0 R1 moves the route to track 2 and starts SLA 1. Results via an independent /32 are OK at 5 s, timeout at 15 s, then OK from 25 s onward. When does this default first return?
+At 45 s, after the second recovery holds.
+At 25 s, when the first delay expires.
+At 5 s, when the target first replies.
+At 20 s, measured from the schedule start.
+Die Route folgt jetzt Track 2 und damit SLA 1. Der Timeout bei Sekunde 15 bricht die erste Wartezeit ab. Erst ab Sekunde 25 bleibt der Test erfolgreich. Prüfe den Übergang von Track 2 und die Route unmittelbar vor und nach Sekunde 45.
 
 R1# show ip cef 10.255.1.4
 0.0.0.0/0
@@ -555,13 +555,13 @@ PE# show running-config interface Gi0/2.200
  ip vrf forwarding BLUE
  ip address 10.1.1.1 255.255.255.252
 CE BLUE: Gi0/1.201, dot1Q 200, 10.1.1.2/30
-Intervening switch trunks: VLANs 100 and 200 forwarding, 201 disallowed.
-BLUE cannot resolve its peer by ARP. Which change restores Layer 2 reachability without modifying RED?
-Change the BLUE encapsulation tag on PE to 200.
-Change the BLUE encapsulation tag on CE to 201.
-Add VLAN 201 to both switch trunk allow-lists.
-Renumber CE Gi0/1.201 to Gi0/1.200, retaining tag 200.
-Die Endung .200 bestimmt die VLAN-ID nicht. Tag 200 passt zum CE und zu beiden Trunks. Tag 201 wäre gesperrt, seine Freigabe allein ließe die Tags verschieden. Prüfe ARP in BLUE und vergleiche beide OSPF-Nachbarschaften.
+Carrier handoff (PE tag <-> CE tag): 100 <-> 100, 201 <-> 210, 220 <-> 200
+BLUE cannot resolve its peer by ARP. Keeping both CE subinterfaces and the carrier service unchanged, which PE edit restores BLUE?
+Set the BLUE encapsulation tag to 220 on Gi0/2.200.
+Set the BLUE encapsulation tag to 200 on Gi0/2.200.
+Set the BLUE encapsulation tag to 210 on Gi0/2.200.
+Move BLUE to Gi0/2.201 with encapsulation tag 201.
+Das CE sendet mit Tag 200. Der Provider übersetzt ihn auf der PE-Seite in 220. Der bisherige Tag 201 führt am CE zu 210. Die Nummer der Subschnittstelle hat darauf keinen Einfluss. Prüfe ARP in BLUE und die unveränderte RED-Nachbarschaft.
 
 EDGE# show ip nat translations
 Pro Inside global       Inside local        Outside global
@@ -698,22 +698,22 @@ TCP MSS 1352 bytes and ICMP payload 1364 bytes.
 TCP MSS 1360 bytes and ICMP payload 1372 bytes.
 TCP MSS 1352 bytes and ICMP payload 1352 bytes.
 TCP MSS 1352 bytes and ICMP payload 1372 bytes.
-Der gemessene Pfad erlaubt 1392 Byte, weniger als die lokale Tunnel-MTU. Für TCP gehen 40 Byte ab, für ICMP 28. Die MSS-Korrektur wirkt nur beim TCP-Verbindungsaufbau. Prüfe einen neuen SYN und sende einen DF-Ping mit 1364 Byte Nutzlast.
+Der gemessene Pfad erlaubt 1392 Byte, weniger als die lokale Tunnel-MTU. Für TCP gehen 40 Byte ab, für ICMP 28. Die MSS-Korrektur wirkt nur beim TCP-Verbindungsaufbau. Prüfe einen neuen SYN und setze beim IOS-Ping mit DF die IPv4-Gesamtlänge auf 1392 Byte. Davon sind 1364 Byte ICMP-Nutzlast.
 
 CE1# show interfaces Tunnel0
- up/up, GRE/IP, source Loopback0, destination 203.0.113.2
+ up/up, GRE/IP, source Loopback0 (10.1.1.9)
 CE2# show interfaces Tunnel0
- up/up, GRE/IP, source Gi0/0, destination 198.51.100.1
-Underlay addresses (all reachable without NAT):
-      Loopback0       Gi0/0          ISP next hop
-CE1   198.51.100.9    198.51.100.1   198.51.100.2
-CE2   203.0.113.9     203.0.113.1    203.0.113.2
-GRE keepalives are disabled. Leaving the sources unchanged, which destination pair creates reciprocal point-to-point GRE endpoints?
+ up/up, GRE/IP, source Gi0/0 (10.2.2.1)
+Provider static NAT at each site, bidirectional, GRE permitted
+         Loopback0 public   Gi0/0 public
+CE1      198.51.100.9       198.51.100.1
+CE2      203.0.113.9        203.0.113.1
+Each site sees the other site's public addresses. Leaving the sources unchanged, which destinations match the incoming GRE packets on both routers?
 CE1 targets 203.0.113.1 and CE2 targets 198.51.100.9.
 CE1 targets 203.0.113.1 and CE2 targets 198.51.100.1.
 CE1 targets 203.0.113.9 and CE2 targets 198.51.100.9.
-CE1 targets 203.0.113.2 and CE2 targets 198.51.100.2.
-Das jeweilige Ziel muss der äußeren Quelle des Gegenübers entsprechen. CE2 nutzt Gi0/0, CE1 dagegen Loopback0. Lokal up/up bestätigt ohne Keepalive keine Gegenseite. Vergleiche die äußeren Adresspaare und prüfe einen Ping über den Tunnel.
+CE1 targets 10.2.2.1 and CE2 targets 10.1.1.9.
+CE1 sendet über die übersetzte Loopback-Adresse .9, CE2 über die übersetzte Gi0/0-Adresse .1. Das Tunnelziel muss jeweils zur sichtbaren Quelle der Gegenseite passen. Vergleiche die äußeren Adresspaare hinter beiden NAT-Grenzen.
 
 CE1# show crypto isakmp sa
 203.0.113.1  198.51.100.1  QM_IDLE  1001  ACTIVE
@@ -747,28 +747,27 @@ Der Stern markiert den neuen System-Peer mit Stratum 3. Trotz niedrigerem Stratu
 R3# show ntp associations
  address        ref clock   st  when  poll  reach
  ~10.0.23.1    .INIT.       16    20    64      0
-R3# ping 10.0.23.1 source Loopback0
-Success rate is 100 percent (5/5)
-Server capture: NTP request from 10.0.23.3, no reply
-Server peer ACL: permit host 10.3.3.3
-R3 addresses: Gi0/0 10.0.23.3, Loopback0 10.3.3.3
-Which change makes R3's next NTP request eligible under the existing server ACL?
-Configure ntp source Loopback0 on R3.
-Configure ntp source Loopback0 on the server.
-Configure ntp server 10.0.23.1 prefer on R3.
-Configure ntp source Gi0/0 on R3.
-Nur der Ping nutzt die erlaubte Adresse. Die NTP-Anfrage kommt von Gi0/0. prefer beeinflusst die Auswahl, die Quelladresse bleibt gleich. Prüfe im Mitschnitt die nächste Anfrage und danach den Reach-Wert.
+Server NTP ACL: permit 10.3.3.8 0.0.0.7, implicit deny
+Server return routes: 10.3.3.0/28 via R3, 10.3.3.12/30 via Null0
+R3 addresses: Lo0 10.3.3.9, Lo1 10.3.3.13, Lo2 10.3.3.7
+Server capture: requests arrive from Gi0/0 (10.0.23.3).
+All loopbacks reach the server. Which R3 change allows the request through the ACL and the reply back to R3?
+Configure ntp source Loopback0.
+Configure ntp source Loopback1.
+Configure ntp source Loopback2.
+Configure ntp server 10.0.23.1 prefer.
+Die ACL erlaubt .8 bis .15. Die spezifischere Null0-Route schließt auf dem Rückweg .12 bis .15 aus. Nur .9 erfüllt beide Bedingungen. Prüfe die Quelladresse im nächsten Request und den Reach-Wert nach der Antwort.
 
 R1# show ntp associations
  address         ref clock  st  when  poll  reach
 *~192.0.2.10    10.1.1.1    2    73    64    376
 Previous poll: reach 377. The latest response window has closed.
-If the next poll succeeds, what will reach show, and which of the last three polls failed?
-375, with the middle poll missed.
-376, with the newest poll missed.
-373, with the oldest poll missed.
-377, with none of the last three missed.
-376 oktal ist 11111110 binär. Beim nächsten Erfolg rücken die Bits nach links und rechts kommt eine Eins hinzu. Die Null in 11111101 markiert den vorletzten Poll. Prüfe nach einem weiteren Erfolg, ob der Wert auf 373 wechselt.
+The next three polls succeed, time out and succeed, in that order. Which octal reach value should the next snapshot show?
+365
+375
+373
+367
+376 oktal entspricht 11111110 binär. Pro Poll rückt das Register nach links, rechts kommt bei Erfolg eine Eins hinzu. Die Folge lautet 375, 372, 365. Prüfe die Zwischenwerte, insbesondere die beiden Nullen in 11110101.
 
 SW1# show ptp clock
  Domain Number: 24   Port state: LISTENING
@@ -777,12 +776,12 @@ SW1 capture: Announce messages received on Gi1/0/1
  SW2         0         80          7
  SW3         0         90          6
  SW4        12         70          6
-SW1 is slave-only and uses the default BMCA. After moving SW1 to domain 0, which clock wins and why?
-SW2 wins on Priority1 among clocks in the new domain.
-SW3 wins on ClockClass among clocks in the new domain.
-SW4 wins on Priority1 across the received Announce messages.
-SW3 wins on the higher Priority1 value in the new domain.
-SW4 scheidet trotz Priority1 von 70 wegen der Domäne aus. In Domäne 0 entscheidet Priority1 mit 80 vor 90, bevor die bessere ClockClass von SW3 zählt. Prüfe auf SW1 die Grandmaster-Identität nach mehreren Announce-Intervallen.
+SW1 is slave-only and moves to domain 0. Later SW2 sets Priority1 to 90. Which grandmaster does the default BMCA select after each change?
+SW2, then SW3.
+SW2, then SW2.
+SW3, then SW3.
+SW4, then SW4.
+SW4 gehört zur falschen Domäne. Anfangs gewinnt SW2 mit Priority1 von 80. Bei Gleichstand auf 90 zählt die kleinere ClockClass von SW3. Prüfe nach beiden Änderungen die Grandmaster-Identität über mehrere Announce-Intervalle.
 
 SW3# show ptp clock
  Clock Identity: C3
@@ -825,13 +824,14 @@ R1# show policy-map interface Gi0/1 output
  Class-map: VOICE (match dscp ef)         0 packets
  Class-map: VIDEO (match dscp af41)       0 packets
  Class-map: class-default               120 packets
-Test batch: 80 EF and 40 AF41 packets, all from GUEST.
-If ingress now sets AF41 for GUEST, what are the egress counter increments for an identical batch with no loss?
-VOICE +0, VIDEO +120, class-default +0.
+Next batch: 80 EF and 40 AF41 packets, all from GUEST.
+New ingress order: TRUST matches EF from subnet A and transmits unchanged, then GUEST sets AF41. Subnet A sends 30 EF and 20 AF41 packets.
+With first-match classification and no loss, which increments should the output policy record?
+VOICE +30, VIDEO +90, class-default +0.
 VOICE +80, VIDEO +40, class-default +0.
-VOICE +0, VIDEO +40, class-default +80.
-VOICE +0, VIDEO +0, class-default +120.
-Alle 120 Pakete durchlaufen die Markierung. Die Ausgangsklassen sehen den neuen DSCP, auch bei den ursprünglich 80 EF-Paketen. Prüfe per Mitschnitt am Ausgang, ob beide Ströme AF41 tragen.
+VOICE +50, VIDEO +70, class-default +0.
+VOICE +0, VIDEO +120, class-default +0.
+Nur die 30 EF-Pakete aus A verlassen die erste Klasse unverändert. GUEST setzt die übrigen 50 EF-Pakete auf AF41. Zusammen mit den 40 ursprünglichen AF41-Paketen ergeben sich 90 für VIDEO. Prüfe getrennt die Treffer von TRUST und GUEST.
 
 R1# show policy-map interface Gi0/0 input
  Class-map: GUEST, three-color policer        Before   After
@@ -856,13 +856,14 @@ WAN# show policy-map interface Gi0/1 output
   (queue depth/total drops/no-buffer drops)
   Before burst:  0/14/0
   End of burst: 80/14/0
-  One second later: 0/14/0
-The queue uses packet units. No packets arrived after the burst. What accounts for the change in depth during the final second?
-The shaper released 80 queued packets and recorded no new drops.
-The shaper released 66 queued packets and dropped the other 14.
-The shaper dropped 80 queued packets without a buffer allocation failure.
-The shaper moved 80 packets from the queue into its token bucket.
-Die Tiefe ist eine Momentaufnahme. Die 14 kumulierten Drops blieben konstant, während die Queue von 80 auf 0 sank. Prüfe bei ruhigem Eingang, ob der Sendezähler im selben Intervall um 80 steigt.
+  One second later: 12/20/0
+  Packets offered since end of burst: 900
+Depth is in packets. With no other queues, losses or counter resets, how many packets did the policy transmit during the final second?
+962 packets
+948 packets
+968 packets
+974 packets
+Von 80 wartenden und 900 neu eintreffenden Paketen bleiben 12 übrig. Die kumulierten Drops steigen um 20 − 14 = 6. Gesendet wurden 80 + 900 − 12 − 6 = 962. Prüfe den Sendezähler zwischen Burst-Ende und letzter Messung.
 
 R2# show class-map
  Class Map match-all MEDIA
@@ -889,17 +890,17 @@ IPFIX capture in arrival order:
  Source port   Domain   Set ID   Contents
  49152           10         2    Template 256
  49153           20         2    Template 257
- 49152           20         2    Template 257
+ 49153           10         2    Template 258
  49152           20       256    Batch A, 5 records
  49153           20       257    Batch B, 5 records
- 49152           20       257    Batch C, 5 records
- 49153           10       256    Batch D, 5 records
+ 49152           10       256    Batch C, 5 records
+ 49152           20       257    Batch D, 5 records
 All four batches arrived intact. Which batches can the collector decode using only templates valid for their IPFIX data sets?
 B and C only.
-A, B and C only.
-B, C and D only.
-A, B, C and D.
-Eine IPFIX-Vorlage gilt für eine Transportsitzung und eine Observation Domain. Für A passt der UDP-Quellport von Vorlage 256, für D die Domäne. Nur B und C haben eine passende Vorlage 257 in ihrer jeweiligen Sitzung und Domäne. Prüfe pro Set alle drei Werte.
+A and B only.
+C and D only.
+A and D only.
+Eine IPFIX-Vorlage gilt pro Transportsitzung und Observation Domain. Für A passt der Quellport von Vorlage 256, für D die Domäne von 257. Nur B und C stimmen bei Port, Domäne und ID überein. Prüfe jedes Set anhand dieser drei Werte.
 
 SW1# show monitor session 1
  Type: Local Session
@@ -917,21 +918,21 @@ VLAN 40 in the RX direction.
 Am Serverport erfasst RX die Antworten. Am Clientport erfasst RX die Anfragen, TX dagegen erneut die Antworten. Prüfe in einem Mitschnitt die Anzahl gleicher TCP-Sequenznummern pro Richtung.
 
 SW1# show monitor session 2
- Type: Remote Source Session, Destination RSPAN VLAN: 900
-SW2# show monitor session 3
- Type: Remote Destination Session, Source RSPAN VLAN: 900
-SW1# show interfaces trunk
- Po1   Allowed and active: 10,20,90,900
+ Remote source, destination RSPAN VLAN 900
+SW3# show monitor session 3
+ Remote destination, source RSPAN VLAN 900
+Path: SW1 -- Po1 SW2 Po2 -- SW3. End switches forward VLAN 900.
 SW2# show interfaces trunk
- Po1   Allowed: 10,20,90
-SW2# show vlan remote-span
- Remote SPAN VLANs: 900
-Po1 is the only link. Which SW2 change restores RSPAN transport while preserving all current trunk traffic?
-Add VLAN 900 to the existing allowed list on Po1.
-Replace the allowed VLAN list on Po1 with 10,20,900.
-Change the destination session number on SW2 to 2.
-Set the native VLAN on Po1 to VLAN 900.
-SW2 kennt das RSPAN-VLAN, lässt es am Trunk aber nicht zu. Ersetzen der Liste würde VLAN 90 entfernen. Die Sitzungsnummern sind lokal. Prüfe nach dem Hinzufügen VLAN 900 an beiden Enden auf Forwarding und Pruning.
+Po1   Allowed 10,20,90,900   Active 10,20,90
+Po2   Allowed 10,20,90       Active 10,20,90
+SW2# show vlan id 900
+ VLAN 900 not found
+Which SW2 changes transport mirrored frames while retaining all existing trunk traffic?
+Create remote-span VLAN 900 and add 900 to Po2's allow-list.
+Create remote-span VLAN 900 and add 900 to Po1's allow-list.
+Create standard VLAN 900 and add 900 to Po2's allow-list.
+Create remote-span VLAN 900 and set Po2's list to 10,20,900.
+Auf Po1 ist VLAN 900 erlaubt, aber lokal nicht aktiv. Auch der Transitswitch braucht das RSPAN-VLAN. Auf Po2 fehlt die Freigabe und ein Ersetzen durch 10,20,900 verlöre VLAN 90. Prüfe beide Trunks und die Kopien am Ziel.
 
 R1# show logging
  Console logging: level warnings
@@ -946,19 +947,20 @@ Buffer and server, then buffer and server.
 All three destinations, then buffer only.
 Notifications umfasst Stufen 0 bis 5, Warnings nur 0 bis 4. Der Puffer reicht bis 7. Deshalb fehlt die 6 am Server, obwohl er die 5 erhält. Prüfe alle drei Ziele zusätzlich mit einem Ereignis der Stufe 4.
 
-R1# show ip sla configuration 2
- Type: udp-jitter, target 192.0.2.20 (R2)
-R1# show ip sla statistics 2
- Latest operation return code: OK
- Packet Loss SD: 0    Packet Loss DS: 8
+UDP-jitter probes during the same minute (both operations OK)
+Source    Destination    Loss SD    Loss DS
+ R1           R2            0          8
+ R2           R5            6          0
 Path trace R1 to R2: R1 -- R3 -- R2
 Path trace R2 to R1: R2 -- R4 -- R1
-Assuming stable paths, which pair of egress queues should be examined first for the measured loss?
-R2 toward R4 and R4 toward R1.
-R1 toward R3 and R3 toward R2.
-R1 toward R4 and R4 toward R2.
-R2 toward R3 and R3 toward R1.
-DS bezeichnet den Weg vom Ziel R2 zur Quelle R1 über R4. OK bestätigt den Abschluss der Messung trotz Verlust. Prüfe die Differenzen der Ausgangszähler auf diesem Rückweg während einer Wiederholung.
+Path trace R2 to R5: R2 -- R4 -- R5
+Path trace R5 to R2: R5 -- R3 -- R2
+Which single egress interface is common to both directions reporting loss?
+R2 toward R4.
+R3 toward R2.
+R4 toward R1.
+R4 toward R5.
+DS führt beim ersten Test von R2 zu R1, SD beim zweiten von R2 zu R5. Beide Wege beginnen mit R2 in Richtung R4 und trennen sich erst dort. Prüfe den Zählerzuwachs an diesem Ausgang und die Klassenzuordnung beider Messungen.
 """),
     ("Access control and CoPP", """
 EDGE# show access-lists WAN-IN
@@ -1007,17 +1009,19 @@ line vty 0 4
  access-class MGMT in
  transport input ssh
 line vty 5 15
+ access-class OLD in
  transport input ssh
-R1# show access-lists MGMT
- 10 permit 10.10.0.0 0.0.255.255
+R1# show access-lists
+MGMT 10 permit 10.10.8.0 0.0.3.255
+OLD  10 permit 10.10.8.0 0.0.7.255
 R1# show users
-  7 vty 5   admin   idle   192.0.2.20
-Which change closes the observed gap for future logins and retains all 16 SSH lines for permitted sources?
+  7 vty 5   admin   idle   10.10.12.20
+SSH must accept exactly 10.10.8.0/22 on every VTY. Which change fixes the policy for new logins?
 Apply access-class MGMT in under line vty 5 15.
 Apply access-class MGMT out under line vty 5 15.
-Apply access-class MGMT in under line vty 0 5.
+Apply access-class OLD in under line vty 0 4.
 Apply access-class MGMT in under line vty 7 15.
-Die fremde Quelle nutzt VTY 5. Die Eingangsprüfung endet bei VTY 4, eine Erweiterung bis 5 ließe 6 bis 15 offen. Prüfe bei belegten ersten fünf Leitungen je einen neuen Login aus beiden Netzen.
+MGMT lässt die dritten Oktette 8 bis 11 zu. OLD reicht bis 15 und erklärt den Login von .12.20. Die 7 ist die absolute Leitung, der Eintrag gehört zu VTY 5. Prüfe bei belegten ersten fünf Leitungen die Quellen .11.20 und .12.20.
 
 R1# show access-lists WEB
 10 deny tcp host 10.0.0.9 any eq www
@@ -1061,30 +1065,33 @@ BR2# show sdwan omp peers
 PEER          STATE
 10.255.0.2    up
 BR2# show sdwan omp routes vpn 10
-10.44.0.0/16   10.255.0.9   C,I,R
+10.44.0.0/16   10.255.0.9 (BR9)   C,I,R
 BR2# show ip route vrf 20
 S* 0.0.0.0/0 [1/0] via 172.20.0.1
 C  172.20.0.0/24 is directly connected, Gi0/2
-A client in service VPN 20 sends to 10.44.0.5. With no route leaking or policy override, which lookup determines the next hop?
-The default route in VPN 20 sends it to 172.20.0.1.
-The longer OMP prefix in VPN 10 sends it to 10.255.0.9.
-The OMP peer route in VPN 0 sends it to 10.255.0.2.
-The connected route in VPN 20 sends it directly out Gi0/2.
-Die VPN-ID legt vor dem Präfixvergleich die Tabelle fest. Das /16 in VPN 10 nimmt am Lookup in VPN 20 nicht teil. Prüfe show ip cef vrf 20 10.44.0.5 und vergleiche denselben Lookup in VPN 10.
+S  10.44.0.0/25 [200/0] via 172.20.0.2
+An import policy now copies the resolved VPN 10 prefix into VPN 20 with distance 250. No data policy applies.
+For clients in VPN 20, which next hops serve 10.44.0.126 and 10.44.0.129 after the import?
+172.20.0.2 for .126 and the BR9 overlay path for .129.
+172.20.0.2 for .126 and 172.20.0.1 for .129.
+The BR9 overlay path for both destinations.
+172.20.0.1 for both destinations.
+Die importierte /16 ist jetzt in VPN 20 verwendbar. Das statische /25 reicht bis .127, erst danach gewinnt der Overlay-Pfad. Die niedrigere Distanz des Defaults verdrängt keines der beiden Präfixe. Vergleiche beide CEF-Abfragen in VPN 20.
 
 BR3# show sdwan app-route stats
-COLOR          LOSS %  LATENCY ms  JITTER ms
-mpls             0.2       42         19
-biz-internet     0.6       64          8
-public-internet  1.5       37          4
-Voice SLA maxima: loss 1%, latency 80 ms, jitter 10 ms
-Preferred color: mpls. All three tunnels are up.
-With the same measurements, which color wins at jitter limits of 15 ms and then 20 ms if preference applies among compliant paths?
-biz-internet first, then mpls.
-biz-internet in both windows.
-public-internet first, then mpls.
-mpls in both windows.
-Bei 15 ms scheitert MPLS am Jitter von 19 ms, bei 20 ms greift die Präferenz. Public-Internet scheitert beide Male an 1,5 % Verlust. Prüfe die Pfadwahl am Grenzwert von genau 19 ms.
+One window. Sent and lost are cumulative counters without resets.
+Color              Sent          Lost       Delay    Jitter
+mpls              600 -> 800     6 -> 8     65 ms     11 ms
+biz-internet      500 -> 800     8 -> 11    80 ms     10 ms
+public-internet   800 -> 1000    4 -> 7     45 ms      4 ms
+SLA maxima        Voice 1%, 80 ms, 10 ms     Video 2%, 65 ms, 15 ms
+Both classes prefer mpls, then public-internet, then biz-internet.
+All tunnels are up. Using this window alone, which compliant path does BR3 select for each class?
+Voice via biz-internet, video via mpls.
+Voice via public-internet, video via mpls.
+Voice via biz-internet, video via public-internet.
+Voice via mpls, video via public-internet.
+Die Verluste betragen 2/200, 3/300 und 3/200. Für Sprache scheitert MPLS am Jitter und Public-Internet am Verlust. Biz-Internet hält alle Grenzen exakt ein. Für Video erfüllt auch Public-Internet die Vorgaben, doch MPLS hat Vorrang. Prüfe beide Klassen getrennt.
 
 EDGE1# show access-session interface Gi1/0/8 details
  Client: 192.0.2.17   Status: Authorized   VLAN: 130   SGT: 17
@@ -1125,6 +1132,7 @@ Der äußere Header führt den RLOC 10.255.0.8 als Ziel. In der globalen Tabelle
     ("VXLAN and LISP", """
 LEAF1# show mac address-table
   10   0011.2233.4401  dynamic  Eth1/2
+  20   0011.2233.4403  dynamic  Eth1/4
 LEAF2# show mac address-table
   20   0011.2233.4402  dynamic  Eth1/3
 LEAF1# show nve vni
@@ -1134,12 +1142,12 @@ LEAF2# show nve vni
 nve1 10010  UnicastStatic  Up  L2  [30]
 nve1 10020  UnicastStatic  Up  L2  [20]
 nve1 10030  UnicastStatic  Up  L2  [10]
-Host 02 must join host 01's broadcast domain. With VNI bindings fixed, which LEAF2 access VLAN and on-wire VNI meet the requirement?
-Access VLAN 30, encapsulated with VNI 10010.
-Access VLAN 10, encapsulated with VNI 10030.
-Access VLAN 20, encapsulated with VNI 10020.
-Access VLAN 10, encapsulated with VNI 10010.
-Host 01 erreicht über VLAN 10 die VNI 10010. Auf LEAF2 gehört dieselbe lokale VLAN-Nummer zur VNI 10030. Prüfe nach dem Wechsel auf VLAN 30, in welcher VNI die entfernte MAC von Host 02 erscheint.
+Host 02 moves to access VLAN 30 on LEAF2. Assuming working BUM replication and no routing, whose broadcasts reach it before and after the move?
+Host 03 before, host 01 after.
+Host 03 before, neither host after.
+Host 01 before, host 03 after.
+Neither host before, host 01 after.
+Vor dem Wechsel teilen 02 und 03 die VNI 10020. Danach verbindet VNI 10010 die VLANs 30 auf LEAF2 und 10 auf LEAF1. Prüfe bei je einem Broadcast beider Sender die VNI und den Empfang am Port von 02.
 
 LEAF1# show nve peers
 nve1  10.255.0.2  Up  CP
@@ -1168,16 +1176,17 @@ LEAF3 to LEAF1 and LEAF3 to LEAF2.
 Die Liste des Senders bestimmt die Kopien. Bei LEAF1 fehlt .3, bei LEAF3 fehlt .2. Der Eintrag der Gegenrichtung ergänzt die Liste nicht. Prüfe die äußeren Zieladressen nach je einer lokalen ARP-Anfrage.
 
 xTR1# show ip lisp map-cache at t=0
-192.168.2.0/24, negative cache entry, action drop, expires 00:01:20
-Map server: 192.168.2.0/24 registered by xTR2 ten seconds ago
-xTR1 sends one packet to 192.168.2.5 at t=60 s and one at t=90 s.
-No background traffic, proactive refreshes or cache invalidations.
-Which pair of observations at xTR1 shows that a cached miss delayed recovery and that the new registration is now usable?
-No Map-Request at 60 s, then a Map-Reply with xTR2's locator at 90 s.
-A Map-Reply with xTR2's locator at 60 s, then no Map-Request at 90 s.
-No Map-Request at 60 s, then a negative Map-Reply for the EID at 90 s.
-No Map-Request at 60 s, then a Map-Notify for xTR2's registration at 90 s.
-Der negative Eintrag blockiert die erste Anfrage bis zum Ablauf nach 80 Sekunden. Erst die zweite Probe löst eine neue Auflösung aus. Ein Map-Notify an den registrierenden xTR würde diese nicht belegen. Prüfe bei xTR1 das Map-Reply und den RLOC im Cache.
+192.168.2.0/24, negative, action drop, expires 00:01:20
+192.168.3.0/24, negative, action drop, expires 00:00:45
+At t=30 s xTR2 registers both prefixes and receives Map-Notify.
+At t=60 s and t=90 s xTR1 sends one probe to each prefix.
+Replies arrive within 1 s and positive entries last 10 min.
+With no refreshes, invalidations or other traffic, which prefixes trigger Map-Requests at each probe time?
+At 60 s the .3 prefix, at 90 s the .2 prefix.
+At 60 s both prefixes, at 90 s neither prefix.
+At 60 s the .3 prefix, at 90 s both prefixes.
+At 60 s neither prefix, at 90 s both prefixes.
+Das Map-Notify erreicht xTR2. Die negativen Einträge von xTR1 laufen getrennt nach 45 und 80 Sekunden ab. Bei Sekunde 90 ist die positive Antwort für .3 noch gültig. Prüfe Zeitstempel und EIDs der beiden Anfragen auf xTR1.
 
 xTR# show ip lisp map-cache
 192.168.2.0/24, via map-reply
@@ -1185,62 +1194,65 @@ xTR# show ip lisp map-cache
  10.0.2.1      up     10/20
  10.0.3.1      up     10/80
  10.0.4.1      up     20/100
-After 10.0.3.1 becomes unreachable and the cache reflects the failure, how are new unicast flows assigned?
-All use 10.0.2.1 at priority 10 despite its weight of 20.
-All use 10.0.4.1 at priority 20 because its weight is 100.
-Flows split 1:5 between 10.0.2.1 and 10.0.4.1 by weight.
-Flows split evenly between the two remaining reachable locators.
-Die kleinste erreichbare Priorität gewinnt. Das Gewicht verteilt nur innerhalb derselben Stufe. 10.0.2.1 bleibt daher allein aktiv. Prüfe, ob 10.0.4.1 erst nach Ausfall des zweiten RLOCs mit Priorität 10 übernimmt.
+At T1 10.0.3.1 goes down. At T2 10.0.4.1 changes to priority 10 with weight 100. The failed locator stays down.
+After each cache update, what is the expected split of new flows between 10.0.2.1 and 10.0.4.1, in that order?
+T1 at priority 10 uses 1:0, T2 uses 1:5.
+T1 at priority 10 uses 1:0, T2 uses 1:1.
+T1 across both priorities uses 1:5, T2 uses 1:5.
+T1 at priority 20 uses 0:1, T2 uses 1:5.
+Zuerst bleibt nur 10.0.2.1 auf der niedrigsten erreichbaren Priorität. Erst bei gleicher Priorität zählen die Gewichte 20 und 100. Prüfe mit vielen neuen Flows die Verteilung von ungefähr einem Sechstel zu fünf Sechsteln.
 """),
     ("Troubleshooting and telemetry", """
-R1# traceroute 192.0.2.10
- 1  10.0.12.2   1 msec  1 msec  1 msec
+R1# traceroute 192.0.2.10 source Loopback0
+ 1  10.0.12.2   1 ms x3
  2  * * *
- 3  10.0.34.2   3 msec  4 msec  3 msec
- 4  192.0.2.10  5 msec  4 msec  4 msec
+ 3  10.0.34.2   3 ms x3
+ 4  * * *
 R1# show access-lists RETURN   (inbound, before -> after)
-10 deny icmp host 10.0.23.3 any time-exceeded    8 -> 11
-20 permit icmp any any                          12 -> 21
-No other traffic crossed the ACL. Which change should reveal hop 2 while leaving the UDP probe path intact?
-Permit ICMP Time Exceeded from 10.0.23.3 ahead of line 10.
-Permit ICMP Port Unreachable from 10.0.23.3 ahead of line 10.
-Permit ICMP Time Exceeded to 10.0.23.3 ahead of line 10.
-Permit ICMP Time Exceeded from 10.0.23.3 after line 10.
-Die drei neuen Denies passen zu den drei Sternen. Der Zwischenhop sendet Time Exceeded an R1, während Port Unreachable typischerweise vom UDP-Ziel kommt. Prüfe bei einem erneuten Trace die Treffer der engeren Freigabe.
+10 deny icmp host 10.0.23.3 any       8 -> 11
+20 permit icmp 10.0.0.0 0.255.255.255 any  12 -> 18
+30 deny icmp any any                 17 -> 20
+UDP probes reach closed ports on 192.0.2.10 at TTL 4. No other traffic.
+Which two ICMP exceptions (type/code) to Loopback0 reveal hop 2 and the destination?
+Seq 5 permits 11/0 from 10.0.23.3, seq 25 permits 3/3 from 192.0.2.10.
+Seq 15 permits 3/3 from 10.0.23.3, seq 25 permits 11/0 from 192.0.2.10.
+Seq 15 permits 11/0 from 10.0.23.3, seq 25 permits 3/3 from 192.0.2.10.
+Seq 5 permits 11/0 from 10.0.23.3, seq 25 permits 3/1 from 192.0.2.10.
+Hop 2 meldet den TTL-Ablauf mit Typ 11, Code 0. Die Freigabe muss vor Sequenz 10 stehen. Am Ziel löst der geschlossene UDP-Port Typ 3, Code 3 aus. Code 1 würde einen unerreichbaren Host melden. Prüfe beim nächsten Trace je drei Treffer auf den neuen Regeln.
 
 R3# show ip route
 C 192.168.3.0/24 is directly connected, Gi0/1
 S 192.168.3.99/32 [1/0] via 10.0.34.4
 C 10.0.34.0/24 is directly connected, Gi0/2
+S 10.0.34.4/32 [220/0] via 192.168.3.10
 R3# show ip arp
 192.168.3.10   0  0011.2233.4455  ARPA  Gi0/1
 192.168.3.99   0  0011.2233.4499  ARPA  Gi0/1
 10.0.34.4      0  Incomplete             Gi0/2
-R3 reaches .10 but not .99. Which Layer 2 resolution is required by the current forwarding decision for .99?
-A Layer 2 adjacency for 10.0.34.4 on Gi0/2.
-A Layer 2 adjacency for 192.168.3.99 on Gi0/1.
-A Layer 2 adjacency for 192.168.3.99 on Gi0/2.
-A Layer 2 adjacency for 10.0.34.4 on Gi0/1.
-Die statische /32 gewinnt trotz der direkt angeschlossenen /24. Der ARP-Eintrag für .99 hilft auf diesem Pfad nicht. Prüfe den CEF-Eintrag für .99 und die ARP-Auflösung des nächsten Hops 10.0.34.4.
+With both static routes installed, which Layer 2 adjacency does recursive CEF resolution select for 192.168.3.99?
+The Layer 2 adjacency for 192.168.3.10 on Gi0/1.
+The Layer 2 adjacency for 192.168.3.99 on Gi0/1.
+The Layer 2 adjacency for 10.0.34.4 on Gi0/2.
+The Layer 2 adjacency for 10.0.34.4 on Gi0/1.
+Die erste /32 führt zu 10.0.34.4. Für diesen Next Hop gewinnt erneut eine /32 vor dem angeschlossenen /24. Erst .10 liegt direkt an Gi0/1. Prüfe die CEF-Rekursion und vergleiche die Ziel-MAC mit dem ARP-Eintrag für .10.
 
-NMS# snmpget ... sysUpTime.0
-Timeticks: (810000) 2:15:00.00
 NMS# snmpget ... ifDescr.7
 STRING: GigabitEthernet1
 NMS# snmpget ... ifName.7
 No Such Object available on this agent at this OID
 R1# show snmp group
- readview: LIMITED     notifyview: EVENTS
+ readview: OPS     notifyview: EVENTS
 R1# show snmp view
-LIMITED  system    included
-LIMITED  ifTable   included
+OPS     ifTable   included
+OPS     ifXTable  excluded
 EVENTS   ifXTable  included
-The agent implements ifName.7. Which view change permits polling the ifName column without exposing other new columns?
-Include the ifName column in LIMITED.
-Include the ifXTable tree in LIMITED.
-Include the ifName column in EVENTS.
-Include the ifEntry subtree in LIMITED.
-ifDescr.7 bestätigt den Index und den Zugriff auf die klassische ifTable. ifName gehört zur ifXTable, deren Freigabe in der Benachrichtigungsansicht keine Leseerlaubnis gibt. Prüfe ifName.7 und eine weiterhin gesperrte Spalte.
+MIB excerpt: ifName.7 = ifXTable.1.1.7, ifAlias.7 = ifXTable.1.18.7
+The agent implements both objects. Which single view addition allows polling names for every interface while keeping aliases hidden?
+Include ifXTable.1.1 in OPS.
+Include ifXTable.1.1.7 in OPS.
+Include ifXTable.1.1 in EVENTS.
+Include ifXTable.1 in OPS.
+Der spezifischere Einschluss in der Leseansicht OPS gibt die Spalte 1 für alle Indizes frei. Die Endung .7 beschränkt die Ausnahme auf ein Interface. EVENTS steuert Benachrichtigungen. Prüfe zwei Namen und die weiterhin gesperrte Spalte 18.
 
 Collector# subscription status
 ID  Filter              Mode          State
@@ -1343,20 +1355,18 @@ BFD reduced the OSPF dead interval to one second.
 Eine Sekunde nach dem letzten Hello kann der 40-Sekunden-Dead-Timer noch nicht abgelaufen sein. Vergleiche den Zeitpunkt der BFD-Meldung mit dem Abbau der OSPF-Nachbarschaft.
 """),
     ("RESTCONF and NETCONF", """
-Client> GET /restconf/data/ietf-interfaces:interfaces
-Accept: application/yang-data+json
-HTTP/1.1 200 OK
 Client> PATCH .../interface=GigabitEthernet1
-Accept: application/yang-data+json
-Content-Type: application/json
-Body (summary): interface list entry GigabitEthernet1, enabled true
+Accept: application/yang-data+xml
+Content-Type: application/yang-patch+json
+{"ietf-interfaces:interface":[{"name":"GigabitEthernet1","enabled":true}]}
 HTTP/1.1 415 Unsupported Media Type
-The server supports plain RESTCONF PATCH with YANG JSON. Which single header change fits the existing body?
-Set Content-Type to application/yang-data+json.
-Set Content-Type to application/yang-patch+json.
-Set Accept to application/yang-patch+json.
-Set Content-Type to application/yang-data+xml.
-415 betrifft das gesendete Format. Der Body enthält Ressourcendaten, keine Liste von YANG-Patch-Operationen. Accept steuert die Antwort. Prüfe nach dem korrigierten PATCH den Wert von enabled per GET.
+Server supports plain RESTCONF PATCH in JSON and XML.
+The client expects XML for any response body. Which header pair fits this request without re-encoding the payload?
+Content-Type application/yang-data+json, Accept application/yang-data+xml.
+Content-Type application/yang-data+xml, Accept application/yang-data+json.
+Content-Type application/yang-data+json, Accept application/yang-data+json.
+Content-Type application/yang-patch+json, Accept application/yang-patch+xml.
+Der Body enthält Ressourcendaten in JSON. Ein YANG Patch bräuchte eine Liste von Edit-Operationen. Content-Type beschreibt die Nutzlast, Accept das gewünschte Antwortformat. Prüfe den Wert von enabled nach der Änderung per GET.
 
 Client> GET .../interface=Loopback10
 200 OK   ETag: "v17"   description: OLD   enabled: true
@@ -1427,44 +1437,47 @@ next((r['enabled'] for r in rows if r['name'] == target), False)
 Der Vergleich muss den Wert von name treffen. keys() liefert die Schlüssel, während or None ein explizites False verwirft. Prüfe Gi2, Gi1 und einen fehlenden Namen bei umgekehrter Reihenfolge.
 
 Python console:
->>> rows = [{'name': 'Gi1', 'enabled': False}, {'name': 'Gi2'}]
->>> [iface.get('enabled') for iface in rows]
-[False, None]
-The API returns Booleans or omits enabled. A missing leaf defaults to enabled. Which expression selects only Gi2 on this input and still accepts explicit True?
-iface.get('enabled', True)
-iface.get('enabled') or True
-bool(iface.get('enabled'))
-iface.get('enabled') is None
-Der Standardwert von get greift nur bei fehlendem Schlüssel. or True überschreibt ein explizites False, bool(None) deaktiviert dagegen Gi2. Prüfe die Liste mit einem dritten Eintrag für explizites True.
+>>> rows = [{'name':'Gi1','enabled':False,'oper':'down'},
+...         {'name':'Gi2','oper':'down'},
+...         {'name':'Gi3','enabled':True}]
+>>> alarms = [i['name'] for i in rows if alarm(i)]
+Missing enabled defaults to True. Missing oper means unknown.
+Which expression in alarm(iface) flags enabled links known to be down, including rows with an explicit True?
+iface.get('enabled', True) and iface.get('oper') == 'down'
+(iface.get('enabled') or True) and iface.get('oper') == 'down'
+iface.get('enabled', True) and iface.get('oper') != 'up'
+iface.get('enabled') and iface.get('oper', 'down') == 'down'
+Gi2 ist der einzige Alarm. Der Standardwert von get gilt nur bei fehlendem Schlüssel. or True überschreibt bei Gi1 ein explizites False. Bei Gi3 reicht ein fehlender Betriebszustand nicht für einen Alarm. Prüfe zusätzlich einen explizit aktivierten Port mit Status down.
 
 Ansible task: Set interface description
 register: result
 changed_when: result.rc == 0
 Run 1: rc=0, changed=1, before="OLD",  after="CORE"
 Run 2: rc=0, changed=1, before="CORE", after="CORE"
-Run 3 after drift: rc=1, changed=0, before="OLD", after="OLD"
-Which replacement condition reports a successful configuration change accurately across the three runs?
-result.rc == 0 and result.before != result.after
-result.rc == 0 and result.after == "CORE"
-result.rc != 0 or result.before != "CORE"
-result.rc == 0 and result.before == result.after
-Auch der zweite Lauf erreicht CORE mit Rückgabecode 0, obwohl sich nichts ändert. Eine Abweichung vor dem dritten Lauf belegt noch keine Reparatur. Vergleiche die Werte vor und nach jedem Lauf und prüfe den Erfolgsstatus.
+Run 3: rc=1, changed=0, before="OLD",  after="CORE"
+Run 4: rc=0, changed=1, before="OLD",  after="TEMP"
+Which changed_when condition evaluates to true only for a successful transition to CORE?
+result.rc == 0 and result.before != result.after and result.after == "CORE"
+result.rc == 0 and result.before != result.after and result.before != "CORE"
+result.rc == 0 and result.after == "CORE" and result.before != "TEMP"
+result.before != result.after and result.after == "CORE"
+Nur Lauf 1 erfüllt alle Bedingungen. Lauf 2 meldet trotz unverändertem Zustand changed, Lauf 3 hat einen Fehlercode und Lauf 4 erreicht das Ziel nicht. Vergleiche die vier Wahrheitswerte und prüfe den zweiten Lauf auf Idempotenz.
 
 R1# show running-config | section event manager applet REPORT
 event manager applet REPORT
  event none
  action 1.0 cli command "enable"
- action 10.0 puts "$_cli_result"
  action 2.0 cli command "show ip ospf neighbor"
  action 3.0 cli command "show clock"
+ action 4.0 puts "$_cli_result"
 R1# event manager run REPORT
-<no neighbor table printed>
+12:00:04.112 UTC
 Both show commands succeed. Which new label for puts prints the neighbor table instead of the result of another command?
-Change the puts label to 2.5.
-Change the puts label to 4.0.
-Change the puts label to 11.0.
+Change the puts label to 20.0.
+Change the puts label to 19.0.
+Change the puts label to 30.0.
 Change the puts label to 1.5.
-Die alphanumerische Sortierung setzt 10.0 vor 2.0. Nach 3.0 enthält $_cli_result bereits die Uhrzeit. Prüfe, dass 2.5 zwischen den beiden Show-Befehlen läuft und die Nachbartabelle ausgibt.
+EEM sortiert die Labels als Zeichenketten. 20.0 folgt auf 2.0 und steht vor 3.0. Bei 19.0 ist die Nachbartabelle noch nicht abgefragt, bei 30.0 ist der Wert schon überschrieben. Prüfe die Reihenfolge und die Ausgabe des Applets.
 
 R1# show running-config | section event manager applet BACKUP
 event manager applet BACKUP
@@ -1478,7 +1491,7 @@ Event history: no BACKUP invocation for this save.
 During a lab rehearsal, both full save commands must create a flash copy but leave startup-config unchanged. File prompts are disabled. Which pattern and synchronous exit status meet both requirements?
 Use pattern "^(write memory|copy running-config startup-config)$" and set status 0.
 Use pattern "^(write memory|copy running-config startup-config)$" and keep status 1.
-Use pattern "^(write memory|copy running-config flash:backup.cfg)$" and set status 0.
+Use pattern "^(write memory|copy run start)$" and set status 0.
 Use pattern "^(write memory|copy run start)$" and keep status 1.
 Der Detektor prüft den Befehlstext. Beide ausgeschriebenen Varianten müssen passen. Bei sync yes unterdrückt Status 0 den ursprünglichen Befehl nach dem Kopieren. Prüfe im Übungslab die Flash-Datei und die unveränderte Startup-Konfiguration.
 """),

@@ -3,47 +3,47 @@
 
 _CASES = (
     ("SD-Access",
-     "Wired move   E1 to E2 within one site, VN and /23, gateway 10.44.8.1\n"
-     "After move   Remote edges resolve the client's IP and MAC to E2\n"
-     "Capture      Frames to the cached gateway MAC fail at E2\n"
-     "After ARP    A different gateway MAC is learned and routing works",
-     "The client must route locally on either floor with its existing ARP entry. Which change fixes the failure in both directions of travel?",
-     ["Configure 10.44.8.1 with a shared anycast MAC on the two edge SVIs.",
-      "Keep per-edge gateway MACs and refresh the client's LISP registration.",
-      "Keep per-edge gateway MACs and enable proxy ARP on both edge SVIs.",
-      "Move 10.44.8.1 and its original MAC to a gateway at the fabric border."],
-     "Der Client ist bereits an E2 registriert. Sein erster Frame geht aber noch an die Gateway-MAC von E1. "
-     "Beide Edges müssen dieselbe IP und MAC lokal annehmen. Proxy ARP hilft erst bei einer Anfrage. "
-     "Wechsle die Etage in beide Richtungen mit gefülltem ARP-Cache und prüfe den ersten gerouteten Frame."),
+     "Client H     Moves from E1 to E2 in one VN and /23, retains 10.44.8.1 in ARP\n"
+     "Gateway      E1 answers as MAC M1, E2 as M2. Both use IP 10.44.8.1\n"
+     "Local test   H reaches a routed printer at E2 after flushing ARP, not before\n"
+     "Remote test  A fresh LISP lookup for H still returns E1. E2 never sends Map-Register",
+     "H must route locally with its existing ARP entry and receive traffic from remote edges after either move. Which design meets both goals?",
+     ["Use M1 as the anycast gateway MAC and register H from the edge that learns H.",
+      "Use M1 as the anycast gateway MAC and shorten remote map-cache lifetimes for H.",
+      "Enable proxy ARP on each gateway and register H from the edge that learns H.",
+      "Enable proxy ARP on each gateway and refresh H's registration from E1."],
+     "Der erste Frame nach dem Wechsel geht noch an M1. Proxy ARP käme erst bei einer neuen Anfrage ins Spiel. "
+     "Für den Rückweg muss E2 den neuen Standort von H registrieren. Kürzere Cachezeiten ändern die falsche Auskunft nicht. "
+     "Prüfe bei beiden Umzügen den ersten Frame und die Locator-Adresse einer frischen Abfrage."),
 
     ("SD-Access",
-     "One VN and /24     Scanners and archive servers share access ports in rotation\n"
-     "Policy matrix      SGT 14 to 14 denied, 14 to 30 permitted, 30 to 30 permitted\n"
-     "Original port      Scanner S1 assigned 14 by a static port rule\n"
-     "After a move       S1 assigned 30, S2 still 14, archive 30, S1 reaches both\n"
-     "Enforcement        Every edge supports SGACLs, unmatched pairs are permitted",
-     "The group matrix must stay in place. Which change preserves archive access and blocks direct scanner traffic after arbitrary port moves?",
-     ["Assign SGT 14 to scanners and 30 to servers from device authentication.",
-      "Assign SGT 14 to the shared subnet and 30 to the archive's gateway SVI.",
-      "Assign SGT 14 to the original scanner jacks and 30 to the server jacks.",
-      "Apply a scanner-to-scanner IP deny at the SVI and retain the port tags."],
-     "S1 sendet nach dem Wechsel mit Tag 30. Für 30 nach 14 greift die Freigabe für unbekannte Paare. "
-     "Die authentifizierte Geräteidentität muss den Tag bestimmen. Eine SVI-ACL sieht direkte Frames im selben Subnetz nicht. "
-     "Tausche die Ports von Scanner und Archiv, prüfe beide Tags und die Treffer für 14 nach 14 und 14 nach 30."),
+     "Ports       Scanners and archive servers trade ports in one VN and /24\n"
+     "Tags        Static per port. Scanner S1 now has SGT 30, S2 has 14, archive has 30\n"
+     "SGACLs      14 to 14 denied, 14 to 30 permitted, unmatched pairs permitted\n"
+     "Tests       S1 reaches S2. With both tagged 14 on the same edge, traffic still passes\n"
+     "Counters    Enforcement at the border only. All edges support local SGACLs",
+     "Keep the matrix and subnet. Which combination preserves archive access and isolates scanners after any port exchange?",
+     ["Assign 14 and 30 by authenticated device role and enforce on destination edges.",
+      "Assign 14 and 30 by authenticated device role and enforce at the fabric border.",
+      "Keep scanner and archive port profiles and enforce on destination edges.",
+      "Map the client /24 to 14 and enforce a scanner IP ACL on the gateway SVI."],
+     "Portgebundene Tags folgen dem Gerät nicht. Selbst mit passenden Tags erreicht lokaler Verkehr den Border oder die SVI nicht. "
+     "Die Ziel-Edge muss die Matrix auch beim lokalen Switching anwenden. "
+     "Tausche die Ports und prüfe Tags und Zähler für 14 nach 14 und 14 nach 30."),
 
     ("SD-Access",
      "Site       CP1 and CP2 provide LISP map-server and map-resolver services\n"
      "Failover   CP1 offline, edge loopbacks and CP2 reachable, cached flows work\n"
-     "New host   E2 receives a positive Map-Notify from CP2 for host H\n"
-     "Cold test  E1 sends three Map-Requests to CP1 for H, none to CP2",
-     "A manual lookup on CP2 returns E2. Which provisioning change closes the redundancy gap on a repeat failure?",
-     ["Include CP2 in the map-resolver list used by E1 for the affected VN.",
-      "Add CP2 to the map-server list used by E1 for local registrations.",
-      "Increase the map-cache lifetime for remote endpoints learned by E1.",
-      "Shorten E2's registration interval for endpoints registered with CP2."],
-     "Das Map-Notify bestätigt die Registrierung von H bei CP2. E1 fragt bei einem Cache-Miss aber nur CP1. "
-     "Ein weiterer Map-Server für die eigenen Endpunkte von E1 ändert die Zieladresse dieser Abfrage nicht. "
-     "Registriere bei abgeschaltetem CP1 einen neuen Host und verfolge die erste Abfrage von E1 an CP2."),
+     "New hosts  E2 receives Map-Notify from CP2 for H. E1 sends Map-Register for J to CP1 only\n"
+     "Cold tests E1 queries CP1 only for H. E2 queries CP2 for J and gets a negative reply",
+     "Each edge must find the other edge's new hosts during the outage. Which CP2 roles must be added to the edges' existing VN settings?",
+     ["Map-resolver on E1 and map-server on E1.",
+      "Map-resolver on E1 and map-server on E2.",
+      "Map-resolver on E2 and map-server on E1.",
+      "Map-resolver on E2 and map-server on E2."],
+     "E2 registriert H und fragt J bereits über CP2 ab. E1 muss sowohl Anfragen an den zweiten Resolver senden "
+     "als auch J beim zweiten Map-Server registrieren. Prüfe bei abgeschaltetem CP1 für beide neuen Hosts die "
+     "Registrierung und die erste Abfrage von der jeweils anderen Edge."),
 
     ("SD-Access",
      "Handoff    Separate LAB and FIN VRFs through a stateful firewall to DNS 192.0.2.53\n"
@@ -53,8 +53,8 @@ _CASES = (
      "No client routes may cross between VNs. Which pair of changes restores small and truncated DNS lookups from both VNs?",
      ["Import FIN client routes into Services and allow both VNs TCP to DNS port 53.",
       "Import FIN client routes into Services and allow TCP from client source port 53.",
-      "Import FIN client routes into LAB and allow TCP to DNS port 53 from both VNs.",
-      "Import the DNS subnet into FIN and allow TCP to DNS port 53 from both VNs."],
+      "Import the DNS subnet into FIN and allow both VNs TCP to DNS port 53.",
+      "Import the DNS subnet into FIN and allow TCP from client source port 53."],
      "TC=1 veranlasst den Client zum erneuten Abruf über TCP an Zielport 53. Für FIN fehlt außerdem der Rückweg in Services. "
      "Ein weiteres DNS-Präfix in FIN ändert diesen Lookup nicht. Prüfe je VN eine kleine und eine abgeschnittene Antwort "
      "sowie das Fehlen der jeweils fremden Clientrouten."),
@@ -79,7 +79,7 @@ _CASES = (
      ["Use the switch as SXP speaker, the firewall as listener and PAT after enforcement.",
       "Use the switch as SXP listener, the firewall as speaker and PAT after enforcement.",
       "Use the switch as SXP speaker, the firewall as listener and PAT before enforcement.",
-      "Use the PAT gateway as SXP speaker for the shared address and retain upstream PAT."],
+      "Use the switch as SXP listener, the firewall as speaker and PAT before enforcement."],
      "Der Switch kennt die Bindungen und muss sie als SXP-Sprecher an die Firewall senden. Vor der Prüfung würde PAT "
      "beide Benutzer auf dieselbe Quell-IP abbilden. SXP überträgt keinen Tag pro TCP-Port. "
      "Erzeuge zwei gleichzeitige Verbindungen und prüfe nach erneuter Anmeldung die geänderte Bindung und die Regelzähler."),
@@ -139,18 +139,19 @@ _CASES = (
      "Prüfe beide MSS-Werte im Handshake und sende nach dem Umschalten 1380 Byte TCP-Nutzlast in beide Richtungen."),
 
     ("High availability",
-     "Supervisor test   Standby is SSO hot, forwarding entries survive the switchover\n"
-     "OSPF neighbors    Both enter helper mode for the requested 30 s, dead interval 40 s\n"
-     "At 30 s           Helpers exit on grace expiry and withdraw routes through this node\n"
-     "At 38 s           OSPF finishes rebuilding. Links and topology stayed stable",
-     "Helpers accept up to 60 s. Which adjustment preserves transit forwarding for a repeat of this recovery without slowing detection of ordinary link failures?",
-     ["Request a 45-second OSPF grace period and keep the 40-second dead interval.",
-      "Raise the OSPF dead interval to 60 seconds and keep the 30-second grace period.",
-      "Reduce the OSPF dead interval to 20 seconds and keep the 30-second grace period.",
-      "Raise both helpers' grace limits to 90 seconds and keep the request at 30."],
-     "SSO erhält die lokale Weiterleitung. Die Nachbarn ziehen den Weg nach Ablauf der angeforderten 30 Sekunden zurück, "
-     "noch vor dem Ende des OSPF-Neuaufbaus. Ein längeres Dead-Intervall verlängert die Hilfsphase nicht. "
-     "Wiederhole den Wechsel mit 45 Sekunden und prüfe auf beiden Nachbarn die Route bis Sekunde 38."),
+     "00:00:00   Both OSPF helpers start a requested 30 s grace period\n"
+     "00:00:12   SSO completes. Forwarding entries survive and OSPF Hellos resume\n"
+     "00:00:30   Helpers withdraw transit routes. Topology and interfaces stayed stable\n"
+     "00:00:43   OSPF finishes rebuilding\n"
+     "Policy     A accepts requests up to 60 s, B up to 40 s. Longer requests are rejected",
+     "Dead intervals stay at 40 s. Which change keeps both neighbors in helper mode until recovery on a repeat of this planned restart?",
+     ["Request 45 seconds and raise B's limit to 50 seconds.",
+      "Request 35 seconds and raise B's limit to 50 seconds.",
+      "Request 45 seconds and raise A's limit to 75 seconds.",
+      "Request 60 seconds and raise B's limit to 50 seconds."],
+     "Die Hilfsphase beginnt zwölf Sekunden vor dem OSPF-Neustart und muss insgesamt 43 Sekunden abdecken. "
+     "A akzeptiert 45 Sekunden bereits, B erst nach der Anpassung. Ein Antrag über 60 Sekunden scheitert bei B auch dann. "
+     "Prüfe beim Wechsel auf beiden Nachbarn die Route bis zum Ende des Neuaufbaus."),
 
     ("High availability",
      "HSRP group 10    R1 priority 120, R2 priority 105, preemption enabled on both\n"
@@ -167,19 +168,19 @@ _CASES = (
      "Lass die Ausweichroute aktiv und prüfe Priorität und aktive Rolle bei Ausfall und Wiederkehr des Providerwegs."),
 
     ("Campus",
-     "VLAN   Forwarding uplink after STP settles   D1 priority   D2 priority\n"
-     "10                    D1                         120           100\n"
-     "20                    D2                         100           120\n"
-     "HSRP   Preemption disabled on both devices in both groups\n"
-     "Test   After D1 recovers, D2 stays active for both VLANs. Interconnect load rises",
-     "STP and priorities are fixed. Which pair of HSRP preemption settings restores the shortest outbound path after either distribution switch fails and returns?",
-     ["Enable preemption on D1 for VLAN 10 and on D2 for VLAN 20.",
-      "Enable preemption on D2 for VLAN 10 and on D1 for VLAN 20.",
-      "Enable preemption on D1 for VLAN 10 and on D1 for VLAN 20.",
-      "Enable preemption on D2 for VLAN 10 and on D2 for VLAN 20."],
-     "D1 muss VLAN 10 nach seiner Rückkehr zurückholen, D2 entsprechend VLAN 20. Die höhere Priorität allein verdrängt "
-     "einen aktiven HSRP-Router nicht. Ein Test nur mit D1 übersieht die zweite Ausfallrichtung. "
-     "Starte beide Verteiler einzeln neu und vergleiche aktives Gateway, STP-Uplink und Verkehr auf der Querverbindung."),
+     "VLAN   STP root   D1 HSRP base   D2 HSRP base\n"
+     "10        D1          120           100\n"
+     "20        D2          100           128\n"
+     "Each distribution switch has two routed uplinks. Both peers preempt.\n"
+     "Track each uplink once. Decrements add and are identical on both switches for a given VLAN.\n"
+     "Only one switch loses uplinks at a time. Both LAN interfaces stay up.",
+     "The root must be active with either uplink working and yield only when both fail. On a reboot it must not reclaim the group before one uplink recovers. Which per-uplink decrements meet every test without ties?",
+     ["VLAN 10 subtracts 16, VLAN 20 subtracts 18.",
+      "VLAN 10 subtracts 12, VLAN 20 subtracts 13.",
+      "VLAN 10 subtracts 21, VLAN 20 subtracts 17.",
+      "VLAN 10 subtracts 18, VLAN 20 subtracts 29."],
+     "Der Abstand zum gesunden Partner beträgt 20 bzw. 28 Punkte. Ein Abzug muss kleiner sein als der Abstand, zwei Abzüge zusammen größer. "
+     "Mit 16 und 18 fallen die Prioritäten erst auf 104 und 110, dann auf 88 und 92. Bei der Rückkehr eines Uplinks ermöglicht Preemption die erneute Übernahme."),
 
     ("Campus",
      "Access switch    Local user SVIs, routed uplinks, OSPF maximum-paths 1\n"
@@ -210,18 +211,18 @@ _CASES = (
      "Prüfe beide Mitglieder im Zustand Collecting/Distributing und danach den Betrieb mit jeweils nur einem Chassis."),
 
     ("Campus",
-     "Before split   A originates 10.64.0.0/21. B originates no routes\n"
-     "After split    A retains third octets 0 through 3, B owns 4 through 7, all /24s\n"
-     "Core policy    One summary per block, no default, no more-specific advertisements\n"
-     "Failure test   With B withdrawn, packets for 10.64.7.9 still reach A",
-     "Which advertisements cover all eight networks and leave no route to a failed block via the surviving block?",
-     ["A advertises 10.64.0.0/22 and B advertises 10.64.4.0/22.",
-      "A advertises 10.64.0.0/21 and B advertises 10.64.4.0/22.",
-      "A advertises 10.64.0.0/22 and B advertises 10.64.0.0/21.",
-      "A advertises 10.64.0.0/23 and B advertises 10.64.4.0/23."],
-     "Je vier ausgerichtete /24 ergeben eine /22. Eine beibehaltene /21 fällt bei intaktem Netz wegen der längeren "
-     "Gegenroute kaum auf, übernimmt aber nach deren Rückzug fremde Ziele. "
-     "Ziehe jede Zusammenfassung einzeln zurück und prüfe die Lookups für 10.64.3.9 und 10.64.7.9."),
+     "Campus       A originally served all eight /24s in 10.64.0.0/21\n"
+     "Migration    B takes over the two /24s containing 10.64.2.1 and 10.64.3.254\n"
+     "Core         No default or alternate paths. Each block withdraws its routes on failure\n"
+     "Trial        All sites work. When B fails, traffic for 10.64.3.9 falls back to A",
+     "Which replacement advertisements keep all sites reachable in normal operation and leave no matching route for either failed block?",
+     ["A announces 10.64.0.0/23, B announces 10.64.2.0/23, A announces 10.64.4.0/22.",
+      "A announces 10.64.0.0/22, B announces 10.64.2.0/23, A announces 10.64.4.0/22.",
+      "A announces 10.64.0.0/23, B announces 10.64.0.0/22, A announces 10.64.4.0/22.",
+      "A announces 10.64.0.0/22, B announces 10.64.2.0/23, A announces 10.64.4.0/23."],
+     "A braucht zwei Summen für die dritten Oktette 0 bis 1 und 4 bis 7. B fasst 2 und 3 zusammen. "
+     "Eine /22 ab 0 überdeckt bei A oder B fremde Netze, obwohl im Normalbetrieb die längere /23 gewinnt. "
+     "Prüfe 10.64.1.9 und 10.64.3.9 bei jedem Einzelausfall sowie 10.64.7.9 im Normalbetrieb."),
 
     ("High availability",
      "Simultaneous peak       Eastbound    Westbound\n"
@@ -255,28 +256,29 @@ _CASES = (
      "10.80.4.0/24               IPsec over public Internet       150\n"
      "10.80.0.0/16               IPsec over private B              20\n"
      "10.80.4.0/24               Private B underlay, cleartext    200",
-     "Distances are local to the receiving router. All paths are tracked and return routing mirrors this policy. If A fails, which change keeps 10.80.4.0/24 encrypted on private transport B?",
-     ["Add the /24 via B's IPsec tunnel with local distance 20.",
-      "Lower the distance of B's tunneled /16 from 20 to 5.",
-      "Remove the /24 learned over the Internet IPsec tunnel.",
-      "Raise the distance of the Internet /24 from 150 to 210."],
-     "Nach Ausfall von A gewinnt zunächst die öffentliche /24. Für die private verschlüsselte Alternative muss B "
-     "ebenfalls die /24 liefern und unter Distanz 150 bleiben. Eine bessere Distanz der /16 überstimmt keine /24. "
-     "Entferne A testweise und prüfe für 10.80.4.12 den Next Hop und die IPsec-Zähler auf B."),
+     "All paths are tracked. Internet IPsec stays up. For 10.80.4.12 the required order is private A, private B, then Internet, always encrypted. Which change survives either or both private tunnels failing?",
+     ["Add 10.80.4.0/24 over B's IPsec tunnel at distance 120.",
+      "Add 10.80.4.0/24 over B's IPsec tunnel at distance 160.",
+      "Add 10.80.4.0/25 over B's IPsec tunnel at distance 120.",
+      "Add 10.80.4.0/23 over B's IPsec tunnel at distance 15."],
+     "Die neue /24 mit Distanz 120 liegt zwischen A mit 10 und Internet mit 150. Die /25 würde für .12 sogar vor A gewinnen, "
+     "die /23 bliebe hinter der öffentlichen /24. Bei Ausfall beider Tunnel bleibt Internet vor dem Klartextpfad mit 200. "
+     "Prüfe den Next Hop und die IPsec-Zähler nach jedem Ausfall."),
 
     ("Cloud",
      "Tenant A     VRF A, RD 65000:1, HTTPS server 10.70.8.12\n"
      "Tenant B     VRF B, RD 65000:2, HTTPS server 10.70.8.12\n"
-     "Monitoring   One IPv4 VRF, one source address, both VPNv4 routes imported\n"
-     "Test         Both DNS names resolve to 10.70.8.12 and return tenant A's certificate",
-     "The servers cannot be renumbered. Which change lets the monitor select either tenant concurrently while keeping their routing tables isolated?",
-     ["Publish a distinct static NAT address for each server at its VRF boundary and update DNS.",
-      "Assign a distinct import route target per tenant and import both into the monitor VRF.",
-      "Install both tenant /32 routes with equal cost and balance sessions by TCP source port.",
-      "Translate the monitor source per tenant and keep both DNS records at the shared address."],
-     "Die RDs unterscheiden VPNv4-Routen. Der Monitor sendet jedoch zweimal an dieselbe IPv4-Adresse in derselben VRF. "
-     "ECMP kann die Anfragen verteilen, aber keinem Namen gezielt einen Mandanten zuordnen. "
-     "Prüfe nach der Übersetzung beide Zieladressen gleichzeitig anhand der erwarteten Zertifikate und der NAT-Einträge."),
+     "Monitor      One source in one IPv4 VRF, both VPNv4 routes imported, HTTPS on TCP 443\n"
+     "Test         Both DNS names resolve to 10.70.8.12 and return tenant A's certificate\n"
+     "Firewall     Can translate in each tenant VRF. Both tenants have a return route",
+     "The servers and TCP port must stay unchanged. Which design lets the monitor choose either tenant by DNS name without merging the tenant VRFs?",
+     ["Publish distinct IPs and translate each destination inside its tenant VRF.",
+      "Publish distinct IPs and translate both destinations before a shared IPv4 lookup.",
+      "Keep the shared DNS address and import both routes with distinct route targets.",
+      "Keep the shared DNS address and translate the monitor source at each tenant boundary."],
+     "Die DNS-Namen müssen im Monitor zu verschiedenen Zieladressen führen. Löst die Firewall beide Adressen schon "
+     "vor dem gemeinsamen IPv4-Lookup in 10.70.8.12 auf, geht die Unterscheidung wieder verloren. RDs trennen die VPNv4-Routen. "
+     "Prüfe die erwarteten Zertifikate und die Übersetzung je Mandanten-VRF."),
 
     ("Virtualization",
      "Placement    VM-A and VM-B start on H1 in the same VLAN. B later moves to H2\n"
@@ -305,17 +307,17 @@ _CASES = (
 
     ("Overlay design",
      "VXLAN       VNI 10400 uses ingress replication over a unicast IP underlay\n"
-     "New VTEP    V3 advertises MAC/IP and inclusive multicast routes. Unicast works\n"
+     "Peers       V1 and V3 advertise MAC/IP and inclusive multicast routes to each other\n"
      "Broadcast   V3 reaches V1 and V2. V1 reaches V2 but misses V3\n"
-     "On V1       The EVPN import filter for V3 accepts MAC/IP advertisements",
-     "New peers must join automatically. Which policy change restores the missing broadcast copies for this VNI?",
-     ["Allow V1 to import V3's type 3 routes into the affected VNI.",
-      "Allow V3 to import V1's type 3 routes into the affected VNI.",
-      "Allow V1 to import V3's type 5 routes into the tenant IP VRF.",
-      "Allow V3 to import V1's type 2 routes into the affected VNI."],
-     "Bekannter Unicast zu V3 belegt den funktionierenden Transport. Für die Flutliste fehlt die IMET-Route vom Typ 3. "
-     "MAC-Routen vom Typ 2 liefern einzelne Ziele, aber keine vollständige VNI-Mitgliedschaft. "
-     "Prüfe nach dem Import die Liste auf V1 und je eine Broadcast-Kopie für V2 und V3."),
+     "Unicast     V1 learns V3's host MACs. V3 rejects V1's host routes at import\n"
+     "Learning    EVPN only. The underlay delivers every transmitted VXLAN copy",
+     "Which pair of import permissions restores V1's missing broadcast copy and V3's missing host MACs in this VNI?",
+     ["V1 imports type 3 from V3 and V3 imports type 2 from V1.",
+      "V1 imports type 2 from V3 and V3 imports type 3 from V1.",
+      "V1 imports type 3 from V3 and V3 imports type 5 from V1.",
+      "V1 imports type 2 from V3 and V3 imports type 2 from V1."],
+     "V1 braucht die IMET-Route vom Typ 3 für die Flutliste. V3 benötigt die MAC/IP-Routen vom Typ 2 aus V1. "
+     "Typ 5 liefert IP-Präfixe ohne die gesuchten Host-MACs. Prüfe am Ausgang von V1 die Kopie für V3 und auf V3 die MAC-Tabelle."),
 
     ("Wireless",
      "Branch           Central controller across a WAN, local gateways and DHCP servers\n"
@@ -344,13 +346,13 @@ _CASES = (
      "Test 1                Silent printer times out on 802.1X and receives the printer ACL\n"
      "Test 2                Laptop using a registered printer MAC gets a certificate reject\n"
      "Next event            MAB succeeds for that MAC and the laptop receives the printer ACL",
-     "RADIUS is reachable. Which switch policy prevents the laptop in test 2 from gaining access after rejection while preserving test 1?",
-     ["Advance to MAB on supplicant timeout and terminate the session on EAP failure.",
-      "Prioritize 802.1X over MAB and advance to MAB on both timeout and EAP failure.",
-      "Run MAB first and replace printer access when EAP-TLS subsequently succeeds.",
-      "Advance to MAB on timeout and move failed EAP sessions into the critical VLAN."],
+     "RADIUS is reachable. A reject must leave the port unauthorized for that endpoint. Which policy preserves test 1 and prevents access in test 2?",
+     ["Run MAB on EAPOL silence and end the attempt on an EAP reject.",
+      "Run MAB on RADIUS timeout and end the attempt on an EAP reject.",
+      "Run MAB on EAPOL silence and retry with MAB on an EAP reject.",
+      "Run MAB on RADIUS timeout and retry with MAB on an EAP reject."],
      "Der Drucker antwortet auf EAP nicht. Der Laptop antwortet und wird ausdrücklich abgelehnt. "
-     "Auch die Druckerrolle wäre nach Ablehnung noch ein Zugang. MAB erkennt keine gefälschte MAC bei stummen Geräten. "
+     "Ein RADIUS-Timeout beträfe die Verbindung zum Server. MAB erkennt keine gefälschte MAC bei stummen Geräten. "
      "Wiederhole beide Tests mit derselben MAC und prüfe, ob nur der stumme Drucker einen MAB-Versuch auslöst."),
 
     ("Security",
@@ -390,10 +392,10 @@ _CASES = (
      "10:00:04        1 /    0               0 /  0                8\n"
      "Telemetry   Instantaneous depth, cumulative drops per queue, new epoch on reset",
      "A probe reports loss between 10:00:01 and 10:00:03. Which finding should the incident report use for this interval?",
-     ["Queue 2 gained nine drops. Correlate probe classification with queue 2.",
-      "Queue 1 gained five drops. Correlate probe classification with queue 1.",
-      "Queue 2 gained thirteen drops. Correlate probe classification with queue 2.",
-      "Both queues gained drops. Correlate with the reset before selecting a queue."],
+     ["Queue 2 gained nine drops. Verify the probe's queue assignment.",
+      "Queue 2 gained nine drops. Attribute all nine to the probe flow.",
+      "Queue 2 gained thirteen drops. Verify the probe's queue assignment.",
+      "Queue 1 gained five drops. Verify the probe's queue assignment."],
      "Im Messzeitraum steigen die Drops von Queue 2 um 103 − 94 = 9, die von Queue 1 um null. "
      "Die größte Tiefe belegt keinen Verlust. Der spätere Reset entwertet nur das Intervall über die Epochengrenze. "
      "Prüfe die Klassenzuordnung des Messstroms, bevor du diese Drops der Probe zuschreibst."),
@@ -401,16 +403,16 @@ _CASES = (
     ("Overlay design",
      "LISP move    EID 10.77.1.8 moves from site A to B. Both RLOCs remain reachable\n"
      "Map system   Authoritative reply for 10.77.1.8/32 lists RLOC-B\n"
-     "Ingress X    Map-cache /32 points to RLOC-A for another 19 min. Connections fail\n"
+     "Ingress X    10.77.1.0/24 via A, 10.77.1.8/32 via A for 19 min, 10.77.1.9/32 via A\n"
      "Ingress Y    Cold lookup returns RLOC-B and connections succeed",
-     "The core carries locator prefixes. Which action restores X immediately without changing the service address or disturbing other EIDs at site A?",
-     ["Invalidate X's cached /32 and resolve that EID again through the map system.",
-      "Repeat B's Map-Register and retain the current /32 entry on ingress X.",
-      "Withdraw RLOC-A from the core and let X reconverge on the remaining locator.",
-      "Prefer X's underlay path to RLOC-B and retain both ingress cache entries."],
-     "Y und die autoritative Antwort bestätigen die neue Registrierung. X kapselt dagegen noch zum alten RLOC. "
-     "Eine wiederholte Registrierung allein ersetzt diesen gültigen Cache-Eintrag nicht. Der Rückzug von A träfe weitere Dienste. "
-     "Prüfe nach der gezielten Aktualisierung auf X die äußere Ziel-IP und parallel einen anderen Dienst an A."),
+     "X uses the longest cached match and supports forced per-EID refresh. Automatic invalidation is off. Which action restores X now while retaining every other cached mapping?",
+     ["Force a lookup on X for 10.77.1.8 and install the returned /32.",
+      "Delete just the 10.77.1.8/32 entry on X and retry the data flow.",
+      "Force a lookup on Y for 10.77.1.8 and repeat B's Map-Register.",
+      "Install a lower-cost underlay route on X toward RLOC-B."],
+     "X hat sowohl eine veraltete Hostzuordnung als auch eine passende /24 für A. Löschen der /32 allein lässt "
+     "die /24 greifen und löst bei deaktivierter Aktualisierung keine neue Anfrage aus. "
+     "Prüfe nach der erzwungenen Auflösung die äußeren Ziele für .8 und .9 und den Bestand der /24."),
 )
 
 

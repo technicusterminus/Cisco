@@ -94,7 +94,8 @@ class Theory(unittest.TestCase):
                 self.assertLessEqual(len(line), 76)
 
     def test_isp1_scope_and_independent_isp2_route(self):
-        task = sprint.draw(40, 98105)
+        # Isolate the ISP1 policy independently of the simultaneous RR failures.
+        task = sprint.Sprint(40, 98105, choice=0, intact=False)
         self.assertIn("All routes learned from", task.order)
         self.assertIn("ISP1-IN sequence 10", task.order)
         self.assertIn("network 198.51.100.0 mask 255.255.255.0", task.config[task.names["ISP1"]])

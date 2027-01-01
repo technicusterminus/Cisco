@@ -1,6 +1,6 @@
 # ENCOR · Kurztraining unter Zeitdruck
 
-Öffne unter Windows [ENCOR-Kurztraining.cmd](../ENCOR-Kurztraining.cmd) oder wähle **T** im [Prüfmodus](../ENCOR-Pruefmodus.cmd). Zum ersten Ausprobieren empfehle ich **K07**. Du erhältst einen englischen Änderungsauftrag, die Verkabelung und die vorhandene Konfiguration. Gib dein Ergebnis ein und schließe mit `DONE` auf einer eigenen Zeile ab. Auswertung und Gegenprobe sind auf Deutsch.
+Öffne unter Windows [ENCOR-Kurztraining.cmd](../ENCOR-Kurztraining.cmd) oder wähle **T** im [Prüfmodus](../ENCOR-Pruefmodus.cmd). Zum ersten Ausprobieren empfehle ich **K07**. Du erhältst einen englischen Änderungsauftrag, die Verkabelung und die vorhandene Konfiguration. Gib dein Ergebnis ein und schließe mit `DONE` auf einer eigenen Zeile ab. Danach beantwortest du eine offene Gegenprobe auf Englisch mit zwei Werten. Die Auswertung erklärt den Zusammenhang auf Deutsch.
 
 ## Einstieg ohne Controller
 
@@ -13,7 +13,7 @@ python Labs-Quelle/sprint.py
 
 | Eingabe | Übung | Zeit pro Aufgabe |
 |---|---|---:|
-| K01–K50 | IOS-Konfiguration oder bewusst keine Änderung | 5–7 min |
+| K01–K50 | IOS-Konfiguration oder `KEEP`, dann eine Gegenprobe | 5–7 min |
 | B01–B40 | BGP Best Path mit vier konkurrierenden Pfaden | 75 s |
 | S01–S100 | Diagnose aus gekürzten Konsolenauszügen in 20 Themengebieten | 60 s |
 | D01–D30 | Architektur, Designentscheidungen und Berechnungen | 90 s |
@@ -37,8 +37,10 @@ Jeder Auftrag hat genau ein Gerät, an dem du Änderungen vornehmen darfst. Die 
     ip ospf cost 35
    DONE
    ```
-3. Bei einer geänderten Einstellung gibst du die gewünschte Zeile an. Bei einer ausdrücklich geforderten Löschung gibst du den negierenden Befehl an. Lasse unveränderte Konfigurationszeilen weg. Bei vollständig korrektem Zustand genügen `KEEP` und danach `DONE`.
-4. Vergleiche dein Ergebnis mit der Gegenprobe. Erkläre vor dem nächsten Durchgang, welche Beobachtung deine Diagnose widerlegen würde.
+3. Bei einer geänderten Einstellung gibst du die gewünschte Zeile an. Bei einer ausdrücklich geforderten Löschung gibst du den negierenden Befehl an. Lasse unveränderte Konfigurationszeilen weg. Bei vollständig korrektem Zustand gibst du `KEEP` und danach `DONE` ein.
+4. Nach `DONE` ist die Konfigurationsabgabe verbindlich. Für die **Gegenprobe** nimmst du den geforderten Sollzustand an, auch bei `KEEP`. Je nach Fall ändert sich jetzt zum Beispiel der Zustand eines Links, eine Paketart oder ein Messwert. Im Offline-Modus zeigt `run NAME` weiterhin die ursprüngliche Konfiguration.
+5. Gib beide gefragten Werte in der angegebenen Reihenfolge mit Leerzeichen ein. Fragt der Trainer etwa nach den Kosten zweier Pfade mit den Teilkosten 3 + 6 und 3 + 9, gibst du `9 12` ein und drückst Enter. Kein weiteres `DONE`. Die erste Zeile mit zwei Werten zählt. Für beide Schritte gilt dieselbe Uhr.
+6. Für eine vollständige Aufgabe müssen Konfiguration **und** beide Werte stimmen. Die Auswertung am Ende zeigt getrennt, welcher Teil offen blieb, und erklärt die erwartete Wirkung.
 
 Das Offline-Arbeitsblatt prüft die eingegebenen Zielzeilen und ihren Kontext. Es führt keine Befehle aus und simuliert keine Protokolle. In IOS müssen veraltete Regeln bei Bedarf explizit entfernt werden. Bei der Abgabe einer vollständigen Gerätekonfiguration prüft der Trainer zusätzlich Voraussetzungen und unerwünschte Einträge. Beide Modi können fachlich abweichende Lösungswege nur im Umfang der hinterlegten Regeln bewerten.
 
@@ -59,7 +61,7 @@ Das Offline-Arbeitsblatt prüft die eingegebenen Zielzeilen und ihren Kontext. E
 
 Wähle beispielsweise **K14 CML** im Menü. Der Trainer nennt den lokalen YAML-Pfad. Importiere die Datei als neues Lab mit den üblichen IOSv- und IOSvL2-Images. Warte die Konvergenz ab und beachte die Startkontrolle. Der gelb markierte Knoten ist das freigegebene Gerät. Die Aufgabe ist in der Zeichnung und im Notizfeld hinterlegt.
 
-Starte die Uhr im Terminal. Prüfe zuerst, ob eine Änderung erforderlich ist. Kontrolliere anschließend den Dienst in CML. Setze auf dem Zielgerät `terminal length 0` und kopiere **die vollständige Ausgabe von `show running-config` bis einschließlich `end`** ins Terminal. Schließe mit `DONE` ab. Auch bei einem gesunden Startzustand ist die vollständige Ausgabe erforderlich. Die Zeit für diese Abgabe zählt zum Kurzauftrag.
+Starte die Uhr im Terminal. Prüfe zuerst, ob eine Änderung erforderlich ist. Kontrolliere anschließend den Dienst in CML. Setze auf dem Zielgerät `terminal length 0` und kopiere **die vollständige Ausgabe von `show running-config` bis einschließlich `end`** ins Terminal. Schließe mit `DONE` ab. Auch bei einem gesunden Startzustand ist die vollständige Ausgabe erforderlich. Beantworte anschließend die Gegenprobe im Terminal. Für Mitschnitt und beide Werte gilt dieselbe Frist wie im Offline-Modus.
 
 Die Bewertung prüft die Konfiguration, einschließlich Zielgerät, Adressierung und aufgabenspezifischer Abhängigkeiten. Sie kann weder den aktuellen Datenpfad noch alle Nebenwirkungen belegen. Nutze dafür die Gegenprobe und anschließend die ausführlichen [Funktionsprüfungen im Hauptlab](Bewertung.md). Deren Adressen beziehen sich auf den jeweiligen Originalaufbau. Der Trainer startet oder stoppt keine Controller-Labs und speichert keine Gerätemitschnitte.
 
@@ -82,9 +84,9 @@ Mit demselben Startwert erhältst du dieselbe K-Aufgabe im lokalen und im CML-Mo
 
 ## Fünf Abschlussprüfungen
 
-Wähle **P1** für den Offline-Durchgang oder **P1 CML** für zwei eingebettete CML-Aufträge. Im zweiten Modus importierst du beide Topologien vor dem Start der Uhr. Die zwei CML-Aufträge ersetzen zwei der zehn lokalen K-Aufträge. Mindestens vier K-Aufträge enthalten jeweils mehrere Fehler. Bei bis zu zwei Aufträgen kann die Ausgangslage bereits stimmen.
+Wähle **P1** für den Offline-Durchgang oder **P1 CML** für zwei eingebettete CML-Aufträge. Im zweiten Modus importierst du beide Topologien vor dem Start der Uhr. Die zwei CML-Aufträge ersetzen zwei der zehn lokalen K-Aufträge. Mindestens acht K-Aufträge pro regulärer Prüfung enthalten jeweils mehrere Fehler. Bei bis zu zwei Aufträgen kann die Ausgangslage bereits stimmen.
 
-Jede Prüfung enthält **34 Theorieaufgaben** und drei oder vier selbst erstellte Arbeitsprodukte zusätzlich zu den zehn K-Aufträgen. Die Aufgaben verteilen sich näherungsweise wie im [Cisco-Themenplan für ENCOR v1.2](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Eine Aufgabe zählt für ihren Hauptbereich. Der [aktuelle Blindtest](Theorie-Blindtest.md) zeigt Ergebnisse und Grenzen der Auswertung.
+Jede Prüfung enthält **34 Theorieaufgaben** und drei oder vier selbst erstellte Arbeitsprodukte zusätzlich zu den zehn K-Aufträgen. Die Aufgaben verteilen sich näherungsweise wie im [Cisco-Themenplan für ENCOR v1.2](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Eine Aufgabe zählt für ihren Hauptbereich. Der [Blindtest mit Gegenproben](Konfiguration-Blindtest.md) zeigt Ergebnisse und Grenzen der Auswertung. Der [frühere Theorietest](Theorie-Blindtest.md) dokumentiert den Vorgängerstand.
 
 | Form | Show-Ausgaben | Design | BGP | Zwei aus fünf | Insgesamt mit Praxis |
 |---|---:|---:|---:|---:|---:|
@@ -110,7 +112,7 @@ Bei S, D und B wählst du in den Abschlussprüfungen **eine von vier Antworten**
 - 236 der 293 verfügbaren Aufgaben kommen über die fünf Formen jeweils einmal vor. Die übrigen 57 vertiefen unter anderem BGP und spezielle Routingfälle. Starte für eine unbekannte Prüfung vor dem Einzeltraining. Ein neuer Startwert ändert Topologien, Fehler und die Reihenfolge der Antwortoptionen. Der Fragenbestand je Prüfung bleibt gleich.
 - Wiederhole nach der Auswertung die offenen K-Aufträge mit demselben Startwert und prüfe deine Diagnose anschließend mit einem anderen. Die Übungszeiten und die Wertung sind Trainingsentscheidungen. Die fünf Formen ergänzen die [bisherigen Prüfungen im Lernprofil](../Trainer/Lernprofil.md) und liefern keine Bestehensprognose.
 
-Für die frühere Verteilung mit acht BGP-Fällen pro Prüfung bleibt `--klassisch` verfügbar. Damit kannst du auch ältere K-Aufträge mit dem bisherigen Auswahlverfahren wiederholen. Die Korrekturen an Aufgabentexten und Startkonfigurationen gelten für beide Varianten.
+Für die frühere Verteilung mit acht BGP-Fällen pro Prüfung bleibt `--klassisch` verfügbar. Damit kannst du auch ältere K-Aufträge mit dem bisherigen Auswahlverfahren wiederholen. Aufgabentexte, Fehlerkatalog und Gegenproben gelten für beide Varianten. Startwerte reproduzieren einen Durchgang innerhalb desselben Versionsstands.
 
 ```console
 python Labs-Quelle/sprint.py P2 --seed 350401

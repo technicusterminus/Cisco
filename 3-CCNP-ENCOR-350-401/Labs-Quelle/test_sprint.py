@@ -174,6 +174,8 @@ class TimedExam(unittest.TestCase):
                         text = (submitted(cases[k]) if k in live else
                                 answer(cases[k]) if k in cases else GOOD[k])
                         responses.extend(text.splitlines()+["DONE"])
+                        if k in cases:
+                            responses.append(run.sprint_proof.proof(cases[k]).expected)
                 with patch("builtins.input", side_effect=responses), redirect_stdout(io.StringIO()):
                     self.assertEqual(run.play("P"+str(n),entries, seed, folder, cml=True),0)
                 self.assertEqual(len(list(folder.glob("*.yaml"))),2)

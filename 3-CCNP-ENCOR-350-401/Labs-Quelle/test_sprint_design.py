@@ -46,16 +46,21 @@ class SprintDesign(unittest.TestCase):
         self.assertEqual(row["options"][0], f"{min(limits)} bytes")
         self.assertLess(min(limits), min(limits[:2]))
 
-    def test_preemption_on_each_returning_distribution(self):
+    def test_hsrp_single_and_dual_uplink_loss(self):
         row = self.rows["D13"]
         vlans = re.findall(r"^(\d+)\s+(D\d)\s+(\d+)\s+(\d+)$", row["prompt"], re.M)
         self.assertEqual(len(vlans), 2)
-        required = set()
-        for vlan, uplink, p1, p2 in vlans:
-            preferred = "D1" if int(p1) > int(p2) else "D2"
-            self.assertEqual(preferred, uplink)
-            required.add((preferred, vlan))
-        valid = [s for s in row["options"] if set(re.findall(r"(D\d) for VLAN (\d+)", s)) == required]
+        valid = []
+        for option in row["options"]:
+            steps = dict(re.findall(r"VLAN (\d+) subtracts (\d+)", option))
+            self.assertEqual(len(steps), 2)
+            tests = []
+            for vlan, root, d1, d2 in vlans:
+                active, backup = (int(d1), int(d2)) if root == "D1" else (int(d2), int(d1))
+                step = int(steps[vlan])
+                tests.append(active-step > backup > active-2*step)
+            if all(tests):
+                valid.append(option)
         self.assertEqual(valid, row["options"][:1])
 
     def test_ecmp_needs_equal_total_cost_and_two_paths(self):

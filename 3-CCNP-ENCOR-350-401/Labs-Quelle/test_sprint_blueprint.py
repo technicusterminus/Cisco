@@ -62,12 +62,12 @@ class Blueprint(unittest.TestCase):
                 self.assertLessEqual(sum(healthy for healthy, _ in plan.values()), 2)
                 forced = [BRIEFS[n-1].changes.split("/")[c] for n, (ok,c) in plan.items()
                           if not ok and c is not None]
-                self.assertGreaterEqual(sum(len(s) >= 2 for s in forced), 4)
+                self.assertGreaterEqual(sum(len(s) >= 2 for s in forced), 8)
         for n in range(1, 6):
             tasks = [sprint.draw(int(k[1:]), 97100+n) for k in " ".join(FORMS[n-1]).split()
                      if k.startswith("K")]
             self.assertLessEqual(sum(t.intact for t in tasks), 2)
-            self.assertGreaterEqual(sum(not t.intact and len(t.edits) >= 2 for t in tasks), 4)
+            self.assertGreaterEqual(sum(not t.intact and len(t.edits) >= 2 for t in tasks), 8)
 
     def test_every_answer_pair_and_malformed_input(self):
         bank = sprint.bank()

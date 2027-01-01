@@ -24,18 +24,27 @@ def answer(s):
     if s.intact:
         return "KEEP"
     lines = []
+    previous = ()
     for row in target_rows(s):
         for i, line in enumerate(row):
+            if i < len(row)-1 and previous[:i+1] == row[:i+1]:
+                continue
             lines.append(" " * i + line)
+        previous = row[:-1]
     return "\n".join(lines)
 
 
 def normalized(line):
-    text = a.norm(line).lower()
-    text = re.sub(r"\b(?:gi|gig|gigabitethernet)(?=\d+/)", "gigabitethernet", text)
-    text = re.sub(r"^interface po(?=\d)", "interface port-channel", text)
+    text = a.norm(line.lower())
     text = re.sub(r"^int ", "interface ", text)
-    text = re.sub(r"^interface lo(?=\d)", "interface loopback", text)
+    text = re.sub(r"\b(?:gi|gig|gigabitethernet) *(?=\d+/)", "gigabitethernet", text)
+    text = re.sub(r"^interface (?:po|port-channel) *(?=\d)", "interface port-channel", text)
+    text = re.sub(r"^interface (?:lo|loopback) *(?=\d)", "interface loopback", text)
+    text = re.sub(r"^interface (?:tu|tunnel) *(?=\d)", "interface tunnel", text)
+    text = re.sub(r"^(neighbor \S+ send-community) standard$", r"\1", text)
+    text = re.sub(r"^spanning-tree portfast edge$", "spanning-tree portfast", text)
+    text = re.sub(r"^(permit tcp any any eq )www$", r"\g<1>80", text)
+    text = re.sub(r"^ip route (.*) null 0$", r"ip route \1 null0", text)
     return re.sub(r" area 0\.0\.0\.0$", " area 0", text)
 
 

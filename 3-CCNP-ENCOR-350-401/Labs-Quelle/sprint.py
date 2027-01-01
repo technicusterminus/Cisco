@@ -19,6 +19,7 @@ from sprint_blueprint import FORMS, breakdown
 import sprint_design
 import sprint_grade
 import sprint_practice
+import sprint_proof
 import sprint_scenarios
 import sprint_security_cases
 import sprint_show
@@ -186,6 +187,20 @@ def selection(entry, deadline, rng):
         print("Ungültige Eingabe. Bitte wähle genau", count, "aus den angezeigten Nummern.")
 
 
+def verify_effect(sprint, challenge, deadline, cml):
+    print("\nGegenprobe · Im Sollzustand, auch bei KEEP. Zwei Werte in der gefragten Reihenfolge.")
+    display(challenge.prompt)
+    print("Mit Leerzeichen in einer Zeile antworten, ohne DONE.")
+    while True:
+        line = read_until(clocks(deadline-time.monotonic())+" > ", deadline).strip()
+        if not cml and line.lower().startswith("run "):
+            print(clean(sprint.config.get(line[4:].strip().upper(), "Unbekanntes Gerät oder passiver Switch.")))
+            continue
+        if len(line.split()) == 2:
+            return challenge.grade(line)
+        print("Zwei Werte mit Leerzeichen eingeben.")
+
+
 def task(entry, sprint, cml, finish, rng):
     key = entry["id"]
     mode = ("CML" if cml else "Sollzeilen") if sprint else ("Praxis" if "grade" in entry else "Analyse")
@@ -204,6 +219,7 @@ def task(entry, sprint, cml, finish, rng):
         if sprint:
             print("Change only", sprint.device, "· preserve all unrelated services.")
             display(sprint.order)
+            print("Nach DONE folgt eine offene Gegenprobe im selben Zeitfenster.")
             if cml:
                 print("In CML prüfen, ggf. ändern. Dann hier den vollständigen Mitschnitt von")
                 print(sprint.device+"# show running-config", "und DONE abgeben. Keine Produktionsdaten.")
@@ -216,6 +232,10 @@ def task(entry, sprint, cml, finish, rng):
                 print("Löschbefehle nur auf ausdrücklichen Auftrag. Falls alles stimmt, KEEP.")
                 print("Mit DONE abschließen. Auf dem Gerät alte Regeln separat entfernen.")
                 checks = sprint_grade.worksheet(sprint, block(stop, sprint))
+            challenge = sprint_proof.proof(sprint)
+            feedback += (f"\nGegenprobe · Konfigurationsgerät {sprint.device}\n{challenge.prompt}"
+                         f"\nErwartet · {challenge.expected}\n{challenge.explanation}")
+            checks.update(verify_effect(sprint, challenge, stop, cml))
         elif "grade" in entry:
             display(entry["prompt"])
             print("Arbeitsprodukt eingeben, dann DONE auf eigener Zeile.")
@@ -239,6 +259,13 @@ def report(results, title, seed, elapsed):
         part = [r for r in results if r.mode == mode]
         if part:
             print(f"{mode} · {sum(r.status=='OK' for r in part)}/{len(part)}")
+    changes = [r for r in results if r.key.startswith("K")]
+    if changes:
+        def passed(result, proof):
+            values = [ok for label, ok in result.checks.items() if label.startswith("Gegenprobe") == proof]
+            return bool(values) and all(values)
+        print(f"Konfiguration richtig · {sum(passed(r, False) for r in changes)}/{len(changes)}")
+        print(f"Beide Prognosen richtig · {sum(passed(r, True) for r in changes)}/{len(changes)}")
     domains = breakdown(results)
     if domains:
         print("\nThemenprofil · vollständige Aufgaben je Bereich")
@@ -268,11 +295,11 @@ def report(results, title, seed, elapsed):
 
 
 def variant_plan(numbers, seed):
-    """Keep 0–2 healthy tasks and at least four compound faults per exam."""
+    """Keep 0–2 healthy tasks and at least eight compound faults per exam."""
     rng = random.Random(f"mix-{numbers[0]}-{seed}")
     compound = {n: [i for i, edits in enumerate(BRIEFS[n-1].changes.split("/")) if len(edits) > 1]
                 for n in numbers}
-    required = rng.sample([n for n in numbers if compound[n]], 4)
+    required = rng.sample([n for n in numbers if compound[n]], 8)
     healthy = rng.sample([n for n in numbers if n not in required], rng.randrange(3))
     return {n: (n in healthy, rng.choice(compound[n]) if n in required else None) for n in numbers}
 
@@ -336,7 +363,7 @@ def play(key, entries, seed, folder, *, cml=False, export=False, classic=False):
 def menu():
     print("""
 ENCOR   /   Kurztraining
-  K01–K50     IOS-Auftrag        5 bis 7 min
+  K01–K50     IOS + Gegenprobe   5 bis 7 min
   B01–B40     BGP Best Path           75 s
   S01–S100    Show-Ausgaben           60 s
   D01–D30     Design                  90 s

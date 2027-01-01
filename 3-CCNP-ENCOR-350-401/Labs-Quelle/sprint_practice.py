@@ -1,4 +1,5 @@
 """Offline ENCOR practice. Treat all submissions as data, never as commands."""
+import ast
 import json
 import re
 from textwrap import dedent
@@ -122,6 +123,9 @@ def _vty(text):
 
 def _acl(text):
     rows = _cli(text)
+    split = rows.index("exit") if "exit" in rows else len(rows)
+    binding = rows[split+1:]
+    rows = rows[:split]
     header = rows[:1] == ["ip access-list extended STAFF-IN"]
     rules, numbers = [], []
     for line in rows[1:] if header else rows:
@@ -144,9 +148,12 @@ def _acl(text):
         "Benannte erweiterte Liste und gültige Reihenfolge der Sequenznummern": header and valid,
         "HTTPS nur zum Portal": web in rules,
         "NTP nur zum Zeitserver": ntp in rules,
-        "Restliches Managementnetz mit Protokollierung gesperrt": deny in rules,
+        "Weitere Ziele und Dienste im geschützten Netz mit Protokollierung gesperrt": deny in rules,
         "Ausnahmen vor Sperre, übriger Verkehr danach": (
             valid and set(rules[:2]) == {web, ntp} and rules[2:] == [deny, other]),
+        "Quell-VLAN und Eingangsrichtung der aktivierten Liste": (
+            binding[:1] in (["interface vlan30"], ["interface vlan 30"])
+            and binding[1:] == ["ip access-group STAFF-IN in"]),
     }
 
 
@@ -155,7 +162,9 @@ def _copp(text):
         "FIX": ("Gezielt Echo zum Router klassifizieren", {
             "10 permit icmp any host 192.0.2.1 echo",
             "10 permit icmp any 192.0.2.1 0.0.0.0 echo"}),
-        "CHECK": ("Am aktiven Kontrollpfad messen", {"show policy-map control-plane"}),
+        "CHECK": ("Am aktiven Kontrollpfad messen", {
+            "show policy-map control-plane", "show policy-map control-plane input",
+            "show policy-map control-plane all", "show policy-map control-plane all input"}),
         "DELTA": ("Treffer, Weiterleitungen und Drops korrekt subtrahiert", {"30,24,6"}),
         "REPLY": ("Verluste passen zum Policer", {"24", "24/30"}),
         "CONTROL": ("Transitverkehr von Eigenverkehr unterschieden", {"0"}),
@@ -211,28 +220,77 @@ def _boundary(text):
             rows, ["outside>proxy tcp/443", "proxy>app tcp/8443", "app>db tcp/5432"]),
         "Geschützte Zonen mit wirksamer Standardregel": (
             data.get("boundary") == "stateful" and data.get("default") == "deny"),
-        "Passive Sichtbarkeit und lokaler Verwaltungszugang": (
+        "Passive Überwachung und unabhängiger Verwaltungszugang": (
             data.get("sensor") == "mirror" and data.get("admin") == "oob"),
         "Eindeutiger Änderungsplan": set(data) == {"allow", "boundary", "default", "sensor", "admin"},
     }
 
 
+def _filter_tests(expression):
+    """Recognize a small comprehension grammar. Never evaluate learner code."""
+    if len(expression) > 1024:
+        return set()
+    try:
+        call = ast.parse(expression, mode="eval").body
+    except (SyntaxError, ValueError, RecursionError):
+        return set()
+
+    def named(node, name):
+        return isinstance(node, ast.Name) and node.id == name
+
+    def literal(node, value):
+        return isinstance(node, ast.Constant) and type(node.value) is type(value) and node.value == value
+
+    if not (isinstance(call, ast.Call) and named(call.func, "sorted")
+            and not call.keywords and len(call.args) == 1):
+        return set()
+    items = call.args[0]
+    if not isinstance(items, (ast.GeneratorExp, ast.ListComp)) or len(items.generators) != 1:
+        return set()
+    loop = items.generators[0]
+    if (loop.is_async or not named(loop.iter, "interfaces") or not isinstance(loop.target, ast.Name)
+            or loop.target.id in ("sorted", "interfaces", "__debug__")):
+        return set()
+
+    def field(node, key):
+        if isinstance(node, ast.Subscript):
+            return key != "enabled" and named(node.value, loop.target.id) and literal(node.slice, key)
+        return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and named(node.func.value, loop.target.id) and node.func.attr == "get"
+                and not node.keywords and len(node.args) in (1, 2) and literal(node.args[0], key)
+                and (len(node.args) == 1 or literal(node.args[1], None) or literal(node.args[1], False)))
+
+    if not field(items.elt, "name"):
+        return set()
+    tests = loop.ifs
+    if len(tests) == 1 and isinstance(tests[0], ast.BoolOp) and isinstance(tests[0].op, ast.And):
+        tests = tests[0].values
+    if len(tests) != 2:
+        return set()
+    found = {"structure"}
+    for test in tests:
+        if not isinstance(test, ast.Compare) or len(test.ops) != 1:
+            continue
+        a, b = test.left, test.comparators[0]
+        for access, value in ((a, b), (b, a)):
+            if isinstance(test.ops[0], ast.Is) and field(access, "enabled") and literal(value, True):
+                found.add("enabled")
+            if isinstance(test.ops[0], ast.Eq) and field(access, "oper") and literal(value, "down"):
+                found.add("oper")
+    return found
+
+
 def _python(text):
     fields = _fields(text)
-    # A deliberately small syntax subset. No evaluation, compilation or imports.
-    guard = fields.get("GUARD", "")
-    lookup = r"""i\.get\(\s*(['"])enabled\1\s*(?:,\s*(?:False|None)\s*)?\)"""
-    if guard.startswith("(") and guard.endswith(")"):
-        guard = guard[1:-1].strip()
+    tests = _filter_tests(fields.get("FIX", ""))
     return {
-        "Tatsächliche Ausgabe in der richtigen Reihenfolge": _json(fields.get("BEFORE", "")) == {"down": ["Gi2", "Gi3"]},
-        "Gesicherter Zugriff und strikte Prüfung auf True": (
-            re.fullmatch(lookup + r"\s+is\s+True", guard) is not None or
-            re.fullmatch(r"True\s+is\s+" + lookup, guard) is not None),
-        "Bereinigte Ausgabe": _json(fields.get("AFTER", "")) == {"down": ["Gi3"]},
-        "Fehlender Schlüssel behandelt, keine zusätzlichen Anweisungen": (
-            set(fields) == {"BEFORE", "GUARD", "AFTER", "MISSING"} and fields.get("MISSING", "").lower() == "skip"
-            and set(_json(fields["BEFORE"])) == {"down"}),
+        "Tatsächliche Ausgabe in Eingabereihenfolge": (
+            _json(fields.get("BEFORE", "")) == {"down": ["Gi3", "Gi2", "Gi1", "Gi5", "Gi0"]}),
+        "Sortierte Portnamen aus genau zwei verknüpften Bedingungen": "structure" in tests,
+        "Fehlender Schlüssel und strikte Prüfung auf True": "enabled" in tests,
+        "Betriebszustand separat geprüft": "oper" in tests,
+        "Bereinigte Ausgabe in Namensreihenfolge": _json(fields.get("AFTER", "")) == {"down": ["Gi0", "Gi3"]},
+        "Genau die geforderten Felder": set(fields) == {"BEFORE", "FIX", "AFTER"} and all(fields.values()),
     }
 
 
@@ -363,195 +421,348 @@ def _drift(text):
     }
 
 
+# Read-only examples for the report. None of the graders compares the learner's
+# text against them. Alternative forms are checked by the individual rubrics.
+EXAMPLES = {
+    "SEC01": """A=TACACS,15
+B=DENIED
+C=local,5
+D=denied
+E=TACACS,15,DENY
+CHECK=show aaa servers""",
+    "SEC02": """aaa authentication login OPS group TACGRP local
+aaa authorization exec SHELL group TACGRP local
+line vty 0 4
+ login authentication OPS
+ authorization exec SHELL
+ access-class MGMT in
+ transport input ssh
+ exec-timeout 5 0""",
+    "SEC03": """ip access-list extended STAFF-IN
+ 10 permit tcp 10.20.30.0 0.0.0.255 host 10.20.99.10 eq 443
+ 20 permit udp 10.20.30.0 0.0.0.255 host 10.20.99.20 eq 123
+ 30 deny ip 10.20.30.0 0.0.0.255 10.20.99.0 0.0.0.255 log
+ 40 permit ip 10.20.30.0 0.0.0.255 any
+exit
+interface Vlan30
+ ip access-group STAFF-IN in""",
+    "SEC04": """FIX=10 permit icmp any host 192.0.2.1 echo
+CHECK=show policy-map control-plane
+DELTA=30,24,6
+REPLY=24
+CONTROL=0""",
+    "SEC05": """LINK=Secured
+RX=85
+RULE=SW-B,18,42,PRINT-ONLY
+KEEP=12,42,OPS
+TEST=permit,deny,permit""",
+    "SEC06": """{"status":[204,403,401], "method":"PATCH","role":"noc",
+ "path":"/v1/sites/7/banner","source":"10.8.4.0/24"}""",
+    "SEC07": """A=EAP-TLS,STAFF
+B=MAB,PRINT
+C=DENY
+D=MAB,QUARANTINE
+E=CRITICAL,REMEDIATION
+CHECK=show authentication sessions interface Gi1/0/7 details""",
+    "SEC08": """{"boundary":"stateful","default":"deny","sensor":"mirror","admin":"oob",
+ "allow":["app>db tcp/5432","outside>proxy tcp/443","proxy>app tcp/8443"]}""",
+    "AUT01": """BEFORE={"down":["Gi3","Gi2","Gi1","Gi5","Gi0"]}
+FIX=sorted(i["name"] for i in interfaces if i.get("enabled") is True and i["oper"] == "down")
+AFTER={"down":["Gi0","Gi3"]}""",
+    "AUT02": r'''{"ietf-interfaces:interfaces":{"interface":[{"name":"GigabitEthernet1",
+ "enabled":false,"description":"Spare \"East\""}]}}''',
+    "AUT03": """PATCH /restconf/data/ietf-system:system HTTP/1.1
+Host: edge.example
+If-Match: "r18"
+Content-Type: application/yang-data+json
+
+{"ietf-system:system":{"hostname":"edge-07"}}""",
+    "AUT04": """<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="701">
+<edit-config><target><candidate/></target><default-operation>merge</default-operation>
+<config><system xmlns="urn:ietf:params:xml:ns:yang:ietf-system"><hostname>edge-07</hostname>
+</system></config></edit-config></rpc>""",
+    "AUT05": '{"edge:port":[{"id":"Gi7","mtu":9000,"allowed":[70,30,10],"native":30}]}',
+    "AUT06": """POLL=GET /api/v1/tasks/972
+TIME=09:15:12
+STATE=FAILED
+READ=GET /api/v1/devices/42/config
+POSTS=0""",
+    "AUT07": """event manager applet UPLINK
+event syslog pattern "Interface GigabitEthernet0/1, changed state to down"
+action 1.0 cli command "enable"
+action 2.0 cli command "show interfaces GigabitEthernet0/1 | append flash:/uplink.txt"
+action 3.0 syslog msg "UPLINK_CAPTURED" """,
+    "AUT08": """{"changes":[{"device":"R2","leaf":"ntp","value":"192.0.2.10"}],
+ "defer":["R3"], "second":[]}""",
+}
+
+
 def _lab(ident, topic, grade, prompt, explanation):
     return {"id": ident, "topic": topic, "prompt": dedent(prompt).strip(),
-            "grade": grade, "explanation": explanation}
+            "grade": grade, "explanation": explanation + "\nBeispielabgabe\n" + EXAMPLES[ident]}
 
 
 def labs():
     """Return original, self-contained simulated exhibits for offline assessment."""
     return [
         _lab("SEC01", "AAA · TACACS+ decisions", _aaa, """
-            A branch operator reports inconsistent remote access. Reconstruct the five sessions independently.
-            Exhibit — effective method lists
-              aaa authentication login OPS group TACGRP local
-              aaa authorization exec SHELL group TACGRP local
-              aaa authorization commands 15 CMD group TACGRP
-            Local account has privilege 5. All VTY lists are bound. The server group has one node.
-              A  login ACCEPT, EXEC ACCEPT priv-lvl=15
-              B  login REJECT, matching local credentials exist
-              C  login and EXEC server requests time out, local account valid
-              D  login ACCEPT, EXEC REJECT, matching local credentials exist
-              E  same as A, then authorization of one level-15 command returns REJECT
-            Submit one KEY=value per line. A to D take TACACS,level or LOCAL,level or DENIED.
-            For E add ALLOW or DENY as a third field to the existing session.
-            CHECK is the IOS show command for AAA server state and request counters.
-        """, "Ein Fehler der Servergruppe, etwa ein Timeout, erlaubt den nächsten Methodenversuch. Eine Ablehnung ist verbindlich. "
-             "Anmeldung, EXEC-Freigabe und Befehlsrechte sind getrennte Entscheidungen."),
+            Reconstruct five independent attempts to obtain a usable EXEC session.
+            Exhibit — active VTY method lists
+              aaa authentication login BRANCH group BR-TAC local
+              aaa authorization exec PROMPT group BR-TAC local
+              aaa authorization commands 15 CMD group BR-TAC
+            BR-TAC tries T1 then T2 on timeout. Local credentials match at level 5.
+              A  T1 silent throughout, T2 accepts login and EXEC at level 15
+              B  T1 rejects login, T2 would accept at level 15 if contacted
+              C  both servers silent throughout
+              D  T1 accepts login, T1 times out on EXEC and T2 rejects EXEC
+              E  T1 grants login and level 15 EXEC, then rejects a level 15 command
+            Submit KEY=value lines. For A through E report login source and EXEC
+            level as TACACS,level or LOCAL,level. Use DENIED if no shell opens.
+            For E append the command verdict ALLOW or DENY after a comma.
+            CHECK is the full IOS show command for AAA server state and counters.
+        """, "In A antwortet T2 nach einem Timeout. In B und D beendet die Ablehnung den jeweiligen "
+             "Schritt. Erst der Ausfall beider Server in C führt zum lokalen Konto. In E bleibt die Sitzung "
+             "trotz verweigertem Befehl offen. show aaa servers zeigt die Serverzähler."),
 
         _lab("SEC02", "AAA · Management access", _vty, """
-            Stage an IOS change for a five-line branch router. Console recovery is open.
-            Exhibit — aaa new-model is active, TACGRP and local recovery users exist.
-              line vty 0 4
-               transport input all
-               exec-timeout 0 0
-            SSH and the standard ACL MGMT are tested. The console uses separate lists.
-            Submit only two global method lists followed by the line vty block.
-            Name login OPS and EXEC authorization SHELL. Both use TACGRP with local fallback
-            on unavailability. Bind both lists. Limit inbound access to MGMT over SSH.
-            End inactive sessions at five minutes. Leave all other settings unchanged.
-        """, "Eine benannte Methodenliste wirkt erst an der Leitung. Prüfe getrennt Anmeldung, EXEC-Rechte, "
-             "Managementquelle, SSH und Leerlaufzeit. Der Konsolenzugang bleibt unverändert."),
+            Harden remote CLI access. Preserve the console and existing defaults.
+            Exhibit — aaa new-model and SSHv2 active, five VTYs numbered from 0
+              TACGRP   TACACS+ group for operators      RADGRP   endpoint access
+              MGMT     standard ACL permits 10.8.4.0/24 only
+              BACKUP   standard ACL permits 10.8.8.0/24 only
+              current  all transports, unlimited idle time, no named VTY lists
+            Acceptance tests for a valid operator with a local recovery account
+              10.8.4.9     SSH accepted, Telnet blocked, idle close at 300 seconds
+              10.8.8.9     SSH blocked even with valid credentials
+              central login accepted, shell rejected    no prompt
+              central service unreachable                local login and shell
+            Central decisions take priority at both stages. Use the existing ACL
+            for the full operator subnet. Reserve OPS for login and SHELL for EXEC.
+            Submit full IOS commands for the two named global lists followed by
+            one block covering all VTYs. Include only required changes.
+        """, "OPS authentifiziert den Benutzer. SHELL prüft getrennt die EXEC-Freigabe. Beide Listen "
+             "nutzen zuerst TACGRP und bei Ausfall local. Auf VTY 0 bis 4 wirken erst die Bindungen. "
+             "access-class MGMT in begrenzt die Quelle, transport input ssh das Protokoll. "
+             "300 Sekunden entsprechen fünf Minuten bei exec-timeout."),
 
         _lab("SEC03", "ACL · First match", _acl, """
-            The staff VLAN needs two services in a restricted subnet. Build a new named IPv4 ACL.
-            Exhibit — the previous broad deny dropped both legitimate services.
-              source 10.20.30.0/24    restricted 10.20.99.0/24
-              portal 10.20.99.10 TCP/443    clock 10.20.99.20 UDP/123
-            Submit the IOS extended ACL block named STAFF-IN, exactly four entries.
-            Permit those exceptions, log and deny all remaining traffic to the restricted subnet,
-            then permit other destinations. Scope every rule to staff. Other sources fall through.
-            Use host or wildcard notation and either number every rule or number none.
-        """, "IOS prüft die erste passende Regel. Beide Ausnahmen stehen vor der protokollierten Netzsperre. "
-             "Eine letzte Regel für das Quellnetz hält übrige Ziele erreichbar."),
+            Enforce the staff policy at the first routing hop on this switch.
+            Exhibit — connected SVIs, no ACLs applied
+              Vlan30    10.20.30.1  255.255.255.0    staff
+              Vlan40    10.20.40.1  255.255.255.0    contractors
+              Vlan99    10.20.99.1  255.255.255.0    restricted services
+            Staff acceptance tests for the entire source subnet
+              10.20.99.10    TCP/443 passes, UDP/123 blocked and logged
+              10.20.99.20    UDP/123 passes, TCP/443 blocked and logged
+              10.20.99.50    TCP/443 blocked and logged
+              10.20.40.20    TCP/443 passes
+            Only those two exceptions may enter the restricted subnet from staff.
+            Log all other staff attempts there. Preserve access elsewhere. Sources
+            outside the staff subnet on Vlan30 must hit the implicit deny. Keep
+            contractor traffic unchanged.
+            Submit full IOS commands to create and activate STAFF-IN. Use four
+            entries, then exit on its own line and one interface block. Use host or
+            wildcard notation. Number all rules or none.
+        """, "Auf Vlan30 erfasst ip access-group STAFF-IN in die Pakete vor der Weiterleitung. "
+             "Beide Ausnahmen stehen vor der protokollierten Netzsperre. Die letzte Freigabe gilt "
+             "nur für 10.20.30.0/24. Damit greift bei gefälschten Quellnetzen die implizite Sperre."),
 
         _lab("SEC04", "CoPP · Traffic evidence", _copp, """
-            Router R1 must police only IPv4 echo requests addressed to its own 192.0.2.1.
-            Exhibit — the active CoPP class uses ACL CPU-ECHO. Its sole entry was removed after review.
-              old sequence 10 matched UDP to 192.0.2.1
-              controlled retest after installing the intended replacement, 30 probes, otherwise idle
+            Repair the classifier for R1's loopback ping budget. Any source may
+            probe the loopback. Replies and probes to other targets must stay out.
+            Exhibit — the input CoPP class uses extended ACL CPU-ECHO
+              Loopback0 192.0.2.1/32      Gi0/0 198.51.100.1/24
+              deleted sequence 10 matched UDP to the loopback
+              validation run with the intended rule, 30 pings, otherwise idle
                            matched    conform/transmit    exceed/drop
               before       420        389                 31
               after        450        413                 37
-            Submit KEY=value lines. FIX is the replacement sequence 10 ACE, from any source.
-            CHECK is the IOS show command for the active control-plane policy.
-            DELTA is matched,transmitted,dropped. REPLY is the expected successful echo count
-            assuming no other loss. CONTROL is the class hit increase for ten transit-only pings.
-        """, "Die ACL klassifiziert Verkehr für den Policer. Die Differenzen ergeben 30 Treffer, 24 weitergeleitete "
-             "und sechs verworfene Pakete. Transitverkehr ist keine Probe für die Routeradresse."),
+            Submit KEY=value lines. FIX is the full replacement ACE at sequence 10.
+            Use the ICMP type name. CHECK is the full IOS show command for these
+            control-plane counters.
+            DELTA is matched,transmitted,dropped. REPLY counts successful probes
+            assuming no other loss. CONTROL is the class hit increase for ten more
+            pings from 198.51.100.9 through R1 to 203.0.113.9.
+        """, "Die ACL wählt ICMP echo zur Loopback-Adresse mit permit für den Policer aus. "
+             "show policy-map control-plane zeigt die Zähler. 30 Treffer ergeben 24 Antworten und "
+             "sechs verworfene Anfragen. Die zehn Transitproben erhöhen den Zähler um null."),
 
         _lab("SEC05", "MACsec and TrustSec", _trust, """
-            Staff can print, but they can also open an administrative session to the printer.
-            Exhibit — SW-A to SW-B, one live MKA peer, active transmit and receive secure associations.
-              MACsec protection enabled, strict validation, InPktsOK 3200 then 3285.
-              SW-B performs egress enforcement. Tags arrive intact.
-              staff SGT 18   operations SGT 12   printer SGT 42
-              matrix 12 -> 42 OPS    default PERMIT
-              available SGACLs PRINT-ONLY (TCP/9100 only), OPS (management including SSH)
-            Submit KEY=value lines for a one-cell change. LINK is Secured or Unsecured.
-            RX is the increase in validated frames. RULE is switch,source-tag,destination-tag,SGACL.
-            KEEP is the unchanged source-tag,destination-tag,SGACL entry.
-            TEST is the expected comma-separated PERMIT/DENY verdicts for staff printing,
-            staff SSH to printer and operations SSH to printer.
-        """, "MACsec schützt die Verbindung. Die intakten Gruppenkennzeichen erlauben SW-B die gezielte "
-             "Zugriffsentscheidung. Nur die Beziehung 18 zu 42 benötigt eine neue Regel."),
+            Staff should reach only the raw print service. Preserve operator access.
+            Exhibit — SW-A assigns tags, SW-B enforces on egress to the printer
+              inter-switch link    MKA peer live, transmit and receive SAs active
+              protection on, validation strict, tags intact at SW-B
+              InPktsOK 3200 -> 3285    rejected 2 -> 5    transmitted 80 -> 180
+              staff SGT 18    operations SGT 12    printer SGT 42
+              matrix entries    12 -> 42 OPS    18 -> 12 BLOCK    default PERMIT
+              SGACLs    PRINT-ONLY TCP/9100    OPS TCP/22,443    BLOCK no services
+            Submit KEY=value lines for one matrix change. LINK is Secured or
+            Unsecured. RX counts newly validated frames received successfully.
+            RULE is switch,source-tag,destination-tag,SGACL. KEEP is the existing
+            printer entry as source-tag,destination-tag,SGACL. TEST gives three
+            comma-separated PERMIT/DENY verdicts after the change for staff print,
+            staff SSH and operations SSH, all to the printer.
+        """, "MACsec schützt den Link. 85 zusätzliche Frames wurden erfolgreich validiert. "
+             "Die drei ungültigen Frames zählen separat. SW-B braucht die gerichtete Regel "
+             "18 zu 42 mit PRINT-ONLY. Die OPS-Regel 12 zu 42 erlaubt weiterhin SSH."),
 
         _lab("SEC06", "HTTPS · Least privilege", _https, """
-            A gateway fronts the management API. The NOC needs banner maintenance at site 7 only.
-            Exhibit — certificate verified, TLS active, role noc, source 10.8.4.20
-              GET /v1/sites/7/banner     200
-              PATCH /v1/sites/7/banner   403    authenticated, policy denied
-              PATCH /v1/sites/7/routes   403
-            Submit one JSON change object. Use role, method, path, source and status.
-            Limit the rule to the entire management subnet 10.8.4.0/24.
-            The status array must predict a valid banner update, a route update by the same
-            user and a request without credentials. The gateway returns 204 on successful writes
-            and uses the standard HTTP authentication challenge for missing credentials.
-        """, "Das erfolgreiche Lesen und der protokollierte Rollenentscheid grenzen die Ursache ein. "
-             "Die zusätzliche Freigabe gilt nur für PATCH am Banner dieses Standorts."),
+            Grant the on-call team one missing right at site 7. The change ticket
+            covers banner edits from the whole management subnet only.
+            Exhibit — TLS verified, management host 10.8.4.20 mask 255.255.255.0
+              role   method   resource             result
+              noc    GET      /v1/sites/7/banner   200
+              noc    PATCH    /v1/sites/7/banner   403    policy denied
+              noc    PATCH    /v1/sites/7/routes   403    policy denied
+              admin  PATCH    /v1/sites/8/banner   204
+            On-call tokens carry the noc role. Successful writes have no content.
+            Missing credentials trigger the standard HTTP authentication challenge.
+            Submit one JSON rule with role, method, path, source (network in CIDR)
+            and status. Use an array of three integer status codes for the same
+            host after the change. Test the noc banner edit, the noc route edit
+            and the banner edit without credentials, all at site 7.
+        """, "Der Token erlaubt bereits das Lesen. Nur PATCH für das Banner von Standort 7 fehlt. "
+             "Die Netzmaske ergibt 10.8.4.0/24. Der erfolgreiche Schreibzugriff liefert 204, "
+             "der verbotene Routenwechsel 403 und die fehlende Anmeldung 401."),
 
         _lab("SEC07", "802.1X · Admission policy", _access, """
-            Validate the wired access runbook against five independent events on Gi1/0/7.
-            Exhibit — corporate clients require certificate-based EAP. Only endpoints that
-            never answer EAPOL may use MAC authentication bypass. Unknown MACs receive
-            a restricted quarantine role.
-            If all AAA servers fail, the critical role reaches only remediation services.
-              A managed laptop, client certificate accepted
-              B silent registered printer
-              C expired certificate, MAC also in printer database
-              D silent unregistered endpoint
-              E AAA service unavailable
-            Submit one KEY=value line per event A through E. Keep the event letter.
-            Use method,role as the value, or use DENY as the value for a rejection.
-            Methods are EAP-TLS, MAB, CRITICAL. Roles are STAFF, PRINT, QUARANTINE, REMEDIATION.
-            CHECK is one detailed IOS session command for this physical interface.
-        """, "Ein abgelehntes Zertifikat unterscheidet sich von einem fehlenden Supplicant. Nur Stille führt "
-             "hier zu MAB. Ein Serverausfall erlaubt ausschließlich den vorgesehenen Notbetrieb."),
+            Reconstruct five independent sessions on Gi1/0/7. The wired policy
+            requires client certificates. MAC lookup is allowed only after EAPOL
+            silence. A declared outage of the entire AAA group enables recovery.
+            Exhibit — role assignments and session traces
+              STAFF managed clients     PRINT registered printer MACs
+              QUARANTINE unknown MACs   REMEDIATION outage access
+              A  managed laptop, first server silent, second accepts certificate
+              B  no EAPOL reply, MAC 00aa.0000.0007 registered to printer
+              C  same MAC as B, client certificate expired, Access-Reject
+              D  no EAPOL reply, MAC absent from inventory, servers reachable
+              E  managed laptop, both servers declared dead, new session
+            Submit KEY=value lines A through E. Use method,role or DENY for a
+            rejection. Method names are EAP-TLS, MAB and CRITICAL.
+            CHECK is the full IOS show command for session details on this port.
+            Gi is accepted as an interface abbreviation.
+        """, "Ein erreichbarer zweiter Server ermöglicht in A die Zertifikatsprüfung. B und D "
+             "wechseln nach EAPOL-Stille zu MAB. Die ausdrückliche Ablehnung in C schließt diesen "
+             "Wechsel aus. Erst in E gilt die beschränkte Rolle REMEDIATION."),
 
         _lab("SEC08", "Security design · Segmentation", _boundary, """
-            Replace a flat service segment. Design a minimal policy from approved sessions.
-            Exhibit — observed new sessions
-              outside > proxy HTTPS 443      proxy > app TLS 8443
-              app > db PostgreSQL 5432       outside > db 5432 (unapproved)
-            Permit replies only as part of tracked sessions. Block every other new session. Keep management
-            out of band and retain a passive sensor that cannot interrupt forwarding.
-            Submit one JSON object. allow is a list of strings like "client>server tcp/80".
-            Use the exact lowercase zone names above. Set boundary (stateful/stateless),
-            default (permit/deny), sensor (inline/mirror) and admin (inband/oob).
-        """, "Für die drei erlaubten Sitzungen genügt jeweils die initiierende Richtung. Die Firewall verfolgt "
-             "Antworten. Ein passiver Sensor beobachtet Kopien, die Verwaltung bleibt separat."),
+            Replace a flat segment. External clients may use the public front end.
+            Only that front end calls the application. Only the application opens
+            database sessions. The capture includes bypasses and replies.
+            Exhibit — TCP endpoints and sampled packets before segmentation
+              outside   192.0.2.9     external client
+              proxy     10.0.1.8      public front end on 443
+              app       10.0.2.8      application on 8443
+              db        10.0.3.8      database on 5432
+              SYN       192.0.2.9:51001 -> 10.0.2.8:8443
+              SYN,ACK   10.0.1.8:443    -> 192.0.2.9:51002
+              SYN       10.0.1.8:51003  -> 10.0.3.8:5432
+            Support replies only within established flows. Unlisted initiations
+            must fail. A passive sensor must observe traffic off the forwarding
+            path. Admin access must survive loss of the production network.
+            Submit one JSON object. Use allow for the minimal list of new sessions
+            as strings like "client>server tcp/80" using the zone names above.
+            Also set boundary (stateful/stateless), default (permit/deny),
+            sensor (inline/mirror) and admin (inband/oob), all lowercase.
+        """, "Das SYN,ACK vom Proxy beantwortet eine externe Anfrage. Die beiden SYN-Pakete "
+             "umgehen jeweils eine Stufe. Die zustandsbehaftete Firewall erlaubt neue Sitzungen "
+             "nur entlang outside → proxy → app → db. Spiegelung und separate Verwaltung "
+             "erhalten den Betrieb bei Ausfällen."),
 
         _lab("AUT01", "Python · Read and correct a filter", _python, """
-            A report includes an unexpected interface. Trace this Python fragment without running it.
-            Exhibit — Python 3, json already imported
+            Repair a report of operational failures. The export contract requires
+            ascending port names. Only ports with a Boolean administrative enable
+            flag set to true and operational state down belong in the report.
+            Exhibit — Python 3, json already imported, trace without execution
               interfaces = [
                   {"name":"Gi3", "enabled":True, "oper":"down"},
                   {"name":"Gi2", "enabled":"false", "oper":"down"},
                   {"name":"Gi1", "enabled":True, "oper":"up"},
-                  {"name":"Gi4", "oper":"down"}]
-              down = sorted(i["name"] for i in interfaces
-                            if i.get("enabled") and i["oper"] == "down")
+                  {"name":"Gi4", "oper":"down"},
+                  {"name":"Gi5", "enabled":1, "oper":"down"},
+                  {"name":"Gi0", "enabled":True, "oper":"down"}]
+              down = [i["name"] for i in interfaces if i.get("enabled")]
               print(json.dumps({"down": down}))
-            Submit four KEY=value lines. Change only the enabled check.
-            BEFORE is the JSON object printed by the original code.
-            GUARD is the replacement expression with a single i.get comparison.
-            Accept only Boolean True. Reject 1 and nonempty strings.
-            If you provide a default, use False or None.
-            AFTER is the JSON object printed after the change.
-            MISSING is SKIP or INCLUDE for Gi4 after the change.
-        """, "Die Zeichenkette false ist nicht leer und gilt in Python als wahr. Ein Identitätsvergleich mit "
-             "True trennt sie von einem echten booleschen Wert. get behandelt den fehlenden Schlüssel."),
+            Submit three KEY=value lines. BEFORE and AFTER are the printed JSON
+            objects. FIX is the complete new right-hand side of the down assignment.
+            Use one sorted comprehension over interfaces (list or generator).
+            Compare both fields directly. The optional key must be read safely
+            with get. Only a genuine Boolean true qualifies, even when the JSON
+            contains numbers. Do not hard-code port names or change the data.
+        """, "Der alte Filter nimmt auch die Zeichenkette false, die Zahl 1 und den aktiven Port Gi1 auf. "
+             "i.get('enabled') is True schließt fremde Typen und fehlende Werte aus. "
+             "i['oper'] == 'down' prüft den Betriebszustand. sorted liefert Gi0 vor Gi3."),
 
         _lab("AUT02", "JSON · RESTCONF payload", _payload, """
-            Stage an interface update. The endpoint accepts a partial interface list on an existing device.
-            Exhibit — GET response excerpt
-              {"ietf-interfaces:interfaces":{"interface":[{"name":"GigabitEthernet1",
-               "enabled":true,"description":"old","oper-status":"up"},{"name":"GigabitEthernet2"}]}}
-            Submit just the JSON data body with the same root container and one list member.
-            Administratively disable GigabitEthernet1. Set its description to the exact text
-            Spare "East" including the two quotation marks around East. Preserve all other
-            interfaces and omit read-only leaves. Use a JSON Boolean.
-        """, "Der Listenschlüssel bestimmt den Port. Ein JSON-Boolean ist ein eigener Typ. Die Anführungszeichen "
-             "in der Beschreibung müssen maskiert werden. Der Betriebszustand ist schreibgeschützt."),
+            A spare circuit still has administrative permission to come up.
+            Disable that circuit and label it Spare "East" including the quotes
+            around East. Leave the live uplink and the retired circuit untouched.
+            Exhibit — inventory read and abbreviated YANG tree
+              name                 description    enabled    oper-status
+              GigabitEthernet2     Uplink         true       up
+              GigabitEthernet1     Spare          true       down
+              GigabitEthernet3     Retired        false      down
+              module ietf-interfaces
+                +--rw interfaces
+                   +--rw interface* [name]
+                      +--rw name           string
+                      +--rw description    string
+                      +--rw enabled        boolean
+                      +--ro oper-status    enumeration
+            Submit the minimal RFC 7951 JSON body for a partial update to the
+            interfaces container. Include the qualified root and the list key.
+        """, "GigabitEthernet1 ist betrieblich down und administrativ noch aktiviert. "
+             "Der Eintrag unter ietf-interfaces:interfaces enthält den Schlüssel name, "
+             "enabled als boolesches false und die Beschreibung mit maskierten Anführungszeichen. "
+             "oper-status ist schreibgeschützt."),
 
         _lab("AUT03", "RESTCONF · Conditional update", _rest, """
-            Retry a conditional hostname change after a concurrent edit. The latest diff is approved.
-            Exhibit — HTTPS session is already authenticated
-              PATCH with If-Match "r17" returned 412 Precondition Failed
-              GET /restconf/data/ietf-system:system returned 200, ETag "r18"
-              {"ietf-system:system":{"hostname":"old","contact":"operations"}}
-            Submit an HTTP/1.1 partial-update request for the same container on edge.example.
-            Use only Host, Content-Type (YANG data JSON) and If-Match headers. Leave a blank line
-            before the JSON body. Preserve contact and change only hostname to edge-07.
-            The lab handles authentication and message framing. Omit credentials and length.
-        """, "412 weist auf eine veraltete Bedingung hin. Nach geprüftem Vergleich schützt If-Match mit "
-             "der aktuellen Revision vor einer weiteren Überschreibung. PATCH begrenzt die Änderung."),
+            Rename the router to edge-07. The owner reviewed and accepted a
+            concurrent contact change. Any further edit to this container must
+            cause the rename to fail. Do not send unchanged leaves.
+            Exhibit — authenticated HTTPS session to edge.example, port 443
+              09:10  write based on "r17" failed with 412 Precondition Failed
+              09:11  GET /restconf/data/ietf-system:system
+                     200 OK   ETag "r18"   reviewed
+                     hostname old, contact operations
+              09:12  GET /restconf/data/ietf-interfaces:interfaces
+                     200 OK   ETag "r19"
+            Submit a single HTTP/1.1 request targeting the reviewed container.
+            Include only the three headers for host, request media type (YANG
+            data in JSON) and the revision precondition. Leave a blank line
+            before the JSON body. The lab supplies authentication and framing.
+        """, "412 zeigt die gescheiterte Vorbedingung. Für If-Match gilt der starke ETag "
+             "\"r18\" des geprüften Systemcontainers. \"r19\" gehört zur Schnittstellenliste. "
+             "PATCH mit application/yang-data+json überträgt nur den Hostnamen."),
 
-        _lab("AUT04", "NETCONF · Candidate staging", _netconf, """
-            Prepare a hostname change on a device using NETCONF.
-            Exhibit — capability :candidate advertised. A lock is held for this session.
-              base XML namespace urn:ietf:params:xml:ns:netconf:base:1.0
-              model namespace urn:ietf:params:xml:ns:yang:ietf-system
-              writable path system/hostname
-            Submit one XML rpc with message-id 701. Stage edge-07 in candidate with edit-config.
-            Include an explicit default-operation of merge. Supply only the target, operation
-            and config subtree in protocol order. No commit, framing or operation attributes.
-        """, "Das RPC und seine Steuerfelder gehören zum NETCONF-Namensraum. Erst system und hostname "
-             "wechseln ins Datenmodell. Die Änderung bleibt im Candidate bis zur späteren Freigabe."),
+        _lab("AUT04", "NETCONF · Staged change", _netconf, """
+            Stage the hostname edge-07 for later approval. The running service
+            must see no change yet. Preserve every sibling already staged by
+            this session, including a contact absent from running.
+            Exhibit — NETCONF session on the target device
+              capabilities    :candidate and :writable-running
+              last rpc-reply  message-id 700, candidate lock granted
+              protocol XML    urn:ietf:params:xml:ns:netconf:base:1.0
+              model XML       urn:ietf:params:xml:ns:yang:ietf-system
+              writable path   system/hostname
+            Submit a single XML rpc using the next sequential decimal message-id.
+            Specify the default edit behavior explicitly so the supplied leaf is
+            applied without per-node attributes. Include only required elements
+            and that explicit default. Omit comments and transport framing.
+        """, "edit-config zielt auf den gesperrten Candidate. default-operation merge erhält "
+             "den bereits vorgemerkten Kontakt. Die Steuerfelder gehören zum NETCONF-Namensraum, "
+             "system und hostname zum Modell. Die Freigabe per commit folgt später."),
 
         _lab("AUT05", "YANG · Validate a port change", _yang, """
-            The server rejected a copied operational object. Build a valid replacement using this model.
-            Exhibit — module edge
+            Replace the east trunk configuration. Keep existing memberships, add
+            the voice VLAN and move untagged traffic to the staff VLAN. Both ends
+            must use the largest common MTU.
+            Exhibit — link inventory and YANG module edge
+              east  Gi7    current members 10,30    native 10    carrier true
+              west  Gi8    current members 10,70    native 10    carrier true
+              VLANs        10 management    30 staff    70 voice
+              east peer    maximum MTU 9216
               list port {
                 key "id";
                 leaf id { type string; }
@@ -560,51 +771,64 @@ def labs():
                 leaf native { type uint16; must ". = ../allowed"; }
                 leaf carrier { type boolean; config false; }
               }
-            Current Gi7 carries VLANs 10 and 30. Add 70, make 30 native, set the highest
-            supported MTU. Submit one RFC 7951 JSON object with top-level edge:port.
-            Include all writable leaves for Gi7 only. Do not copy observed carrier state.
-        """, "Die Zahlentypen sind JSON-Zahlen. Für native muss ein passendes Mitglied in allowed existieren. "
-             "Die Liste enthält eindeutige VLANs. carrier beschreibt ausschließlich Zustand."),
+            Submit one RFC 7951 JSON object for the local port list. Include the
+            qualified list name and all writable leaves of the affected port only.
+        """, "Das lokale Modell begrenzt die MTU auf 9000. Gi7 behält VLAN 10 und 30 und erhält "
+             "zusätzlich 70. native muss in allowed vorkommen. Die uint16-Werte sind JSON-Zahlen. "
+             "carrier ist mit config false vom Schreibzugriff ausgeschlossen."),
 
         _lab("AUT06", "Controller API · Async jobs", _controller, """
-            Reconstruct the next safe actions from this controller trace. Times are UTC.
-            Exhibit
-              09:15:00 POST /api/v1/deployments -> 202 {"taskId":"972","device":42}
-              09:15:02 GET /api/v1/tasks/972 -> 429 Retry-After: 10
-              first permitted poll -> 200 {"finished":true,"isError":true,"reason":"validation"}
-            A 202 only queues a request. Failed jobs require a device read before any retry.
-            Configuration resources follow /api/v1/devices/{id}/config.
-            Submit KEY=value lines. POLL is the first allowed method and path after 429.
-            TIME is the earliest HH:MM:SS for it. STATE is PENDING, SUCCEEDED or FAILED.
-            READ is the verification method and path. POSTS counts additional submissions
-            permitted before verification.
-        """, "Die zehn Sekunden beginnen mit der Antwort um 09:15:02. HTTP 200 bestätigt die Abfrage. "
-             "Das Auftragsobjekt meldet einen Fehler. Vor erneutem Schreiben muss der Gerätezustand geklärt sein."),
+            Recover the deployment for device 42. A shared client polls multiple
+            jobs. A 429 limits all its task reads for the stated number of seconds.
+            Exhibit — response times in UTC
+              09:14:52 POST /api/v1/deployments -> 202 {"taskId":"972","device":42}
+              09:14:57 GET /api/v1/tasks/971 -> 429 Retry-After: 15
+              first permitted read of the new job -> 200
+                {"finished":true,"isError":true,"reason":"validation"}
+            After an unsuccessful job, verify /api/v1/devices/{id}/config before
+            submitting another deployment. Use the same task URI scheme as above.
+            Submit KEY=value lines. POLL is the method and path for the new job.
+            TIME is the earliest HH:MM:SS for that poll. STATE is PENDING,
+            SUCCEEDED or FAILED after it. READ is the verification method and path.
+            POSTS counts additional submissions allowed before verification.
+        """, "Die Wartefrist betrifft auch Auftrag 972 und endet 15 Sekunden nach 09:14:57 um "
+             "09:15:12. HTTP 200 bestätigt die Abfrage. Der Auftrag selbst ist fehlgeschlagen. "
+             "Vor dem nächsten Schreibversuch ist die Konfiguration von Gerät 42 zu prüfen."),
 
         _lab("AUT07", "EEM · Capture a link event", _eem, """
-            Collect evidence once per link-down event without changing interface state.
-            Exhibit — the lab supplies only these IOS link events to the detector
-              %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down
+            Capture evidence whenever the provider handoff loses physical link.
+            Ignore recovery and access ports. Preserve earlier captures.
+            Exhibit — IOS inventory and two prior events to ignore
+              Gi0/10  access switch          Gi0/1  provider handoff
               %LINK-3-UPDOWN: Interface GigabitEthernet0/10, changed state to down
               %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up
-            Submit a five-line IOS EEM applet named UPLINK. For the event syslog pattern,
-            quote the exact first message starting at Interface. Use three distinct numeric
-            action labels. Enter enable, append show interfaces GigabitEthernet0/1 to
-            flash:/uplink.txt using the IOS pipe, then issue syslog msg "UPLINK_CAPTURED".
-            The device orders labels lexicographically. No other CLI operations are authorized.
-        """, "Das vollständige Ereignismuster grenzt Port und Richtung ein. EEM sortiert Aktionsnamen als "
-             "Text. Die Diagnose muss nach dem Privilegwechsel und vor der Erfolgsmeldung laufen."),
+            EEM starts in user EXEC. Passwordless privilege elevation is ready.
+            The archive requires privileged EXEC. Store the affected port's full
+            show interfaces output in flash:/uplink.txt using an IOS pipe. Record
+            UPLINK_CAPTURED in the local syslog only after collection.
+            Submit a five-line IOS EEM applet named UPLINK. Match the expected
+            literal text from Interface through the state. Use three distinct numeric
+            action labels, full lowercase keywords and double-quoted strings. Use
+            Gi or GigabitEthernet in the show command. Omit optional parameters.
+        """, "Nur die Meldung zu GigabitEthernet0/1 mit Status down passt. EEM sortiert die "
+             "Aktionsnamen als Text. Auf enable folgt show interfaces mit append, damit ältere "
+             "Daten erhalten bleiben. Erst danach sendet syslog msg die Meldung."),
 
         _lab("AUT08", "Automation · Idempotent reconciliation", _drift, """
-            Produce a minimal dry-run plan for a configuration controller. No live changes.
-            Exhibit — only the ntp leaf is approved, intended value 192.0.2.10 on every router
-              R1 read OK        ntp 192.0.2.10
-              R2 read OK        ntp 192.0.2.11
-              R3 read timeout   cached value 192.0.2.11
-            Never write from cached observations. Submit one JSON object. changes is a list
-            of objects with device, leaf and value. defer is a list of devices requiring
-            a fresh read. second is the list of changes on a second run after the approved
-            change succeeds, assuming R3 is still unreachable and there is no further drift.
-        """, "Ein Soll-Ist-Vergleich benötigt frische Beobachtungen. Nur R2 weicht nachweislich ab. R3 bleibt "
-             "zur Nachprüfung vorgemerkt. Im zweiten Lauf ist kein Schreibzugriff erforderlich."),
+            Plan a minimal dry run for the time service ticket. DNS has a separate
+            maintenance window. Each change needs a successful read in this run.
+            Exhibit — arrival order, cached snapshots are from the previous run
+              target for all routers   ntp 192.0.2.10    dns 192.0.2.53
+              R1   live read OK        ntp 192.0.2.10    dns 192.0.2.54
+              R2   live read OK        ntp 192.0.2.11    dns 192.0.2.53
+              R3   live read timeout
+              R3   cached snapshot     ntp 192.0.2.11    dns 192.0.2.53
+              R2   cached snapshot     ntp 192.0.2.10    dns 192.0.2.53
+            Submit one JSON object. changes lists objects with device, leaf and
+            value. defer lists device names needing a fresh read. second lists
+            changes after the first plan succeeds and a new run finds no further
+            drift. R3 remains unreachable. Use arrays even for empty results.
+        """, "Die spätere Cache-Antwort zu R2 ist älter als die Live-Abfrage. Nur R2 braucht "
+             "eine NTP-Änderung. Die DNS-Abweichung an R1 liegt außerhalb des Auftrags. "
+             "R3 wartet auf eine aktuelle Abfrage. Im zweiten Lauf entfällt jeder Schreibzugriff."),
     ]
