@@ -58,7 +58,7 @@ Das Offline-Arbeitsblatt prüft die eingegebenen Zielzeilen und ihren Kontext. E
 | K37–K42 | EIGRP-Summen, Adjazenzen, Route Reflection, Communities, Stub und NSSA |
 | K43–K50 | Anwendungsrouting, Standardrouten, MST-Grenze, OSPF-Filter, IP SLA und EEM |
 
-## In CML üben
+## K-Aufgaben in CML üben
 
 Wähle beispielsweise **K14 CML** im Menü. Der Trainer nennt den lokalen YAML-Pfad. Importiere die Datei als neues Lab mit den üblichen IOSv- und IOSvL2-Images. Warte die Konvergenz ab und beachte die Startkontrolle. Der gelb markierte Knoten ist das freigegebene Gerät. Die Aufgabe ist in der Zeichnung und im Notizfeld hinterlegt.
 
@@ -79,6 +79,8 @@ Mit demselben Startwert erhältst du dieselbe K-Aufgabe im lokalen und im CML-Mo
 
 ## Freie Fehlersuche auf mehreren Geräten
 
+[**T01 bis T05 direkt in CML starten**](Fehlersuche/README.md) · Fünf fertige Importdateien mit automatischer Funktionsprüfung und Gegenproben. Du kannst dieselben Fälle auch mit wechselnden Fehlern und Adressen erzeugen.
+
 Jede Prüfung enthält einen zusammenhängenden Störungsfall. Du bekommst eine Dienstbeschreibung, einen Netzplan und Messwerte. Welche Geräte du untersuchst und in welcher Reihenfolge du sie änderst, entscheidest du selbst. Ein anderer Startwert kann die Fehler auf andere Geräte verteilen. Es gibt auch funktionierende Verbindungen, die bei der Reparatur intakt bleiben müssen.
 
 | Prüfung | Fall | Was du untersuchst |
@@ -88,6 +90,8 @@ Jede Prüfung enthält einen zusammenhängenden Störungsfall. Du bekommst eine 
 | P3 | T03 | ACLs für zwei Standorte, Anfragen, Antworten und gesperrte Kontrollpakete |
 | P4 | T04 | Zwei BGP-Provider, Pfadauswahl, Exportgrenzen und Ausfall je eines Anschlusses |
 | P5 | T05 | NetFlow vom Messpunkt über den Transport bis zu zwei Collectoren |
+
+### Offline trainieren
 
 **Für den ersten Versuch** kannst du im Menü `T` für einen zufälligen Fall wählen oder den Fall einzeln starten.
 
@@ -119,7 +123,11 @@ TEST
 DONE
 ```
 
-Die T-Fälle laufen auch in einer Prüfung mit CML-Anteil im lokalen Trainer. Der Trainer modelliert die für den jeweiligen Auftrag relevanten Konfigurationszeilen, Protokollzustände und Messungen. Er akzeptiert die vorgesehenen Sollzeilen und ausgewählte gleichwertige Schreibweisen. Bei einem unvollständigen oder nicht darstellbaren Entwurf kennzeichnet er die Vorschau als Ausgangslage. Es werden keine Befehle auf echten Geräten ausgeführt.
+Ohne CML modelliert der Trainer die für den jeweiligen Auftrag relevanten Konfigurationszeilen, Protokollzustände und Messungen. Er akzeptiert die vorgesehenen Sollzeilen und ausgewählte gleichwertige Schreibweisen. Bei einem unvollständigen oder nicht darstellbaren Entwurf kennzeichnet er die Vorschau als Ausgangslage.
+
+### Mit CML trainieren
+
+Starte beispielsweise `python Labs-Quelle/sprint.py T04 --cml --seed 99504`. Importiere die erzeugte Datei als isoliertes Lab und warte vor dem Start der Uhr auf die Konvergenz. Führe die Diagnose und die Änderungen an den Geräten aus. Gib im Trainer nur `DONE` ein. Die automatische Prüfung greift dann auf die Konsolen zu. Bei T01, T02 und T04 schaltet sie vorübergehend Verbindungen ab. T03 und T05 erzeugen eigenen Verkehr. [Zugang, Gegenproben und Hilfe bei Abbrüchen](Fehlersuche/README.md)
 
 ## Praxisstrecken
 
@@ -129,7 +137,7 @@ Die T-Fälle laufen auch in einer Prüfung mit CML-Anteil im lokalen Trainer. De
 
 ## Fünf Abschlussprüfungen
 
-Wähle **P1** für den Offline-Durchgang oder **P1 CML** für zwei eingebettete CML-Aufträge. Im zweiten Modus importierst du beide Topologien vor dem Start der Uhr. Die zwei CML-Aufträge ersetzen zwei der zehn lokalen K-Aufträge. Mindestens acht K-Aufträge pro regulärer Prüfung enthalten jeweils mehrere Fehler. Bei bis zu zwei Aufträgen kann die Ausgangslage bereits stimmen.
+Wähle **P1** für den Offline-Durchgang oder **P1 CML** für drei eingebettete CML-Labs. Importiere im zweiten Modus vor dem Start der Uhr zwei K-Aufträge und den T-Fall. Bei den K-Aufträgen gibst du die Konfiguration als Mitschnitt ab. Beim T-Fall läuft nach `DONE` die automatische Prüfung auf den Geräten. Während der Messung pausiert die Prüfungsuhr. Mindestens acht K-Aufträge pro regulärer Prüfung enthalten jeweils mehrere Fehler. Bei bis zu zwei Aufträgen kann die Ausgangslage bereits stimmen.
 
 Jede Prüfung enthält **34 Theorieaufgaben** sowie zehn K-Aufträge, einen freien Störungsfall und drei oder vier weitere praktische Aufgaben. Die Aufgaben verteilen sich näherungsweise wie im [Cisco-Themenplan für ENCOR v1.2](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Eine Aufgabe zählt für ihren Hauptbereich. Der [Blindtest der neuen Störungsfälle](Fehlersuche-Blindtest.md) dokumentiert die komplette Prüfung. Der [frühere Blindtest mit Gegenproben](Konfiguration-Blindtest.md) zeigt Ergebnisse und Grenzen der Auswertung. Der [frühere Theorietest](Theorie-Blindtest.md) dokumentiert den Vorgängerstand.
 

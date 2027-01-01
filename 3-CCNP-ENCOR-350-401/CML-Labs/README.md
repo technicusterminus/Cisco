@@ -2,6 +2,8 @@
 
 [**Kurztraining mit 50 IOS-Aufträgen**](Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Einfach- und 57 Mehrfachauswahlfragen. Alle fünf 120-Minuten-Prüfungen enthalten jetzt eine freie Fehlersuche auf mehreren Geräten mit automatischer Bewertung. [Windows-Start](../ENCOR-Kurztraining.cmd)
 
+[**Fünf CML-Störungsfälle**](Fehlersuche/README.md) · Untersuche OSPF, LACP, ACLs, BGP und NetFlow auf mehreren Geräten. Die Bewertung prüft die laufende Konfiguration und den Verkehr im isolierten Lab.
+
 [**Route Maps für ENCOR**](Route-Maps/) · Acht Zusatzlabs mit Aufbau, Fehlersuche und Musterlösung für IOSv.
 
 [**Prüfmodus für alle 48 Labs**](Pruefmodus.md) · 378 CML-Varianten und neun Analysefälle. Wähle einen Einzelauftrag oder eine Trainingsrunde mit fünf Abschnitten.

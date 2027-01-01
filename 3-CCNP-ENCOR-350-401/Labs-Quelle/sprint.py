@@ -94,6 +94,7 @@ class Result:
     seconds: float
     checks: dict
     feedback: str
+    grading_seconds: float = 0
 
     def summary(self):
         return dict(id=self.key, topic=self.topic, mode=self.mode, status=self.status,
@@ -210,9 +211,35 @@ def verify_effect(sprint, challenge, deadline, cml):
         print("Zwei Werte mit Leerzeichen eingeben.")
 
 
+LIVE_ERROR = "Live-Prüfung nicht möglich. CML-Zugang, Lab-ID, Paramiko, Konsolen und Portstatus prüfen."
+
+
+def live_incident(lab, options, read):
+    """Wait for a binding handoff before running the probes outside exam time."""
+    from incident_cml_build import notes
+
+    if options is None:
+        return {LIVE_ERROR: False}, 0
+    display(notes(lab.case, lab.key, lab.title))
+    print("Direkt an den Geräten arbeiten. Konvergenz abwarten, Konsolen freigeben, hier DONE eingeben.")
+    while read().strip().upper() != "DONE":
+        print("Keine Befehle oder Mitschnitte einfügen. DONE startet die Live-Prüfung.")
+    print("Live-Prüfung läuft. Geräte unverändert lassen. Die Uhr pausiert.", flush=True)
+    paused = time.monotonic()
+    try:
+        from incident_cml import check
+        checks = check(lab, options)
+    except (Exception, SystemExit):
+        # The console client also uses sys.exit. Never echo SSH errors or device transcripts.
+        checks = {}
+    if not isinstance(checks, dict) or not checks or any(type(v) is not bool for v in checks.values()):
+        checks = {LIVE_ERROR: False}
+    return checks, time.monotonic()-paused
+
+
 def mode_for(entry, sprint, cml):
     if entry["id"] in sprint_incident.TOPICS:
-        return "Fehlersuche"
+        return "CML-Fehlersuche" if cml else "Fehlersuche"
     if sprint:
         return "CML" if cml else "Sollzeilen"
     return "Praxis" if "grade" in entry else "Analyse"
@@ -225,8 +252,13 @@ def task(entry, sprint, cml, finish, rng):
     stop = min(start + window(entry), finish)
     print(f"\n{key} · {mode} · Zeit {clocks(stop-start)}")
     checks = {}
+    grading_seconds = 0
     case = entry.get("incident")
-    if case:
+    if case and cml:
+        from incident_cml_build import mapped
+        feedback = ("Mögliche Reparatur · Sollzeilen je Gerät für den Ausgangszustand\n"
+                    + mapped(sprint_incident.solution(case)))
+    elif case:
         feedback = "Keine gültige Abgabe.\n"+sprint_incident.solution(case)
     elif sprint:
         feedback = sprint.brief.check + "\nSollzeilen für den Ausgangszustand\n" + sprint_grade.answer(sprint)
@@ -239,9 +271,12 @@ def task(entry, sprint, cml, finish, rng):
         if case:
             def read():
                 return read_until(clocks(stop-time.monotonic())+" > ", stop)
-            outcome = sprint_incident.work(case, read)
-            checks = outcome.checks
-            feedback = outcome.feedback(case)
+            if cml:
+                checks, grading_seconds = live_incident(entry["lab"], entry["options_cml"], read)
+            else:
+                outcome = sprint_incident.work(case, read)
+                checks = outcome.checks
+                feedback = outcome.feedback(case)
         elif sprint:
             print("Change only", sprint.device, "· preserve all unrelated services.")
             display(sprint.order)
@@ -273,15 +308,15 @@ def task(entry, sprint, cml, finish, rng):
         status = "ZEIT"
     except StopIteration:
         status = "ÜBERSPRUNGEN"
-    elapsed = time.monotonic()-start
-    return Result(key, entry["topic"], mode, status, elapsed, checks, feedback)
+    elapsed = time.monotonic()-start-grading_seconds
+    return Result(key, entry["topic"], mode, status, elapsed, checks, feedback, grading_seconds)
 
 
 def report(results, title, seed, elapsed):
     if len(results) == 1:
         elapsed = results[0].seconds
     print(f"\n{title} · {clocks(elapsed)} · {sum(r.status == 'OK' for r in results)} von {len(results)} vollständig")
-    for mode in ("CML", "Sollzeilen", "Fehlersuche", "Analyse", "Praxis"):
+    for mode in ("CML", "Sollzeilen", "CML-Fehlersuche", "Fehlersuche", "Analyse", "Praxis"):
         part = [r for r in results if r.mode == mode]
         if part:
             print(f"{mode} · {sum(r.status=='OK' for r in part)}/{len(part)}")
@@ -343,27 +378,46 @@ def draw(number, seed, *, classic=False):
     raise ValueError("Unbekannte K-Aufgabe.")
 
 
-def play(key, entries, seed, folder, *, cml=False, export=False, classic=False):
+def play(key, entries, seed, folder, *, cml=False, export=False, classic=False, args=None):
     exam = key in ("P1","P2","P3","P4","P5")
     keys = paper(int(key[-1]), entries, classic=classic) if exam else [key]
     rng = choice_rng(keys, entries, seed)
     sprints = {k: draw(int(k[1:]), seed, classic=classic) for k in keys if k.startswith("K")}
-    live = set(list(sprints)[:2]) if cml or export else set()
-    if (cml or export) and not live:
-        raise ValueError("CML ist für K01–K50 und P1–P5 verfügbar.")
+    live = {}
+    lab = options = None
+    if cml or export:
+        live = dict(list(sprints.items())[:2])
+        ticket = next((k for k in keys if k in sprint_incident.TOPICS), None)
+        if ticket:
+            from incident_cml_build import build
+            live[ticket] = lab = build(ticket, seed)
+        if not live:
+            raise ValueError("CML ist für K01–K50, T01–T05 und P1–P5 verfügbar.")
     title = key + (" Klassik" if classic else "")
     print(f"ENCOR · {title} · Startwert {seed}")
-    for k in list(sprints)[:len(live)]:
-        obj = sprints[k]
+    for k, obj in live.items():
         path = obj.export(folder)
         print(k, "·", path.resolve())
-        if obj.preflight():
+        if k in sprints and obj.preflight():
             print(obj.preflight())
     if export:
         return 0
     if live:
         print("Als neue CML-Labs importieren. Boot und Startkonvergenz abwarten. Die Uhr startet mit Enter.")
+    if live and sprints:
         print("Für die Abgabe terminal length 0 setzen. Die Konfigurationsprüfung ersetzt keinen Verkehrstest.")
+    if lab:
+        action = ("erzeugt Testverkehr" if lab.key in ("T03", "T05")
+                  else "schaltet Verbindungen vorübergehend ab")
+        print(f"{lab.key} · Nur im isolierten Übungslab. Die Pflichtprüfung nach DONE {action}.")
+        try:
+            from incident_cml import settings
+            options = settings(args)
+        except (ValueError, OSError, ImportError):
+            print(LIVE_ERROR)
+            if not exam:
+                return 2
+            print(f"{lab.key} bleibt offen. Die übrigen Aufgaben können bearbeitet werden.")
     if exam:
         print(f"{len(keys)} Aufgaben · 120 Minuten insgesamt · zusätzlich Zeit pro Aufgabe.")
         print("Freie Fehlersuche · bis zu 15 Minuten innerhalb der Gesamtzeit.")
@@ -382,9 +436,14 @@ def play(key, entries, seed, folder, *, cml=False, export=False, classic=False):
             continue
         if exam:
             print(f"\n{i}/{len(keys)} · Gesamtzeit übrig {clocks(finish-time.monotonic())}")
-        if k in sprint_incident.TOPICS:
+        if lab and k == lab.key:
+            entry = dict(entry, incident=lab.case, lab=lab, options_cml=options)
+        elif k in sprint_incident.TOPICS:
             entry = dict(entry, incident=sprint_incident.draw(k, seed))
-        results.append(task(entry, s, k in live, finish, rng))
+        result = task(entry, s, k in live, finish, rng)
+        results.append(result)
+        start += result.grading_seconds
+        finish += result.grading_seconds
     report(results, title, seed, time.monotonic()-start)
     return 0 if all(r.status=="OK" for r in results) else 1
 
@@ -403,7 +462,7 @@ ENCOR   /   Kurztraining
   P1–P5       Abschlussprüfung       120 min
 
 Enter zieht eine Kurzaufgabe. K, T, B, S, D, X, SEC oder AUT zieht aus der Gruppe.
-Für den CML-Import CML anhängen, z. B. K07 CML oder P2 CML.
+Für den CML-Import CML anhängen, z. B. K07 CML, T03 CML oder P2 CML.
 """)
     words = input("Auswahl > ").upper().split()
     if len(words) > 2 or (len(words) > 1 and words[1] != "CML"):
@@ -439,14 +498,16 @@ def bundle(folder, seed):
 
 
 def main():
+    from incident_cml import add_options
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("key", nargs="?", help="K01–50, T01–05, B01–40, S01–100, D01–30, X01–57, SEC01–08, AUT01–08, P1–5")
     parser.add_argument("--klassisch", action="store_true", help="Frühere Prüfungsverteilung mit acht BGP-Fällen")
     parser.add_argument("--seed", type=int, help="Startwert einer früheren Runde")
     parser.add_argument("--ordner", type=Path, default=Path.cwd()/"Sprint-CML")
-    parser.add_argument("--cml", action="store_true", help="Mit CML-Konfigurationsabgabe")
+    parser.add_argument("--cml", action="store_true", help="K mit Mitschnitt, T mit Live-Prüfung, P mit zwei K und einem T in CML")
     parser.add_argument("--export", action="store_true", help="Nur CML-Dateien erzeugen")
     parser.add_argument("--paket", action="store_true", help="Alle 50 Importdateien mit Startanleitung als ZIP")
+    add_options(parser)
     args = parser.parse_args()
     try:
         seed = args.seed if args.seed is not None else secrets.randbits(32)
@@ -461,11 +522,15 @@ def main():
         if key not in entries and key not in ("P1","P2","P3","P4","P5"):
             raise ValueError("Unbekannte Aufgabe. Beispiele für die Eingabe sind K07, S100 und P1.")
         return play(key, entries, seed, args.ordner, cml=cml or args.cml, export=args.export,
-                    classic=args.klassisch)
+                    classic=args.klassisch, args=args)
     except (KeyboardInterrupt, EOFError):
         print("\nAbgebrochen. Keine Gesamtwertung.")
     except FileExistsError:
         print("Die Datei existiert bereits. Wähle einen anderen Ordner mit --ordner.")
+    except ModuleNotFoundError as exc:
+        if exc.name != "yaml":
+            raise
+        print("Für den CML-Export zuerst python -m pip install PyYAML ausführen.")
     except (ValueError, OSError) as exc:
         print("Start oder Auswertung fehlgeschlagen.", exc)
     return 2

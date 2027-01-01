@@ -1,0 +1,1369 @@
+lab:
+  title: ENCOR T03 - 99503
+  description: |-
+    Some warehouse service checks failed after a policy rollout. The audit also detected traffic outside the approved profile. Restore the exact IPv4 policy for both warehouses and both services.
+    Filter each LAN at its router on entry from that LAN. Keep the hub and transit links unfiltered. Preserve all addressing, routes, ACL names and sequence numbers. Replace any incorrect entry at its original sequence. Keep one permit per approved class and the final explicit block.
+  notes: |-
+    ENCOR T03 - 99503
+
+    Some warehouse service checks failed after a policy rollout. The audit also detected traffic outside the approved profile. Restore the exact IPv4 policy for both warehouses and both services.
+    Filter each LAN at its router on entry from that LAN. Keep the hub and transit links unfiltered. Preserve all addressing, routes, ACL names and sequence numbers. Replace any incorrect entry at its original sequence. Keep one permit per approved class and the final explicit block.
+
+    ```
+    Leaf     Gi0/0 LAN          Gi0/1          HUB peer            Endpoint
+    WEST     10.85.90.1/24      172.21.53.2    Gi0/0 172.21.53.1   10.85.90.167
+    EAST     10.85.91.1/24      172.21.53.6    Gi0/1 172.21.53.5   10.85.91.10
+    APP-GW   192.0.2.1/24       172.21.53.10   Gi0/2 172.21.53.9   192.0.2.202
+    NS-GW    198.51.100.1/24    172.21.53.14   Gi0/3 172.21.53.13  198.51.100.26
+    All Gi0/1 to HUB links use /30. No NAT or alternate paths.
+    EAST and WEST are the client LANs (10.85.90.0/23). Client ports 49152-65535.
+    Both LANs may query the NS-GW endpoint on UDP/53 and open connections
+    to the APP-GW endpoint on TCP/443. Use the full client port range.
+    Each service host may send from its service port to that range on the
+    combined client prefix. TCP replies require ACK or RST. Block all else.
+    ```
+
+    Probe · Fresh TCP and UDP exchanges, unauthorized contacts and ACL counter changes.
+
+    Diagnose first. Only repair the service, preserve unrelated settings.
+    Console access only. Wait for convergence before assessment. Nur in diesem isolierten Übungslab prüfen. Keine externen Verbindungen ergänzen.
+    Ubuntu · cisco / cisco · cloud-init status --wait · systemctl is-active encor-probe
+    Use show ip access-lists for the active sequence numbers. IOS may renumber on boot.
+    Run from the ENCOR folder on your workstation to generate and measure traffic
+    `python Labs-Quelle/incident_cml.py T03 --seed 99503 --messung`
+  version: 0.2.0
+nodes:
+- id: n0
+  label: HUB
+  node_definition: iosv
+  x: 0
+  y: 0
+  tags: []
+  configuration: |
+    hostname HUB
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    !
+    interface GigabitEthernet0/0
+     no shutdown
+     ip address 172.21.53.1 255.255.255.252
+    !
+    interface GigabitEthernet0/1
+     no shutdown
+     ip address 172.21.53.5 255.255.255.252
+    !
+    interface GigabitEthernet0/2
+     no shutdown
+     ip address 172.21.53.9 255.255.255.252
+    !
+    interface GigabitEthernet0/3
+     no shutdown
+     ip address 172.21.53.13 255.255.255.252
+    !
+    ip route 10.85.90.0 255.255.255.0 172.21.53.2
+    ip route 10.85.91.0 255.255.255.0 172.21.53.6
+    ip route 192.0.2.0 255.255.255.0 172.21.53.10
+    ip route 198.51.100.0 255.255.255.0 172.21.53.14
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n1
+  label: WEST
+  node_definition: iosv
+  x: -220
+  y: 130
+  tags: []
+  configuration: |
+    hostname WEST
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    !
+    interface GigabitEthernet0/0
+     no shutdown
+     ip address 10.85.90.1 255.255.255.0
+     ip access-group WEST-LAN in
+    !
+    interface GigabitEthernet0/1
+     no shutdown
+     ip address 172.21.53.2 255.255.255.252
+    !
+    ip access-list extended WEST-LAN
+     10 permit tcp 10.85.90.0 0.0.0.255 range 49152 65535 host 192.0.2.202 eq 443
+     20 permit tcp 10.85.90.0 0.0.0.255 range 49152 65535 host 198.51.100.26 eq 53
+     30 deny ip any any
+    !
+    ip route 0.0.0.0 0.0.0.0 172.21.53.1
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: WEST-PC
+  node_definition: ubuntu
+  x: -440
+  y: 130
+  tags: []
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: west-pc
+      manage_etc_hosts: true
+      system_info:
+        default_user:
+          name: cisco
+      users:
+      - default
+      password: cisco
+      chpasswd:
+        expire: false
+      ssh_pwauth: false
+      write_files:
+      - path: /opt/probe.py
+        permissions: '0644'
+        content: |
+          NAME = 'WEST-PC'
+          ADDRESSES = {'WEST-PC': '10.85.90.167', 'EAST-PC': '10.85.91.10', 'APP': '192.0.2.202', 'NS': '198.51.100.26'}
+          FLOWS = {6: ('WEST-PC', 'APP', 'tcp', 0, 443), 7: ('WEST-PC', 'NS', 'udp', 0, 53), 8: ('WEST-PC', 'APP', 'tcp', 0, 8443), 9: ('WEST-PC', 'NS', 'tcp', 0, 53), 10: ('APP', 'WEST-PC', 'tcp', 443, 64043), 11: ('NS', 'WEST-PC', 'udp', 53, 53)}
+          """Embedded CML guest. NAME, ADDRESSES and FLOWS are supplied by the lab."""
+          import errno
+          import re
+          import secrets
+          import selectors
+          import socket
+          import sys
+
+
+          _CONTROL = "\0encor-probe"
+
+
+          def _count(protocol, direction):
+              """Include TCP SYNs even when the reverse path blocks the SYN-ACK."""
+              header = protocol.title() + ":"
+              key = direction + ("Segs" if protocol == "tcp" else "Datagrams")
+              with open("/proc/net/snmp", encoding="ascii") as stats:
+                  for line in stats:
+                      if line.startswith(header):
+                          return int(next(stats).split()[line.split().index(key)])
+              raise ValueError("Keine Empfangsstatistik")
+
+
+          def _port(sport, token):
+              # Keep the separate listener on 64043 free.
+              return sport or 49152 + int(token[:8], 16) % (64000 - 49152)
+
+
+          def _bound(proto, port):
+              channel = socket.socket(socket.AF_INET, socket.SOCK_STREAM if proto == "tcp" else socket.SOCK_DGRAM)
+              if proto == "tcp":
+                  channel.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                  if port == 443:
+                      # The service also initiates its own test connection from 443.
+                      channel.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+              channel.bind((ADDRESSES[NAME], port))
+              return channel
+
+
+          def _exchange(flow, token, listeners):
+              _, dst, proto, sport, dport = flow
+              address = (ADDRESSES[dst], dport)
+              if proto == "udp" and sport:
+                  listeners[proto, sport].sendto(token, address)
+                  return "sent"
+
+              with _bound(proto, _port(sport, token)) as channel:
+                  channel.settimeout(0.8)
+                  try:
+                      channel.connect(address)
+                  except OSError as exc:
+                      # A local error alone never proves that a packet left this guest.
+                      if isinstance(exc, socket.timeout) or exc.errno in (
+                              errno.EACCES, errno.EHOSTUNREACH, errno.ENETUNREACH):
+                          return "sent"
+                      raise
+                  channel.sendall(token)
+                  if proto == "tcp":
+                      with channel.makefile("rb") as stream:
+                          reply = stream.read(18)
+                  else:
+                      reply = channel.recv(128)
+                  return "reply" if reply == b"OK" + token else "invalid"
+
+
+          def _request(channel, key, last):
+              proto, _ = key
+              if proto == "tcp":
+                  conn, peer = channel.accept()
+              else:
+                  conn = channel
+              try:
+                  if proto == "tcp":
+                      conn.settimeout(1)
+                      with conn.makefile("rb") as stream:
+                          token = stream.read(16)
+                  else:
+                      token, peer = conn.recvfrom(128)
+                  if not re.fullmatch(b"[0-9a-f]{16}", token):
+                      return
+                  for i, (src, dst, kind, sport, dport) in FLOWS.items():
+                      if (dst == NAME and key == (kind, dport)
+                              and peer == (ADDRESSES[src], _port(sport, token))):
+                          last[i] = token.decode("ascii")
+                          if proto == "tcp":
+                              conn.sendall(b"OK" + token)
+                          elif not sport:
+                              conn.sendto(b"OK" + token, peer)
+                          return
+              finally:
+                  if proto == "tcp":
+                      conn.close()
+
+
+          def _command(request, serial, listeners, last):
+              action, number, token = request.decode("ascii").split()
+              index = int(number)
+              flow = FLOWS[index]
+              src, dst, proto, _, port = flow
+              if not re.fullmatch("[0-9a-f]{16}", token):
+                  raise ValueError("Kennung")
+              prefix = f"T3 {ADDRESSES[NAME]} {action} {number} {token} "
+              if action == "send" and src == NAME:
+                  before = _count(proto, "Out")
+                  status = _exchange(flow, token.encode("ascii"), listeners)
+                  return prefix + f"{status} {_count(proto, 'Out') - before}"
+              if action in ("pre", "post") and dst == NAME and (proto, port) in listeners:
+                  return prefix + f"{serial} {_count(proto, 'In')} {last.get(index, '-')}"
+              raise ValueError("Kontakt")
+
+
+          def _serve():
+              # Local control uses no IP, so it cannot change the measured IP counters.
+              serial, listeners, last = secrets.token_hex(6), {}, {}
+              events = selectors.DefaultSelector()
+              for _, dst, proto, _, port in FLOWS.values():
+                  key = (proto, port)
+                  if dst == NAME and key not in listeners:
+                      channel = listeners[key] = _bound(proto, port)
+                      if proto == "tcp":
+                          channel.listen()
+                      events.register(channel, selectors.EVENT_READ, key)
+              control = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+              control.bind(_CONTROL)
+              control.listen()
+              events.register(control, selectors.EVENT_READ)
+              while True:
+                  for key, _ in events.select():
+                      try:
+                          if key.data is None:
+                              client, _ = control.accept()
+                              with client:
+                                  client.settimeout(4)
+                                  response = _command(client.recv(128), serial, listeners, last)
+                                  client.sendall(response.encode("ascii"))
+                          else:
+                              _request(key.fileobj, key.data, last)
+                      except (OSError, ValueError, KeyError):
+                          # Invalid or interrupted requests leave no usable evidence.
+                          continue
+
+
+          if __name__ == "__main__":
+              if sys.argv[1:] == ["serve"]:
+                  _serve()
+              else:
+                  with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as client:
+                      client.settimeout(5)
+                      client.connect(_CONTROL)
+                      client.sendall(" ".join(sys.argv[1:]).encode("ascii"))
+                      print(client.recv(128).decode("ascii"))
+      - path: /etc/systemd/system/encor-probe.service
+        content: |
+          [Unit]
+          Description=Isolated ENCOR lab endpoint
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          ExecStart=/usr/bin/python3 /opt/probe.py serve
+          Restart=on-failure
+          RestartSec=3
+          [Install]
+          WantedBy=multi-user.target
+      runcmd:
+      - - systemctl
+        - daemon-reload
+      - - systemctl
+        - enable
+        - --now
+        - encor-probe.service
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses:
+          - 10.85.90.167/24
+          routes:
+          - to: 0.0.0.0/0
+            via: 10.85.90.1
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+- id: n3
+  label: EAST
+  node_definition: iosv
+  x: -220
+  y: -130
+  tags: []
+  configuration: |
+    hostname EAST
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    !
+    interface GigabitEthernet0/0
+     no shutdown
+     ip address 10.85.91.1 255.255.255.0
+     ip access-group EAST-LAN in
+    !
+    interface GigabitEthernet0/1
+     no shutdown
+     ip address 172.21.53.6 255.255.255.252
+    !
+    ip access-list extended EAST-LAN
+     10 permit tcp 10.85.91.0 0.0.0.255 range 49152 65535 host 192.0.2.202 eq 443
+     20 permit udp 10.85.91.0 0.0.0.255 range 49152 65535 host 198.51.100.26 eq 53
+     30 deny ip any any
+    !
+    ip route 0.0.0.0 0.0.0.0 172.21.53.5
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n4
+  label: EAST-PC
+  node_definition: ubuntu
+  x: -440
+  y: -130
+  tags: []
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: east-pc
+      manage_etc_hosts: true
+      system_info:
+        default_user:
+          name: cisco
+      users:
+      - default
+      password: cisco
+      chpasswd:
+        expire: false
+      ssh_pwauth: false
+      write_files:
+      - path: /opt/probe.py
+        permissions: '0644'
+        content: |
+          NAME = 'EAST-PC'
+          ADDRESSES = {'WEST-PC': '10.85.90.167', 'EAST-PC': '10.85.91.10', 'APP': '192.0.2.202', 'NS': '198.51.100.26'}
+          FLOWS = {0: ('EAST-PC', 'APP', 'tcp', 0, 443), 1: ('EAST-PC', 'NS', 'udp', 0, 53), 2: ('EAST-PC', 'APP', 'tcp', 0, 8443), 3: ('EAST-PC', 'NS', 'tcp', 0, 53), 4: ('APP', 'EAST-PC', 'tcp', 443, 64043), 5: ('NS', 'EAST-PC', 'udp', 53, 53)}
+          """Embedded CML guest. NAME, ADDRESSES and FLOWS are supplied by the lab."""
+          import errno
+          import re
+          import secrets
+          import selectors
+          import socket
+          import sys
+
+
+          _CONTROL = "\0encor-probe"
+
+
+          def _count(protocol, direction):
+              """Include TCP SYNs even when the reverse path blocks the SYN-ACK."""
+              header = protocol.title() + ":"
+              key = direction + ("Segs" if protocol == "tcp" else "Datagrams")
+              with open("/proc/net/snmp", encoding="ascii") as stats:
+                  for line in stats:
+                      if line.startswith(header):
+                          return int(next(stats).split()[line.split().index(key)])
+              raise ValueError("Keine Empfangsstatistik")
+
+
+          def _port(sport, token):
+              # Keep the separate listener on 64043 free.
+              return sport or 49152 + int(token[:8], 16) % (64000 - 49152)
+
+
+          def _bound(proto, port):
+              channel = socket.socket(socket.AF_INET, socket.SOCK_STREAM if proto == "tcp" else socket.SOCK_DGRAM)
+              if proto == "tcp":
+                  channel.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                  if port == 443:
+                      # The service also initiates its own test connection from 443.
+                      channel.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+              channel.bind((ADDRESSES[NAME], port))
+              return channel
+
+
+          def _exchange(flow, token, listeners):
+              _, dst, proto, sport, dport = flow
+              address = (ADDRESSES[dst], dport)
+              if proto == "udp" and sport:
+                  listeners[proto, sport].sendto(token, address)
+                  return "sent"
+
+              with _bound(proto, _port(sport, token)) as channel:
+                  channel.settimeout(0.8)
+                  try:
+                      channel.connect(address)
+                  except OSError as exc:
+                      # A local error alone never proves that a packet left this guest.
+                      if isinstance(exc, socket.timeout) or exc.errno in (
+                              errno.EACCES, errno.EHOSTUNREACH, errno.ENETUNREACH):
+                          return "sent"
+                      raise
+                  channel.sendall(token)
+                  if proto == "tcp":
+                      with channel.makefile("rb") as stream:
+                          reply = stream.read(18)
+                  else:
+                      reply = channel.recv(128)
+                  return "reply" if reply == b"OK" + token else "invalid"
+
+
+          def _request(channel, key, last):
+              proto, _ = key
+              if proto == "tcp":
+                  conn, peer = channel.accept()
+              else:
+                  conn = channel
+              try:
+                  if proto == "tcp":
+                      conn.settimeout(1)
+                      with conn.makefile("rb") as stream:
+                          token = stream.read(16)
+                  else:
+                      token, peer = conn.recvfrom(128)
+                  if not re.fullmatch(b"[0-9a-f]{16}", token):
+                      return
+                  for i, (src, dst, kind, sport, dport) in FLOWS.items():
+                      if (dst == NAME and key == (kind, dport)
+                              and peer == (ADDRESSES[src], _port(sport, token))):
+                          last[i] = token.decode("ascii")
+                          if proto == "tcp":
+                              conn.sendall(b"OK" + token)
+                          elif not sport:
+                              conn.sendto(b"OK" + token, peer)
+                          return
+              finally:
+                  if proto == "tcp":
+                      conn.close()
+
+
+          def _command(request, serial, listeners, last):
+              action, number, token = request.decode("ascii").split()
+              index = int(number)
+              flow = FLOWS[index]
+              src, dst, proto, _, port = flow
+              if not re.fullmatch("[0-9a-f]{16}", token):
+                  raise ValueError("Kennung")
+              prefix = f"T3 {ADDRESSES[NAME]} {action} {number} {token} "
+              if action == "send" and src == NAME:
+                  before = _count(proto, "Out")
+                  status = _exchange(flow, token.encode("ascii"), listeners)
+                  return prefix + f"{status} {_count(proto, 'Out') - before}"
+              if action in ("pre", "post") and dst == NAME and (proto, port) in listeners:
+                  return prefix + f"{serial} {_count(proto, 'In')} {last.get(index, '-')}"
+              raise ValueError("Kontakt")
+
+
+          def _serve():
+              # Local control uses no IP, so it cannot change the measured IP counters.
+              serial, listeners, last = secrets.token_hex(6), {}, {}
+              events = selectors.DefaultSelector()
+              for _, dst, proto, _, port in FLOWS.values():
+                  key = (proto, port)
+                  if dst == NAME and key not in listeners:
+                      channel = listeners[key] = _bound(proto, port)
+                      if proto == "tcp":
+                          channel.listen()
+                      events.register(channel, selectors.EVENT_READ, key)
+              control = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+              control.bind(_CONTROL)
+              control.listen()
+              events.register(control, selectors.EVENT_READ)
+              while True:
+                  for key, _ in events.select():
+                      try:
+                          if key.data is None:
+                              client, _ = control.accept()
+                              with client:
+                                  client.settimeout(4)
+                                  response = _command(client.recv(128), serial, listeners, last)
+                                  client.sendall(response.encode("ascii"))
+                          else:
+                              _request(key.fileobj, key.data, last)
+                      except (OSError, ValueError, KeyError):
+                          # Invalid or interrupted requests leave no usable evidence.
+                          continue
+
+
+          if __name__ == "__main__":
+              if sys.argv[1:] == ["serve"]:
+                  _serve()
+              else:
+                  with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as client:
+                      client.settimeout(5)
+                      client.connect(_CONTROL)
+                      client.sendall(" ".join(sys.argv[1:]).encode("ascii"))
+                      print(client.recv(128).decode("ascii"))
+      - path: /etc/systemd/system/encor-probe.service
+        content: |
+          [Unit]
+          Description=Isolated ENCOR lab endpoint
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          ExecStart=/usr/bin/python3 /opt/probe.py serve
+          Restart=on-failure
+          RestartSec=3
+          [Install]
+          WantedBy=multi-user.target
+      runcmd:
+      - - systemctl
+        - daemon-reload
+      - - systemctl
+        - enable
+        - --now
+        - encor-probe.service
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses:
+          - 10.85.91.10/24
+          routes:
+          - to: 0.0.0.0/0
+            via: 10.85.91.1
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+- id: n5
+  label: APP-GW
+  node_definition: iosv
+  x: 220
+  y: -130
+  tags: []
+  configuration: |
+    hostname APP-GW
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    !
+    interface GigabitEthernet0/0
+     no shutdown
+     ip address 192.0.2.1 255.255.255.0
+    !
+    interface GigabitEthernet0/1
+     no shutdown
+     ip address 172.21.53.10 255.255.255.252
+    !
+    ip access-list extended ORDERS
+     10 permit tcp host 192.0.2.202 eq 443 10.85.90.0 0.0.1.255 range 49152 65535 established
+     20 deny ip any any
+    !
+    ip route 0.0.0.0 0.0.0.0 172.21.53.9
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n6
+  label: APP
+  node_definition: ubuntu
+  x: 440
+  y: -130
+  tags: []
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: app
+      manage_etc_hosts: true
+      system_info:
+        default_user:
+          name: cisco
+      users:
+      - default
+      password: cisco
+      chpasswd:
+        expire: false
+      ssh_pwauth: false
+      write_files:
+      - path: /opt/probe.py
+        permissions: '0644'
+        content: |
+          NAME = 'APP'
+          ADDRESSES = {'WEST-PC': '10.85.90.167', 'EAST-PC': '10.85.91.10', 'APP': '192.0.2.202', 'NS': '198.51.100.26'}
+          FLOWS = {0: ('EAST-PC', 'APP', 'tcp', 0, 443), 2: ('EAST-PC', 'APP', 'tcp', 0, 8443), 4: ('APP', 'EAST-PC', 'tcp', 443, 64043), 6: ('WEST-PC', 'APP', 'tcp', 0, 443), 8: ('WEST-PC', 'APP', 'tcp', 0, 8443), 10: ('APP', 'WEST-PC', 'tcp', 443, 64043)}
+          """Embedded CML guest. NAME, ADDRESSES and FLOWS are supplied by the lab."""
+          import errno
+          import re
+          import secrets
+          import selectors
+          import socket
+          import sys
+
+
+          _CONTROL = "\0encor-probe"
+
+
+          def _count(protocol, direction):
+              """Include TCP SYNs even when the reverse path blocks the SYN-ACK."""
+              header = protocol.title() + ":"
+              key = direction + ("Segs" if protocol == "tcp" else "Datagrams")
+              with open("/proc/net/snmp", encoding="ascii") as stats:
+                  for line in stats:
+                      if line.startswith(header):
+                          return int(next(stats).split()[line.split().index(key)])
+              raise ValueError("Keine Empfangsstatistik")
+
+
+          def _port(sport, token):
+              # Keep the separate listener on 64043 free.
+              return sport or 49152 + int(token[:8], 16) % (64000 - 49152)
+
+
+          def _bound(proto, port):
+              channel = socket.socket(socket.AF_INET, socket.SOCK_STREAM if proto == "tcp" else socket.SOCK_DGRAM)
+              if proto == "tcp":
+                  channel.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                  if port == 443:
+                      # The service also initiates its own test connection from 443.
+                      channel.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+              channel.bind((ADDRESSES[NAME], port))
+              return channel
+
+
+          def _exchange(flow, token, listeners):
+              _, dst, proto, sport, dport = flow
+              address = (ADDRESSES[dst], dport)
+              if proto == "udp" and sport:
+                  listeners[proto, sport].sendto(token, address)
+                  return "sent"
+
+              with _bound(proto, _port(sport, token)) as channel:
+                  channel.settimeout(0.8)
+                  try:
+                      channel.connect(address)
+                  except OSError as exc:
+                      # A local error alone never proves that a packet left this guest.
+                      if isinstance(exc, socket.timeout) or exc.errno in (
+                              errno.EACCES, errno.EHOSTUNREACH, errno.ENETUNREACH):
+                          return "sent"
+                      raise
+                  channel.sendall(token)
+                  if proto == "tcp":
+                      with channel.makefile("rb") as stream:
+                          reply = stream.read(18)
+                  else:
+                      reply = channel.recv(128)
+                  return "reply" if reply == b"OK" + token else "invalid"
+
+
+          def _request(channel, key, last):
+              proto, _ = key
+              if proto == "tcp":
+                  conn, peer = channel.accept()
+              else:
+                  conn = channel
+              try:
+                  if proto == "tcp":
+                      conn.settimeout(1)
+                      with conn.makefile("rb") as stream:
+                          token = stream.read(16)
+                  else:
+                      token, peer = conn.recvfrom(128)
+                  if not re.fullmatch(b"[0-9a-f]{16}", token):
+                      return
+                  for i, (src, dst, kind, sport, dport) in FLOWS.items():
+                      if (dst == NAME and key == (kind, dport)
+                              and peer == (ADDRESSES[src], _port(sport, token))):
+                          last[i] = token.decode("ascii")
+                          if proto == "tcp":
+                              conn.sendall(b"OK" + token)
+                          elif not sport:
+                              conn.sendto(b"OK" + token, peer)
+                          return
+              finally:
+                  if proto == "tcp":
+                      conn.close()
+
+
+          def _command(request, serial, listeners, last):
+              action, number, token = request.decode("ascii").split()
+              index = int(number)
+              flow = FLOWS[index]
+              src, dst, proto, _, port = flow
+              if not re.fullmatch("[0-9a-f]{16}", token):
+                  raise ValueError("Kennung")
+              prefix = f"T3 {ADDRESSES[NAME]} {action} {number} {token} "
+              if action == "send" and src == NAME:
+                  before = _count(proto, "Out")
+                  status = _exchange(flow, token.encode("ascii"), listeners)
+                  return prefix + f"{status} {_count(proto, 'Out') - before}"
+              if action in ("pre", "post") and dst == NAME and (proto, port) in listeners:
+                  return prefix + f"{serial} {_count(proto, 'In')} {last.get(index, '-')}"
+              raise ValueError("Kontakt")
+
+
+          def _serve():
+              # Local control uses no IP, so it cannot change the measured IP counters.
+              serial, listeners, last = secrets.token_hex(6), {}, {}
+              events = selectors.DefaultSelector()
+              for _, dst, proto, _, port in FLOWS.values():
+                  key = (proto, port)
+                  if dst == NAME and key not in listeners:
+                      channel = listeners[key] = _bound(proto, port)
+                      if proto == "tcp":
+                          channel.listen()
+                      events.register(channel, selectors.EVENT_READ, key)
+              control = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+              control.bind(_CONTROL)
+              control.listen()
+              events.register(control, selectors.EVENT_READ)
+              while True:
+                  for key, _ in events.select():
+                      try:
+                          if key.data is None:
+                              client, _ = control.accept()
+                              with client:
+                                  client.settimeout(4)
+                                  response = _command(client.recv(128), serial, listeners, last)
+                                  client.sendall(response.encode("ascii"))
+                          else:
+                              _request(key.fileobj, key.data, last)
+                      except (OSError, ValueError, KeyError):
+                          # Invalid or interrupted requests leave no usable evidence.
+                          continue
+
+
+          if __name__ == "__main__":
+              if sys.argv[1:] == ["serve"]:
+                  _serve()
+              else:
+                  with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as client:
+                      client.settimeout(5)
+                      client.connect(_CONTROL)
+                      client.sendall(" ".join(sys.argv[1:]).encode("ascii"))
+                      print(client.recv(128).decode("ascii"))
+      - path: /etc/systemd/system/encor-probe.service
+        content: |
+          [Unit]
+          Description=Isolated ENCOR lab endpoint
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          ExecStart=/usr/bin/python3 /opt/probe.py serve
+          Restart=on-failure
+          RestartSec=3
+          [Install]
+          WantedBy=multi-user.target
+      runcmd:
+      - - systemctl
+        - daemon-reload
+      - - systemctl
+        - enable
+        - --now
+        - encor-probe.service
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses:
+          - 192.0.2.202/24
+          routes:
+          - to: 0.0.0.0/0
+            via: 192.0.2.1
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+- id: n7
+  label: NS-GW
+  node_definition: iosv
+  x: 220
+  y: 130
+  tags: []
+  configuration: |
+    hostname NS-GW
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    !
+    interface GigabitEthernet0/0
+     no shutdown
+     ip address 198.51.100.1 255.255.255.0
+     ip access-group RESOLVER in
+    !
+    interface GigabitEthernet0/1
+     no shutdown
+     ip address 172.21.53.14 255.255.255.252
+    !
+    ip access-list extended RESOLVER
+     10 permit udp host 198.51.100.26 eq 53 10.85.90.0 0.0.1.255 eq 53
+     20 deny ip any any
+    !
+    ip route 0.0.0.0 0.0.0.0 172.21.53.13
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n8
+  label: NS
+  node_definition: ubuntu
+  x: 440
+  y: 130
+  tags: []
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: ns
+      manage_etc_hosts: true
+      system_info:
+        default_user:
+          name: cisco
+      users:
+      - default
+      password: cisco
+      chpasswd:
+        expire: false
+      ssh_pwauth: false
+      write_files:
+      - path: /opt/probe.py
+        permissions: '0644'
+        content: |
+          NAME = 'NS'
+          ADDRESSES = {'WEST-PC': '10.85.90.167', 'EAST-PC': '10.85.91.10', 'APP': '192.0.2.202', 'NS': '198.51.100.26'}
+          FLOWS = {1: ('EAST-PC', 'NS', 'udp', 0, 53), 3: ('EAST-PC', 'NS', 'tcp', 0, 53), 5: ('NS', 'EAST-PC', 'udp', 53, 53), 7: ('WEST-PC', 'NS', 'udp', 0, 53), 9: ('WEST-PC', 'NS', 'tcp', 0, 53), 11: ('NS', 'WEST-PC', 'udp', 53, 53)}
+          """Embedded CML guest. NAME, ADDRESSES and FLOWS are supplied by the lab."""
+          import errno
+          import re
+          import secrets
+          import selectors
+          import socket
+          import sys
+
+
+          _CONTROL = "\0encor-probe"
+
+
+          def _count(protocol, direction):
+              """Include TCP SYNs even when the reverse path blocks the SYN-ACK."""
+              header = protocol.title() + ":"
+              key = direction + ("Segs" if protocol == "tcp" else "Datagrams")
+              with open("/proc/net/snmp", encoding="ascii") as stats:
+                  for line in stats:
+                      if line.startswith(header):
+                          return int(next(stats).split()[line.split().index(key)])
+              raise ValueError("Keine Empfangsstatistik")
+
+
+          def _port(sport, token):
+              # Keep the separate listener on 64043 free.
+              return sport or 49152 + int(token[:8], 16) % (64000 - 49152)
+
+
+          def _bound(proto, port):
+              channel = socket.socket(socket.AF_INET, socket.SOCK_STREAM if proto == "tcp" else socket.SOCK_DGRAM)
+              if proto == "tcp":
+                  channel.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                  if port == 443:
+                      # The service also initiates its own test connection from 443.
+                      channel.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+              channel.bind((ADDRESSES[NAME], port))
+              return channel
+
+
+          def _exchange(flow, token, listeners):
+              _, dst, proto, sport, dport = flow
+              address = (ADDRESSES[dst], dport)
+              if proto == "udp" and sport:
+                  listeners[proto, sport].sendto(token, address)
+                  return "sent"
+
+              with _bound(proto, _port(sport, token)) as channel:
+                  channel.settimeout(0.8)
+                  try:
+                      channel.connect(address)
+                  except OSError as exc:
+                      # A local error alone never proves that a packet left this guest.
+                      if isinstance(exc, socket.timeout) or exc.errno in (
+                              errno.EACCES, errno.EHOSTUNREACH, errno.ENETUNREACH):
+                          return "sent"
+                      raise
+                  channel.sendall(token)
+                  if proto == "tcp":
+                      with channel.makefile("rb") as stream:
+                          reply = stream.read(18)
+                  else:
+                      reply = channel.recv(128)
+                  return "reply" if reply == b"OK" + token else "invalid"
+
+
+          def _request(channel, key, last):
+              proto, _ = key
+              if proto == "tcp":
+                  conn, peer = channel.accept()
+              else:
+                  conn = channel
+              try:
+                  if proto == "tcp":
+                      conn.settimeout(1)
+                      with conn.makefile("rb") as stream:
+                          token = stream.read(16)
+                  else:
+                      token, peer = conn.recvfrom(128)
+                  if not re.fullmatch(b"[0-9a-f]{16}", token):
+                      return
+                  for i, (src, dst, kind, sport, dport) in FLOWS.items():
+                      if (dst == NAME and key == (kind, dport)
+                              and peer == (ADDRESSES[src], _port(sport, token))):
+                          last[i] = token.decode("ascii")
+                          if proto == "tcp":
+                              conn.sendall(b"OK" + token)
+                          elif not sport:
+                              conn.sendto(b"OK" + token, peer)
+                          return
+              finally:
+                  if proto == "tcp":
+                      conn.close()
+
+
+          def _command(request, serial, listeners, last):
+              action, number, token = request.decode("ascii").split()
+              index = int(number)
+              flow = FLOWS[index]
+              src, dst, proto, _, port = flow
+              if not re.fullmatch("[0-9a-f]{16}", token):
+                  raise ValueError("Kennung")
+              prefix = f"T3 {ADDRESSES[NAME]} {action} {number} {token} "
+              if action == "send" and src == NAME:
+                  before = _count(proto, "Out")
+                  status = _exchange(flow, token.encode("ascii"), listeners)
+                  return prefix + f"{status} {_count(proto, 'Out') - before}"
+              if action in ("pre", "post") and dst == NAME and (proto, port) in listeners:
+                  return prefix + f"{serial} {_count(proto, 'In')} {last.get(index, '-')}"
+              raise ValueError("Kontakt")
+
+
+          def _serve():
+              # Local control uses no IP, so it cannot change the measured IP counters.
+              serial, listeners, last = secrets.token_hex(6), {}, {}
+              events = selectors.DefaultSelector()
+              for _, dst, proto, _, port in FLOWS.values():
+                  key = (proto, port)
+                  if dst == NAME and key not in listeners:
+                      channel = listeners[key] = _bound(proto, port)
+                      if proto == "tcp":
+                          channel.listen()
+                      events.register(channel, selectors.EVENT_READ, key)
+              control = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+              control.bind(_CONTROL)
+              control.listen()
+              events.register(control, selectors.EVENT_READ)
+              while True:
+                  for key, _ in events.select():
+                      try:
+                          if key.data is None:
+                              client, _ = control.accept()
+                              with client:
+                                  client.settimeout(4)
+                                  response = _command(client.recv(128), serial, listeners, last)
+                                  client.sendall(response.encode("ascii"))
+                          else:
+                              _request(key.fileobj, key.data, last)
+                      except (OSError, ValueError, KeyError):
+                          # Invalid or interrupted requests leave no usable evidence.
+                          continue
+
+
+          if __name__ == "__main__":
+              if sys.argv[1:] == ["serve"]:
+                  _serve()
+              else:
+                  with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as client:
+                      client.settimeout(5)
+                      client.connect(_CONTROL)
+                      client.sendall(" ".join(sys.argv[1:]).encode("ascii"))
+                      print(client.recv(128).decode("ascii"))
+      - path: /etc/systemd/system/encor-probe.service
+        content: |
+          [Unit]
+          Description=Isolated ENCOR lab endpoint
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          ExecStart=/usr/bin/python3 /opt/probe.py serve
+          Restart=on-failure
+          RestartSec=3
+          [Install]
+          WantedBy=multi-user.target
+      runcmd:
+      - - systemctl
+        - daemon-reload
+      - - systemctl
+        - enable
+        - --now
+        - encor-probe.service
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses:
+          - 198.51.100.26/24
+          routes:
+          - to: 0.0.0.0/0
+            via: 198.51.100.1
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+links:
+- id: l0
+  n1: n0
+  i1: i1
+  n2: n1
+  i2: i2
+  label: HUB Gi0/0 — WEST Gi0/1
+- id: l1
+  n1: n1
+  i1: i1
+  n2: n2
+  i2: i0
+  label: WEST Gi0/0 — WEST-PC ens2
+- id: l2
+  n1: n0
+  i1: i2
+  n2: n3
+  i2: i2
+  label: HUB Gi0/1 — EAST Gi0/1
+- id: l3
+  n1: n3
+  i1: i1
+  n2: n4
+  i2: i0
+  label: EAST Gi0/0 — EAST-PC ens2
+- id: l4
+  n1: n0
+  i1: i3
+  n2: n5
+  i2: i2
+  label: HUB Gi0/2 — APP-GW Gi0/1
+- id: l5
+  n1: n5
+  i1: i1
+  n2: n6
+  i2: i0
+  label: APP-GW Gi0/0 — APP ens2
+- id: l6
+  n1: n0
+  i1: i4
+  n2: n7
+  i2: i2
+  label: HUB Gi0/3 — NS-GW Gi0/1
+- id: l7
+  n1: n7
+  i1: i1
+  n2: n8
+  i2: i0
+  label: NS-GW Gi0/0 — NS ens2
+annotations:
+- type: rectangle
+  x1: -530
+  y1: -444
+  x2: 1060
+  y2: 224
+  color: '#E4EFFAFF'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: text
+  x1: -512
+  y1: -430
+  text_content: ENCOR T03 - 99503
+  color: '#173351FF'
+  border_color: '#00000000'
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 14
+  text_unit: pt
+  z_index: 1
+- type: text
+  x1: -512
+  y1: -398
+  text_content: |-
+    Some warehouse service checks failed after a policy rollout. The audit also detected traffic
+    outside the approved profile. Restore the exact IPv4 policy for both warehouses and both
+    services. Filter each LAN at its router on entry from that LAN. Keep the hub and transit links
+    unfiltered. Preserve all addressing, routes, ACL names and sequence numbers. Replace any
+    incorrect entry at its original sequence. Keep one permit per approved class and the final
+    explicit block.
+  color: '#173351FF'
+  border_color: '#00000000'
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  x1: -512
+  y1: -251
+  text_content: Inventory & addressing in Lab Notes   /   Probe · Fresh TCP and UDP exchanges, unauthorized contacts and ACL counter changes.
+  color: '#173351FF'
+  border_color: '#00000000'
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: -74
+  y1: -46
+  x2: 148
+  y2: 105
+  color: '#3B82F61E'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: -294
+  y1: 84
+  x2: 148
+  y2: 105
+  color: '#3B82F61E'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: -514
+  y1: 84
+  x2: 148
+  y2: 105
+  color: '#14B8A621'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: -294
+  y1: -176
+  x2: 148
+  y2: 105
+  color: '#3B82F61E'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: -514
+  y1: -176
+  x2: 148
+  y2: 105
+  color: '#14B8A621'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: 146
+  y1: -176
+  x2: 148
+  y2: 105
+  color: '#3B82F61E'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: 366
+  y1: -176
+  x2: 148
+  y2: 105
+  color: '#14B8A621'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: 146
+  y1: 84
+  x2: 148
+  y2: 105
+  color: '#3B82F61E'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: 366
+  y1: 84
+  x2: 148
+  y2: 105
+  color: '#14B8A621'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0

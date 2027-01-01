@@ -171,17 +171,25 @@ class TimedExam(unittest.TestCase):
                         correct = entry["options"][:entry.get("count",1)]
                         responses.append(" ".join(str(1+options.index(v)) for v in reversed(correct)))
                     elif k.startswith("T"):
-                        case = run.sprint_incident.draw(k, seed)
-                        responses.extend(run.sprint_incident.solution(case).splitlines()+["TEST", "DONE"])
+                        responses.append("DONE")
                     else:
                         text = (submitted(cases[k]) if k in live else
                                 answer(cases[k]) if k in cases else GOOD[k])
                         responses.extend(text.splitlines()+["DONE"])
                         if k in cases:
                             responses.append(run.sprint_proof.proof(cases[k]).expected)
-                with patch("builtins.input", side_effect=responses), redirect_stdout(io.StringIO()):
+                with patch("builtins.input", side_effect=responses), redirect_stdout(io.StringIO()), \
+                        patch("incident_cml.settings") as settings, \
+                        patch("incident_cml.check", return_value={"Diensttest": True}) as check:
                     self.assertEqual(run.play("P"+str(n),entries, seed, folder, cml=True),0)
-                self.assertEqual(len(list(folder.glob("*.yaml"))),2)
+                settings.assert_called_once()
+                check.assert_called_once()
+                lab, options = check.call_args.args
+                self.assertEqual((lab.key, lab.seed), (f"T{n:02d}", seed))
+                self.assertIs(options, settings.return_value)
+                self.assertCountEqual([p.name for p in folder.glob("*.yaml")],
+                                      [f"sprint-{k}-{cases[k].seed}.yaml" for k in live]
+                                      + [f"sprint-{lab.key}-{seed}.yaml"])
             records = list((Path(tmp)/".encor-sprints").glob("*.json"))
             self.assertEqual(len(records), 5)
             for file in records:
@@ -189,6 +197,8 @@ class TimedExam(unittest.TestCase):
                 self.assertEqual(len(data["domains"]), 6)
                 self.assertTrue(all(d["correct"] == d["total"] for d in data["domains"]))
                 self.assertTrue(all(r["status"]=="OK" for r in data["results"]))
+                self.assertEqual(sum(r["mode"] == "CML" for r in data["results"]), 2)
+                self.assertEqual(sum(r["mode"] == "CML-Fehlersuche" for r in data["results"]), 1)
                 self.assertTrue(all(set(r)=={"id","topic","mode","status","seconds","open"} for r in data["results"]))
 
     def test_export_package_uses_same_graded_draws(self):

@@ -1,0 +1,1598 @@
+lab:
+  title: ENCOR T05 - 99732
+  description: Orders arrive at the application, but records are missing from the combined flow report. The first and last routers on the order path must observe the requests on ingress with ORDERS. Each must export NetFlow v9 from its own Loopback0 to both collectors. Preserve all object names. At each collector edge, allow UDP from each exporter /32 only to that collector's IP address and destination port. Retain the final deny.
+  notes: |-
+    ENCOR T05 - 99732
+
+    Orders arrive at the application, but records are missing from the combined flow report. The first and last routers on the order path must observe the requests on ingress with ORDERS. Each must export NetFlow v9 from its own Loopback0 to both collectors. Preserve all object names. At each collector edge, allow UDP from each exporter /32 only to that collector's IP address and destination port. Retain the final deny.
+
+    ```
+    Client 10.138.10.11/24 -- Gi0/0 INLET Gi0/1 -- Gi0/0 RIDGE
+    RIDGE Gi0/1 -- Gi0/0 DOCK Gi0/1 -- App 10.138.20.22/24
+    RIDGE Gi0/2 -- Gi0/0 LIVE Gi0/1 -- NOW 10.138.30.40/24 UDP 2055
+    RIDGE Gi0/3 -- Gi0/0 ARCH Gi0/1 -- HISTORY 10.138.40.50/24 UDP 2056
+    Links in order (10.138.0.x/30) .1-.2, .5-.6, .9-.10, .13-.14. LAN gateways end in .1.
+    Loopback0 /32 and ACL sequence   INLET 10.138.255.11 (10)   DOCK 10.138.255.22 (20)
+    Edge routers use a default. Transit requires exact static LAN routes via next-hop IPs.
+    ```
+
+    Probe · APP must receive UDP/6000. Both collectors must decode records from both exporters.
+
+    Diagnose first. Only repair the service, preserve unrelated settings.
+    Console access only. Wait for convergence before assessment. Nur in diesem isolierten Übungslab prüfen. Keine externen Verbindungen ergänzen.
+    Ubuntu · cisco / cisco · cloud-init status --wait · systemctl is-active encor-probe
+    Use show ip access-lists for the active sequence numbers. IOS may renumber on boot.
+    Run from the ENCOR folder on your workstation to generate and measure traffic
+    `python Labs-Quelle/incident_cml.py T05 --seed 99732 --messung`
+    The listed permit numbers apply at handoff. If a number is occupied, resequence or rebuild the list in order. The final deny may use any later number.
+  version: 0.2.0
+nodes:
+- id: n0
+  label: CLIENT
+  node_definition: ubuntu
+  x: -480
+  y: 0
+  tags: []
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: client
+      manage_etc_hosts: true
+      system_info:
+        default_user:
+          name: cisco
+      users:
+      - default
+      password: cisco
+      chpasswd:
+        expire: false
+      ssh_pwauth: false
+      write_files:
+      - path: /opt/probe.py
+        permissions: '0644'
+        content: |
+          """Embedded T05 endpoint. Only the four lab IPs and loopback are used."""
+          import re
+          import select
+          import secrets
+          import socket
+          import struct
+          import sys
+          import time
+
+          ROLE, NET, PORT = 'CLIENT', '10.138', 2056
+
+          CONTROL = ("127.0.0.1", 52777)
+          ORDERS = 10
+          DENIED = 3
+
+
+          def decode(packet, exporter, templates):
+              """RFC 3954 subset for ORDER-V4. A bad datagram cannot install templates."""
+              version, count, _, _, _, domain = struct.unpack_from("!HHIIII", packet)
+              if version != 9 or not count:
+                  raise ValueError
+              learned, rows = {}, []
+              offset, total = 20, 0
+              while offset < len(packet):
+                  kind, length = struct.unpack_from("!HH", packet, offset)
+                  if length <= 4 or offset + length > len(packet):
+                      raise ValueError
+                  data = packet[offset + 4:offset + length]
+                  offset += length
+                  if kind == 0:
+                      while data:
+                          ident, size = struct.unpack_from("!HH", data)
+                          end = 4 + 4 * size
+                          if ident < 256 or not size or end > len(data):
+                              raise ValueError
+                          fields = tuple(struct.iter_unpack("!HH", data[4:end]))
+                          widths = dict(fields)
+                          required = {8: 4, 12: 4, 4: 1, 7: 2, 11: 2, 1: 8, 2: 8}
+                          if (len(widths) != size or 0 in widths.values()
+                                  or not required.items() <= widths.items()):
+                              raise ValueError
+                          learned[exporter, domain, ident] = fields
+                          total += 1
+                          data = data[end:]
+                  else:
+                      key = exporter, domain, kind
+                      fields = learned.get(key) or templates.get(key)
+                      if not fields:
+                          raise ValueError
+                      width = sum(n for _, n in fields)
+                      records, pad = divmod(len(data), width)
+                      if not records or pad > 3 or any(data[records * width:]):
+                          raise ValueError
+                      for _ in range(records):
+                          row = {}
+                          for field, n in fields:
+                              row[field] = int.from_bytes(data[:n], "big")
+                              data = data[n:]
+                          rows.append(row)
+                      total += records
+              if total != count:
+                  raise ValueError
+              templates.update(learned)
+              return rows
+
+
+          def order(token, number):
+              # Vary the byte total too. NetFlow does not export the application nonce.
+              size = 64 + int(token[:4], 16) % 512
+              return (token.encode() + bytes([number])).ljust(size, b".")
+
+
+          class Endpoint:
+              def __init__(self, role, net, archive_port):
+                  self.role = role
+                  self.label = f"{role} {net} {archive_port}"
+                  self.client = net + ".10.11"
+                  self.targets = {"APP": (net + ".20.22", 6000), "NOW": (net + ".30.40", 2055),
+                                  "HISTORY": (net + ".40.50", archive_port)}
+                  self.exporters = (net + ".255.11", net + ".255.22")
+                  self.token = None
+                  self.port = 20000 + secrets.randbelow(10000)
+
+              def receive(self, data, peer):
+                  if not self.token:
+                      return
+                  if self.role == "APP":
+                      if peer == (self.client, self.port):
+                          self.received += 1
+                          if data in self.expected:
+                              self.expected.remove(data)
+                      return
+                  source = peer[0]
+                  if source not in self.exporters:
+                      if data == self.token.encode():
+                          self.leaks += 1
+                      return
+                  try:
+                      rows = decode(data, source, self.templates)
+                  except (ValueError, struct.error):
+                      return
+                  for row in rows:
+                      if (row[8], row[12], row[4], row[7], row[11]) != self.flow:
+                          continue
+                      index = self.exporters.index(source)
+                      # One expired record per exporter. Reject duplicates and split bursts.
+                      if self.feeds[index] == 0 and (row[2], row[1]) == self.totals:
+                          self.feeds[index] = 1
+                      else:
+                          self.feeds[index] = -1
+
+              def command(self, message):
+                  action, token, *args = message.split()
+                  if not re.fullmatch("[0-9a-f]{16}", token):
+                      raise ValueError
+                  if self.role == "CLIENT" and action == "warm":
+                      self.port = 20000 + (self.port + 1) % 10000
+                      self.token = token
+                      with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                          sock.bind((self.client, 51001))
+                          for _ in range(3):
+                              for target in self.targets.values():
+                                  sock.sendto(b"warm", target)
+                              time.sleep(0.25)
+                      return str(self.port)
+                  if self.role != "CLIENT" and action == "arm":
+                      port, = args
+                      if not 20000 <= int(port) < 30000:
+                          raise ValueError
+                      self.port, self.token = int(port), token
+                      self.expected = {order(token, i) for i in range(ORDERS)}
+                      self.received = self.leaks = 0
+                      self.templates, self.feeds = {}, [0, 0]
+                      src, dst = (int.from_bytes(socket.inet_aton(ip), "big")
+                                  for ip in (self.client, self.targets["APP"][0]))
+                      self.flow = src, dst, 17, self.port, 6000
+                      self.totals = ORDERS, ORDERS * (28 + len(order(token, 0)))
+                      return str(self.port)
+                  if token != self.token:
+                      raise ValueError
+                  if self.role == "CLIENT" and action == "send":
+                      self.token = None
+                      with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                          sock.bind((self.client, self.port))
+                          for i in range(ORDERS):
+                              sock.sendto(order(token, i), self.targets["APP"])
+                              time.sleep(0.04)
+                          for name in ("NOW", "HISTORY"):
+                              for _ in range(DENIED):
+                                  sock.sendto(token.encode(), self.targets[name])
+                      return str(self.port)
+                  if self.role != "CLIENT" and action == "check":
+                      if self.role == "APP":
+                          return f"{self.received} {len(self.expected)}"
+                      return f"{self.feeds[0]} {self.feeds[1]} {self.leaks}"
+                  raise ValueError
+
+
+          def serve(endpoint):
+              # Only the local console helper can request a test. Lab-facing sockets
+              # receive payloads but never interpret them as commands or send replies.
+              with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as control, \
+                      socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as listener:
+                  control.bind(CONTROL)
+                  sockets = [control]
+                  if endpoint.role != "CLIENT":
+                      listener.bind(endpoint.targets[endpoint.role])
+                      sockets.append(listener)
+                  while True:
+                      for sock in select.select(sockets, [], [])[0]:
+                          data, peer = sock.recvfrom(65535)
+                          if sock == listener:
+                              endpoint.receive(data, peer)
+                              continue
+                          try:
+                              message = data.decode("ascii")
+                              result = endpoint.command(message)
+                              reply = " ".join([endpoint.label, *message.split()[:2], result])
+                          except (ValueError, OSError):
+                              reply = "ERROR"
+                          control.sendto(reply.encode(), peer)
+
+
+          def main(role, net, port):
+              if sys.argv[1:] == ["serve"]:
+                  serve(Endpoint(role, net, port))
+              else:
+                  with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                      sock.settimeout(4)
+                      sock.connect(CONTROL)
+                      sock.send(" ".join(sys.argv[1:]).encode("ascii"))
+                      print(sock.recv(128).decode("ascii"))
+
+
+          if __name__ == "__main__":
+              main(ROLE, NET, PORT)
+      - path: /etc/systemd/system/encor-probe.service
+        content: |
+          [Unit]
+          Description=Isolated ENCOR lab endpoint
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          ExecStart=/usr/bin/python3 /opt/probe.py serve
+          Restart=on-failure
+          RestartSec=3
+          [Install]
+          WantedBy=multi-user.target
+      runcmd:
+      - - systemctl
+        - daemon-reload
+      - - systemctl
+        - enable
+        - --now
+        - encor-probe.service
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses:
+          - 10.138.10.11/24
+          routes:
+          - to: 0.0.0.0/0
+            via: 10.138.10.1
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+- id: n1
+  label: INLET
+  node_definition: iosv
+  x: -240
+  y: 0
+  tags: []
+  configuration: |
+    hostname INLET
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    !
+    flow record ORDER-V4
+     match ipv4 source address
+     match ipv4 destination address
+     match ipv4 protocol
+     match transport source-port
+     match transport destination-port
+     collect counter packets long
+     collect counter bytes long
+    !
+    flow exporter NOW
+     destination 10.138.30.40
+     source Loopback0
+     transport udp 2055
+     export-protocol netflow-v9
+     template data timeout 1
+    !
+    flow exporter HISTORY
+     destination 10.138.40.50
+     source Loopback0
+     transport udp 2056
+     export-protocol netflow-v9
+     template data timeout 1
+    !
+    flow monitor ORDERS
+     record ORDER-V4
+     exporter NOW
+     exporter HISTORY
+     cache timeout inactive 5
+    !
+    interface Loopback0
+     no shutdown
+     ip address 10.138.255.11 255.255.255.255
+    !
+    interface GigabitEthernet0/0
+     no shutdown
+     ip address 10.138.10.1 255.255.255.0
+     ip flow monitor ORDERS input
+    !
+    interface GigabitEthernet0/1
+     no shutdown
+     ip address 10.138.0.1 255.255.255.252
+    !
+    ip route 0.0.0.0 0.0.0.0 10.138.0.2
+    !
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: RIDGE
+  node_definition: iosv
+  x: 0
+  y: 0
+  tags: []
+  configuration: |
+    hostname RIDGE
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    !
+    interface GigabitEthernet0/0
+     no shutdown
+     ip address 10.138.0.2 255.255.255.252
+     no ip unreachables
+    !
+    interface GigabitEthernet0/1
+     no shutdown
+     ip address 10.138.0.5 255.255.255.252
+     no ip unreachables
+    !
+    interface GigabitEthernet0/2
+     no shutdown
+     ip address 10.138.0.9 255.255.255.252
+     no ip unreachables
+    !
+    interface GigabitEthernet0/3
+     no shutdown
+     ip address 10.138.0.13 255.255.255.252
+     no ip unreachables
+    !
+    ip route 10.138.10.0 255.255.255.0 10.138.0.1
+    !
+    ip route 10.138.20.0 255.255.255.0 10.138.0.6
+    !
+    ip route 10.138.30.0 255.255.255.0 10.138.0.10
+    !
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n3
+  label: DOCK
+  node_definition: iosv
+  x: 240
+  y: 0
+  tags: []
+  configuration: |
+    hostname DOCK
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    !
+    flow record ORDER-V4
+     match ipv4 source address
+     match ipv4 destination address
+     match ipv4 protocol
+     match transport source-port
+     match transport destination-port
+     collect counter packets long
+     collect counter bytes long
+    !
+    flow exporter NOW
+     destination 10.138.30.40
+     source GigabitEthernet0/0
+     transport udp 2055
+     export-protocol netflow-v9
+     template data timeout 1
+    !
+    flow exporter HISTORY
+     destination 10.138.40.50
+     source Loopback0
+     transport udp 2056
+     export-protocol netflow-v9
+     template data timeout 1
+    !
+    flow monitor ORDERS
+     record ORDER-V4
+     exporter NOW
+     exporter HISTORY
+     cache timeout inactive 5
+    !
+    interface Loopback0
+     no shutdown
+     ip address 10.138.255.22 255.255.255.255
+    !
+    interface GigabitEthernet0/0
+     no shutdown
+     ip address 10.138.0.6 255.255.255.252
+     ip flow monitor ORDERS input
+    !
+    interface GigabitEthernet0/1
+     no shutdown
+     ip address 10.138.20.1 255.255.255.0
+    !
+    ip route 0.0.0.0 0.0.0.0 10.138.0.5
+    !
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n4
+  label: APP
+  node_definition: ubuntu
+  x: 480
+  y: 0
+  tags: []
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: app
+      manage_etc_hosts: true
+      system_info:
+        default_user:
+          name: cisco
+      users:
+      - default
+      password: cisco
+      chpasswd:
+        expire: false
+      ssh_pwauth: false
+      write_files:
+      - path: /opt/probe.py
+        permissions: '0644'
+        content: |
+          """Embedded T05 endpoint. Only the four lab IPs and loopback are used."""
+          import re
+          import select
+          import secrets
+          import socket
+          import struct
+          import sys
+          import time
+
+          ROLE, NET, PORT = 'APP', '10.138', 2056
+
+          CONTROL = ("127.0.0.1", 52777)
+          ORDERS = 10
+          DENIED = 3
+
+
+          def decode(packet, exporter, templates):
+              """RFC 3954 subset for ORDER-V4. A bad datagram cannot install templates."""
+              version, count, _, _, _, domain = struct.unpack_from("!HHIIII", packet)
+              if version != 9 or not count:
+                  raise ValueError
+              learned, rows = {}, []
+              offset, total = 20, 0
+              while offset < len(packet):
+                  kind, length = struct.unpack_from("!HH", packet, offset)
+                  if length <= 4 or offset + length > len(packet):
+                      raise ValueError
+                  data = packet[offset + 4:offset + length]
+                  offset += length
+                  if kind == 0:
+                      while data:
+                          ident, size = struct.unpack_from("!HH", data)
+                          end = 4 + 4 * size
+                          if ident < 256 or not size or end > len(data):
+                              raise ValueError
+                          fields = tuple(struct.iter_unpack("!HH", data[4:end]))
+                          widths = dict(fields)
+                          required = {8: 4, 12: 4, 4: 1, 7: 2, 11: 2, 1: 8, 2: 8}
+                          if (len(widths) != size or 0 in widths.values()
+                                  or not required.items() <= widths.items()):
+                              raise ValueError
+                          learned[exporter, domain, ident] = fields
+                          total += 1
+                          data = data[end:]
+                  else:
+                      key = exporter, domain, kind
+                      fields = learned.get(key) or templates.get(key)
+                      if not fields:
+                          raise ValueError
+                      width = sum(n for _, n in fields)
+                      records, pad = divmod(len(data), width)
+                      if not records or pad > 3 or any(data[records * width:]):
+                          raise ValueError
+                      for _ in range(records):
+                          row = {}
+                          for field, n in fields:
+                              row[field] = int.from_bytes(data[:n], "big")
+                              data = data[n:]
+                          rows.append(row)
+                      total += records
+              if total != count:
+                  raise ValueError
+              templates.update(learned)
+              return rows
+
+
+          def order(token, number):
+              # Vary the byte total too. NetFlow does not export the application nonce.
+              size = 64 + int(token[:4], 16) % 512
+              return (token.encode() + bytes([number])).ljust(size, b".")
+
+
+          class Endpoint:
+              def __init__(self, role, net, archive_port):
+                  self.role = role
+                  self.label = f"{role} {net} {archive_port}"
+                  self.client = net + ".10.11"
+                  self.targets = {"APP": (net + ".20.22", 6000), "NOW": (net + ".30.40", 2055),
+                                  "HISTORY": (net + ".40.50", archive_port)}
+                  self.exporters = (net + ".255.11", net + ".255.22")
+                  self.token = None
+                  self.port = 20000 + secrets.randbelow(10000)
+
+              def receive(self, data, peer):
+                  if not self.token:
+                      return
+                  if self.role == "APP":
+                      if peer == (self.client, self.port):
+                          self.received += 1
+                          if data in self.expected:
+                              self.expected.remove(data)
+                      return
+                  source = peer[0]
+                  if source not in self.exporters:
+                      if data == self.token.encode():
+                          self.leaks += 1
+                      return
+                  try:
+                      rows = decode(data, source, self.templates)
+                  except (ValueError, struct.error):
+                      return
+                  for row in rows:
+                      if (row[8], row[12], row[4], row[7], row[11]) != self.flow:
+                          continue
+                      index = self.exporters.index(source)
+                      # One expired record per exporter. Reject duplicates and split bursts.
+                      if self.feeds[index] == 0 and (row[2], row[1]) == self.totals:
+                          self.feeds[index] = 1
+                      else:
+                          self.feeds[index] = -1
+
+              def command(self, message):
+                  action, token, *args = message.split()
+                  if not re.fullmatch("[0-9a-f]{16}", token):
+                      raise ValueError
+                  if self.role == "CLIENT" and action == "warm":
+                      self.port = 20000 + (self.port + 1) % 10000
+                      self.token = token
+                      with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                          sock.bind((self.client, 51001))
+                          for _ in range(3):
+                              for target in self.targets.values():
+                                  sock.sendto(b"warm", target)
+                              time.sleep(0.25)
+                      return str(self.port)
+                  if self.role != "CLIENT" and action == "arm":
+                      port, = args
+                      if not 20000 <= int(port) < 30000:
+                          raise ValueError
+                      self.port, self.token = int(port), token
+                      self.expected = {order(token, i) for i in range(ORDERS)}
+                      self.received = self.leaks = 0
+                      self.templates, self.feeds = {}, [0, 0]
+                      src, dst = (int.from_bytes(socket.inet_aton(ip), "big")
+                                  for ip in (self.client, self.targets["APP"][0]))
+                      self.flow = src, dst, 17, self.port, 6000
+                      self.totals = ORDERS, ORDERS * (28 + len(order(token, 0)))
+                      return str(self.port)
+                  if token != self.token:
+                      raise ValueError
+                  if self.role == "CLIENT" and action == "send":
+                      self.token = None
+                      with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                          sock.bind((self.client, self.port))
+                          for i in range(ORDERS):
+                              sock.sendto(order(token, i), self.targets["APP"])
+                              time.sleep(0.04)
+                          for name in ("NOW", "HISTORY"):
+                              for _ in range(DENIED):
+                                  sock.sendto(token.encode(), self.targets[name])
+                      return str(self.port)
+                  if self.role != "CLIENT" and action == "check":
+                      if self.role == "APP":
+                          return f"{self.received} {len(self.expected)}"
+                      return f"{self.feeds[0]} {self.feeds[1]} {self.leaks}"
+                  raise ValueError
+
+
+          def serve(endpoint):
+              # Only the local console helper can request a test. Lab-facing sockets
+              # receive payloads but never interpret them as commands or send replies.
+              with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as control, \
+                      socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as listener:
+                  control.bind(CONTROL)
+                  sockets = [control]
+                  if endpoint.role != "CLIENT":
+                      listener.bind(endpoint.targets[endpoint.role])
+                      sockets.append(listener)
+                  while True:
+                      for sock in select.select(sockets, [], [])[0]:
+                          data, peer = sock.recvfrom(65535)
+                          if sock == listener:
+                              endpoint.receive(data, peer)
+                              continue
+                          try:
+                              message = data.decode("ascii")
+                              result = endpoint.command(message)
+                              reply = " ".join([endpoint.label, *message.split()[:2], result])
+                          except (ValueError, OSError):
+                              reply = "ERROR"
+                          control.sendto(reply.encode(), peer)
+
+
+          def main(role, net, port):
+              if sys.argv[1:] == ["serve"]:
+                  serve(Endpoint(role, net, port))
+              else:
+                  with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                      sock.settimeout(4)
+                      sock.connect(CONTROL)
+                      sock.send(" ".join(sys.argv[1:]).encode("ascii"))
+                      print(sock.recv(128).decode("ascii"))
+
+
+          if __name__ == "__main__":
+              main(ROLE, NET, PORT)
+      - path: /etc/systemd/system/encor-probe.service
+        content: |
+          [Unit]
+          Description=Isolated ENCOR lab endpoint
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          ExecStart=/usr/bin/python3 /opt/probe.py serve
+          Restart=on-failure
+          RestartSec=3
+          [Install]
+          WantedBy=multi-user.target
+      runcmd:
+      - - systemctl
+        - daemon-reload
+      - - systemctl
+        - enable
+        - --now
+        - encor-probe.service
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses:
+          - 10.138.20.22/24
+          routes:
+          - to: 0.0.0.0/0
+            via: 10.138.20.1
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+- id: n5
+  label: LIVE
+  node_definition: iosv
+  x: -160
+  y: 180
+  tags: []
+  configuration: |
+    hostname LIVE
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    !
+    ip access-list extended FEEDS
+     10 permit udp host 10.138.255.11 host 10.138.30.40 eq 2055
+     20 permit udp host 10.138.255.22 host 10.138.30.40 eq 2055
+     30 deny ip any any
+    !
+    interface GigabitEthernet0/0
+     no shutdown
+     ip address 10.138.0.10 255.255.255.252
+     ip access-group FEEDS in
+    !
+    interface GigabitEthernet0/1
+     no shutdown
+     ip address 10.138.30.1 255.255.255.0
+    !
+    ip route 0.0.0.0 0.0.0.0 10.138.0.9
+    !
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n6
+  label: NOW
+  node_definition: ubuntu
+  x: -400
+  y: 180
+  tags: []
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: now
+      manage_etc_hosts: true
+      system_info:
+        default_user:
+          name: cisco
+      users:
+      - default
+      password: cisco
+      chpasswd:
+        expire: false
+      ssh_pwauth: false
+      write_files:
+      - path: /opt/probe.py
+        permissions: '0644'
+        content: |
+          """Embedded T05 endpoint. Only the four lab IPs and loopback are used."""
+          import re
+          import select
+          import secrets
+          import socket
+          import struct
+          import sys
+          import time
+
+          ROLE, NET, PORT = 'NOW', '10.138', 2056
+
+          CONTROL = ("127.0.0.1", 52777)
+          ORDERS = 10
+          DENIED = 3
+
+
+          def decode(packet, exporter, templates):
+              """RFC 3954 subset for ORDER-V4. A bad datagram cannot install templates."""
+              version, count, _, _, _, domain = struct.unpack_from("!HHIIII", packet)
+              if version != 9 or not count:
+                  raise ValueError
+              learned, rows = {}, []
+              offset, total = 20, 0
+              while offset < len(packet):
+                  kind, length = struct.unpack_from("!HH", packet, offset)
+                  if length <= 4 or offset + length > len(packet):
+                      raise ValueError
+                  data = packet[offset + 4:offset + length]
+                  offset += length
+                  if kind == 0:
+                      while data:
+                          ident, size = struct.unpack_from("!HH", data)
+                          end = 4 + 4 * size
+                          if ident < 256 or not size or end > len(data):
+                              raise ValueError
+                          fields = tuple(struct.iter_unpack("!HH", data[4:end]))
+                          widths = dict(fields)
+                          required = {8: 4, 12: 4, 4: 1, 7: 2, 11: 2, 1: 8, 2: 8}
+                          if (len(widths) != size or 0 in widths.values()
+                                  or not required.items() <= widths.items()):
+                              raise ValueError
+                          learned[exporter, domain, ident] = fields
+                          total += 1
+                          data = data[end:]
+                  else:
+                      key = exporter, domain, kind
+                      fields = learned.get(key) or templates.get(key)
+                      if not fields:
+                          raise ValueError
+                      width = sum(n for _, n in fields)
+                      records, pad = divmod(len(data), width)
+                      if not records or pad > 3 or any(data[records * width:]):
+                          raise ValueError
+                      for _ in range(records):
+                          row = {}
+                          for field, n in fields:
+                              row[field] = int.from_bytes(data[:n], "big")
+                              data = data[n:]
+                          rows.append(row)
+                      total += records
+              if total != count:
+                  raise ValueError
+              templates.update(learned)
+              return rows
+
+
+          def order(token, number):
+              # Vary the byte total too. NetFlow does not export the application nonce.
+              size = 64 + int(token[:4], 16) % 512
+              return (token.encode() + bytes([number])).ljust(size, b".")
+
+
+          class Endpoint:
+              def __init__(self, role, net, archive_port):
+                  self.role = role
+                  self.label = f"{role} {net} {archive_port}"
+                  self.client = net + ".10.11"
+                  self.targets = {"APP": (net + ".20.22", 6000), "NOW": (net + ".30.40", 2055),
+                                  "HISTORY": (net + ".40.50", archive_port)}
+                  self.exporters = (net + ".255.11", net + ".255.22")
+                  self.token = None
+                  self.port = 20000 + secrets.randbelow(10000)
+
+              def receive(self, data, peer):
+                  if not self.token:
+                      return
+                  if self.role == "APP":
+                      if peer == (self.client, self.port):
+                          self.received += 1
+                          if data in self.expected:
+                              self.expected.remove(data)
+                      return
+                  source = peer[0]
+                  if source not in self.exporters:
+                      if data == self.token.encode():
+                          self.leaks += 1
+                      return
+                  try:
+                      rows = decode(data, source, self.templates)
+                  except (ValueError, struct.error):
+                      return
+                  for row in rows:
+                      if (row[8], row[12], row[4], row[7], row[11]) != self.flow:
+                          continue
+                      index = self.exporters.index(source)
+                      # One expired record per exporter. Reject duplicates and split bursts.
+                      if self.feeds[index] == 0 and (row[2], row[1]) == self.totals:
+                          self.feeds[index] = 1
+                      else:
+                          self.feeds[index] = -1
+
+              def command(self, message):
+                  action, token, *args = message.split()
+                  if not re.fullmatch("[0-9a-f]{16}", token):
+                      raise ValueError
+                  if self.role == "CLIENT" and action == "warm":
+                      self.port = 20000 + (self.port + 1) % 10000
+                      self.token = token
+                      with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                          sock.bind((self.client, 51001))
+                          for _ in range(3):
+                              for target in self.targets.values():
+                                  sock.sendto(b"warm", target)
+                              time.sleep(0.25)
+                      return str(self.port)
+                  if self.role != "CLIENT" and action == "arm":
+                      port, = args
+                      if not 20000 <= int(port) < 30000:
+                          raise ValueError
+                      self.port, self.token = int(port), token
+                      self.expected = {order(token, i) for i in range(ORDERS)}
+                      self.received = self.leaks = 0
+                      self.templates, self.feeds = {}, [0, 0]
+                      src, dst = (int.from_bytes(socket.inet_aton(ip), "big")
+                                  for ip in (self.client, self.targets["APP"][0]))
+                      self.flow = src, dst, 17, self.port, 6000
+                      self.totals = ORDERS, ORDERS * (28 + len(order(token, 0)))
+                      return str(self.port)
+                  if token != self.token:
+                      raise ValueError
+                  if self.role == "CLIENT" and action == "send":
+                      self.token = None
+                      with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                          sock.bind((self.client, self.port))
+                          for i in range(ORDERS):
+                              sock.sendto(order(token, i), self.targets["APP"])
+                              time.sleep(0.04)
+                          for name in ("NOW", "HISTORY"):
+                              for _ in range(DENIED):
+                                  sock.sendto(token.encode(), self.targets[name])
+                      return str(self.port)
+                  if self.role != "CLIENT" and action == "check":
+                      if self.role == "APP":
+                          return f"{self.received} {len(self.expected)}"
+                      return f"{self.feeds[0]} {self.feeds[1]} {self.leaks}"
+                  raise ValueError
+
+
+          def serve(endpoint):
+              # Only the local console helper can request a test. Lab-facing sockets
+              # receive payloads but never interpret them as commands or send replies.
+              with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as control, \
+                      socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as listener:
+                  control.bind(CONTROL)
+                  sockets = [control]
+                  if endpoint.role != "CLIENT":
+                      listener.bind(endpoint.targets[endpoint.role])
+                      sockets.append(listener)
+                  while True:
+                      for sock in select.select(sockets, [], [])[0]:
+                          data, peer = sock.recvfrom(65535)
+                          if sock == listener:
+                              endpoint.receive(data, peer)
+                              continue
+                          try:
+                              message = data.decode("ascii")
+                              result = endpoint.command(message)
+                              reply = " ".join([endpoint.label, *message.split()[:2], result])
+                          except (ValueError, OSError):
+                              reply = "ERROR"
+                          control.sendto(reply.encode(), peer)
+
+
+          def main(role, net, port):
+              if sys.argv[1:] == ["serve"]:
+                  serve(Endpoint(role, net, port))
+              else:
+                  with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                      sock.settimeout(4)
+                      sock.connect(CONTROL)
+                      sock.send(" ".join(sys.argv[1:]).encode("ascii"))
+                      print(sock.recv(128).decode("ascii"))
+
+
+          if __name__ == "__main__":
+              main(ROLE, NET, PORT)
+      - path: /etc/systemd/system/encor-probe.service
+        content: |
+          [Unit]
+          Description=Isolated ENCOR lab endpoint
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          ExecStart=/usr/bin/python3 /opt/probe.py serve
+          Restart=on-failure
+          RestartSec=3
+          [Install]
+          WantedBy=multi-user.target
+      runcmd:
+      - - systemctl
+        - daemon-reload
+      - - systemctl
+        - enable
+        - --now
+        - encor-probe.service
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses:
+          - 10.138.30.40/24
+          routes:
+          - to: 0.0.0.0/0
+            via: 10.138.30.1
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+- id: n7
+  label: ARCH
+  node_definition: iosv
+  x: 160
+  y: 180
+  tags: []
+  configuration: |
+    hostname ARCH
+    no ip domain-lookup
+    service timestamps log datetime msec
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+     exit
+    !
+    ip access-list extended FEEDS
+     10 permit udp host 10.138.255.11 host 10.138.40.50 eq 2056
+     30 deny ip any any
+    !
+    interface GigabitEthernet0/0
+     no shutdown
+     ip address 10.138.0.14 255.255.255.252
+     ip access-group FEEDS in
+    !
+    interface GigabitEthernet0/1
+     no shutdown
+     ip address 10.138.40.1 255.255.255.0
+    !
+    ip route 0.0.0.0 0.0.0.0 10.138.0.13
+    !
+    end
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: GigabitEthernet0/0
+    slot: 0
+    type: physical
+  - id: i2
+    label: GigabitEthernet0/1
+    slot: 1
+    type: physical
+  - id: i3
+    label: GigabitEthernet0/2
+    slot: 2
+    type: physical
+  - id: i4
+    label: GigabitEthernet0/3
+    slot: 3
+    type: physical
+- id: n8
+  label: HISTORY
+  node_definition: ubuntu
+  x: 400
+  y: 180
+  tags: []
+  configuration:
+  - name: user-data
+    content: |
+      #cloud-config
+      hostname: history
+      manage_etc_hosts: true
+      system_info:
+        default_user:
+          name: cisco
+      users:
+      - default
+      password: cisco
+      chpasswd:
+        expire: false
+      ssh_pwauth: false
+      write_files:
+      - path: /opt/probe.py
+        permissions: '0644'
+        content: |
+          """Embedded T05 endpoint. Only the four lab IPs and loopback are used."""
+          import re
+          import select
+          import secrets
+          import socket
+          import struct
+          import sys
+          import time
+
+          ROLE, NET, PORT = 'HISTORY', '10.138', 2056
+
+          CONTROL = ("127.0.0.1", 52777)
+          ORDERS = 10
+          DENIED = 3
+
+
+          def decode(packet, exporter, templates):
+              """RFC 3954 subset for ORDER-V4. A bad datagram cannot install templates."""
+              version, count, _, _, _, domain = struct.unpack_from("!HHIIII", packet)
+              if version != 9 or not count:
+                  raise ValueError
+              learned, rows = {}, []
+              offset, total = 20, 0
+              while offset < len(packet):
+                  kind, length = struct.unpack_from("!HH", packet, offset)
+                  if length <= 4 or offset + length > len(packet):
+                      raise ValueError
+                  data = packet[offset + 4:offset + length]
+                  offset += length
+                  if kind == 0:
+                      while data:
+                          ident, size = struct.unpack_from("!HH", data)
+                          end = 4 + 4 * size
+                          if ident < 256 or not size or end > len(data):
+                              raise ValueError
+                          fields = tuple(struct.iter_unpack("!HH", data[4:end]))
+                          widths = dict(fields)
+                          required = {8: 4, 12: 4, 4: 1, 7: 2, 11: 2, 1: 8, 2: 8}
+                          if (len(widths) != size or 0 in widths.values()
+                                  or not required.items() <= widths.items()):
+                              raise ValueError
+                          learned[exporter, domain, ident] = fields
+                          total += 1
+                          data = data[end:]
+                  else:
+                      key = exporter, domain, kind
+                      fields = learned.get(key) or templates.get(key)
+                      if not fields:
+                          raise ValueError
+                      width = sum(n for _, n in fields)
+                      records, pad = divmod(len(data), width)
+                      if not records or pad > 3 or any(data[records * width:]):
+                          raise ValueError
+                      for _ in range(records):
+                          row = {}
+                          for field, n in fields:
+                              row[field] = int.from_bytes(data[:n], "big")
+                              data = data[n:]
+                          rows.append(row)
+                      total += records
+              if total != count:
+                  raise ValueError
+              templates.update(learned)
+              return rows
+
+
+          def order(token, number):
+              # Vary the byte total too. NetFlow does not export the application nonce.
+              size = 64 + int(token[:4], 16) % 512
+              return (token.encode() + bytes([number])).ljust(size, b".")
+
+
+          class Endpoint:
+              def __init__(self, role, net, archive_port):
+                  self.role = role
+                  self.label = f"{role} {net} {archive_port}"
+                  self.client = net + ".10.11"
+                  self.targets = {"APP": (net + ".20.22", 6000), "NOW": (net + ".30.40", 2055),
+                                  "HISTORY": (net + ".40.50", archive_port)}
+                  self.exporters = (net + ".255.11", net + ".255.22")
+                  self.token = None
+                  self.port = 20000 + secrets.randbelow(10000)
+
+              def receive(self, data, peer):
+                  if not self.token:
+                      return
+                  if self.role == "APP":
+                      if peer == (self.client, self.port):
+                          self.received += 1
+                          if data in self.expected:
+                              self.expected.remove(data)
+                      return
+                  source = peer[0]
+                  if source not in self.exporters:
+                      if data == self.token.encode():
+                          self.leaks += 1
+                      return
+                  try:
+                      rows = decode(data, source, self.templates)
+                  except (ValueError, struct.error):
+                      return
+                  for row in rows:
+                      if (row[8], row[12], row[4], row[7], row[11]) != self.flow:
+                          continue
+                      index = self.exporters.index(source)
+                      # One expired record per exporter. Reject duplicates and split bursts.
+                      if self.feeds[index] == 0 and (row[2], row[1]) == self.totals:
+                          self.feeds[index] = 1
+                      else:
+                          self.feeds[index] = -1
+
+              def command(self, message):
+                  action, token, *args = message.split()
+                  if not re.fullmatch("[0-9a-f]{16}", token):
+                      raise ValueError
+                  if self.role == "CLIENT" and action == "warm":
+                      self.port = 20000 + (self.port + 1) % 10000
+                      self.token = token
+                      with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                          sock.bind((self.client, 51001))
+                          for _ in range(3):
+                              for target in self.targets.values():
+                                  sock.sendto(b"warm", target)
+                              time.sleep(0.25)
+                      return str(self.port)
+                  if self.role != "CLIENT" and action == "arm":
+                      port, = args
+                      if not 20000 <= int(port) < 30000:
+                          raise ValueError
+                      self.port, self.token = int(port), token
+                      self.expected = {order(token, i) for i in range(ORDERS)}
+                      self.received = self.leaks = 0
+                      self.templates, self.feeds = {}, [0, 0]
+                      src, dst = (int.from_bytes(socket.inet_aton(ip), "big")
+                                  for ip in (self.client, self.targets["APP"][0]))
+                      self.flow = src, dst, 17, self.port, 6000
+                      self.totals = ORDERS, ORDERS * (28 + len(order(token, 0)))
+                      return str(self.port)
+                  if token != self.token:
+                      raise ValueError
+                  if self.role == "CLIENT" and action == "send":
+                      self.token = None
+                      with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                          sock.bind((self.client, self.port))
+                          for i in range(ORDERS):
+                              sock.sendto(order(token, i), self.targets["APP"])
+                              time.sleep(0.04)
+                          for name in ("NOW", "HISTORY"):
+                              for _ in range(DENIED):
+                                  sock.sendto(token.encode(), self.targets[name])
+                      return str(self.port)
+                  if self.role != "CLIENT" and action == "check":
+                      if self.role == "APP":
+                          return f"{self.received} {len(self.expected)}"
+                      return f"{self.feeds[0]} {self.feeds[1]} {self.leaks}"
+                  raise ValueError
+
+
+          def serve(endpoint):
+              # Only the local console helper can request a test. Lab-facing sockets
+              # receive payloads but never interpret them as commands or send replies.
+              with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as control, \
+                      socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as listener:
+                  control.bind(CONTROL)
+                  sockets = [control]
+                  if endpoint.role != "CLIENT":
+                      listener.bind(endpoint.targets[endpoint.role])
+                      sockets.append(listener)
+                  while True:
+                      for sock in select.select(sockets, [], [])[0]:
+                          data, peer = sock.recvfrom(65535)
+                          if sock == listener:
+                              endpoint.receive(data, peer)
+                              continue
+                          try:
+                              message = data.decode("ascii")
+                              result = endpoint.command(message)
+                              reply = " ".join([endpoint.label, *message.split()[:2], result])
+                          except (ValueError, OSError):
+                              reply = "ERROR"
+                          control.sendto(reply.encode(), peer)
+
+
+          def main(role, net, port):
+              if sys.argv[1:] == ["serve"]:
+                  serve(Endpoint(role, net, port))
+              else:
+                  with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                      sock.settimeout(4)
+                      sock.connect(CONTROL)
+                      sock.send(" ".join(sys.argv[1:]).encode("ascii"))
+                      print(sock.recv(128).decode("ascii"))
+
+
+          if __name__ == "__main__":
+              main(ROLE, NET, PORT)
+      - path: /etc/systemd/system/encor-probe.service
+        content: |
+          [Unit]
+          Description=Isolated ENCOR lab endpoint
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          ExecStart=/usr/bin/python3 /opt/probe.py serve
+          Restart=on-failure
+          RestartSec=3
+          [Install]
+          WantedBy=multi-user.target
+      runcmd:
+      - - systemctl
+        - daemon-reload
+      - - systemctl
+        - enable
+        - --now
+        - encor-probe.service
+  - name: network-config
+    content: |
+      version: 2
+      ethernets:
+        ens2:
+          dhcp4: false
+          addresses:
+          - 10.138.40.50/24
+          routes:
+          - to: 0.0.0.0/0
+            via: 10.138.40.1
+  interfaces:
+  - id: i0
+    label: ens2
+    slot: 0
+    type: physical
+links:
+- id: l0
+  n1: n1
+  i1: i1
+  n2: n0
+  i2: i0
+  label: INLET Gi0/0 — CLIENT ens2
+- id: l1
+  n1: n1
+  i1: i2
+  n2: n2
+  i2: i1
+  label: INLET Gi0/1 — RIDGE Gi0/0
+- id: l2
+  n1: n2
+  i1: i2
+  n2: n3
+  i2: i1
+  label: RIDGE Gi0/1 — DOCK Gi0/0
+- id: l3
+  n1: n3
+  i1: i2
+  n2: n4
+  i2: i0
+  label: DOCK Gi0/1 — APP ens2
+- id: l4
+  n1: n2
+  i1: i3
+  n2: n5
+  i2: i1
+  label: RIDGE Gi0/2 — LIVE Gi0/0
+- id: l5
+  n1: n5
+  i1: i2
+  n2: n6
+  i2: i0
+  label: LIVE Gi0/1 — NOW ens2
+- id: l6
+  n1: n2
+  i1: i4
+  n2: n7
+  i2: i1
+  label: RIDGE Gi0/3 — ARCH Gi0/0
+- id: l7
+  n1: n7
+  i1: i2
+  n2: n8
+  i2: i0
+  label: ARCH Gi0/1 — HISTORY ens2
+annotations:
+- type: rectangle
+  x1: -570
+  y1: -294
+  x2: 1140
+  y2: 204
+  color: '#E4EFFAFF'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: text
+  x1: -552
+  y1: -280
+  text_content: ENCOR T05 - 99732
+  color: '#173351FF'
+  border_color: '#00000000'
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  text_bold: true
+  text_italic: false
+  text_font: sans-serif
+  text_size: 14
+  text_unit: pt
+  z_index: 1
+- type: text
+  x1: -552
+  y1: -248
+  text_content: |-
+    Orders arrive at the application, but records are missing from the combined flow report. The
+    first and last routers on the order path must observe the requests on ingress with ORDERS. Each
+    must export NetFlow v9 from its own Loopback0 to both collectors. Preserve all object names. At
+    each collector edge, allow UDP from each exporter /32 only to that collector's IP address and
+    destination port. Retain the final deny.
+  color: '#173351FF'
+  border_color: '#00000000'
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 11
+  text_unit: pt
+  z_index: 1
+- type: text
+  x1: -552
+  y1: -121
+  text_content: Inventory & addressing in Lab Notes   /   Probe · APP must receive UDP/6000. Both collectors must decode records from both exporters.
+  color: '#173351FF'
+  border_color: '#00000000'
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  text_bold: false
+  text_italic: false
+  text_font: sans-serif
+  text_size: 10
+  text_unit: pt
+  z_index: 1
+- type: rectangle
+  x1: -554
+  y1: -46
+  x2: 148
+  y2: 105
+  color: '#14B8A621'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: -314
+  y1: -46
+  x2: 148
+  y2: 105
+  color: '#3B82F61E'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: -74
+  y1: -46
+  x2: 148
+  y2: 105
+  color: '#3B82F61E'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: 166
+  y1: -46
+  x2: 148
+  y2: 105
+  color: '#3B82F61E'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: 406
+  y1: -46
+  x2: 148
+  y2: 105
+  color: '#14B8A621'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: -234
+  y1: 134
+  x2: 148
+  y2: 105
+  color: '#3B82F61E'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: -474
+  y1: 134
+  x2: 148
+  y2: 105
+  color: '#14B8A621'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: 86
+  y1: 134
+  x2: 148
+  y2: 105
+  color: '#3B82F61E'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
+- type: rectangle
+  x1: 326
+  y1: 134
+  x2: 148
+  y2: 105
+  color: '#14B8A621'
+  border_color: '#465C79FF'
+  border_radius: 12
+  border_style: ''
+  rotation: 0
+  thickness: 1
+  z_index: 0
