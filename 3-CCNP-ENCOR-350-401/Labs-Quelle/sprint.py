@@ -18,6 +18,7 @@ import sprint_bgp
 from sprint_blueprint import FORMS, breakdown
 import sprint_design
 import sprint_grade
+import sprint_incident
 import sprint_practice
 import sprint_proof
 import sprint_scenarios
@@ -34,6 +35,7 @@ def bank():
         for key, topic, prompt, right, wrong, explanation in cases:
             rows.append(dict(id=key, topic=topic, prompt=prompt, options=[*right, *wrong],
                              count=len(right), explanation=explanation))
+    rows += [dict(id=k, topic=t) for k, t in sprint_incident.TOPICS.items()]
     return {entry["id"]: entry for entry in rows}
 
 
@@ -41,6 +43,7 @@ def paper(index, entries, *, classic=False):
     """Interleave configurations, written work and analysis on either track."""
     if index not in range(1, 6):
         raise ValueError("Prüfung P1 bis P5 wählen.")
+    ticket = f"T{index:02d}"
     if classic:
         def pick(group):
             return [k for k in entries if k.rstrip("0123456789") == group][index-1::5]
@@ -48,6 +51,7 @@ def paper(index, entries, *, classic=False):
         sections = [pick("K"), pick("B"), pick("D"), pick("S"), practical]
     else:
         keys = " ".join(FORMS[index-1]).split()
+        keys.remove(ticket)
         sections = [[k for k in keys if k.startswith("K")], [k for k in keys if not k.startswith("K")]]
     rng = random.Random(1903+index)
     for section in sections:
@@ -59,6 +63,9 @@ def paper(index, entries, *, classic=False):
     for i, key in enumerate(configuration):
         start, stop = (i*len(other))//len(configuration), ((i+1)*len(other))//len(configuration)
         result.extend([key, *other[start:stop]])
+    # Keep all old question/choice streams stable. Reserve time for diagnosis
+    # before the second half, between two shorter items.
+    result.insert(11+index, ticket)
     return result
 
 
@@ -69,6 +76,8 @@ def clocks(seconds):
 
 def window(entry):
     key = entry["id"]
+    if key in sprint_incident.TOPICS:
+        return 15*60
     if key.startswith("K"):
         return (5+(int(key[1:])-1)%3)*60
     if "grade" in entry:
@@ -201,14 +210,25 @@ def verify_effect(sprint, challenge, deadline, cml):
         print("Zwei Werte mit Leerzeichen eingeben.")
 
 
+def mode_for(entry, sprint, cml):
+    if entry["id"] in sprint_incident.TOPICS:
+        return "Fehlersuche"
+    if sprint:
+        return "CML" if cml else "Sollzeilen"
+    return "Praxis" if "grade" in entry else "Analyse"
+
+
 def task(entry, sprint, cml, finish, rng):
     key = entry["id"]
-    mode = ("CML" if cml else "Sollzeilen") if sprint else ("Praxis" if "grade" in entry else "Analyse")
+    mode = mode_for(entry, sprint, cml)
     start = time.monotonic()
     stop = min(start + window(entry), finish)
     print(f"\n{key} · {mode} · Zeit {clocks(stop-start)}")
     checks = {}
-    if sprint:
+    case = entry.get("incident")
+    if case:
+        feedback = "Keine gültige Abgabe.\n"+sprint_incident.solution(case)
+    elif sprint:
         feedback = sprint.brief.check + "\nSollzeilen für den Ausgangszustand\n" + sprint_grade.answer(sprint)
     else:
         feedback = entry["explanation"]
@@ -216,7 +236,13 @@ def task(entry, sprint, cml, finish, rng):
             answers = entry["options"][:entry.get("count", 1)]
             feedback = "".join("Richtig · "+item+"\n" for item in answers) + feedback
     try:
-        if sprint:
+        if case:
+            def read():
+                return read_until(clocks(stop-time.monotonic())+" > ", stop)
+            outcome = sprint_incident.work(case, read)
+            checks = outcome.checks
+            feedback = outcome.feedback(case)
+        elif sprint:
             print("Change only", sprint.device, "· preserve all unrelated services.")
             display(sprint.order)
             print("Nach DONE folgt eine offene Gegenprobe im selben Zeitfenster.")
@@ -255,7 +281,7 @@ def report(results, title, seed, elapsed):
     if len(results) == 1:
         elapsed = results[0].seconds
     print(f"\n{title} · {clocks(elapsed)} · {sum(r.status == 'OK' for r in results)} von {len(results)} vollständig")
-    for mode in ("CML", "Sollzeilen", "Analyse", "Praxis"):
+    for mode in ("CML", "Sollzeilen", "Fehlersuche", "Analyse", "Praxis"):
         part = [r for r in results if r.mode == mode]
         if part:
             print(f"{mode} · {sum(r.status=='OK' for r in part)}/{len(part)}")
@@ -340,6 +366,7 @@ def play(key, entries, seed, folder, *, cml=False, export=False, classic=False):
         print("Für die Abgabe terminal length 0 setzen. Die Konfigurationsprüfung ersetzt keinen Verkehrstest.")
     if exam:
         print(f"{len(keys)} Aufgaben · 120 Minuten insgesamt · zusätzlich Zeit pro Aufgabe.")
+        print("Freie Fehlersuche · bis zu 15 Minuten innerhalb der Gesamtzeit.")
         print("Eine Antwort ist verbindlich. Auswertung und Erklärungen erst am Schluss.")
     print("Zeitkontrolle bei jeder Eingabe. SKIP überspringt, ABBRUCH beendet den Lauf.")
     input("Enter zum Start ")
@@ -350,11 +377,13 @@ def play(key, entries, seed, folder, *, cml=False, export=False, classic=False):
         entry = entries[k]
         s = sprints.get(k)
         if time.monotonic() >= finish:
-            mode = ("CML" if k in live else "Sollzeilen") if s else ("Praxis" if "grade" in entry else "Analyse")
+            mode = mode_for(entry, s, k in live)
             results.append(Result(k, entry["topic"], mode, "ZEIT", 0, {}, "Nicht bearbeitet."))
             continue
         if exam:
             print(f"\n{i}/{len(keys)} · Gesamtzeit übrig {clocks(finish-time.monotonic())}")
+        if k in sprint_incident.TOPICS:
+            entry = dict(entry, incident=sprint_incident.draw(k, seed))
         results.append(task(entry, s, k in live, finish, rng))
     report(results, title, seed, time.monotonic()-start)
     return 0 if all(r.status=="OK" for r in results) else 1
@@ -370,9 +399,10 @@ ENCOR   /   Kurztraining
   SEC01–08    Security                 7 min
   AUT01–08    Automation               7 min
   X01–X57     Zwei Entscheidungen      2 min
+  T01–T05     Freie Fehlersuche       15 min
   P1–P5       Abschlussprüfung       120 min
 
-Enter zieht eine Kurzaufgabe. K, B, S, D, X, SEC oder AUT zieht aus der Gruppe.
+Enter zieht eine Kurzaufgabe. K, T, B, S, D, X, SEC oder AUT zieht aus der Gruppe.
 Für den CML-Import CML anhängen, z. B. K07 CML oder P2 CML.
 """)
     words = input("Auswahl > ").upper().split()
@@ -410,7 +440,7 @@ def bundle(folder, seed):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("key", nargs="?", help="K01–50, B01–40, S01–100, D01–30, X01–57, SEC01–08, AUT01–08, P1–5")
+    parser.add_argument("key", nargs="?", help="K01–50, T01–05, B01–40, S01–100, D01–30, X01–57, SEC01–08, AUT01–08, P1–5")
     parser.add_argument("--klassisch", action="store_true", help="Frühere Prüfungsverteilung mit acht BGP-Fällen")
     parser.add_argument("--seed", type=int, help="Startwert einer früheren Runde")
     parser.add_argument("--ordner", type=Path, default=Path.cwd()/"Sprint-CML")
@@ -426,7 +456,7 @@ def main():
             return bundle(args.ordner, seed)
         entries = bank()
         key, cml = (args.key.upper(), False) if args.key else menu()
-        if key in ("K", "B", "D", "S", "X", "AUT", "SEC"):
+        if key in ("K", "T", "B", "D", "S", "X", "AUT", "SEC"):
             key = random.Random(seed).choice([k for k in entries if k.rstrip("0123456789") == key])
         if key not in entries and key not in ("P1","P2","P3","P4","P5"):
             raise ValueError("Unbekannte Aufgabe. Beispiele für die Eingabe sind K07, S100 und P1.")

@@ -1,6 +1,6 @@
 # CCNP ENCOR 350-401 v1.2 Vorbereitung
 
-[**Kurztraining mit 50 IOS-Aufträgen**](CML-Labs/Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Einfach- und 57 Mehrfachauswahlfragen und fünf 120-Minuten-Prüfungen. [Windows-Start](ENCOR-Kurztraining.cmd)
+[**Kurztraining mit 50 IOS-Aufträgen**](CML-Labs/Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Einfach- und 57 Mehrfachauswahlfragen. Alle fünf 120-Minuten-Prüfungen enthalten jetzt eine freie Fehlersuche auf mehreren Geräten mit automatischer Bewertung. [Windows-Start](ENCOR-Kurztraining.cmd)
 
 [**Prüfmodus für alle 48 Labs**](CML-Labs/Pruefmodus.md) · 378 CML-Varianten und neun Analysefälle. Wähle einen Einzelauftrag oder eine Trainingsrunde mit fünf Abschnitten.
 

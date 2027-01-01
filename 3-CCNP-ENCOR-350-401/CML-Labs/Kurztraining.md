@@ -20,7 +20,8 @@ python Labs-Quelle/sprint.py
 | SEC01–SEC08 | Security-Praxis mit selbst erstellten Antworten | 7 min |
 | AUT01–AUT08 | Programmierung, Datenformate und Automatisierung | 7 min |
 | X01–X57 | Zwei Entscheidungen aus fünf Optionen zu einem gemeinsamen Befund | 120 s |
-| P1–P5 | Je eine themenübergreifende Prüfung mit 47 oder 48 Aufgaben | 120 min insgesamt |
+| T01–T05 | Freie Fehlersuche auf mehreren Geräten | 15 min |
+| P1–P5 | Je eine themenübergreifende Prüfung mit 48 oder 49 Aufgaben | 120 min insgesamt |
 
 Gib nur das Kürzel ein, etwa `B` oder `AUT`, um eine Aufgabe der Gruppe auszulosen. Enter zieht eine K-Aufgabe. Die Uhr startet nach der Startbestätigung. Bei einer Auswahlfrage zählt die erste gültige Eingabe. Bei X-Aufgaben gibst du zwei verschiedene Nummern gemeinsam ein, etwa `2 4` oder `4,2`. Beide müssen stimmen. Bei einer mehrzeiligen Antwort bleiben auch Leerzeilen erhalten. `SKIP` überspringt die Aufgabe, `ABBRUCH` beendet den Lauf.
 
@@ -76,6 +77,50 @@ python Labs-Quelle/sprint.py --paket --seed 350401
 
 Mit demselben Startwert erhältst du dieselbe K-Aufgabe im lokalen und im CML-Modus. `--export` erzeugt nur die Importdatei. `--paket` schreibt alle 50 YAML-Dateien mit einer Starttabelle in ein ZIP. Entpacke es und importiere die gewünschte YAML einzeln. Für die Abgabe steht in `START.md` der zugehörige Startbefehl. Vorhandene abweichende Dateien werden nicht überschrieben. Standardordner ist `Sprint-CML`. Mit `--ordner` kannst du ihn ändern.
 
+## Freie Fehlersuche auf mehreren Geräten
+
+Jede Prüfung enthält einen zusammenhängenden Störungsfall. Du bekommst eine Dienstbeschreibung, einen Netzplan und Messwerte. Welche Geräte du untersuchst und in welcher Reihenfolge du sie änderst, entscheidest du selbst. Ein anderer Startwert kann die Fehler auf andere Geräte verteilen. Es gibt auch funktionierende Verbindungen, die bei der Reparatur intakt bleiben müssen.
+
+| Prüfung | Fall | Was du untersuchst |
+|---|---|---|
+| P1 | T01 | OSPF zwischen fünf Standorten, Nachbarn, Datenbank und lokale Routen |
+| P2 | T02 | Campuszugang, VLANs, LACP sowie Hin- und Rückweg zu einem Dienst |
+| P3 | T03 | ACLs für zwei Standorte, Anfragen, Antworten und gesperrte Kontrollpakete |
+| P4 | T04 | Zwei BGP-Provider, Pfadauswahl, Exportgrenzen und Ausfall je eines Anschlusses |
+| P5 | T05 | NetFlow vom Messpunkt über den Transport bis zu zwei Collectoren |
+
+**Für den ersten Versuch** kannst du im Menü `T` für einen zufälligen Fall wählen oder den Fall einzeln starten.
+
+```console
+python Labs-Quelle/sprint.py T03 --seed 350401
+```
+
+1. Vergleiche einen gestörten und einen funktionierenden Dienst. Prüfe mit `MAP`, welche Abschnitte des Wegs sie gemeinsam haben.
+2. Ersetze `NAME` durch einen Gerätenamen im Netzplan. `SHOW NAME ?` listet die verfügbaren Ausgaben auf. Mit `NAME show ip route` fragst du beispielsweise die Routingtabelle ab. `RUN NAME` zeigt die Konfiguration. Prüfe auch die Gegenstelle.
+3. Beginne jeden Änderungsblock mit `DEVICE NAME`. Darunter gehören nur die fehlenden oder korrigierten Sollzeilen im vollständigen IOS-Kontext. Eine Sollzeile ersetzt eine falsche Einstellung. Bei nummerierten Regeln bleibt die Sequenz erhalten. Schreibe keine zusätzlichen Löschbefehle und kopiere keine unveränderten Zeilen.
+4. Nutze `TEST` auch nach einer Teilreparatur. Die Ausgaben und die Diensttests zeigen den simulierten Zustand nach Konvergenz. Prüfe, welche Symptome bleiben und ob eine andere Störung erst jetzt sichtbar wird. Kontrolliere auch die negativen Tests.
+5. Prüfe mit `PLAN` deinen Entwurf. `UNDO` entfernt die letzte Zeile, `RESET NAME` entfernt die Änderungen für ein Gerät und `RESET` leert den gesamten Entwurf. Mit `HELP` siehst du die Eingabehilfe.
+6. Erst `DONE` gibt den gesamten Fall ab. Alle Abfragen und Änderungen teilen sich 15 Minuten innerhalb der 120 Prüfungsminuten. Für volle Wertung müssen die Änderungen auf den richtigen Geräten im passenden Kontext stehen und alle Dienste die Abnahme bestehen. Doppelte Zeilen, unnötige Änderungen und Eingriffe außerhalb des Auftrags verhindern die volle Wertung.
+
+So sieht die Eingabe in einem anderen Netz aus. Du kannst zwischen den Blöcken jederzeit weitere Anzeigen abrufen.
+
+```text
+RUN LAB9
+LAB9 show ip ospf neighbor
+DEVICE LAB9
+interface GigabitEthernet0/2
+ ip ospf cost 35
+TEST
+DEVICE LAB8
+router ospf 1
+ passive-interface Loopback8
+PLAN
+TEST
+DONE
+```
+
+Die T-Fälle laufen auch in einer Prüfung mit CML-Anteil im lokalen Trainer. Der Trainer modelliert die für den jeweiligen Auftrag relevanten Konfigurationszeilen, Protokollzustände und Messungen. Er akzeptiert die vorgesehenen Sollzeilen und ausgewählte gleichwertige Schreibweisen. Bei einem unvollständigen oder nicht darstellbaren Entwurf kennzeichnet er die Vorschau als Ausgangslage. Es werden keine Befehle auf echten Geräten ausgeführt.
+
 ## Praxisstrecken
 
 **Security** · SEC01 bis SEC08 führen von TACACS+-Entscheidungen und VTY-Zugriff über ACL und CoPP zu MACsec, TrustSec, API-Rechten, 802.1X und Segmentierung. Nach SEC01 kannst du im [AAA-Trainer](AAA-Praxis/README.md) mit neun Messaufträgen die Folgen von Serverausfall und expliziter Ablehnung vergleichen. Für die Gegenmessung auf virtuellen Geräten gibt es [Lab 11B](11-Zugriff-AAA/AAA-Server/README.md).
@@ -86,15 +131,15 @@ Mit demselben Startwert erhältst du dieselbe K-Aufgabe im lokalen und im CML-Mo
 
 Wähle **P1** für den Offline-Durchgang oder **P1 CML** für zwei eingebettete CML-Aufträge. Im zweiten Modus importierst du beide Topologien vor dem Start der Uhr. Die zwei CML-Aufträge ersetzen zwei der zehn lokalen K-Aufträge. Mindestens acht K-Aufträge pro regulärer Prüfung enthalten jeweils mehrere Fehler. Bei bis zu zwei Aufträgen kann die Ausgangslage bereits stimmen.
 
-Jede Prüfung enthält **34 Theorieaufgaben** und drei oder vier selbst erstellte Arbeitsprodukte zusätzlich zu den zehn K-Aufträgen. Die Aufgaben verteilen sich näherungsweise wie im [Cisco-Themenplan für ENCOR v1.2](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Eine Aufgabe zählt für ihren Hauptbereich. Der [Blindtest mit Gegenproben](Konfiguration-Blindtest.md) zeigt Ergebnisse und Grenzen der Auswertung. Der [frühere Theorietest](Theorie-Blindtest.md) dokumentiert den Vorgängerstand.
+Jede Prüfung enthält **34 Theorieaufgaben** sowie zehn K-Aufträge, einen freien Störungsfall und drei oder vier weitere praktische Aufgaben. Die Aufgaben verteilen sich näherungsweise wie im [Cisco-Themenplan für ENCOR v1.2](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Eine Aufgabe zählt für ihren Hauptbereich. Der [Blindtest der neuen Störungsfälle](Fehlersuche-Blindtest.md) dokumentiert die komplette Prüfung. Der [frühere Blindtest mit Gegenproben](Konfiguration-Blindtest.md) zeigt Ergebnisse und Grenzen der Auswertung. Der [frühere Theorietest](Theorie-Blindtest.md) dokumentiert den Vorgängerstand.
 
 | Form | Show-Ausgaben | Design | BGP | Zwei aus fünf | Insgesamt mit Praxis |
 |---|---:|---:|---:|---:|---:|
-| P1 | 17 | 6 | 1 | 10 | 48 |
-| P2 | 17 | 6 | 1 | 10 | 47 |
-| P3 | 17 | 5 | 1 | 11 | 47 |
-| P4 | 14 | 7 | 1 | 12 | 47 |
-| P5 | 15 | 4 | 1 | 14 | 47 |
+| P1 | 17 | 6 | 1 | 10 | 49 |
+| P2 | 17 | 6 | 1 | 10 | 48 |
+| P3 | 17 | 5 | 1 | 11 | 48 |
+| P4 | 14 | 7 | 1 | 12 | 48 |
+| P5 | 15 | 4 | 1 | 14 | 48 |
 
 ### So gehst du an die Theoriefragen heran
 
@@ -109,10 +154,10 @@ Bei S, D und B wählst du in den Abschlussprüfungen **eine von vier Antworten**
 
 - Die Einzelzeit und die Gesamtzeit gelten gleichzeitig. Die Reihenfolge wechselt zwischen Aufgabenarten. Es gibt keine Rückkehr zu einer abgeschlossenen Aufgabe.
 - Nach der letzten Abgabe siehst du die Ergebnisse je Format und Themenbereich, offene Teilziele, Begründungen und eine Wiederholungsliste. Ein Auftrag zählt bei vollständiger, rechtzeitiger Lösung. Auch übersprungene Aufgaben und Zeitüberschreitungen zählen zum Umfang des Themenbereichs. Der lokal gespeicherte Bericht unter `~/.encor-sprints` enthält Startwert, Zeiten und Bewertung. Antworttexte und Geräteausgaben bleiben außen vor.
-- 236 der 293 verfügbaren Aufgaben kommen über die fünf Formen jeweils einmal vor. Die übrigen 57 vertiefen unter anderem BGP und spezielle Routingfälle. Starte für eine unbekannte Prüfung vor dem Einzeltraining. Ein neuer Startwert ändert Topologien, Fehler und die Reihenfolge der Antwortoptionen. Der Fragenbestand je Prüfung bleibt gleich.
-- Wiederhole nach der Auswertung die offenen K-Aufträge mit demselben Startwert und prüfe deine Diagnose anschließend mit einem anderen. Die Übungszeiten und die Wertung sind Trainingsentscheidungen. Die fünf Formen ergänzen die [bisherigen Prüfungen im Lernprofil](../Trainer/Lernprofil.md) und liefern keine Bestehensprognose.
+- 241 der 298 verfügbaren Aufgaben kommen über die fünf Formen jeweils einmal vor. Die übrigen 57 vertiefen unter anderem BGP und spezielle Routingfälle. Starte für eine unbekannte Prüfung vor dem Einzeltraining. Ein neuer Startwert ändert Topologien, Fehler und die Reihenfolge der Antwortoptionen. Der Fragenbestand je Prüfung bleibt gleich.
+- Wiederhole nach der Auswertung die offenen K- und T-Aufträge mit demselben Startwert und prüfe deine Diagnose anschließend mit einem anderen. Die Übungszeiten und die Wertung sind Trainingsentscheidungen. Die fünf Formen ergänzen die [bisherigen Prüfungen im Lernprofil](../Trainer/Lernprofil.md) und liefern keine Bestehensprognose.
 
-Für die frühere Verteilung mit acht BGP-Fällen pro Prüfung bleibt `--klassisch` verfügbar. Damit kannst du auch ältere K-Aufträge mit dem bisherigen Auswahlverfahren wiederholen. Aufgabentexte, Fehlerkatalog und Gegenproben gelten für beide Varianten. Startwerte reproduzieren einen Durchgang innerhalb desselben Versionsstands.
+Für die frühere Verteilung mit acht BGP-Fällen pro Prüfung bleibt `--klassisch` verfügbar. Damit kannst du auch ältere K-Aufträge mit dem bisherigen Auswahlverfahren wiederholen. Aufgabentexte, freie Fehlersuche, Fehlerkatalog und Gegenproben gelten für beide Varianten. Startwerte reproduzieren einen Durchgang innerhalb desselben Versionsstands.
 
 ```console
 python Labs-Quelle/sprint.py P2 --seed 350401

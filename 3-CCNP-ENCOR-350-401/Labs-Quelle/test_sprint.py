@@ -130,12 +130,12 @@ class SprintCases(unittest.TestCase):
 class TimedExam(unittest.TestCase):
     def test_classic_forms_still_include_all_original_questions(self):
         entries = run.bank()
-        self.assertEqual(len(entries),293)
+        self.assertEqual(len(entries),298)
         used = []
         for n in range(1,6):
             form = run.paper(n,entries,classic=True)
-            self.assertIn(len(form),(47,48))
-            for group,count in (("K",10),("B",8),("S",20),("D",6)):
+            self.assertIn(len(form),(48,49))
+            for group,count in (("T",1),("K",10),("B",8),("S",20),("D",6)):
                 self.assertEqual(sum(k.rstrip("0123456789")==group for k in form),count)
             self.assertTrue(any(k.startswith("SEC") for k in form))
             self.assertTrue(any(k.startswith("AUT") for k in form))
@@ -170,6 +170,9 @@ class TimedExam(unittest.TestCase):
                         rng.shuffle(options)
                         correct = entry["options"][:entry.get("count",1)]
                         responses.append(" ".join(str(1+options.index(v)) for v in reversed(correct)))
+                    elif k.startswith("T"):
+                        case = run.sprint_incident.draw(k, seed)
+                        responses.extend(run.sprint_incident.solution(case).splitlines()+["TEST", "DONE"])
                     else:
                         text = (submitted(cases[k]) if k in live else
                                 answer(cases[k]) if k in cases else GOOD[k])
@@ -214,7 +217,7 @@ class TimedExam(unittest.TestCase):
                 patch.object(run, "task",side_effect=expire), patch.object(run, "report",side_effect=lambda rows,*_:results.extend(rows)), \
                 redirect_stdout(io.StringIO()) as log:
             self.assertEqual(run.play("P1",run.bank(),1,Path(".")),1)
-        self.assertEqual(len(results),48)
+        self.assertEqual(len(results),49)
         self.assertTrue(all(r.status=="ZEIT" for r in results))
         self.assertNotIn("DELAYED", log.getvalue())
 

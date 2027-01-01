@@ -22,7 +22,8 @@ class Blueprint(unittest.TestCase):
             keys = sprint.paper(n, bank)
             self.assertCountEqual(keys, " ".join(rows).split())
             self.assertTrue(all(k in bank for k in keys))
-            self.assertEqual(len(keys), 48 if n == 1 else 47)
+            self.assertEqual(len(keys), 49 if n == 1 else 48)
+            self.assertIn(f"T{n:02d}", keys)
             self.assertEqual(sum(k.startswith("K") for k in keys), 10)
             self.assertEqual(sum(k.startswith("B") for k in keys), 1)
             self.assertTrue(any(k.startswith("SEC") for k in keys))
@@ -37,13 +38,22 @@ class Blueprint(unittest.TestCase):
             self.assertEqual(sum(d["correct"] for d in profile), len(keys)-3)
             for d, (name, weight) in zip(profile, DOMAINS):
                 self.assertEqual(d["domain"], name)
-                self.assertLess(abs(100*d["total"]/len(keys)-weight), 1)
+                # The domain mix of the original paper remains intact. The
+                # extra practical counts in its real primary domain.
+                ticket = f"T{n:02d}"
+                has_ticket = ticket in rows[profile.index(d)].split()
+                before = d["total"] - int(has_ticket)
+                self.assertLess(abs(100*before/(len(keys)-1)-weight), 1)
+                self.assertLessEqual(abs(100*d["total"]/len(keys)-weight), 2.5)
             self.assertEqual(breakdown(results[:1]), [])
             self.assertGreater(sum(sprint.window(bank[k]) for k in keys), 7200)
             used.extend(keys)
-        self.assertEqual(len(used), 236)
+        self.assertEqual(len(used), 241)
+        for i, (_, weight) in enumerate(DOMAINS):
+            count = sum(len(form[i].split()) for form in FORMS)
+            self.assertLess(abs(100*count/len(used)-weight), 1)
         self.assertEqual(len(set(used)), len(used))
-        for group, count in (("X", 57), ("K", 50), ("SEC", 8), ("AUT", 8)):
+        for group, count in (("T", 5), ("X", 57), ("K", 50), ("SEC", 8), ("AUT", 8)):
             self.assertCountEqual([k for k in used if k.startswith(group)],
                                   [f"{group}{n:02}" for n in range(1, count+1)])
 

@@ -1,6 +1,6 @@
 # CCNP ENCOR 350-401 v1.2 – Labs zum Kompendium
 
-[**Kurztraining mit 50 IOS-Aufträgen**](Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Einfach- und 57 Mehrfachauswahlfragen und fünf 120-Minuten-Prüfungen. [Windows-Start](../ENCOR-Kurztraining.cmd)
+[**Kurztraining mit 50 IOS-Aufträgen**](Kurztraining.md) · 24 variable Netzvorlagen, 16 Praxislabs, 170 Einfach- und 57 Mehrfachauswahlfragen. Alle fünf 120-Minuten-Prüfungen enthalten jetzt eine freie Fehlersuche auf mehreren Geräten mit automatischer Bewertung. [Windows-Start](../ENCOR-Kurztraining.cmd)
 
 [**Route Maps für ENCOR**](Route-Maps/) · Acht Zusatzlabs mit Aufbau, Fehlersuche und Musterlösung für IOSv.
 
