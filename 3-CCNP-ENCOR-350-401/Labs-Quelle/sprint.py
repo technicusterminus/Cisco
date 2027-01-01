@@ -1,5 +1,6 @@
 """ENCOR · Kurztraining und fünf zweistündige Abschlussprüfungen."""
 import argparse
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 import json
@@ -126,6 +127,43 @@ def display(text, indent=""):
     for line in text.split("\n"):
         print(textwrap.fill(line, width=76, subsequent_indent=indent, break_long_words=False,
                             break_on_hyphens=False, replace_whitespace=False) if len(line) > 76 else line)
+
+
+def choice_rng(keys, entries, seed):
+    """Reject conspicuous streaks, without prescribing a fixed answer quota.
+
+    Preview only the shuffled indices. Return a fresh copy of the exact stream
+    used in the preview so the menu, CML and offline variants agree.
+    """
+    if len(keys) == 1:
+        # A fixed retry seed must not give every standalone item the same answer slot.
+        return random.Random(f"item-{keys[0]}-{seed}")
+    groups = [(k.startswith("S"), len(entries[k]["options"]), entries[k].get("count", 1))
+              for k in keys if "options" in entries[k]]
+    for attempt in range(256):
+        candidate = seed if not attempt else f"choices-{seed}-{attempt}"
+        rng = random.Random(candidate)
+        draws = defaultdict(list)
+        for show, size, count in groups:
+            order = list(range(size))
+            rng.shuffle(order)
+            slots = tuple(i for i, original in enumerate(order) if original < count)
+            history = draws[show, size, count]
+            history.append(slots)
+            if len(history) >= 4 and len(set(history[-4:])) == 1:
+                break
+        else:
+            for (_, size, count), answers in draws.items():
+                frequencies = Counter(i for answer in answers for i in answer)
+                mean = len(answers) * count / size
+                if any(abs(frequencies[i] - mean) > max(2, mean * 0.6) for i in range(size)):
+                    break
+                if count > 1 and max(Counter(answers).values()) > 3:
+                    break
+            else:
+                return random.Random(candidate)
+    # A future bank with incompatible constraints must still be playable.
+    return random.Random(seed)
 
 
 def selection(entry, deadline, rng):
@@ -255,7 +293,7 @@ def draw(number, seed, *, classic=False):
 def play(key, entries, seed, folder, *, cml=False, export=False, classic=False):
     exam = key in ("P1","P2","P3","P4","P5")
     keys = paper(int(key[-1]), entries, classic=classic) if exam else [key]
-    rng = random.Random(seed)
+    rng = choice_rng(keys, entries, seed)
     sprints = {k: draw(int(k[1:]), seed, classic=classic) for k in keys if k.startswith("K")}
     live = set(list(sprints)[:2]) if cml or export else set()
     if (cml or export) and not live:

@@ -90,6 +90,29 @@ class SprintBanks(unittest.TestCase):
         self.assertEqual(set(letters), set("ABCD"))
         self.assertLessEqual(max(letters.values()), 13)
 
+    def test_two_stage_bgp_decisions(self):
+        # Apply the second change to T1, including the weight reset in B03.
+        cases = bgp._CASES
+        later = {
+            1: replace(cases[0], changes={"A": {"cost": 120}}),
+            3: replace(cases[2], changes={**cases[2].changes, "D": {"weight": 0, "cost": None}}),
+            7: replace(cases[6], changes={"A": {"path": "65110 65200"}}),
+            14: replace(cases[13], mode="always_med"),
+            15: replace(cases[14], changes={"D": {"lp": 100}}),
+        }
+        self.assertEqual(set(later), set(bgp._RECHECK))
+        for n, changed in later.items():
+            first, second = _best(cases[n-1]), _best(changed)
+            question = bgp.questions()[n-1]
+            self.assertNotEqual(first, second)
+            self.assertIn("T1", question["prompt"])
+            self.assertIn("T2", question["prompt"])
+            options = question["options"]
+            self.assertEqual(options[0], f"Path {first} at T1, path {second} at T2.")
+            # Solving either step in isolation must leave two believable choices.
+            self.assertEqual(sum(f"Path {first} at T1" in o for o in options), 2)
+            self.assertEqual(sum(f"path {second} at T2" in o for o in options), 2)
+
     def test_bgp_exhibits(self):
         for case, q in zip(bgp._CASES, bgp.questions(), strict=True):
             with self.subTest(case=q["id"]):

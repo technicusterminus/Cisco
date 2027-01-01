@@ -2,7 +2,7 @@
 import io
 import json
 from pathlib import Path
-import random
+
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -159,7 +159,7 @@ class TimedExam(unittest.TestCase):
                 folder = Path(tmp)/str(n)
                 seed = 175+n
                 form = run.paper(n,entries)
-                rng = random.Random(seed)
+                rng = run.choice_rng(form, entries, seed)
                 cases = {k:run.draw(int(k[1:]),seed) for k in form if k.startswith("K")}
                 live = list(cases)[:2]
                 responses = [""]

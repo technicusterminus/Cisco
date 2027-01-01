@@ -463,14 +463,16 @@ def labs():
         _lab("SEC07", "802.1X · Admission policy", _access, """
             Validate the wired access runbook against five independent events on Gi1/0/7.
             Exhibit — corporate clients require certificate-based EAP. Only endpoints that
-            never answer EAPOL may use MAC authentication bypass. Unknown MACs are isolated.
+            never answer EAPOL may use MAC authentication bypass. Unknown MACs receive
+            a restricted quarantine role.
             If all AAA servers fail, the critical role reaches only remediation services.
               A managed laptop, client certificate accepted
               B silent registered printer
               C expired certificate, MAC also in printer database
               D silent unregistered endpoint
               E AAA service unavailable
-            Submit A=method,role through E=method,role, or DENY alone for a hard rejection.
+            Submit one KEY=value line per event A through E. Keep the event letter.
+            Use method,role as the value, or use DENY as the value for a rejection.
             Methods are EAP-TLS, MAB, CRITICAL. Roles are STAFF, PRINT, QUARANTINE, REMEDIATION.
             CHECK is one detailed IOS session command for this physical interface.
         """, "Ein abgelehntes Zertifikat unterscheidet sich von einem fehlenden Supplicant. Nur Stille führt "

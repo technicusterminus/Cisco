@@ -3,271 +3,319 @@
 
 _CASES = (
     ("SD-Access",
-     "Site A    One fabric, one employee virtual network\n"
-     "Floor 1   Edge E1, pool 10.44.8.0/23\n"
-     "Floor 2   Edge E2, same pool, routed underlay",
-     "Wired users move between floors. They must keep their addresses and route locally on either floor without extending a physical VLAN. Which gateway design fits?",
-     ["Use the same anycast gateway IP and MAC on both fabric edges.",
-      "Anchor the pool on E1 and tunnel all gateway traffic back to E1.",
-      "Create a different gateway subnet on E2 and shorten DHCP leases.",
-      "Use an HSRP pair at the border and stretch the access VLAN to it."],
-     "Das gemeinsame Gateway ist auf beiden Edges lokal erreichbar. Beim Umzug ändert sich der Standort des Endpunkts. "
-     "Vergleiche vor und nach dem Umzug IP und Gateway-MAC des Clients sowie den im Fabric registrierten Standort."),
+     "Wired move   E1 to E2 within one site, VN and /23, gateway 10.44.8.1\n"
+     "After move   Remote edges resolve the client's IP and MAC to E2\n"
+     "Capture      Frames to the cached gateway MAC fail at E2\n"
+     "After ARP    A different gateway MAC is learned and routing works",
+     "The client must route locally on either floor with its existing ARP entry. Which change fixes the failure in both directions of travel?",
+     ["Configure 10.44.8.1 with a shared anycast MAC on the two edge SVIs.",
+      "Keep per-edge gateway MACs and refresh the client's LISP registration.",
+      "Keep per-edge gateway MACs and enable proxy ARP on both edge SVIs.",
+      "Move 10.44.8.1 and its original MAC to a gateway at the fabric border."],
+     "Der Client ist bereits an E2 registriert. Sein erster Frame geht aber noch an die Gateway-MAC von E1. "
+     "Beide Edges müssen dieselbe IP und MAC lokal annehmen. Proxy ARP hilft erst bei einer Anfrage. "
+     "Wechsle die Etage in beide Richtungen mit gefülltem ARP-Cache und prüfe den ersten gerouteten Frame."),
 
     ("SD-Access",
-     "One VN      Clinical devices, same /24 and gateway\n"
-     "Policy      Scanners may reach the archive but not other scanners\n"
-     "Constraint  No renumbering, identity follows the device to any floor",
-     "The fabric supports group-based enforcement at every edge. Which change provides the required isolation with the least addressing impact?",
-     ["Use role-based groups, permit scanner-to-archive traffic and deny scanner-to-scanner traffic.",
-      "Split scanners into one VRF per floor and use inter-VRF policy at the border.",
-      "Apply a routed ACL on the default gateway for the scanner subnet.",
-      "Mark scanners with a separate DSCP value and filter only at the WAN edge."],
-     "Scanner im selben Subnetz können direkt miteinander kommunizieren. Eine Gateway-ACL sieht diesen Verkehr unter Umständen nie. "
-     "Prüfe vom gleichen Scanner den Archivzugriff und die gesperrte Direktverbindung zu einem zweiten Scanner nach einem Portwechsel."),
+     "One VN and /24     Scanners and archive servers share access ports in rotation\n"
+     "Policy matrix      SGT 14 to 14 denied, 14 to 30 permitted, 30 to 30 permitted\n"
+     "Original port      Scanner S1 assigned 14 by a static port rule\n"
+     "After a move       S1 assigned 30, S2 still 14, archive 30, S1 reaches both\n"
+     "Enforcement        Every edge supports SGACLs, unmatched pairs are permitted",
+     "The group matrix must stay in place. Which change preserves archive access and blocks direct scanner traffic after arbitrary port moves?",
+     ["Assign SGT 14 to scanners and 30 to servers from device authentication.",
+      "Assign SGT 14 to the shared subnet and 30 to the archive's gateway SVI.",
+      "Assign SGT 14 to the original scanner jacks and 30 to the server jacks.",
+      "Apply a scanner-to-scanner IP deny at the SVI and retain the port tags."],
+     "S1 sendet nach dem Wechsel mit Tag 30. Für 30 nach 14 greift die Freigabe für unbekannte Paare. "
+     "Die authentifizierte Geräteidentität muss den Tag bestimmen. Eine SVI-ACL sieht direkte Frames im selben Subnetz nicht. "
+     "Tausche die Ports von Scanner und Archiv, prüfe beide Tags und die Treffer für 14 nach 14 und 14 nach 30."),
 
     ("SD-Access",
-     "After one node fails   Existing cached flows between edges continue\n"
-     "New endpoints          Local connectivity works, remote lookups time out\n"
-     "Underlay               All edge loopbacks remain reachable",
-     "The site has two external borders and a single endpoint mapping service. Which redundancy investment directly addresses this failure?",
-     ["Add a fabric control-plane node and configure the edges to use both.",
-      "Add another external border and increase the number of Internet default routes.",
-      "Increase uplink capacity at every edge and enable per-flow load sharing.",
-      "Deploy a second DHCP relay on each edge and extend the lease lifetime."],
-     "Neue Standortabfragen scheitern, während vorhandene Einträge weiterleiten. Ein weiterer Control-Plane-Knoten schützt den Mapping-Dienst. "
-     "Lasse einen Dienst ausfallen und prüfe eine noch unbekannte Zieladresse statt einer bereits zwischengespeicherten Verbindung."),
+     "Site       CP1 and CP2 provide LISP map-server and map-resolver services\n"
+     "Failover   CP1 offline, edge loopbacks and CP2 reachable, cached flows work\n"
+     "New host   E2 receives a positive Map-Notify from CP2 for host H\n"
+     "Cold test  E1 sends three Map-Requests to CP1 for H, none to CP2",
+     "A manual lookup on CP2 returns E2. Which provisioning change closes the redundancy gap on a repeat failure?",
+     ["Include CP2 in the map-resolver list used by E1 for the affected VN.",
+      "Add CP2 to the map-server list used by E1 for local registrations.",
+      "Increase the map-cache lifetime for remote endpoints learned by E1.",
+      "Shorten E2's registration interval for endpoints registered with CP2."],
+     "Das Map-Notify bestätigt die Registrierung von H bei CP2. E1 fragt bei einem Cache-Miss aber nur CP1. "
+     "Ein weiterer Map-Server für die eigenen Endpunkte von E1 ändert die Zieladresse dieser Abfrage nicht. "
+     "Registriere bei abgeschaltetem CP1 einen neuen Host und verfolge die erste Abfrage von E1 an CP2."),
 
     ("SD-Access",
-     "Virtual networks   LAB and FINANCE, disjoint address spaces\n"
-     "Shared service     DNS 192.0.2.53 outside the fabric\n"
-     "Security rule      No direct reachability between the two VNs",
-     "Both VNs need DNS over UDP and TCP. No default route is permitted in either VN. Which border handoff meets the routing and security requirements?",
-     ["Use VRF handoffs to a firewall, a DNS-only rule, a host route and return routes.",
-      "Merge both VNs into one VRF at the border and advertise both client subnet summaries.",
-      "Import both complete VN route tables into each other and protect only the DNS server port.",
-      "Install the DNS host route on the external router and omit all client return routes."],
-     "Getrennte Routingtabellen bleiben erhalten. Nur die DNS-Hostroute und die benötigten Rückwege sind erforderlich. Die Firewall begrenzt die Dienste. "
-     "Teste eine DNS-Abfrage über UDP und TCP sowie einen verbotenen Verbindungsversuch zwischen den VNs."),
+     "Handoff    Separate LAB and FIN VRFs through a stateful firewall to DNS 192.0.2.53\n"
+     "Routes     Both VNs import the DNS /32. Services VRF has LAB routes and no default\n"
+     "LAB test   UDP replies arrive with TC=1. The firewall denies the following SYN\n"
+     "FIN test   UDP queries reach DNS. The services router drops replies on lookup",
+     "No client routes may cross between VNs. Which pair of changes restores small and truncated DNS lookups from both VNs?",
+     ["Import FIN client routes into Services and allow both VNs TCP to DNS port 53.",
+      "Import FIN client routes into Services and allow TCP from client source port 53.",
+      "Import FIN client routes into LAB and allow TCP to DNS port 53 from both VNs.",
+      "Import the DNS subnet into FIN and allow TCP to DNS port 53 from both VNs."],
+     "TC=1 veranlasst den Client zum erneuten Abruf über TCP an Zielport 53. Für FIN fehlt außerdem der Rückweg in Services. "
+     "Ein weiteres DNS-Präfix in FIN ändert diesen Lookup nicht. Prüfe je VN eine kleine und eine abgeschnittene Antwort "
+     "sowie das Fehlen der jeweils fremden Clientrouten."),
 
     ("Overlay design",
-     "Inner packet     1500-byte IPv4 packet plus 14-byte Ethernet header\n"
-     "Encapsulation    8-byte VXLAN, 8-byte UDP, 20-byte outer IPv4 header\n"
-     "Link             No inner VLAN tag, no inner FCS, no fragmentation",
-     "Excluding the outer Ethernet header, what is the minimum underlay IP MTU on every hop?",
-     ["1550 bytes", "1536 bytes", "1564 bytes", "1514 bytes"],
-     "Im äußeren IP-Paket liegen 1500 + 14 + 8 + 8 + 20 = 1550 Byte. Der äußere Ethernet-Header gehört nicht zur IP-MTU. "
-     "Prüfe die ganze Strecke mit gesetztem DF-Bit unmittelbar an der Grenze und ein Byte darüber. Ein kleiner Ping deckt diesen Fehler nicht auf."),
+     "VNI 101   Largest untagged inner frame carries a 1500-byte IP packet\n"
+     "VNI 202   Largest inner IP packet is 1492 bytes, one inner 802.1Q tag retained\n"
+     "VXLAN     Inner Ethernet header 14 bytes before tags, no inner FCS\n"
+     "Outer     IPv4 without options, UDP and VXLAN each 8 bytes, tagged Ethernet",
+     "Both VNIs move to a shared backup path. What minimum IP MTU must every underlay hop support to avoid fragmentation?",
+     ["1550 bytes", "1554 bytes", "1546 bytes", "1568 bytes"],
+     "Für VNI 101 sind es 1500 + 14 + 8 + 8 + 20 = 1550 Byte, für VNI 202 trotz Tag nur 1492 + 18 + 36 = 1546. "
+     "Der äußere Ethernet-Header zählt zur Framegröße, nicht zur IP-MTU. Prüfe beide Maximalpakete mit DF im äußeren Header. "
+     "Bei MTU 1549 scheitert nur das größere."),
 
     ("Security",
-     "Access switch     Authenticates users and learns their IP-to-group bindings\n"
-     "Transport         Legacy IP network cannot preserve inline group tags\n"
-     "Firewall          Can learn dynamic IP-to-group bindings and sees original source IPs",
-     "User roles change during the day. The transport must stay unchanged. How can the firewall enforce role-based policy without static per-user rules?",
-     ["Exchange IP-to-security-group bindings with SXP and enforce policy at the firewall.",
-      "Send inline group tags only on the first access link and trust them at the firewall.",
-      "Derive each role from a fixed subnet ACL shared by all authenticated users.",
-      "Translate all users to one common source address before the enforcement point."],
-     "SXP verteilt die Zuordnung zwischen IP-Adresse und Sicherheitsgruppe über eine eigene Verbindung. Die unveränderte Quell-IP macht sie am Ziel nutzbar. "
-     "Prüfe nach einem Rollenwechsel die aktualisierte Bindung und den Zugriff auf einen für die neue Rolle gesperrten Dienst."),
+     "Access       RADIUS assigns SGT 11 or 22. The switch learns each IP-to-SGT binding\n"
+     "Transport    Inline tags are stripped. A PAT gateway precedes the firewall\n"
+     "Firewall     Both roles arrive as 203.0.113.8. Source policy uses IP-to-SGT lookups\n"
+     "Available    Switch and firewall support SXP. The firewall can apply PAT after policy",
+     "Roles change on reauthentication. Which arrangement lets the firewall distinguish simultaneous users and apply the new role?",
+     ["Use the switch as SXP speaker, the firewall as listener and PAT after enforcement.",
+      "Use the switch as SXP listener, the firewall as speaker and PAT after enforcement.",
+      "Use the switch as SXP speaker, the firewall as listener and PAT before enforcement.",
+      "Use the PAT gateway as SXP speaker for the shared address and retain upstream PAT."],
+     "Der Switch kennt die Bindungen und muss sie als SXP-Sprecher an die Firewall senden. Vor der Prüfung würde PAT "
+     "beide Benutzer auf dieselbe Quell-IP abbilden. SXP überträgt keinen Tag pro TCP-Port. "
+     "Erzeuge zwei gleichzeitige Verbindungen und prüfe nach erneuter Anmeldung die geänderte Bindung und die Regelzähler."),
 
     ("SD-WAN",
-     "WAN edges          Two transports operational at each branch\n"
-     "Overlay            Existing encrypted tunnels continue forwarding\n"
-     "New branch route   Present on its local edge, missing on all remote edges\n"
-     "Controller state   Single OMP control peer unavailable",
-     "Which design change restores route-distribution resilience without putting a central appliance in the data path?",
-     ["Connect edges to redundant SD-WAN Controllers over independent paths.",
-      "Add another SD-WAN Manager for template deployment and inventory collection.",
-      "Deploy an additional SD-WAN Validator to authenticate devices during onboarding.",
-      "Add an extra transport to every branch but keep the single OMP control peer."],
-     "OMP verteilt die Overlay-Routen über die Controller. Bestehende Tunnel können noch Nutzdaten befördern, obwohl neue Routen fehlen. "
-     "Unterbrich eine Steuerverbindung und prüfe, ob ein erst danach angekündigtes Präfix an einer anderen Filiale erscheint."),
+     "Controllers   C1 and C2 in DC-East, C3 and C4 in DC-West, same OMP policy\n"
+     "Transports    MPLS and Fiber share last mile A. LTE uses last mile B\n"
+     "Outage        Loss of DC-East takes down the MPLS-to-C1 and LTE-to-C2 sessions\n"
+     "Observation   BFD stays up and existing flows pass, but new OMP prefixes are missing",
+     "Each transport reaches every controller. Which pair of control connections per spoke preserves OMP updates after loss of any one last mile or data center?",
+     ["Use Fiber to C2 and LTE to C3.",
+      "Use Fiber to C1 and MPLS to C4.",
+      "Use MPLS to C2 and LTE to C1.",
+      "Use MPLS to C3 and LTE to C4."],
+     "C2 über Fiber und C3 über LTE verteilen die OMP-Sitzungen auf zwei Standorte und zwei Anschlusswege. "
+     "MPLS und Fiber teilen sich dagegen die letzte Meile. BFD bestätigt die Tunnel, verteilt aber keine neuen Präfixe. "
+     "Trenne nacheinander je ein Rechenzentrum oder einen Anschlussweg und kündige pro Test ein neues Präfix an."),
 
     ("SD-WAN",
-     "Voice objective    Loss <= 1%, latency <= 100 ms, jitter <= 25 ms\n"
+     "Voice SLA       Loss <= 1%, latency <= 100 ms, jitter <= 25 ms\n"
      "Path             Loss      Latency     Jitter     Preference\n"
-     "MPLS             0.3%        88 ms      31 ms         1\n"
-     "Broadband        0.7%        92 ms      17 ms         2\n"
-     "LTE              0.4%       108 ms      10 ms         3\n"
-     "Metro            0.8%        95 ms      15 ms         4",
-     "All measurements are stable. Discard paths failing any limit, then use the lowest preference number. Which path should the voice policy select?",
-     ["Broadband", "Metro", "MPLS", "LTE"],
-     "Broadband und Metro erfüllen alle drei Grenzwerte. Broadband gewinnt mit Präferenz 2. MPLS verletzt die Jittergrenze, LTE die Latenzgrenze. "
-     "Erhöhe nur den Verlust auf Broadband über ein Prozent. Dann muss Metro übernehmen."),
+     "MPLS             0.3%        88 ms      26 ms         1\n"
+     "Fiber            0.7%       100 ms      25 ms         2\n"
+     "Radio            0.4%       101 ms      10 ms         3\n"
+     "Metro            0.8%        95 ms      15 ms         4\n"
+     "Previous window  Metro eligible. Fiber in recovery at 0.9%, 98 ms, 24 ms",
+     "A breach excludes a path immediately. Two consecutive good windows reinstate it. If the lowest eligible preference number wins, which path is selected after this window?",
+     ["Fiber", "Metro", "MPLS", "Radio"],
+     "Fiber erfüllt die Grenzen im zweiten Fenster in Folge. Auch exakt 100 ms und 25 ms sind zulässig. "
+     "MPLS verfehlt die Jittergrenze, Radio die Latenzgrenze. Gegen Metro gewinnt Fiber mit Rang 2. "
+     "Setze den Verlust im vorigen Fiber-Fenster auf 1,1 Prozent. Dann bliebe Fiber gesperrt und Metro würde gewinnen."),
 
     ("SD-WAN",
-     "Branches     80 spokes, two regional inspection hubs\n"
-     "Routing      Every spoke currently learns the other spokes' direct TLOCs\n"
-     "Compliance   All branch-to-branch flows must traverse an inspection hub",
-     "Spokes must still communicate if either hub fails. Which design prevents direct shortcuts while preserving failover?",
-     ["Use centralized policy to advertise spoke paths only via the two inspection hubs.",
-      "Keep all direct spoke routes and advertise lower-priority default routes from both hubs.",
-      "Allow direct spoke tunnels and use application-aware routing to select the lowest-delay transport.",
-      "Allow spokes to learn direct peer routes only as a fallback whenever the primary hub fails."],
-     "Eine direkte spezifische Route zum Nachbarstandort gewinnt gegen eine Default-Route zum Hub. Die Topologie muss beide zulässigen Hub-Pfade erhalten und direkte Ausweichpfade ausschließen. "
-     "Prüfe die tatsächlich gewählten TLOCs vor und nach Ausfall des bevorzugten Hubs in beiden Richtungen."),
+     "Spoke routes   Direct peer /24s plus a 10.0.0.0/8 summary via each inspection hub\n"
+     "Hubs           H1 and H2 know all spoke /24s and do not share session state\n"
+     "Observation    A is closer to H1, B to H2. Traffic between A and B goes direct\n"
+     "Requirement    Both directions through one hub, automatic fallback if either hub fails",
+     "Both hubs can forward between spokes. Which centralized routing policy meets the requirement for new sessions after convergence?",
+     ["Suppress direct peer /24s at spokes and prefer H1's /8 over H2's at every spoke.",
+      "Retain direct peer /24s at spokes and raise both /8 preferences above all /24s.",
+      "Suppress direct peer /24s at spokes and prefer the nearest hub's /8 at each site.",
+      "Replace direct peer /24s with /24s via H1 and keep the direct paths as backup to H1."],
+     "Die direkte /24 ist spezifischer als die /8. Eine höhere Präferenz des Summenpräfixes ändert das nicht. "
+     "Ohne direkte /24 müssen alle Standorte dieselbe Hub-Reihenfolge verwenden, da die Firewalls keinen Zustand teilen. "
+     "Prüfe beide Richtungen einer neuen Sitzung vor und nach Ausfall von H1."),
 
     ("WAN",
-     "Path IP MTU         1492 bytes in both directions\n"
-     "Tunnel overhead     72 bytes including all outer headers and worst-case padding\n"
-     "Inner TCP flow      IPv4 header 20 bytes, TCP header 20 bytes, no options",
-     "What is the largest advertised TCP MSS that avoids fragmentation for this flow in either direction?",
-     ["1380 bytes", "1420 bytes", "1452 bytes", "1360 bytes"],
-     "Nach Abzug der Kapselung bleiben 1420 Byte für das innere IP-Paket. Weitere 40 Byte entfallen auf IP und TCP, damit bleiben 1380 Byte Nutzdaten. "
-     "Prüfe SYN und SYN-ACK sowie die Größe der Datenpakete. MSS-Anpassung löst keine MTU-Probleme von UDP."),
+     "Path             Outer IP MTU     Tunnel overhead including padding\n"
+     "Primary             1500                       76 bytes\n"
+     "Backup outbound     1492                       64 bytes\n"
+     "Backup return       1492                       72 bytes\n"
+     "Flow             Inner IPv4 and TCP without options, no fragmentation",
+     "One MSS clamp applies to SYN and SYN-ACK. A session can switch paths after the handshake. What is the largest safe TCP MSS?",
+     ["1380 bytes", "1384 bytes", "1388 bytes", "1420 bytes"],
+     "Die inneren IP-Grenzen liegen bei 1424, 1428 und 1420 Byte. Der Rückweg über das Backup begrenzt die Sitzung. "
+     "1420 ist die IP-MTU, davon gehen noch je 20 Byte für IPv4 und TCP ab. "
+     "Prüfe beide MSS-Werte im Handshake und sende nach dem Umschalten 1380 Byte TCP-Nutzlast in beide Richtungen."),
 
     ("High availability",
-     "Chassis        Two supervisors, synchronized standby, forwarding hardware retained\n"
-     "Routing        OSPF neighbors support graceful-restart helper mode\n"
-     "Objective      Preserve forwarding through a supervisor switchover with stable links",
-     "Which combination protects both local forwarding state and the routing adjacency during a supported recovery?",
-     ["Use stateful switchover with NSF-aware OSPF neighbors and validate the grace period.",
-      "Use HSRP on the access VLANs and disable synchronization between supervisors.",
-      "Reduce OSPF dead timers below the expected supervisor recovery time and disable helper mode.",
-      "Run a cold standby supervisor and rely on a shorter configuration reload interval."],
-     "SSO hält den Standby bereit. NSF mit unterstützenden Nachbarn erlaubt die Weiterleitung während des Wiederaufbaus der Routing-Steuerung. "
-     "Miss bei einem geplanten Supervisorwechsel Paketverluste und Nachbarzustand getrennt. Ein kompletter Chassisausfall ist ein anderer Test."),
+     "Supervisor test   Standby is SSO hot, forwarding entries survive the switchover\n"
+     "OSPF neighbors    Both enter helper mode for the requested 30 s, dead interval 40 s\n"
+     "At 30 s           Helpers exit on grace expiry and withdraw routes through this node\n"
+     "At 38 s           OSPF finishes rebuilding. Links and topology stayed stable",
+     "Helpers accept up to 60 s. Which adjustment preserves transit forwarding for a repeat of this recovery without slowing detection of ordinary link failures?",
+     ["Request a 45-second OSPF grace period and keep the 40-second dead interval.",
+      "Raise the OSPF dead interval to 60 seconds and keep the 30-second grace period.",
+      "Reduce the OSPF dead interval to 20 seconds and keep the 30-second grace period.",
+      "Raise both helpers' grace limits to 90 seconds and keep the request at 30."],
+     "SSO erhält die lokale Weiterleitung. Die Nachbarn ziehen den Weg nach Ablauf der angeforderten 30 Sekunden zurück, "
+     "noch vor dem Ende des OSPF-Neuaufbaus. Ein längeres Dead-Intervall verlängert die Hilfsphase nicht. "
+     "Wiederhole den Wechsel mit 45 Sekunden und prüfe auf beiden Nachbarn die Route bis Sekunde 38."),
 
     ("High availability",
      "HSRP group 10    R1 priority 120, R2 priority 105, preemption enabled on both\n"
-     "Failure          Provider path fails beyond the local Ethernet link\n"
-     "Requirement      R2 must strictly outrank R1 during failure, R1 must recover its role",
-     "R2 has an independent working exit. Which configuration is sufficient and avoids relying on an IP-address tie-break?",
-     ["Track a probe pinned to R1's provider and decrement R1 by 20 on failure.",
-      "Track a probe pinned to R1's provider and decrement R1 by 15 on failure.",
-      "Track only R1's Ethernet line protocol and decrement R1 by 30 on failure.",
-      "Probe through either available exit and disable preemption on R2."],
-     "Bei einem Ausfall hinter dem Provider bleibt der lokale Link aktiv. Mit gebundenem Probeweg fällt R1 auf 100 und damit unter 105. Ein Abzug von 15 erzeugt nur Gleichstand. "
-     "Lasse den lokalen Link aktiv, unterbrich ausschließlich den Fernweg und prüfe die Rückkehr von R1 nach Erholung."),
+     "Provider fault   R1 Ethernet stays up. Probes sent through its own provider fail\n"
+     "Routing          R1 learns a working alternate path to the same target via R2\n"
+     "Service          R2 has an independent exit. R1 should resume when its path recovers",
+     "Which tracking design gives R2 strictly higher priority throughout the fault, including after the alternate route appears?",
+     ["Force the probe through R1's provider with no fallback and decrement R1 by 20.",
+      "Force the probe through R1's provider with no fallback and decrement R1 by 15.",
+      "Source the probe on R1's LAN, use the routing table and decrement R1 by 20.",
+      "Track line protocol on R1's provider-facing Ethernet and decrement R1 by 25."],
+     "Nur ein an den Provider gebundener Test bleibt trotz Ausweichroute über R2 erfolglos. 120 minus 20 ergibt 100, "
+     "ein Abzug von 15 nur Gleichstand. Die Quelladresse allein legt den Ausgang nicht fest. "
+     "Lass die Ausweichroute aktiv und prüfe Priorität und aktive Rolle bei Ausfall und Wiederkehr des Providerwegs."),
 
     ("Campus",
-     "VLAN        STP root     HSRP active     Access uplink forwarding\n"
-     "10             D1           D2                     D1\n"
-     "20             D2           D1                     D2\n"
-     "Constraint  STP design is fixed, both distributions have equal upstream capacity",
-     "Most traffic is routed off campus. How should the design reduce normal traffic on the D1–D2 interconnect while using both distributions?",
-     ["Make D1 active for VLAN 10 and D2 active for VLAN 20.",
-      "Move both active gateways to D1 and keep the existing tree for VLAN 20.",
-      "Leave the gateways in place and increase only the interconnect speed.",
-      "Set identical HSRP priorities in both VLANs and let the highest interface IP win."],
-     "Der jeweils aktive Gateway-Router liegt momentan gegenüber dem weiterleitenden Uplink. Durch die Zuordnung zum Root je VLAN entfällt der zusätzliche Weg. "
-     "Vergleiche die Interconnect-Zähler bei gleichbleibendem Testverkehr und prüfe anschließend die Übernahme beim Verlust eines Verteilers."),
+     "VLAN   Forwarding uplink after STP settles   D1 priority   D2 priority\n"
+     "10                    D1                         120           100\n"
+     "20                    D2                         100           120\n"
+     "HSRP   Preemption disabled on both devices in both groups\n"
+     "Test   After D1 recovers, D2 stays active for both VLANs. Interconnect load rises",
+     "STP and priorities are fixed. Which pair of HSRP preemption settings restores the shortest outbound path after either distribution switch fails and returns?",
+     ["Enable preemption on D1 for VLAN 10 and on D2 for VLAN 20.",
+      "Enable preemption on D2 for VLAN 10 and on D1 for VLAN 20.",
+      "Enable preemption on D1 for VLAN 10 and on D1 for VLAN 20.",
+      "Enable preemption on D2 for VLAN 10 and on D2 for VLAN 20."],
+     "D1 muss VLAN 10 nach seiner Rückkehr zurückholen, D2 entsprechend VLAN 20. Die höhere Priorität allein verdrängt "
+     "einen aktiven HSRP-Router nicht. Ein Test nur mit D1 übersieht die zweite Ausfallrichtung. "
+     "Starte beide Verteiler einzeln neu und vergleiche aktives Gateway, STP-Uplink und Verkehr auf der Querverbindung."),
 
     ("Campus",
-     "Building     Each user VLAN is confined to one access switch\n"
-     "Uplinks      Two equal-speed fiber paths to independent distribution routers\n"
-     "Goal         Both uplinks active for routed traffic, no STP domain across closets",
-     "The access switches support Layer 3 and OSPF. Which design meets the goal without turning the distribution routers into a logical switch pair?",
-     ["Place gateways at access and use equal-cost routed uplinks to both distribution routers.",
-      "Place gateways at distribution and stretch every user VLAN over both uplinks with rapid STP.",
-      "Build a single LACP channel across the two independent distribution routers.",
-      "Use two routed uplinks but configure only a primary route and a floating backup."],
-     "Lokale SVIs begrenzen die Layer-2-Domäne. Gleichwertige geroutete Wege ermöglichen ECMP über beide Verbindungen. "
-     "Kontrolliere zwei Next Hops und verteile mehrere unterschiedliche Datenströme. Ein einzelner Flow muss nicht beide Leitungen nutzen."),
+     "Access switch    Local user SVIs, routed uplinks, OSPF maximum-paths 1\n"
+     "To 10.80.0.0/16  Access-to-D1 cost 5,  D1-to-prefix cost 15\n"
+     "                 Access-to-D2 cost 10, D2-to-prefix cost 5\n"
+     "Topology         Same area and route type, independent links with equal capacity",
+     "The access switch must use both next hops for this prefix. Downstream costs are fixed. Which change provides equal-cost forwarding?",
+     ["Set the access link to D2 to cost 15 and configure maximum-paths 2.",
+      "Set the access link to D1 to cost 10 and configure maximum-paths 2.",
+      "Set the access link to D2 to cost 15 and retain maximum-paths 1.",
+      "Set the access link to D2 to cost 5 and configure maximum-paths 2."],
+     "Über D1 kostet der Weg 5 + 15 = 20, über D2 bisher 10 + 5 = 15. Mit Zugangskosten 15 zu D2 ergeben sich zwei Wege zu 20. "
+     "Gleiche Uplink-Kosten reichen ebenso wenig wie ein Gleichstand bei nur einem erlaubten Pfad. "
+     "Kontrolliere zwei Next Hops in RIB und FIB und verteile mehrere Flows."),
 
     ("Campus",
-     "Server         Two NICs, supports a single IEEE 802.3ad bond only\n"
-     "Switches       Two chassis, currently independent LACP system IDs\n"
-     "Requirement    Both links collecting and distributing, one chassis may fail",
-     "Which access design retains a single active-active server bond and survives loss of either chassis?",
-     ["Use multichassis link aggregation with one shared LACP system ID.",
-      "Build ordinary local port-channels on independent switches with the same channel number.",
-      "Set both switch ports to static mode on and leave the server configured for LACP.",
-      "Terminate both server links on separate line cards within one standalone chassis."],
-     "Ein LACP-Bündel braucht einen konsistenten Partner. Eine gleiche Kanalnummer auf zwei unabhängigen Geräten schafft keine gemeinsame System-ID. "
-     "Vergleiche die Partner-ID beider NICs und prüfe nach einem Chassisausfall, ob das verbleibende Mitglied weiter verteilt."),
+     "Server bond     One LACP aggregator, minimum active links 2, both local keys 7\n"
+     "Partner data    NIC1 sees system S and key 41, NIC2 sees system S and key 42\n"
+     "Switch pair     One multichassis system, one member per chassis, minimum links 1\n"
+     "Observation     Speed, duplex and VLANs match. One NIC is selected, the bond is down",
+     "Each switch bundle uses its number as the key. Which change activates both NICs and keeps the bond up after either chassis fails?",
+     ["Join both switch ports to bundle 41 and lower the server minimum to one.",
+      "Join both switch ports to bundle 41 and keep the server minimum at two.",
+      "Match each server key to its partner key and lower the minimum to one.",
+      "Set both server keys to 41, retain bundles 41 and 42 and require one link."],
+     "Die gemeinsame System-ID reicht bei unterschiedlichen Partner-Keys nicht. Beide Switchports gehören in dasselbe Bündel. "
+     "Die lokale Zahl 7 darf von der Partnerzahl abweichen. Bei zwei Mindestlinks fiele der Bond schon mit einer NIC aus. "
+     "Prüfe beide Mitglieder im Zustand Collecting/Distributing und danach den Betrieb mit jeweils nur einem Chassis."),
+
     ("Campus",
-     "Block A      Owns 10.64.0.0/24 through 10.64.3.0/24\n"
-     "Block B      Owns 10.64.4.0/24 through 10.64.7.0/24\n"
-     "Upstream     Accepts one summary from each block, no more specifics\n"
-     "Constraint   No block may claim another block's addresses",
-     "Which pair of summaries covers all eight subnets without creating overlapping ownership?",
+     "Before split   A originates 10.64.0.0/21. B originates no routes\n"
+     "After split    A retains third octets 0 through 3, B owns 4 through 7, all /24s\n"
+     "Core policy    One summary per block, no default, no more-specific advertisements\n"
+     "Failure test   With B withdrawn, packets for 10.64.7.9 still reach A",
+     "Which advertisements cover all eight networks and leave no route to a failed block via the surviving block?",
      ["A advertises 10.64.0.0/22 and B advertises 10.64.4.0/22.",
       "A advertises 10.64.0.0/21 and B advertises 10.64.4.0/22.",
-      "A advertises 10.64.0.0/23 and B advertises 10.64.4.0/23.",
-      "A advertises 10.64.0.0/22 and B advertises 10.64.0.0/21."],
-     "Ein /22 umfasst vier /24-Netze und beginnt hier bei 0 beziehungsweise 4 im dritten Oktett. Ein /21 würde auch das andere Gebäude beanspruchen. "
-     "Entferne gedanklich die Ankündigung von B. Der Core darf für 10.64.7.1 keine verbleibende Route über A haben."),
+      "A advertises 10.64.0.0/22 and B advertises 10.64.0.0/21.",
+      "A advertises 10.64.0.0/23 and B advertises 10.64.4.0/23."],
+     "Je vier ausgerichtete /24 ergeben eine /22. Eine beibehaltene /21 fällt bei intaktem Netz wegen der längeren "
+     "Gegenroute kaum auf, übernimmt aber nach deren Rückzug fremde Ziele. "
+     "Ziehe jede Zusammenfassung einzeln zurück und prüfe die Lookups für 10.64.3.9 und 10.64.7.9."),
 
     ("High availability",
-     "Peak load          18 Gbit/s of well-distributed traffic\n"
-     "Members            10 Gbit/s each, equal-cost paths, no protocol overhead assumed\n"
-     "Failure objective  Any one member can fail, utilization then at most 75% per surviving link",
-     "Assume ideal load distribution. What is the minimum number of active links needed before failure?",
-     ["Four links", "Three links", "Five links", "Two links"],
-     "Jedes verbleibende Mitglied darf 7,5 Gbit/s tragen. Für 18 Gbit/s müssen nach dem Ausfall mindestens drei Mitglieder verbleiben. "
-     "Bei drei Ausgangslinks blieben nur zwei mit je 9 Gbit/s. Prüfe im Betrieb auch die tatsächliche Lastverteilung der Flows."),
+     "Simultaneous peak       Eastbound    Westbound\n"
+     "Existing traffic         12 Gbit/s    14 Gbit/s\n"
+     "New service               6 Gbit/s     3 Gbit/s\n"
+     "Bundle                  10 Gbit/s full duplex per link, ideal distribution\n"
+     "Post-failure target     At most 75% per surviving link in either direction",
+     "Rates include overhead. What is the minimum active bundle size before the loss of any one member?",
+     ["Four links", "Three links", "Five links", "Six links"],
+     "Pro Richtung stehen je Link 7,5 Gbit/s zur Verfügung. 18 Gbit/s nach Osten erfordern drei verbleibende Links, "
+     "17 nach Westen ebenfalls. Vollduplex erlaubt gleichzeitigen Betrieb, die Richtungen werden nicht addiert. "
+     "Mit nur drei Ausgangslinks müssten nach Ausfall zwei Links je 9 Gbit/s nach Osten tragen."),
 
     ("Cloud",
-     "Cloud edge       Two zones, independent stateful firewalls, no session replication\n"
-     "Current path     Client to app via FW-A, app to client sometimes via FW-B\n"
-     "Evidence         FW-B drops return packets for unknown sessions",
-     "New connections must succeed automatically during a zone outage. Established sessions may reconnect. Which design fixes the current failure and still uses both zones?",
-     ["Use symmetric flow steering to the same healthy firewall in both directions.",
-      "Use independent per-packet ECMP decisions in each direction across both firewalls.",
-      "Hash both directions independently using the source address as the only selection key.",
-      "Send both directions through FW-A and retain a manual-only failover procedure."],
-     "Ohne Zustandssynchronisation muss jede Sitzung in beiden Richtungen dieselbe Firewall durchlaufen. Eine Zustandsprüfung nimmt ausgefallene Ziele aus der Auswahl. "
-     "Vergleiche Hin- und Rückweg derselben Verbindung. Unterbrich dann eine Zone und prüfe ausdrücklich den Aufbau neuer Sitzungen."),
+     "Firewalls    A and B in separate zones, no NAT or state sharing\n"
+     "Steering     Both directions hash the same unordered endpoint pair to a slot\n"
+     "Slot order   Client side [A, B], application side [B, A]\n"
+     "Trace        SYN through A, SYN-ACK dropped by B for missing session state",
+     "Both zones must carry traffic. New sessions must work automatically after a zone fails. Which steering change meets both goals?",
+     ["Use a shared, ordered list of healthy targets and retain the symmetric hash.",
+      "Use one ordered health-checked target list and hash each packet's source IP.",
+      "Retain both local slot orders and synchronize the health state of A and B.",
+      "Retain both local slot orders and pin each direction to its first selection."],
+     "Der Hash ergibt denselben Index, aber der Index bezeichnet auf beiden Seiten verschiedene Firewalls. "
+     "Eine gemeinsame Reihenfolge samt Zustandsprüfung ordnet beide Richtungen derselben erreichbaren Firewall zu. "
+     "Vergleiche den Zielknoten für SYN und SYN-ACK und baue nach Ausfall einer Zone neue Verbindungen auf."),
 
     ("Cloud",
-     "Enterprise     Two data centers, separate carrier circuits to a cloud transit service\n"
-     "Contract       No payload may cross the public Internet, encryption required in transit\n"
-     "Capabilities   Both private circuits support routed IPsec overlays and dynamic routing",
-     "Which architecture satisfies encryption, transport restrictions and single-circuit resilience?",
-     ["Run IPsec and dynamic routing over each independent private circuit.",
-      "Use both private circuits without encryption and prefer one with routing metrics.",
-      "Encrypt the primary private circuit and use an encrypted public Internet backup.",
-      "Build two encrypted tunnels on the first private circuit and leave the second unused."],
-     "Private Leitungen gewährleisten allein keine Verschlüsselung. Zwei getrennte verschlüsselte Pfade erfüllen beide Vorgaben auch im Fehlerfall. "
-     "Schalte eine Leitung ab und kontrolliere den verbleibenden Transportweg sowie steigende Verschlüsselungszähler in beiden Richtungen."),
+     "Enterprise route to app    Next hop                     Distance\n"
+     "10.80.4.0/24               IPsec over private A              10\n"
+     "10.80.4.0/24               IPsec over public Internet       150\n"
+     "10.80.0.0/16               IPsec over private B              20\n"
+     "10.80.4.0/24               Private B underlay, cleartext    200",
+     "Distances are local to the receiving router. All paths are tracked and return routing mirrors this policy. If A fails, which change keeps 10.80.4.0/24 encrypted on private transport B?",
+     ["Add the /24 via B's IPsec tunnel with local distance 20.",
+      "Lower the distance of B's tunneled /16 from 20 to 5.",
+      "Remove the /24 learned over the Internet IPsec tunnel.",
+      "Raise the distance of the Internet /24 from 150 to 210."],
+     "Nach Ausfall von A gewinnt zunächst die öffentliche /24. Für die private verschlüsselte Alternative muss B "
+     "ebenfalls die /24 liefern und unter Distanz 150 bleiben. Eine bessere Distanz der /16 überstimmt keine /24. "
+     "Entferne A testweise und prüfe für 10.80.4.12 den Next Hop und die IPsec-Zähler auf B."),
 
     ("Cloud",
-     "Tenant A        10.70.0.0/16, application 10.70.8.12\n"
-     "Tenant B        10.70.0.0/16, application 10.70.8.12\n"
-     "Operations      One monitoring VRF must reach both applications simultaneously\n"
-     "Restriction     No renumbering and no tenant-to-tenant access",
-     "Which service design lets the monitoring system address each application unambiguously?",
-     ["Use separate VRFs and bidirectional NAT to unique monitoring-side addresses.",
-      "Import both identical /16 routes into the monitoring VRF with equal cost.",
-      "Leak both identical application /32 routes and prefer A using a lower administrative distance.",
-      "Create two DNS aliases resolving to the original address in the same monitoring VRF."],
-     "Eine einzelne Routingtabelle kann dieselbe Zieladresse ohne Zusatzinformation nicht zwei Mandanten zuordnen. Eindeutige Übersetzungsadressen lösen diese Mehrdeutigkeit an der VRF-Grenze. "
-     "Rufe beide veröffentlichten Adressen gleichzeitig auf und prüfe anhand der Anwendungsidentität, welcher Mandant antwortet."),
+     "Tenant A     VRF A, RD 65000:1, HTTPS server 10.70.8.12\n"
+     "Tenant B     VRF B, RD 65000:2, HTTPS server 10.70.8.12\n"
+     "Monitoring   One IPv4 VRF, one source address, both VPNv4 routes imported\n"
+     "Test         Both DNS names resolve to 10.70.8.12 and return tenant A's certificate",
+     "The servers cannot be renumbered. Which change lets the monitor select either tenant concurrently while keeping their routing tables isolated?",
+     ["Publish a distinct static NAT address for each server at its VRF boundary and update DNS.",
+      "Assign a distinct import route target per tenant and import both into the monitor VRF.",
+      "Install both tenant /32 routes with equal cost and balance sessions by TCP source port.",
+      "Translate the monitor source per tenant and keep both DNS records at the shared address."],
+     "Die RDs unterscheiden VPNv4-Routen. Der Monitor sendet jedoch zweimal an dieselbe IPv4-Adresse in derselben VRF. "
+     "ECMP kann die Anfragen verteilen, aber keinem Namen gezielt einen Mandanten zuordnen. "
+     "Prüfe nach der Übersetzung beide Zieladressen gleichzeitig anhand der erwarteten Zertifikate und der NAT-Einträge."),
 
     ("Virtualization",
-     "Host H1       VM-A and VM-B, same port group on the same virtual switch\n"
-     "Observation   VM-A reaches VM-B while the physical uplink capture is empty\n"
-     "Requirement   Inspect their unicast traffic even when neither VM leaves H1",
-     "Where should a monitoring design collect the missing packets without forcing detours through the physical network?",
-     ["Mirror the relevant virtual ports to a hypervisor-based sensor.",
-      "Configure a second physical SPAN session on H1's top-of-rack uplink.",
-      "Export flow records only from the default gateway for the VM subnet.",
-      "Mirror the routed spine links and filter on the two virtual MAC addresses."],
-     "Der virtuelle Switch kann den Frame direkt zwischen beiden Ports weitergeben. Uplink und Default Gateway sind dann am Datenweg unbeteiligt. "
-     "Vergleiche dieselbe Verbindung an einem virtuellen Port und am physischen Uplink. Verschiebe danach eine VM auf einen anderen Host."),
+     "Placement    VM-A and VM-B start on H1 in the same VLAN. B later moves to H2\n"
+     "Evidence     A-to-B unicast appears on H1's physical uplink after the move\n"
+     "Platform     Distributed switch supports remote mirroring that follows virtual ports\n"
+     "Collector    No deduplication, one copy needed for every packet in both directions",
+     "The collector filters on the application pair. Which mirror sources cover both placements without duplicate copies?",
+     ["Use ingress and egress on A's virtual port as the two sources.",
+      "Use ingress on A's virtual port and egress on B's virtual port.",
+      "Use ingress and egress on the physical uplinks of host H1.",
+      "Use ingress and egress on both A's and B's virtual ports."],
+     "Jedes Paket der Verbindung passiert den virtuellen Port von A genau einmal, auch beim lokalen Switching auf H1. "
+     "Ingress an A und Egress an B erfassen dieselbe Richtung doppelt. Der physische Uplink sieht den lokalen Verkehr gar nicht. "
+     "Vergleiche vor und nach der Migration die TCP-Sequenznummern beider Richtungen mit dem Mitschnitt."),
 
     ("Virtualization",
-     "Compute host        16 usable vCPUs and 64 GiB RAM after platform reservations\n"
-     "Virtual appliances  Six identical instances requiring 6 vCPUs and 16 GiB each\n"
-     "Recovery rule       All six must run after loss of any one host, no oversubscription",
-     "Instances may move freely between hosts. What is the smallest cluster that meets this requirement?",
+     "Host capacity    24 vCPUs, 80 GiB RAM. Reserve 8 vCPUs and 16 GiB on each host\n"
+     "Service          Three HA pairs, each member reserves 6 vCPUs and 16 GiB even on standby\n"
+     "Placement        Members of the same pair must run on different hosts\n"
+     "Recovery         Restart lost members on survivors, no overcommit, placement may change",
+     "What is the smallest cluster that can run all members and preserve separation after losing any one host?",
      ["Four hosts", "Three hosts", "Five hosts", "Six hosts"],
-     "Pro Host passen nur zwei vollständige Instanzen, weil drei bereits 18 vCPUs bräuchten. Nach einem Ausfall müssen drei Hosts für sechs Instanzen übrig bleiben. "
-     "Prüfe den vermeintlichen Drei-Host-Entwurf nach Ausfall eines Hosts. Die verbleibenden 32 vCPUs reichen nicht für 36 angeforderte vCPUs."),
+     "Nutzbar sind 16 vCPUs und 64 GiB pro Host. Der Speicher reicht für vier, die CPU aber nur für zwei Mitglieder. "
+     "Für sechs Mitglieder müssen drei Hosts übrig bleiben. Getrennte Paare erfordern keinen eigenen Host je Mitglied. "
+     "Prüfe für die Paare A, B und C die Verteilung A1/B1, B2/C1 und C2/A2 auf die drei verbliebenen Hosts."),
 
     ("Overlay design",
-     "Fabric           VXLAN with MP-BGP EVPN already in place\n"
-     "Underlay         Unicast IP only, multicast cannot be enabled\n"
-     "Requirement      New VTEPs must join existing VNIs without manual remote-peer lists",
-     "Which design supports broadcast, unknown-unicast and multicast delivery under these constraints?",
-     ["Use EVPN-discovered VTEP membership and ingress replication per VNI.",
-      "Use static ingress replication and enter every remote VTEP on each leaf.",
-      "Map every VNI to a PIM multicast group in the routed underlay.",
-      "Use only MAC/IP advertisements and suppress all broadcast and multicast delivery."],
-     "EVPN kann die beteiligten VTEPs je VNI bekannt machen. Der sendende VTEP repliziert die Pakete über das Unicast-Underlay. "
-     "Füge einen VTEP hinzu und kontrolliere dessen Mitgliedschaft sowie die Zustellung eines Broadcasts. Vergleiche die Zahl der Kopien am Eingang."),
+     "VXLAN       VNI 10400 uses ingress replication over a unicast IP underlay\n"
+     "New VTEP    V3 advertises MAC/IP and inclusive multicast routes. Unicast works\n"
+     "Broadcast   V3 reaches V1 and V2. V1 reaches V2 but misses V3\n"
+     "On V1       The EVPN import filter for V3 accepts MAC/IP advertisements",
+     "New peers must join automatically. Which policy change restores the missing broadcast copies for this VNI?",
+     ["Allow V1 to import V3's type 3 routes into the affected VNI.",
+      "Allow V3 to import V1's type 3 routes into the affected VNI.",
+      "Allow V1 to import V3's type 5 routes into the tenant IP VRF.",
+      "Allow V3 to import V1's type 2 routes into the affected VNI."],
+     "Bekannter Unicast zu V3 belegt den funktionierenden Transport. Für die Flutliste fehlt die IMET-Route vom Typ 3. "
+     "MAC-Routen vom Typ 2 liefern einzelne Ziele, aber keine vollständige VNI-Mitgliedschaft. "
+     "Prüfe nach dem Import die Liste auf V1 und je eine Broadcast-Kopie für V2 und V3."),
 
     ("Wireless",
      "Branch           Central controller across a WAN, local gateways and DHCP servers\n"
@@ -292,64 +340,77 @@ _CASES = (
      "Zeichne die vier Frequenzbereiche ein. Bei 80 MHz bleiben nur zwei voneinander getrennte Kanäle."),
 
     ("Security",
-     "Endpoints       Managed laptops have certificates, legacy printers have no supplicant\n"
-     "Policy          Reject invalid laptop credentials, restrict printers to print and support services\n"
-     "Constraint      A single port profile must support both device classes",
-     "Which access design preserves strong laptop authentication without granting general network access to a spoofed printer MAC?",
-     ["Require EAP-TLS for laptops, use MAB for non-supplicants only and restrict the printer role.",
-      "Try MAB after every explicit certificate rejection and assign the ordinary employee role.",
-      "Use MAB for all endpoints and authorize the full employee network for known hardware vendors.",
-      "Place both classes in an unrestricted fallback VLAN whenever an authentication attempt fails."],
-     "Eine ausdrückliche Zertifikatsablehnung darf keinen Ausweichweg zur normalen Benutzerrolle eröffnen. Geräte ohne Supplicant erhalten über MAB nur eng begrenzte Rechte. "
-     "Teste ein ungültiges Laptop-Zertifikat sowie einen zugelassenen Drucker beim Zugriff auf den Druckdienst und auf einen gesperrten Benutzerhost."),
+     "Shared port profile   EAP-TLS first, MAB for registered printers, printer ACL in RADIUS\n"
+     "Test 1                Silent printer times out on 802.1X and receives the printer ACL\n"
+     "Test 2                Laptop using a registered printer MAC gets a certificate reject\n"
+     "Next event            MAB succeeds for that MAC and the laptop receives the printer ACL",
+     "RADIUS is reachable. Which switch policy prevents the laptop in test 2 from gaining access after rejection while preserving test 1?",
+     ["Advance to MAB on supplicant timeout and terminate the session on EAP failure.",
+      "Prioritize 802.1X over MAB and advance to MAB on both timeout and EAP failure.",
+      "Run MAB first and replace printer access when EAP-TLS subsequently succeeds.",
+      "Advance to MAB on timeout and move failed EAP sessions into the critical VLAN."],
+     "Der Drucker antwortet auf EAP nicht. Der Laptop antwortet und wird ausdrücklich abgelehnt. "
+     "Auch die Druckerrolle wäre nach Ablehnung noch ein Zugang. MAB erkennt keine gefälschte MAC bei stummen Geräten. "
+     "Wiederhole beide Tests mit derselben MAC und prüfe, ob nur der stumme Drucker einen MAB-Versuch auslöst."),
 
     ("Security",
-     "Router CPU       High during bursts of ICMP addressed to the router itself\n"
-     "Forwarding       Hardware-switched transit ICMP must remain available\n"
-     "Operations       Preserve routing adjacencies and authorized management sessions",
-     "Which enforcement point best limits CPU-bound ICMP across ingress links without a blanket transit restriction?",
-     ["Police ICMP in CoPP separately from routing and management traffic.",
-      "Apply a low-rate policer for all ICMP on every ingress interface before forwarding.",
-      "Reduce the bandwidth of the WAN egress queue carrying forwarded ICMP traffic.",
-      "Restrict the VTY lines to the management subnet and leave CPU-bound ICMP unchanged."],
-     "Die Belastung entsteht durch Pakete zur Control Plane. Eine passende CoPP-Klasse kann diesen Verkehr begrenzen, während Transitpakete regulär weitergeleitet werden. "
-     "Vergleiche die Klassenzähler bei Traffic zum Router und durch den Router. Beobachte parallel Nachbarschaften und Managementzugriff."),
+     "Ingress        Four links, each receiving 600 ICMP echo requests/s to router addresses\n"
+     "CPU budget     1000 such requests/s total, usable from any one link when others are idle\n"
+     "Other traffic  Transit pings are hardware switched. Local PMTUD depends on ICMP errors\n"
+     "CoPP           First matching class wins. An existing broad ICMP class precedes default",
+     "Which policy enforces the aggregate CPU budget while preserving transit forwarding and the current treatment of ICMP errors?",
+     ["Place a 1000 pps echo-request class before the broad ICMP class in CoPP.",
+      "Place a 1000 pps echo-request class after the broad ICMP class in CoPP.",
+      "Set the existing broad ICMP class in CoPP to an aggregate rate of 1000 pps.",
+      "Police local echo requests at 250 pps on each of the four ingress links."],
+     "Die spezifische CoPP-Klasse muss vor der allgemeinen ICMP-Klasse stehen. Sonst erfasst sie keine Echo-Anfragen. "
+     "Ein gemeinsamer ICMP-Policer trifft auch Fehlermeldungen, vier feste Kontingente begrenzen einen einzelnen Link zu stark. "
+     "Prüfe die Zähler mit Last auf einem und auf vier Links sowie mit Transit-Pings und ICMP-Fehlern."),
 
     ("QoS",
-     "Physical handoff     1 Gbit/s Ethernet\n"
-     "Provider contract    100 Mbit/s, excess traffic discarded without regard to class\n"
-     "Service objective    Voice needs bounded priority during sustained link congestion",
-     "The edge supports hierarchical scheduling. Which design makes the enterprise router choose what waits before the provider starts discarding packets?",
-     ["Shape at the service rate with a bounded voice priority queue in a child policy.",
-      "Attach a voice priority queue to the unshaped 1-Gbit/s interface and rely on provider congestion.",
-      "Police the entire aggregate at 100 Mbit/s with a single drop action for every traffic class.",
-      "Mark voice as EF at ingress and leave the aggregate unshaped toward the class-blind provider."],
-     "Ein 1-Gbit/s-Port kann den Vertrag überschreiten, ohne selbst einen Rückstau zu sehen. Der Parent-Shaper erzeugt den Engpass am eigenen Router, die Child-Policy steuert die Warteschlangen. "
-     "Erzeuge gleichzeitig Sprach- und Hintergrundlast nahe der Vertragsgrenze. Vergleiche Queue-Zähler und Verluste am Übergang."),
+     "Handoff      1 Gbit/s port, provider drops above 105 Mbit/s without class awareness\n"
+     "Accounting   For this fixed mix the provider counts 5% more bytes than the router\n"
+     "Offered      8 Mbit/s voice plus 130 Mbit/s data at the router, sustained\n"
+     "Policy       Give voice bounded priority up to 12 Mbit/s during congestion",
+     "Using router byte counts and ignoring burst effects, which design queues excess traffic locally at the highest conforming aggregate rate?",
+     ["Shape the parent to 100 Mbit/s and use a 12 Mbit/s child priority queue.",
+      "Shape the parent to 105 Mbit/s and use a 12 Mbit/s child priority queue.",
+      "Police the parent to 100 Mbit/s and use a 12 Mbit/s child priority queue.",
+      "Shape the data class to 100 Mbit/s and give voice 12 Mbit/s of priority."],
+     "Der Provider zählt 100 × 1,05 = 105 Mbit/s. Der Shaper muss die Summe begrenzen, damit die untergeordnete "
+     "Prioritätswarteschlange den Engpass steuert. Ein Policer puffert nicht, ein Datenlimit lässt Sprache zusätzlich passieren. "
+     "Prüfe unter Last den Gesamtdurchsatz, die Sprachverluste und die Drops beim Provider."),
 
     ("Assurance",
-     "Symptom        Output queues fill for 6 to 10 seconds, about once per hour\n"
-     "Current data   Five-minute interface averages, no link-state transitions\n"
-     "Platform       Supports one-second streaming of queue depth and cumulative drops",
-     "Which collection design best correlates short congestion events with observed packet loss without continuous packet capture?",
-     ["Stream synchronized queue depth and drop counters every second and calculate deltas.",
-      "Poll five-minute interface utilization twice as often while retaining the same averaging window.",
-      "Collect link-up and link-down syslog messages and alarm only on carrier transitions.",
-      "Export a daily destination-prefix inventory and compare it with the interface speed."],
-     "Die Mittelwerte verdecken kurze Stauphasen. Zeitlich abgestimmte Messpunkte zeigen den Verlauf der Queue und den Zuwachs der Verluste. "
-     "Vergleiche eine Messphase mit hoher Queue ohne zusätzliche Drops mit einer Phase, in der beide Werte steigen. Behandle Zähler-Resets getrennt."),
+     "Time      Queue 1 depth/drops    Queue 2 depth/drops    Counter epoch\n"
+     "10:00:00        2 / 8010               0 / 90                7\n"
+     "10:00:01      120 / 8015              94 / 94                7\n"
+     "10:00:02      128 / 8015              99 / 99                7\n"
+     "10:00:03      110 / 8015              89 / 103               7\n"
+     "10:00:04        1 /    0               0 /  0                8\n"
+     "Telemetry   Instantaneous depth, cumulative drops per queue, new epoch on reset",
+     "A probe reports loss between 10:00:01 and 10:00:03. Which finding should the incident report use for this interval?",
+     ["Queue 2 gained nine drops. Correlate probe classification with queue 2.",
+      "Queue 1 gained five drops. Correlate probe classification with queue 1.",
+      "Queue 2 gained thirteen drops. Correlate probe classification with queue 2.",
+      "Both queues gained drops. Correlate with the reset before selecting a queue."],
+     "Im Messzeitraum steigen die Drops von Queue 2 um 103 − 94 = 9, die von Queue 1 um null. "
+     "Die größte Tiefe belegt keinen Verlust. Der spätere Reset entwertet nur das Intervall über die Epochengrenze. "
+     "Prüfe die Klassenzuordnung des Messstroms, bevor du diese Drops der Probe zuschreibst."),
 
     ("Overlay design",
-     "Mobile service     Stable endpoint IP across two routed sites\n"
-     "Core limitation    Only site locator prefixes may enter the core routing table\n"
-     "Platform           Both sites have xTRs and a redundant mapping system",
-     "The service must move without stretching Layer 2 or advertising individual endpoint routes into the core. Which action preserves this separation?",
-     ["Keep the EID, register its new RLOC and refresh stale ingress mappings.",
-      "Retain the old RLOC mapping and advertise the EID as a more-specific core route.",
-      "Change the EID to a new site-local address and keep the original mapping indefinitely.",
-      "Bridge the service VLAN between both sites and remove the xTR mapping service."],
-     "Die EID bezeichnet den Dienst, der RLOC dessen erreichbaren Standort. Nach dem Umzug müssen Registrierung und entfernte Cache-Einträge auf den neuen Standort zeigen. "
-     "Prüfe den entfernten Map-Cache und die Kernroutingtabelle getrennt. Das Ziel muss erreichbar sein, obwohl der Core keine EID-Hostroute kennt."),
+     "LISP move    EID 10.77.1.8 moves from site A to B. Both RLOCs remain reachable\n"
+     "Map system   Authoritative reply for 10.77.1.8/32 lists RLOC-B\n"
+     "Ingress X    Map-cache /32 points to RLOC-A for another 19 min. Connections fail\n"
+     "Ingress Y    Cold lookup returns RLOC-B and connections succeed",
+     "The core carries locator prefixes. Which action restores X immediately without changing the service address or disturbing other EIDs at site A?",
+     ["Invalidate X's cached /32 and resolve that EID again through the map system.",
+      "Repeat B's Map-Register and retain the current /32 entry on ingress X.",
+      "Withdraw RLOC-A from the core and let X reconverge on the remaining locator.",
+      "Prefer X's underlay path to RLOC-B and retain both ingress cache entries."],
+     "Y und die autoritative Antwort bestätigen die neue Registrierung. X kapselt dagegen noch zum alten RLOC. "
+     "Eine wiederholte Registrierung allein ersetzt diesen gültigen Cache-Eintrag nicht. Der Rückzug von A träfe weitere Dienste. "
+     "Prüfe nach der gezielten Aktualisierung auf X die äußere Ziel-IP und parallel einen anderen Dienst an A."),
 )
 
 

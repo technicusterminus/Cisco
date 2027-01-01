@@ -257,6 +257,30 @@ def _path_text(n, letter, path):
     return "\n".join(lines), f"Path {letter} " + ("(locally originated)" if path.kind == "local" else f"from {peer}")
 
 
+# Two successive decisions for the five finals. T1 includes the refresh
+# requested in case.changes. The second state retains all prior changes.
+_RECHECK = {
+    1: ("Use the displayed state.", "IGP restores A's next hop at cost 120.",
+        ("CA", "CC", "BA", "BC"),
+        "Auch bei Kosten 120 ist A wieder gültig. Weight entscheidet vor IGP-Kosten."),
+    3: ("After a refresh every path has weight 0.", "Only D loses next-hop resolution.",
+        ("DC", "DB", "AC", "AB"),
+        "D fällt jetzt aus. C bleibt mit Local Preference 200 vor B mit 170. "
+        "Das frühere Weight auf A ist nach dem Refresh wirkungslos."),
+    7: ("Use the displayed state.", "A now advertises just 65110 65200, retaining its MED.",
+        ("BA", "BB", "DA", "DB"),
+        "A und B sind jetzt gleich lang und kommen aus demselben Nachbar-AS. MED 5 schlägt 40."),
+    14: ("Use IOS defaults.", "Enable bgp always-compare-med and recalculate.",
+         ("CA", "CD", "AA", "AD"),
+         "Der längere Pfad D scheidet vor dem Vergleich der MEDs aus. Unter den übrigen Pfaden gewinnt A mit MED 1."),
+    15: ("Enable bgp always-compare-med and recalculate.",
+         "Raise D's local preference to 100. Keep the MED policy.",
+         ("BD", "BB", "AD", "AB"),
+         "D erreicht im zweiten Schritt Gleichstand bei Local Preference und gewinnt über die kürzere AS-Sequenz. "
+         "Ein anderer MED auf D würde diesen Vergleich nicht verändern."),
+}
+
+
 def questions():
     rows = []
     for n, case in enumerate(_CASES, 1):
@@ -268,7 +292,16 @@ def questions():
             "R1 is in AS 65000. Assume Cisco IOS defaults unless stated, one best path, no AS sets.\n"
             "Exhibit (abridged, selection markers removed)\n"
             f"R1#show bgp ipv4 unicast 172.20.{n}.0/24\n" + "\n".join(lines)
-            + "\n\n" + case.question)
+            + "\n\n")
+        if n in _RECHECK:
+            first, second, pairs, effect = _RECHECK[n]
+            prompt += (f"T1  {first}\nT2  {second}\n"
+                       "All other attributes stay unchanged. Which paths win at T1 and then at T2?")
+            options = [f"Path {a} at T1, path {b} at T2." for a, b in pairs]
+            explanation = f"T1 · {case.reason} T2 · {effect}"
+        else:
+            prompt += case.question
+            explanation = case.reason + " " + case.check
         rows.append({"id": f"B{n:02}", "topic": "BGP Best Path", "prompt": prompt,
-                     "options": options, "explanation": case.reason + " " + case.check})
+                     "options": options, "explanation": explanation})
     return rows

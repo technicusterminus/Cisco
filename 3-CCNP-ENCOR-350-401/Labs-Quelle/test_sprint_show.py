@@ -18,7 +18,7 @@ class SprintShowTests(unittest.TestCase):
             with self.subTest(q=q["id"]):
                 self.assertEqual(set(q), {"id", "topic", "prompt", "options", "explanation"})
                 self.assertIsInstance(q["options"], list)
-                self.assertIn(len(q["options"]), (3, 4))
+                self.assertEqual(len(q["options"]), 4)
                 self.assertEqual(len(set(q["options"])), len(q["options"]))
                 self.assertTrue(all(o.strip() == o and o for o in q["options"]))
                 self.assertFalse(any(re.match(r"^[A-D][.)] ", o) for o in q["options"]))
@@ -76,7 +76,13 @@ class SprintShowTests(unittest.TestCase):
         self.assertIn("10.0.0.3", self.by_id["S11"]["options"][0])
         summary = ip_network("2001:db8:100::/62")
         self.assertEqual([ip_network(x).subnet_of(summary) for x in self.by_id["S21"]["options"]],
-                         [False, True, True])
+                         [False, True, True, False])
+        # Every candidate fits the new range. Only the area 2 LSA remains separate.
+        row = self.by_id["S21"]
+        area_one = re.findall(r"^Area 1 +([^\s]+)", row["prompt"], re.M)
+        self.assertEqual(set(row["options"]) - set(area_one), {row["options"][0]})
+        self.assertTrue(all(ip_network(x).subnet_of(ip_network("2001:db8:100::/61"))
+                            for x in row["options"]))
         voice = self.by_id["S56"]
         parent, percent, offered = [
             int(re.search(pattern, voice["prompt"])[1])
@@ -84,7 +90,12 @@ class SprintShowTests(unittest.TestCase):
         ]
         excess = (offered - parent * percent // 100) // 1000
         self.assertEqual(voice["options"][0], f"{excess} kbit/s")
-        self.assertEqual(self.by_id["S58"]["options"][0], str(190 - 180))
+        policer = self.by_id["S58"]
+        def difference(field):
+            before, after = re.search(field + r".*? +(\d+) +(\d+) *$", policer["prompt"], re.M).groups()
+            return int(after) - int(before)
+        lost = difference("exceeded") - difference("packets transmitted") - difference("queue depth")
+        self.assertEqual(policer["options"][0], str(lost))
 
 
 if __name__ == "__main__":

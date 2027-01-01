@@ -84,7 +84,26 @@ Mit demselben Startwert erhältst du dieselbe K-Aufgabe im lokalen und im CML-Mo
 
 Wähle **P1** für den Offline-Durchgang oder **P1 CML** für zwei eingebettete CML-Aufträge. Im zweiten Modus importierst du beide Topologien vor dem Start der Uhr. Die zwei CML-Aufträge ersetzen zwei der zehn lokalen K-Aufträge. Mindestens vier K-Aufträge enthalten jeweils mehrere Fehler. Bei bis zu zwei Aufträgen kann die Ausgangslage bereits stimmen.
 
-Jede Prüfung enthält eine eigenständige BGP-Pfadauswahl, weitere Routingaufgaben, Show- und Designfragen, Mehrfachauswahl sowie drei oder vier selbst erstellte Arbeitsprodukte. Die Aufgaben verteilen sich näherungsweise wie im [Cisco-Themenplan für ENCOR v1.2](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Eine Aufgabe zählt für ihren Hauptbereich. Der [Bericht der Blindtests](Blindtest-Abschlusspruefungen.md) zeigt die Verteilung und Grenzen des Vergleichs.
+Jede Prüfung enthält **34 Theorieaufgaben** und drei oder vier selbst erstellte Arbeitsprodukte zusätzlich zu den zehn K-Aufträgen. Die Aufgaben verteilen sich näherungsweise wie im [Cisco-Themenplan für ENCOR v1.2](https://learningcontent.cisco.com/documents/marketing/exam-topics/350-401-ENCORE-v1.2.pdf). Eine Aufgabe zählt für ihren Hauptbereich. Der [aktuelle Blindtest](Theorie-Blindtest.md) zeigt Ergebnisse und Grenzen der Auswertung.
+
+| Form | Show-Ausgaben | Design | BGP | Zwei aus fünf | Insgesamt mit Praxis |
+|---|---:|---:|---:|---:|---:|
+| P1 | 17 | 6 | 1 | 10 | 48 |
+| P2 | 17 | 6 | 1 | 10 | 47 |
+| P3 | 17 | 5 | 1 | 11 | 47 |
+| P4 | 14 | 7 | 1 | 12 | 47 |
+| P5 | 15 | 4 | 1 | 14 | 47 |
+
+### So gehst du an die Theoriefragen heran
+
+- **S · Show-Ausgaben** — Prüfe zuerst Gerät, Richtung und Messzeit. Rechne bei Zählern mit der Differenz innerhalb desselben Messintervalls. Prüfe, welche Beobachtung deine erste Vermutung widerlegen würde.
+- **D · Design** — Halte die Randbedingungen fest. Spiele auch den beschriebenen Ausfall oder die Rückkehr eines Geräts durch. Eine Lösung muss in allen geforderten Zuständen funktionieren.
+- **B · BGP** — Ermittle zuerst den Gewinner bei T1. Übernimm diesen Zustand in T2 und ändere nur die dort genannten Bedingungen. Gib die Nummer des richtigen Pfadpaars ab.
+- **X · Mehrfachauswahl** — Entscheide für jede Aussage einzeln, ob die Befunde sie tragen. Lies genau, ob zwei Maßnahmen gemeinsam wirken sollen oder jeweils für sich ausreichen müssen.
+
+Bei S, D und B wählst du in den Abschlussprüfungen **eine von vier Antworten**, auch wenn eine Antwort zwei zusammengehörige Beobachtungen enthält. Nur bei X sind es **zwei von fünf**. Die Antwortpositionen werden für jede Prüfung gemischt. Der Trainer verwirft auffällige Häufungen. Derselbe Startwert ist innerhalb desselben Programmstands reproduzierbar.
+
+### Auswertung und Wiederholung
 
 - Die Einzelzeit und die Gesamtzeit gelten gleichzeitig. Die Reihenfolge wechselt zwischen Aufgabenarten. Es gibt keine Rückkehr zu einer abgeschlossenen Aufgabe.
 - Nach der letzten Abgabe siehst du die Ergebnisse je Format und Themenbereich, offene Teilziele, Begründungen und eine Wiederholungsliste. Ein Auftrag zählt bei vollständiger, rechtzeitiger Lösung. Auch übersprungene Aufgaben und Zeitüberschreitungen zählen zum Umfang des Themenbereichs. Der lokal gespeicherte Bericht unter `~/.encor-sprints` enthält Startwert, Zeiten und Bewertung. Antworttexte und Geräteausgaben bleiben außen vor.
